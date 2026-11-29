@@ -1068,12 +1068,12 @@ export default function ScannerAccessPage() {
                 </Card>
 
                 {/* Dicas */}
-                <div className="bg-[#1a1a1a] p-6 rounded-lg border border-pink-500/30">
-                  <h3 className="text-lg font-semibold text-pink-400 mb-4 flex items-center">
+                <div className="bg-[#1a1a1a]/60 p-4 rounded-lg border border-[#D2A63C]/20">
+                  <h3 className="text-sm font-semibold text-[#D2A63C] mb-3 flex items-center">
                     <span className="mr-2">💡</span>
                     Dicas para Trading de Sucesso
                   </h3>
-                  <div className="grid md:grid-cols-2 gap-4 text-gray-300 text-sm">
+                  <div className="grid md:grid-cols-2 gap-x-4 gap-y-2 text-gray-400 text-xs">
                     <div>
                       <strong className="text-white">🎯 Consistência:</strong> Siga sempre o mesmo processo para cada trade
                     </div>
