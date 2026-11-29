@@ -708,11 +708,12 @@ export default function ScannerAccessPage() {
                   })}
                 </div>
 
-                {/* Calculadora de Posição */}
+                {/* Calculadora de Posição e Plano de Trading: mesma altura lado a lado */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
                 <PositionCalculator />
 
                 {/* Plano de Trading */}
-                <Card className="bg-gradient-to-r from-[#1a1a1a] to-[#2d2d2d] border-2 border-purple-500/50">
+                <Card className="h-full bg-gradient-to-r from-[#1a1a1a] to-[#2d2d2d] border-2 border-purple-500/50">
                   <CardHeader>
                     <CardTitle className="text-xl font-semibold text-purple-400 flex items-center">
                       <Zap className="h-5 w-5 mr-2" />
@@ -1066,6 +1067,7 @@ export default function ScannerAccessPage() {
                     </div>
                   </CardContent>
                 </Card>
+                </div>
 
                 {/* Dicas */}
                 <div className="bg-[#1a1a1a]/60 p-4 rounded-lg border border-[#D2A63C]/20">
