@@ -33,7 +33,6 @@ import {
   ChartColumn,
   BarChart3,
   Zap,
-  ExternalLink,
   Settings,
   Save,
   FolderOpen,
@@ -1064,17 +1063,6 @@ export default function ScannerAccessPage() {
                         </DialogContent>
                       </Dialog>
 
-                      {/* 4. Ver Template Notion */}
-                      <a
-                        href="https://harmonious-comma-e85.notion.site/Meu-Jornal-de-Trading-a8b62109707c455483a4453fdcf97f6c"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <Button variant="outline" className="border-purple-500/50 text-purple-400 hover:bg-purple-500/10">
-                          <ExternalLink className="h-4 w-4 mr-2" />
-                          Ver Template Notion
-                        </Button>
-                      </a>
                     </div>
                   </CardContent>
                 </Card>
@@ -1104,78 +1092,6 @@ export default function ScannerAccessPage() {
             </Card>
           </div>
 
-          {/* Descrição Detalhada */}
-          <div className="bg-gradient-to-br from-[#BB8525]/20 to-[#D2A63C]/10 rounded-lg border border-[#D2A63C]/30 p-8 backdrop-blur-sm hover:border-[#F3F3E6]/50 transition-all duration-300">
-            <h2 className="text-2xl font-semibold text-[#F3F3E6] mb-6 flex items-center">
-              <span className="mr-2">📊</span>
-              Descrição Detalhada dos Scanners
-            </h2>
-            <div className="prose prose-invert max-w-none">
-              <p className="text-gray-300 mb-6 text-lg leading-relaxed">
-                Os Scanners MoreThanMoney são algoritmos de análise de mercado por IA, implementando estratégias avançadas como Key Level - Goldenzone, Suporte e Resistência SR MTM, Momentum de Mercado, Price Trap, Smart Money e KillShot.
-              </p>
-              <div className="grid md:grid-cols-2 gap-8 mt-8">
-                <div>
-                  <h3 className="text-xl font-medium text-amber-400 mb-4 flex items-center">
-                    <span className="mr-2">⚡</span>
-                    Funcionalidades Principais
-                  </h3>
-                  <ul className="space-y-3 text-gray-300">
-                    <li className="flex items-start">
-                      <span className="text-green-400 mr-2">✓</span>
-                      <div>
-                        <strong className="text-white">Estruturas de Mercado:</strong> Identifica automaticamente níveis de suporte e resistência baseados no comportamento histórico do preço.
-                      </div>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="text-green-400 mr-2">✓</span>
-                      <div>
-                        <strong className="text-white">Análise de Volatilidade (ATR):</strong> Utiliza o ATR para ajustar os sinais de acordo com a volatilidade atual do mercado.
-                      </div>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="text-green-400 mr-2">✓</span>
-                      <div>
-                        <strong className="text-white">Filtros de Tendência:</strong> Incorpora filtros para evitar sinais contra a tendência dominante, aumentando a taxa de acerto.
-                      </div>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="text-green-400 mr-2">✓</span>
-                      <div>
-                        <strong className="text-white">Múltiplos Timeframes:</strong> Funciona em diversos timeframes, desde gráficos de 5min a diário.
-                      </div>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="text-green-400 mr-2">✓</span>
-                      <div>
-                        <strong className="text-white">Alertas Personalizáveis:</strong> Configure alertas para ser notificado quando surgir uma nova oportunidade de trading.
-                      </div>
-                    </li>
-                  </ul>
-                </div>
-                <div>
-                  <h3 className="text-xl font-medium text-blue-400 mb-4 flex items-center">
-                    <span className="mr-2">🎯</span>
-                    Configuração e Uso
-                  </h3>
-                  <div className="space-y-4 text-gray-300">
-                    <div className="bg-black/50 p-4 rounded-lg border border-blue-500/30">
-                      <h4 className="font-semibold text-blue-400 mb-2">Timeframes Recomendados:</h4>
-                      <p>15min a 4h para melhor precisão e gestão de risco</p>
-                    </div>
-                    <div className="bg-black/50 p-4 rounded-lg border border-green-500/30">
-                      <h4 className="font-semibold text-green-400 mb-2">Acesso Exclusivo:</h4>
-                      <p>Disponível apenas para membros MoreThanMoney ativos</p>
-                    </div>
-                    <div className="bg-black/50 p-4 rounded-lg border border-purple-500/30">
-                      <h4 className="font-semibold text-purple-400 mb-2">Suporte Técnico:</h4>
-                      <p>Assistência especializada para configuração e otimização</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </main>
     </ProtectedPage>
