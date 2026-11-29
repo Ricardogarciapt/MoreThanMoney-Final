@@ -15,6 +15,19 @@ import { MARCA_INTERACAO, SISTEMA_AIDA } from '@/lib/aida/interacao'
 
 const MENCAO_AIDA = /(^|\s)@aida\b/i
 
+/**
+ * Canais onde a AIDA ouve menções: todos, menos os de sinais (regra do Ricardo: não entra nos chats de sinais).
+ * Puro.
+ */
+export function canalOuvidoPelaAida(channelSlug: string): boolean {
+  return !!channelSlug && !channelSlug.toLowerCase().startsWith('sinais')
+}
+
+/** Resposta de recurso quando a IA não tem nada a acrescentar: a AIDA nunca fica calada perante uma menção. Puro. */
+export function respostaDeRecurso(nome: string): string {
+  return `Estou aqui, ${nome}. Diz-me o que precisas e tento ajudar-te.`
+}
+
 /** Verdadeiro se a mensagem menciona @aida. Puro. */
 export function mencionaAida(texto: string | null | undefined): boolean {
   return !!texto && MENCAO_AIDA.test(texto)
@@ -39,13 +52,13 @@ export async function responderMencaoAida(
   p: { channelSlug: string; texto: string; nome: string; messageId: string; userId: string },
 ): Promise<{ estado: string; erro?: string }> {
   try {
-    if (p.channelSlug !== CANAL_BOM_DIA) return { estado: 'canal_fora' }
+    if (!canalOuvidoPelaAida(p.channelSlug)) return { estado: 'canal_fora' }
     if (!mencionaAida(p.texto)) return { estado: 'sem_mencao' }
 
     const { data: recentes } = await db
       .from('chat_messages')
       .select('content')
-      .eq('channel_slug', CANAL_BOM_DIA)
+      .eq('channel_slug', p.channelSlug)
       .order('created_at', { ascending: false })
       .limit(8)
 
@@ -58,12 +71,13 @@ export async function responderMencaoAida(
       preferencia: 'rapido',
     })
 
-    const texto = resposta.texto.trim()
-    if (!texto || texto === 'SILENCIO') return { estado: 'silencio' }
+    // Uma menção nunca fica sem resposta: se a IA devolver silêncio ou vazio, responde o recurso.
+    const gerado = resposta.texto.trim()
+    const texto = !gerado || gerado === 'SILENCIO' ? respostaDeRecurso(p.nome) : gerado
 
     const aidaId = await resolveAidaUserId(db)
     const { data: msg, error } = await db.from('chat_messages').insert({
-      channel_slug: CANAL_BOM_DIA,
+      channel_slug: p.channelSlug,
       user_id: aidaId,
       content: `${MARCA_INTERACAO}${texto.slice(0, 600)}`,
       image_url: null,
@@ -73,7 +87,7 @@ export async function responderMencaoAida(
       reply_to_id: p.messageId,
     }).select('id').single()
     if (error) return { estado: 'erro', erro: error.message }
-    await notificarAida(msg?.id, 'AIDA', texto.slice(0, 140), aidaId)
+    if (p.channelSlug === CANAL_BOM_DIA) await notificarAida(msg?.id, 'AIDA', texto.slice(0, 140), aidaId)
     return { estado: 'respondeu' }
   } catch (e) {
     return { estado: 'erro', erro: e instanceof Error ? e.message : String(e) }
