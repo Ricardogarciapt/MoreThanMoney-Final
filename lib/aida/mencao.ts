@@ -12,6 +12,7 @@ import { chamarIAGratis } from '@/lib/ia/chamar'
 import { resolveAidaUserId } from '@/lib/aida/perfil'
 import { CANAL_BOM_DIA, notificarAida } from '@/lib/aida/bom-dia'
 import { MARCA_INTERACAO, SISTEMA_AIDA } from '@/lib/aida/interacao'
+import { respostaDeAnalise } from '@/lib/aida/analise'
 
 const MENCAO_AIDA = /(^|\s)@aida\b/i
 
@@ -62,6 +63,25 @@ export async function responderMencaoAida(
       .order('created_at', { ascending: false })
       .limit(8)
 
+    // Pedido de análise técnica, preço ou DCA: resposta com números reais (lib/aida/analise).
+    const analise = await respostaDeAnalise(p.texto, p.nome)
+    if (analise) {
+      const aidaId0 = await resolveAidaUserId(db)
+      const { data: m0, error: e0 } = await db.from('chat_messages').insert({
+        channel_slug: p.channelSlug,
+        user_id: aidaId0,
+        content: `${MARCA_INTERACAO}${analise.slice(0, 1200)}`,
+        image_url: null,
+        link_url: null,
+        link_preview: null,
+        message_type: 'text',
+        reply_to_id: p.messageId,
+      }).select('id').single()
+      if (e0) return { estado: 'erro', erro: e0.message }
+      if (p.channelSlug === CANAL_BOM_DIA) await notificarAida(m0?.id, 'AIDA', 'Leitura respondida no canal geral', aidaId0)
+      return { estado: 'analise' }
+    }
+
     const resposta = await chamarIAGratis({
       sistema: SISTEMA_AIDA,
       mensagens: [{ role: 'user', content: pedidoDeMencao(p.nome, p.texto, recentes ?? []) }],
@@ -100,6 +120,8 @@ export async function responderMencaoAida(
  */
 export async function gerarRespostaMencaoAidaTelegram(nome: string, texto: string): Promise<string> {
   try {
+    const analise = await respostaDeAnalise(texto, nome)
+    if (analise) return analise.slice(0, 1200)
     const resposta = await chamarIAGratis({
       sistema: SISTEMA_AIDA,
       mensagens: [{ role: 'user', content: pedidoDeMencao(nome, texto, []) }],
