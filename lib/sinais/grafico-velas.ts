@@ -28,6 +28,8 @@ import {
   reescalar,
 } from '@/lib/mercado/referencias'
 import { buscarVelasRef } from '@/lib/mercado/velas-referencia'
+import type { DesenhoAnalise } from '@/lib/webtrader/analise-ficheiro'
+import { niveisFibo } from '@/lib/webtrader/desenhos'
 import { linhasDaEstrategia, type LinhaEstrategia, type MarcaEstrategia } from '@/lib/sinais/grafico-estrategia'
 
 const GOLD = '#D2A63C'
@@ -70,6 +72,18 @@ export interface SinalGrafico {
    * do TradingView. Sem valor = desenho antigo, encostado.
    */
   offset?: 'a' | 'b' | null
+  /** Desenhos do utilizador (lib/webtrader/analise-ficheiro) desenhados por cima das velas. */
+  desenhos?: DesenhoAnalise[]
+}
+
+/** Preços dos desenhos do utilizador, para a escala do gráfico os incluir. */
+function precosDosDesenhos(ds: DesenhoAnalise[] | undefined): number[] {
+  if (!ds?.length) return []
+  return ds.flatMap((d) => {
+    if (d.tipo === 'horizontal') return [d.p]
+    if (d.tipo === 'tendencia' || d.tipo === 'fibo') return [d.a.p, d.b.p]
+    return [d.a.p]
+  })
 }
 
 /** Timeframe do alerta TradingView ("15", "60", "240", "1D") → timeframe das referências. */
@@ -248,7 +262,7 @@ export function desenhoVelasSinal(sig: SinalGrafico, velas: VelaRef[]): DesenhoV
   if (sig.sl != null && sig.sl > 0) niveis.push({ preco: sig.sl, cor: RED, texto: `SL ${fmt(sig.sl, dec)}` })
   sig.tps.forEach((tp, i) => niveis.push({ preco: tp, cor: GREEN, texto: `TP${i + 1} ${fmt(tp, dec)}` }))
 
-  const precos = [...velas.map((v) => v.h), ...velas.map((v) => v.l), ...niveis.map((n) => n.preco)]
+  const precos = [...velas.map((v) => v.h), ...velas.map((v) => v.l), ...niveis.map((n) => n.preco), ...precosDosDesenhos(sig.desenhos)]
   const cru = { min: Math.min(...precos), max: Math.max(...precos) }
   const folga = (cru.max - cru.min || Math.abs(cru.max) * 0.001 || 1) * 0.06
   const min = cru.min - folga
@@ -298,6 +312,29 @@ export function desenhoVelasSinal(sig: SinalGrafico, velas: VelaRef[]): DesenhoV
     const alt = Math.max(1, Math.abs(yc - yo))
     partes.push(`<line x1="${cx.toFixed(1)}" y1="${y(v.h).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${y(v.l).toFixed(1)}" stroke="${cor}" stroke-width="1.2" opacity="0.9"/>`)
     partes.push(`<rect x="${(cx - corpo / 2).toFixed(1)}" y="${topo.toFixed(1)}" width="${corpo.toFixed(1)}" height="${alt.toFixed(1)}" fill="${cor}" opacity="0.9"/>`)
+  }
+
+  // ── desenhos do utilizador (linha horizontal, tendência, Fibonacci, texto) ───
+  // Tempo → vela mais próxima; o desenho acompanha a escala do gráfico.
+  const xDoTempo = (t: number) => {
+    let melhor = 0
+    for (let i = 1; i < velas.length; i++) if (Math.abs(velas[i].t - t) < Math.abs(velas[melhor].t - t)) melhor = i
+    return x(melhor)
+  }
+  for (const d of sig.desenhos ?? []) {
+    if (d.tipo === 'horizontal') {
+      partes.push(`<line x1="${areaX0}" y1="${y(d.p).toFixed(1)}" x2="${areaX1}" y2="${y(d.p).toFixed(1)}" stroke="#E9C46A" stroke-width="1.5"/>`)
+    } else if (d.tipo === 'tendencia') {
+      partes.push(`<line x1="${xDoTempo(d.a.t).toFixed(1)}" y1="${y(d.a.p).toFixed(1)}" x2="${xDoTempo(d.b.t).toFixed(1)}" y2="${y(d.b.p).toFixed(1)}" stroke="#E9C46A" stroke-width="1.5"/>`)
+    } else if (d.tipo === 'fibo') {
+      const x1 = xDoTempo(d.a.t)
+      niveisFibo(d.a.p, d.b.p).forEach(({ nivel, preco }) => {
+        partes.push(`<line x1="${x1.toFixed(1)}" y1="${y(preco).toFixed(1)}" x2="${areaX1}" y2="${y(preco).toFixed(1)}" stroke="#E9C46A" stroke-width="1" stroke-dasharray="4 4" opacity="0.8"/>`)
+        txt({ x: x1 + 4, y: y(preco) - 3, cor: '#E9C46A', tam: 12, texto: `${nivel} ${fmt(preco, dec)}` })
+      })
+    } else if (d.tipo === 'texto') {
+      txt({ x: xDoTempo(d.a.t), y: y(d.a.p), cor: '#E9C46A', tam: 14, peso: 600, texto: d.texto })
+    }
   }
 
   // ── indicadores da estratégia ───────────────────────────────────────────────
