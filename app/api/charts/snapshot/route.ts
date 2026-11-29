@@ -52,6 +52,7 @@ export async function GET(request: NextRequest) {
     ticker: symbol,
     timeframe: tf,
     direcao: "buy",
+    neutro: true,
     entry: null,
     sl: null,
     tps: [],
