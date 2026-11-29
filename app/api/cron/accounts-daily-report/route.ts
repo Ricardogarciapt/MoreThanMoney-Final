@@ -3,6 +3,7 @@ import { isCronAuthorized } from '@/lib/cron-auth'
 import { runDailyReport, reportSummary } from '@/lib/accounts-daily-report'
 import { getMtmcopyBotToken } from '@/lib/mtmcopy/telegram-bot'
 import { correrExtratosMensais } from '@/lib/mtmfunded/extrato-mensal-envio'
+import { contasPorConciliar } from '@/lib/mtmfunded/conciliacao-diaria'
 
 /**
  * CRON diário: relatório de crescimento das contas reais (equidade, P&L do dia/mês, win rate,
@@ -49,7 +50,24 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ success: true, date: report.date, totals: report.totals, accounts: report.accounts.length, telegram: sent, extratos })
+    // Alerta só quando há contas que não conciliam (saldo ≠ extrato). Falha aqui não trava o relatório.
+    let porConciliar: unknown = null
+    try {
+      const fora = await contasPorConciliar()
+      porConciliar = fora.length
+      if (fora.length && token && ADMIN_CHAT) {
+        const linhas = fora.map((c) => `• ${c.etiqueta ?? c.id.slice(0, 8)} (${c.tipo}): saldo ${c.saldoAtual.toFixed(2)} $, diferença ${c.diferenca.toFixed(2)} $`)
+        await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: ADMIN_CHAT, text: `⚠️ Contas que não conciliam com o extrato:\n${linhas.join('\n')}`, disable_web_page_preview: true }),
+        }).catch(() => null)
+      }
+    } catch (err) {
+      porConciliar = { erro: err instanceof Error ? err.message : 'erro' }
+    }
+
+    return NextResponse.json({ success: true, date: report.date, totals: report.totals, accounts: report.accounts.length, telegram: sent, extratos, porConciliar })
   } catch (err) {
     return NextResponse.json({ success: false, error: err instanceof Error ? err.message : 'erro' }, { status: 500 })
   }
