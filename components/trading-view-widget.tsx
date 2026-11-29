@@ -274,6 +274,9 @@ export default function TradingViewWidget({
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetRef = useRef<any>(null)
+  // Cargas de gráfico guardado em fila: uma de cada vez, e a restauração antiga é cancelada.
+  const cargaFilaRef = useRef<Promise<void>>(Promise.resolve())
+  const restauroTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [widgetLoaded, setWidgetLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const isLoadingScanner = useRef(false)
@@ -617,7 +620,17 @@ export default function TradingViewWidget({
     }
   }
 
-  const handleLoadChart = async (chart: SavedChart) => {
+  const handleLoadChart = (chart: SavedChart) => {
+    // Cada clique entra na fila: dois carregamentos seguidos não se atropelam.
+    cargaFilaRef.current = cargaFilaRef.current.then(() => executarCargaGrafico(chart))
+    return cargaFilaRef.current
+  }
+
+  const executarCargaGrafico = async (chart: SavedChart) => {
+    if (restauroTimerRef.current) {
+      clearTimeout(restauroTimerRef.current)
+      restauroTimerRef.current = null
+    }
     try {
       console.log("📂 Carregando gráfico:", chart.name)
       
@@ -630,7 +643,8 @@ export default function TradingViewWidget({
         
         // Tentar restaurar desenhos se disponível
         if (chart.data.drawings_data && widgetRef.current?.chart) {
-          setTimeout(() => {
+          restauroTimerRef.current = setTimeout(() => {
+            restauroTimerRef.current = null
             try {
               const chartWidget = widgetRef.current.chart()
               if (chartWidget && typeof chartWidget.createShape === 'function') {
