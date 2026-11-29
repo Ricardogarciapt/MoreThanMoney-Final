@@ -33,7 +33,6 @@ import {
   ChartColumn,
   BarChart3,
   Zap,
-  ExternalLink,
   Settings,
   Save,
   FolderOpen,
