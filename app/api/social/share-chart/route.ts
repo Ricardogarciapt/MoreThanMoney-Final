@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { getSupabaseAdmin } from "@/lib/admin-api-helpers"
-import { ehAdminUi, ehVipUi } from "@/lib/perfil-ui"
 import {
   CHART_SOCIAL_CATEGORIES,
   inferChartSocialCategory,
