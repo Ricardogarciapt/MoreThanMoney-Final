@@ -119,7 +119,7 @@ export function buildTradingViewScannerOptions(input: BuildScannerWidgetOptionsI
       style: input.theme === "dark" ? "1" : "9",
       locale: "br",
       toolbar_bg: "#1E1E1E",
-      enable_publishing: false,
+      enable_publishing: true,
       allow_symbol_change: !input.semPesquisaSimbolo,
       hide_side_toolbar: false,
       hide_top_toolbar: false,
