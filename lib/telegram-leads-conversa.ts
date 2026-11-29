@@ -1,3 +1,4 @@
+import { mencionaAida, gerarRespostaMencaoAidaTelegram } from '@/lib/aida/mencao'
 /**
  * O BOT A CONVERSAR NO GRUPO «MTM SYSTEM» — responder a quem pergunta, à vista de todos.
  *
@@ -162,6 +163,23 @@ export async function conversarNoGrupoDeLeads(db: Supa, m: MensagemDoGrupo): Pro
     if (!ehComunidade) {
       if (!grupo || String(m.chat.id) !== String(grupo)) return { respondeu: false, motivo: 'outro grupo' }
       if ((rows?.find((r) => r.key === CHAVE_INTERRUPTOR)?.value as { ligado?: boolean } | null)?.ligado === false) return { respondeu: false, motivo: 'desligado' }
+    }
+
+    // @aida (pedido do Ricardo, 29/11): a AIDA ouve as menções nestes grupos e responde sempre, sem travão.
+    const token0 = getMtmcopyBotToken()
+    if (token0 && mencionaAida(m.text) && m.from && !m.from.is_bot) {
+      const texto0 = await gerarRespostaMencaoAidaTelegram(m.from.first_name?.split(' ')[0] ?? 'membro', m.text ?? '')
+      const r0 = await fetch(`https://api.telegram.org/bot${token0}/sendMessage`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: m.chat.id,
+          text: texto0,
+          disable_web_page_preview: true,
+          reply_parameters: { message_id: m.message_id, allow_sending_without_reply: true },
+        }),
+      })
+      return { respondeu: r0.ok, motivo: r0.ok ? 'aida' : `telegram ${r0.status}` }
     }
 
     const bot = MTMCOPY_BOT_USERNAME()

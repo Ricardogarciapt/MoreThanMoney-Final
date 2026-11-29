@@ -93,3 +93,24 @@ export async function responderMencaoAida(
     return { estado: 'erro', erro: e instanceof Error ? e.message : String(e) }
   }
 }
+
+/**
+ * Resposta da AIDA a uma menção vinda do Telegram (grupos MTM Chat e MTM System). Sem histórico do
+ * grupo: responde à mensagem com o que ela diz. Nunca lança e nunca fica em silêncio.
+ */
+export async function gerarRespostaMencaoAidaTelegram(nome: string, texto: string): Promise<string> {
+  try {
+    const resposta = await chamarIAGratis({
+      sistema: SISTEMA_AIDA,
+      mensagens: [{ role: 'user', content: pedidoDeMencao(nome, texto, []) }],
+      maxTokens: 160,
+      temperatura: 0.7,
+      tarefa: 'aida-mencao-telegram',
+      preferencia: 'rapido',
+    })
+    const gerado = resposta.texto.trim()
+    return !gerado || gerado === 'SILENCIO' ? respostaDeRecurso(nome) : gerado.slice(0, 600)
+  } catch {
+    return respostaDeRecurso(nome)
+  }
+}
