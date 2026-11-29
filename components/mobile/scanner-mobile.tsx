@@ -996,8 +996,9 @@ export default function ScannerMobile({
     const match = text.match(/https?:\/\/(?:[a-z]{2,3}\.)?tradingview\.com\/x\/[A-Za-z0-9]+\/?/i)
     if (!match) {
       toast({
-        title: "Carrega na câmara do gráfico e copia o link",
-        description: "Depois carrega aqui outra vez para partilhar.",
+        title: "Copia o link do TradingView primeiro",
+        description:
+          "No gráfico, carrega no ícone de partilha da barra superior (os três nós), copia o link tradingview.com/x/… e volta aqui.",
       })
       return
     }
