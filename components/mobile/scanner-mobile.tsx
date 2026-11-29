@@ -12,6 +12,7 @@ import {
 import {
   captureChartScreenshot,
   copyChartImageToClipboard,
+  normalizeNativeTradingViewShareUrl,
   resolveChartShareUrl,
   resolveNativeChartShareUrl,
 } from "@/lib/chart-share-capture"
@@ -980,6 +981,44 @@ export default function ScannerMobile({
     }
   }, [widgetLoaded, openingShareSocial, chartUrlFallback, toast, t])
 
+  /**
+   * Botão de partilha: lê o clipboard. Se tiver um link tradingview.com/x/… (copiado da câmara
+   * do gráfico), usa-o; se não, avisa para carregar na câmara e copiar o link.
+   */
+  const shareFromClipboard = useCallback(async () => {
+    if (!widgetLoaded || openingShareSocial || copyingChartLink) return
+    let text = ""
+    try {
+      text = (await navigator.clipboard.readText()).trim()
+    } catch {
+      text = ""
+    }
+    const match = text.match(/https?:\/\/(?:[a-z]{2,3}\.)?tradingview\.com\/x\/[A-Za-z0-9]+\/?/i)
+    if (!match) {
+      toast({
+        title: "Carrega na câmara do gráfico e copia o link",
+        description: "Depois carrega aqui outra vez para partilhar.",
+      })
+      return
+    }
+    const link = normalizeNativeTradingViewShareUrl(match[0])
+    if (!(isAdmin || isVip)) {
+      toast({ title: "Link nativo pronto", description: link })
+      return
+    }
+    setOpeningShareSocial(true)
+    try {
+      const image = await captureChartScreenshot(resolveChartInstance(), containerRef.current, widgetRef.current)
+      setSharePrefetch({ image, chartUrl: link })
+      setShowShareSocial(true)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : t("scanner.toastShareError")
+      toast({ title: t("scanner.toastErrorTitle"), description: msg, variant: "destructive" })
+    } finally {
+      setOpeningShareSocial(false)
+    }
+  }, [widgetLoaded, openingShareSocial, copyingChartLink, isAdmin, isVip, toast, t])
+
   const runTvKeyboardShortcut = useCallback(
     async (e: KeyboardEvent) => {
       const result = await handleTradingViewKeyboardShortcut(
@@ -1190,7 +1229,7 @@ export default function ScannerMobile({
 
           {!isNativeApp() && (
             <Button
-              onClick={() => void copyChartLink()}
+              onClick={() => void shareFromClipboard()}
               disabled={!widgetLoaded || copyingChartLink}
               size="sm"
               variant="outline"
