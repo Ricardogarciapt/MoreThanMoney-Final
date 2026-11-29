@@ -178,6 +178,9 @@ export async function velasDoSinal(sig: SinalGrafico): Promise<VelaRef[]> {
     if (fatorValido(f)) return reescalar(velas, f, casasDoSinal([sig.entry, sig.sl, ...sig.tps], velas[velas.length - 1].c))
     // Sem âncora: só se a referência já estiver ao nosso nível (forex e cripto estão).
     if (ref.sameLevel) return velas
+    // Gráfico próprio sem sinal (neutro): não há nível de sinal para ancorar, por isso a referência
+    // serve como está (ouro e forex sem entrada). Os sinais reais nunca passam por aqui.
+    if (sig.neutro) return velas
   }
   return []
 }
