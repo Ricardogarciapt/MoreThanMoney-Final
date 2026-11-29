@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { getSignalSourcesConfig } from '@/lib/mtmcopy/signal-sources-config'
 import { normalizeProviderRoutes } from '@/lib/mtmcopy/provider-routes'
 import { mtmStrategyPublicLabel } from '@/lib/mtmcopy/provider-constants'
-import { appChannelsForRoute, rotuloCanalT2T } from '@/lib/mtmcopy/tap-to-trade-channels'
+import { appChannelsForRoute, rotuloCanalT2T, tapToTradeEnabledChannels } from '@/lib/mtmcopy/tap-to-trade-channels'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,6 +46,11 @@ export async function GET(request: NextRequest) {
   } catch {
     /* sem extras */
   }
+  // Mesma lista que a aceitação usa (tapToTradeEnabledChannels): inclui as estratégias ACTIVAS do
+  // MTM Auto (canaisDasEstrategiasActivas), que esta rota não via. Sem isto, com as rotas com
+  // tap_to_trade=false, o mtm-auto recebia canais vazios e o /sinais ficava sem sinais T2T.
+  const canaisDaLista = await tapToTradeEnabledChannels()
+  if (canaisDaLista) for (const ch of canaisDaLista) channelSet.add(ch)
   const providers = active.map((r) => {
     // inclui rotas custom (sem sender_channel) via app_channel / fallback genérico
     for (const ch of appChannelsForRoute(r)) channelSet.add(ch)
