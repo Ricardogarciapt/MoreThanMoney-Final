@@ -623,7 +623,7 @@ export default function ScannerAccessPage() {
               <CardHeader>
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                   <div>
-                    <CardTitle className="text-xl md:text-2xl font-bold text-white flex items-center">
+                    <CardTitle className="text-lg md:text-xl font-semibold text-white flex items-center">
                       <Brain className="h-5 w-5 md:h-6 md:w-6 mr-2 text-amber-400" />
                       Checklist de Trading
                     </CardTitle>
@@ -715,7 +715,7 @@ export default function ScannerAccessPage() {
                 {/* Plano de Trading */}
                 <Card className="h-full bg-gradient-to-r from-[#1a1a1a] to-[#2d2d2d] border-2 border-purple-500/50">
                   <CardHeader>
-                    <CardTitle className="text-xl font-semibold text-purple-400 flex items-center">
+                    <CardTitle className="text-lg md:text-xl font-semibold text-purple-400 flex items-center">
                       <Zap className="h-5 w-5 mr-2" />
                       📋 Plano de Trading
                     </CardTitle>
