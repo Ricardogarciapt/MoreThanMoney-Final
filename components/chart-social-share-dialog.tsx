@@ -194,9 +194,13 @@ export default function ChartSocialShareDialog({
         prepared.snapshot.warnings.filter((w) => !/link nativo|getChartUrl|Share chart/i.test(w))
       )
 
+      // Link do gráfico já preenchido: o link nativo de partilha se existir, senão o gráfico do símbolo
+      // no TradingView (sem estudos, que o URL público não aceita). O utilizador pode trocá-lo.
       const prefUrl = prefetch?.chartUrl?.trim() || ""
       if (prefUrl && isNativeTradingViewShareUrl(prefUrl)) {
         setChartLinkInput(normalizeNativeTradingViewShareUrl(prefUrl))
+      } else if (prepared.snapshot.chartUrl) {
+        setChartLinkInput(prepared.snapshot.chartUrl)
       }
       applyTradeDraft(prepared.trade)
       setPhase("ready")
