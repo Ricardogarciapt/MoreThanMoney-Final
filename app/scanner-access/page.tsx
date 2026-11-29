@@ -585,17 +585,6 @@ export default function ScannerAccessPage() {
                   {showScreener ? "Esconder Screener" : "Mostrar Screener / Heatmap"}
                 </Button>
                 <Button
-                  variant={modoGrafico === "proprio" ? "default" : "outline"}
-                  className={
-                    modoGrafico === "proprio"
-                      ? "bg-[#D2A63C] text-black hover:bg-[#BB8525]"
-                      : "border-[#D2A63C]/60 text-[#D2A63C] hover:bg-[#D2A63C]/10"
-                  }
-                  onClick={() => setModoGrafico((m) => (m === "proprio" ? "tv" : "proprio"))}
-                >
-                  {modoGrafico === "proprio" ? "Ver TradingView" : "Os meus desenhos"}
-                </Button>
-                <Button
                   variant={showAlerts ? "default" : "outline"}
                   className={
                     showAlerts
