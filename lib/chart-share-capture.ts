@@ -242,11 +242,7 @@ export async function resolveChartShareUrl(
   const raw = await fetchChartUrlFromApis(chart, widget)
   if (raw) return raw
 
-  const { symbol, interval, studies, theme } = fallback
-  const base = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}`
-  const studiesParam = studies.length > 0 ? `&studies=${encodeURIComponent(studies.join(","))}` : ""
-  const themeParam = theme === "dark" ? "&theme=dark" : "&theme=light"
-  return `${base}${studiesParam}${themeParam}`
+  return buildChartShareUrlFromFallback(fallback)
 }
 
 export function resolveChartSymbol(chart: unknown, fallbackSymbol: string): string {
@@ -303,11 +299,10 @@ export async function buildChartShareSnapshot(input: {
 
 /** Link TradingView construído a partir do símbolo/timeframe (síncrono, para pré-visualização). */
 export function buildChartShareUrlFromFallback(fallback: ChartUrlFallback): string {
-  const { symbol, interval, studies, theme } = fallback
-  const base = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}`
-  const studiesParam = studies.length > 0 ? `&studies=${encodeURIComponent(studies.join(","))}` : ""
-  const themeParam = theme === "dark" ? "&theme=dark" : "&theme=light"
-  return `${base}${studiesParam}${themeParam}`
+  // Só símbolo e intervalo: o URL público de /chart/ não aceita `studies` nem `theme`, por isso esses
+  // parâmetros eram ignorados. Os desenhos vão na imagem do print, não no link.
+  const { symbol, interval } = fallback
+  return `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}`
 }
 
 /** Captura nativa (igual botão «Take a snapshot» / Copiar imagem do TradingView). */
