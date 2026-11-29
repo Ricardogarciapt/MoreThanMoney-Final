@@ -119,6 +119,7 @@ export default function ChartSocialShareDialog({
     "",
   ])
   const [draftFromChart, setDraftFromChart] = useState(false)
+  const [draftFromAi, setDraftFromAi] = useState(false)
 
   const hasPrefetchImage = Boolean(prefetch?.image && prefetch.image.length > 80)
 
@@ -158,6 +159,48 @@ export default function ChartSocialShareDialog({
     setDraftFromChart(draft.detectedFromChart)
   }, [])
 
+  /**
+   * Sugestão por IA a partir da imagem, quando o gráfico não expôs níveis. Só preenche campos
+   * vazios; o utilizador confirma antes de publicar. Não bloqueia a pré-visualização.
+   */
+  const sugerirNiveisPorImagem = useCallback(async (image: string, simboloEsperado: string) => {
+    try {
+      const res = await fetch("/api/social/chart-levels", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image, symbol: simboloEsperado }),
+      })
+      if (!res.ok) return
+      const data = (await res.json()) as {
+        suggestion: {
+          direction: TradeDirection
+          entry: string
+          stopLoss: string
+          takeProfits: [string, string, string, string, string]
+        }
+        simboloVisivel: string | null
+      }
+      const s = data.suggestion
+      const temAlgo = Boolean(s.entry || s.stopLoss || s.takeProfits.some((t) => t.trim() !== ""))
+      if (temAlgo) {
+        setDirection((d) => d || s.direction)
+        setEntry((v) => v || s.entry)
+        setStopLoss((v) => v || s.stopLoss)
+        setTakeProfits((prev) => prev.map((v, i) => v || s.takeProfits[i]) as [string, string, string, string, string])
+        setDraftFromAi(true)
+      }
+      const base = (x: string) => (x.split(":").pop() ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()
+      if (data.simboloVisivel && base(data.simboloVisivel) !== base(simboloEsperado)) {
+        setWarnings((w) => [
+          ...w,
+          `O símbolo lido no gráfico (${data.simboloVisivel}) não coincide com ${simboloEsperado}. Confirma o link antes de publicar.`,
+        ])
+      }
+    } catch {
+      /* a sugestão é opcional */
+    }
+  }, [])
+
   const resetForm = useCallback(() => {
     setPhase("idle")
     setPreviewImage(null)
@@ -171,6 +214,7 @@ export default function ChartSocialShareDialog({
     setStopLoss("")
     setTakeProfits(["", "", "", "", ""])
     setDraftFromChart(false)
+    setDraftFromAi(false)
     setPublishSuccess(null)
     setCopyingImage(false)
     setAttachChartSnapshot(false)
@@ -203,6 +247,9 @@ export default function ChartSocialShareDialog({
         setChartLinkInput(prepared.snapshot.chartUrl)
       }
       applyTradeDraft(prepared.trade)
+      if (!prepared.trade.detectedFromChart && prepared.snapshot.image) {
+        void sugerirNiveisPorImagem(prepared.snapshot.image, prepared.snapshot.symbol)
+      }
       setPhase("ready")
 
       if (prepared.snapshot.image && !attachChartSnapshot) {
@@ -215,7 +262,7 @@ export default function ChartSocialShareDialog({
       setPhase("error")
       toast({ title: "Erro na captura", description: msg, variant: "destructive" })
     }
-  }, [prepareInput, applyTradeDraft, toast, prefetch?.chartUrl])
+  }, [prepareInput, applyTradeDraft, sugerirNiveisPorImagem, toast, prefetch?.chartUrl])
 
   const refreshTradeFromChart = useCallback(async () => {
     try {
@@ -640,6 +687,13 @@ export default function ChartSocialShareDialog({
                   Ler do gráfico
                 </Button>
               </h3>
+
+              {draftFromAi && (
+                <p className="text-xs text-amber-400/90 flex items-center gap-1">
+                  <CheckCircle2 className="h-3 w-3 shrink-0" />
+                  Sugestão por IA a partir da imagem — confirma antes de publicar. Conteúdo educativo, não é consultoria financeira.
+                </p>
+              )}
 
               {draftFromChart && (
                 <p className="text-xs text-amber-400/90 flex items-center gap-1">
