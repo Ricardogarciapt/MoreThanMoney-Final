@@ -699,7 +699,47 @@ function looksLikeTradeSignal(channelSlug?: string | null, content?: string | nu
 }
 
 /** O que o motor mede de um sinal a correr (ver /api/mtmcopy/signal-live). */
-type AoVivo = { pips: number | null; pct: number | null; exits?: number; entrou?: boolean; slBatido?: boolean }
+type AoVivo = {
+  pips: number | null
+  pct: number | null
+  exits?: number
+  entrou?: boolean
+  slBatido?: boolean
+  estado?: string
+  desfecho?: string | null
+  tps?: number[]
+  riscoPips?: number | null
+  resultadoPips?: number | null
+  r?: number | null
+}
+
+/**
+ * Estado do sinal no chat: pendente, em curso ou terminado, com o próximo alvo e o resultado em R.
+ * Usa a mesma regra de `lib/estado-sinal` que o /sinais do MTM Auto, para as duas apps dizerem o mesmo.
+ */
+function EstadoDoSinalChat({ aoVivo }: { aoVivo: AoVivo }) {
+  const terminado = Boolean(aoVivo.desfecho)
+  const emCurso = !terminado && Boolean(aoVivo.entrou)
+  const feitas = aoVivo.exits ?? 0
+  const tps = aoVivo.tps ?? []
+  const proximo = !terminado && tps[feitas] != null ? { n: feitas + 1, preco: tps[feitas] } : null
+  const rotulo = terminado ? `Terminado · ${aoVivo.desfecho}` : emCurso ? "Em curso" : "Pendente"
+  const cor = terminado
+    ? (aoVivo.desfecho ?? "").startsWith("+") ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+    : emCurso ? "bg-amber-500/15 text-amber-300" : "bg-white/10 text-gray-300"
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+      <span className={`px-2 py-0.5 rounded-lg font-semibold ${cor}`}>{rotulo}</span>
+      {feitas > 0 && <span className="px-2 py-0.5 rounded-lg bg-white/5 text-gray-300">TP{feitas} batido</span>}
+      {proximo && <span className="text-gray-400">Próximo alvo: <strong className="text-gray-200">TP{proximo.n}</strong> · {String(parseFloat(proximo.preco.toFixed(5)))}</span>}
+      {aoVivo.r != null && (
+        <span className={`font-semibold tabular-nums ${aoVivo.r >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+          {aoVivo.r >= 0 ? "+" : ""}{aoVivo.r.toFixed(2).replace(".", ",")} R
+        </span>
+      )}
+    </div>
+  )
+}
 
 
 function MessageBubble({
@@ -1021,6 +1061,7 @@ function MessageBubble({
                 <LinkPreviewCard preview={msg.link_preview} url={msg.link_url} />
               )}
               {inlineUrl && <InlineUrlPreview url={inlineUrl} />}
+              {aoVivo && <EstadoDoSinalChat aoVivo={aoVivo} />}
               {/* A CORRER: o que o sinal vale neste momento. Antes só os terminados traziam
                   números, e esses já não servem para decidir se vale a pena entrar. */}
               {aoVivo?.pips != null && (
