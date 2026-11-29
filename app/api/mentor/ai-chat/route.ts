@@ -8,6 +8,8 @@ import { juntarMemoria, montarSistema, separarNotas, type ContextoAluno } from "
 import { contextoDoAluno, salasDaSemana } from "@/lib/mentor/contexto-servidor"
 import { avisoOcupado } from "@/lib/mentor/ocupado"
 import { detetarLingua, limparRaciocinio, respostaNaLingua } from "@/lib/mentor/lingua"
+import { pedidoDeAnalise } from "@/lib/aida/analise"
+import { gerarRespostaMencaoAidaTelegram } from "@/lib/aida/mencao"
 
 /**
  * MENTOR MTM — o agente pessoal de cada aluno (revisão de 17/11, ver `lib/mentor/prompt.ts`).
@@ -73,6 +75,22 @@ export async function POST(request: NextRequest) {
     const stream = new ReadableStream({
       async start(controller) {
         try {
+          // ACESSO DIRETO À AIDA (pedido do Ricardo, 29/11): se o aluno pede análise, preço ou DCA,
+          // ou chama a AIDA pelo nome, responde a AIDA (mesmas regras: sem saldos, aviso educativo).
+          const chamaAida = /\baida\b|@aida/i.test(ultima.content)
+          if (pedidoDeAnalise(ultima.content) || chamaAida) {
+            const nomeAluno = String((contexto as { nome?: string })?.nome ?? "").split(" ")[0] || "aluno"
+            const respostaAida = await gerarRespostaMencaoAidaTelegram(nomeAluno, ultima.content)
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "text", text: respostaAida })}\n\n`))
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "done", fornecedor: "aida", emReserva: false })}\n\n`))
+            controller.close()
+            after(() =>
+              guardar(userId, ultima.content, respostaAida, separarNotas(respostaAida).notas, memoria, "aida", Boolean(porBotao)).catch((e) =>
+                console.error("[mentor] guardar (aida) falhou:", e?.message || e)
+              )
+            )
+            return
+          }
           const pedir = (s: string) =>
             chamarIAGratis({ tarefa: "mentor", sistema: s, mensagens: conversa, maxTokens: 900, temperatura: 0.7, preferencia: "qualidade" })
           let r = await pedir(sistema)
