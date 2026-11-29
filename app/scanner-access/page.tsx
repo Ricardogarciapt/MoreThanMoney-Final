@@ -17,7 +17,6 @@ import PositionCalculator from "@/components/position-calculator"
 import TradingJournalCalendar from "@/components/trading-journal-calendar"
 import TradingJournal from "@/components/trading-journal"
 import ScannerMobile from "@/components/mobile/scanner-mobile"
-import GraficoProprio from "@/components/scanner/grafico-proprio"
 import AlertasMtm from "@/components/alertas-mtm"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useToast } from "@/hooks/use-toast"
@@ -83,7 +82,6 @@ export default function ScannerAccessPage() {
   // Clique num alerta → encaminha o chart do scanner para o símbolo/timeframe/scanner do sinal
   const [scannerSymbol, setScannerSymbol] = useState<string | undefined>()
   const [scannerInterval, setScannerInterval] = useState<string | undefined>()
-  const [modoGrafico, setModoGrafico] = useState<"tv" | "proprio">("tv")
   const [scannerStudies, setScannerStudies] = useState<("Goldkiller" | "MTMScanner" | "Sensei" | "AurumFlow" | "TrendShot")[] | undefined>()
   const handleSelectAlert = ({ tvSymbol, interval, scannerKey }: { tvSymbol: string; interval: string; scannerKey: "Goldkiller" | "MTMScanner" | "Sensei" | "AurumFlow" | "TrendShot" }) => {
     setScannerSymbol(tvSymbol)
@@ -598,9 +596,6 @@ export default function ScannerAccessPage() {
                 </Button>
               </div>
             </div>
-            {modoGrafico === "proprio" ? (
-              <GraficoProprio symbol={scannerSymbol ?? "OANDA:XAUUSD"} tf={scannerInterval ?? "60"} />
-            ) : (
             <ScannerMobile
               integration="scanner-access"
               showScreener={showScreener}
@@ -609,7 +604,6 @@ export default function ScannerAccessPage() {
               externalInterval={scannerInterval}
               externalStudies={scannerStudies}
             />
-            )}
           </div>
         </div>
 
