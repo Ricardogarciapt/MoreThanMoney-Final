@@ -51,6 +51,7 @@ import ScannerScreener from "@/components/scanner-screener"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/auth-context"
 import ChartSocialShareDialog from "@/components/chart-social-share-dialog"
+import { capturarSnapshotProprio } from "@/lib/chart-snapshot-proprio"
 import { ehAdminUi, ehVipUi } from "@/lib/perfil-ui"
 import {
   buildChartShareSnapshot,
@@ -1348,6 +1349,8 @@ export default function TradingViewWidget({
                     chartContainer={containerRef.current}
                     urlFallback={chartUrlFallback}
                     captureChartImage={async () =>
+                      // Primeiro o nosso PNG (velas + desenhos); a captura do iframe só se falhar.
+                      (await capturarSnapshotProprio({ symbol: selectedSymbol, tf: favoriteTimeframe })) ??
                       captureChartScreenshot(
                         widgetRef.current?.chart?.() ?? null,
                         containerRef.current,
