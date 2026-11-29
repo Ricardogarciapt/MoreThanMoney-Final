@@ -44,7 +44,6 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import ScannerScreener from "@/components/scanner-screener"
-import GraficoProprio from "@/components/scanner/grafico-proprio"
 import { ehAdminUi, ehVipUi } from "@/lib/perfil-ui"
 import { 
   Maximize2, 
@@ -255,8 +254,6 @@ export default function ScannerMobile({
   const semCriptoNoIos = (s?: string) => (s && iosSemCripto && ehSimboloCripto(s) ? "OANDA:XAUUSD" : s)
   const [selectedSymbol, setSelectedSymbol] = useState(semCriptoNoIos(externalSymbol) || "OANDA:XAUUSD")
   const [selectedInterval, setSelectedInterval] = useState(externalInterval || "15")
-  // «Os meus desenhos»: gráfico próprio (velas públicas + desenhos gravados) no lugar do TradingView.
-  const [modoProprio, setModoProprio] = useState(false)
   const [selectedStudies, setSelectedStudies] = useState<ScannerKey[]>(() => {
     if (externalStudies?.length) return externalStudies
     if (typeof window === 'undefined') return ["AurumFlow"]
@@ -1147,14 +1144,6 @@ export default function ScannerMobile({
         {/* Fourth Row - Action Buttons */}
         <div className="flex items-center gap-2">
           <Button
-            onClick={() => setModoProprio((m) => !m)}
-            size="sm"
-            variant={modoProprio ? "default" : "outline"}
-            className={`flex-1 ${modoProprio ? "bg-[#D2A63C] text-black hover:bg-[#BB8525]" : "border-[#D2A63C]/60 text-[#D2A63C] hover:bg-[#D2A63C]/10"} ${isDesktop ? "h-9 text-sm" : "h-8 text-xs"}`}
-          >
-            {modoProprio ? "Ver TradingView" : "Os meus desenhos"}
-          </Button>
-          <Button
             onClick={toggleFullscreen}
             size="sm"
             className={`flex-1 bg-[#D2A63C] text-black hover:bg-[#BB8525] ${isDesktop ? "h-9 text-sm" : "h-8 text-xs"}`}
@@ -1313,12 +1302,9 @@ export default function ScannerMobile({
           className={isScannerAccess ? "w-full h-full min-h-full tv-chart-mount" : "w-full h-full"}
           style={{
             ...(isScannerAccess ? { minHeight: widgetHeight } : {}),
-            ...(modoProprio ? { display: "none" } : {}),
           }}
         />
-        {modoProprio && <GraficoProprio symbol={selectedSymbol} tf={selectedInterval} />}
-
-        {!modoProprio && !widgetLoaded && !error && (
+        {!widgetLoaded && !error && (
           <div className="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-black/90">
             <div className="text-center">
               <div className="w-12 h-12 border-4 border-[#D2A63C] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
@@ -1327,7 +1313,7 @@ export default function ScannerMobile({
           </div>
         )}
 
-        {!modoProprio && error && (
+        {error && (
           <div className="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-black/90">
             <div className="text-center p-4">
               <p className="text-red-400 mb-4">{error}</p>
