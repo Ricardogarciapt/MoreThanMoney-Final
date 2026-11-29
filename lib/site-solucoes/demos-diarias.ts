@@ -393,6 +393,25 @@ export const DEMOS_DIARIAS: DemoDiaria[] = [
     pecas: ['Telegram ou WhatsApp', 'Agente de IA com o guia de registo da casa', 'Painel do educador'],
     segmentos: ['parceria_redes', 'licenca_scanners'],
   },
+  {
+    slug: 'aulas-conducao-remarcar',
+    data: '2026-12-06',
+    titulo: 'Aulas e exames remarcados sem perder a vaga',
+    para: 'Escolas de condução e centros de formação',
+    dor: 'Um aluno falta, outro pede para mudar o horário e o exame fica por confirmar. Passo a semana ao telefone a ver quem vem.',
+    promessa: 'O aluno remarca pela mensagem, a instrutora vê a agenda atualizada e a vaga libertada vai logo para quem está à espera.',
+    roteiro: [
+      { quem: 'cliente', texto: 'Não consigo ir à aula de quarta às 18h00. Consigo remarcar para quinta?' },
+      { quem: 'agente', texto: 'Quinta às 18h00 tem vaga com a mesma instrutora. Confirmas?' },
+      { quem: 'cliente', texto: 'Sim, obrigado.' },
+      { quem: 'agente', texto: 'Remarcada para quinta às 18h00. A aula de quarta fica libertada para quem está à espera.' },
+      { quem: 'sistema', texto: 'Aula de quarta libertada na agenda e lista de espera avisada por ordem de chegada.' },
+      { quem: 'dono', texto: 'Ao abrir a agenda já vejo quem vem, quem remarcou e as vagas preenchidas.' },
+    ],
+    fica: ['Remarcação feita pela própria mensagem', 'Vaga libertada oferecida a quem espera', 'Agenda das instrutoras sempre atualizada'],
+    pecas: ['WhatsApp Cloud API', 'Agenda própria', 'Lista de espera no CRM próprio'],
+    segmentos: ['negocio_local'],
+  },
 ]
 
 /** YYYY-MM-DD em Lisboa. */
