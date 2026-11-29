@@ -1363,5 +1363,19 @@
   "«Olá Rita! A tua roupa está pronta. Levantas até às 19h00 ou preferes que a levemos a casa amanhã de manhã?»": "“Hi Rita! Your laundry is ready. Will you pick it up by 19:00, or would you prefer we bring it home tomorrow morning?”",
   "«Olá Sofia! A vacina anual da Pipa vence daqui a um mês. Tenho quarta às 9h30 ou sexta às 17h00 livres. Qual preferes?»": "“Hi Sofia! Pipa's annual vaccine is due in a month. I have Wednesday at 9:30 or Friday at 17:00 free. Which do you prefer?”",
   "«Olá Tomás, bem-vindo. Falta enviar o documento de identificação. Podes tirar a foto aqui mesmo.»": "“Hi Tomás, welcome. You still need to send your ID document. You can take the photo right here.”",
-  "«Recebido. Próximo passo: confirmar os dados de contacto. Se tiveres dúvidas, pergunta aqui.»": "“Received. Next step: confirm your contact details. If you have questions, ask here.”"
+  "«Recebido. Próximo passo: confirmar os dados de contacto. Se tiveres dúvidas, pergunta aqui.»": "“Received. Next step: confirm your contact details. If you have questions, ask here.”",
+ "Aulas e exames remarcados sem perder a vaga": "Classes and exams rescheduled without losing the slot",
+ "Escolas de condução e centros de formação": "Driving schools and training centres",
+ "Um aluno falta, outro pede para mudar o horário e o exame fica por confirmar. Passo a semana ao telefone a ver quem vem.": "A student misses a lesson, another asks to change the time and the exam stays unconfirmed. I spend the week on the phone seeing who's coming.",
+ "O aluno remarca pela mensagem, a instrutora vê a agenda atualizada e a vaga libertada vai logo para quem está à espera.": "The student reschedules through the message, the instructor sees the updated schedule, and the freed slot goes straight to whoever is waiting.",
+ "Não consigo ir à aula de quarta às 18h00. Consigo remarcar para quinta?": "I can't make the 6:00 PM class on Wednesday. Can I move it to Thursday?",
+ "Quinta às 18h00 tem vaga com a mesma instrutora. Confirmas?": "Thursday at 6:00 PM has a slot with the same instructor. Confirm?",
+ "Sim, obrigado.": "Yes, thanks.",
+ "Remarcada para quinta às 18h00. A aula de quarta fica libertada para quem está à espera.": "Rescheduled to Thursday at 6:00 PM. The Wednesday class is freed for whoever is waiting.",
+ "Aula de quarta libertada na agenda e lista de espera avisada por ordem de chegada.": "Wednesday class freed in the schedule and waiting list notified in order of arrival.",
+ "Ao abrir a agenda já vejo quem vem, quem remarcou e as vagas preenchidas.": "When I open the schedule I already see who's coming, who rescheduled and which slots are filled.",
+ "Remarcação feita pela própria mensagem": "Rescheduling done through the message itself",
+ "Vaga libertada oferecida a quem espera": "Freed slot offered to whoever is waiting",
+ "Agenda das instrutoras sempre atualizada": "Instructors' schedules always up to date",
+ "Lista de espera no CRM próprio": "Waiting list in our own CRM"
 }

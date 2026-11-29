@@ -1363,5 +1363,19 @@
   "«Olá Rita! A tua roupa está pronta. Levantas até às 19h00 ou preferes que a levemos a casa amanhã de manhã?»": "„Hallo Rita! Deine Wäsche ist fertig. Holst du sie bis 19:00 Uhr ab, oder sollen wir sie dir morgen früh nach Hause bringen?“",
   "«Olá Sofia! A vacina anual da Pipa vence daqui a um mês. Tenho quarta às 9h30 ou sexta às 17h00 livres. Qual preferes?»": "„Hallo Sofia! Pipas Jahresimpfung ist in einem Monat fällig. Ich habe Mittwoch um 9:30 Uhr oder Freitag um 17:00 Uhr frei. Was passt dir besser?“",
   "«Olá Tomás, bem-vindo. Falta enviar o documento de identificação. Podes tirar a foto aqui mesmo.»": "„Hallo Tomás, willkommen. Es fehlt noch das Ausweisdokument. Du kannst das Foto gleich hier machen.“",
-  "«Recebido. Próximo passo: confirmar os dados de contacto. Se tiveres dúvidas, pergunta aqui.»": "„Erhalten. Nächster Schritt: Kontaktdaten bestätigen. Wenn du Fragen hast, frag einfach hier.“"
+  "«Recebido. Próximo passo: confirmar os dados de contacto. Se tiveres dúvidas, pergunta aqui.»": "„Erhalten. Nächster Schritt: Kontaktdaten bestätigen. Wenn du Fragen hast, frag einfach hier.“",
+ "Aulas e exames remarcados sem perder a vaga": "Fahrstunden und Prüfungen umgebucht, ohne den Platz zu verlieren",
+ "Escolas de condução e centros de formação": "Fahrschulen und Ausbildungszentren",
+ "Um aluno falta, outro pede para mudar o horário e o exame fica por confirmar. Passo a semana ao telefone a ver quem vem.": "Ein Schüler fehlt, ein anderer möchte die Uhrzeit ändern, und die Prüfung bleibt unbestätigt. Ich verbringe die Woche am Telefon und sehe nach, wer kommt.",
+ "O aluno remarca pela mensagem, a instrutora vê a agenda atualizada e a vaga libertada vai logo para quem está à espera.": "Der Schüler bucht per Nachricht um, die Fahrlehrerin sieht den aktualisierten Plan, und der freie Platz geht sofort an den Nächsten auf der Warteliste.",
+ "Não consigo ir à aula de quarta às 18h00. Consigo remarcar para quinta?": "Ich schaffe die Stunde am Mittwoch um 18:00 Uhr nicht. Kann ich auf Donnerstag verschieben?",
+ "Quinta às 18h00 tem vaga com a mesma instrutora. Confirmas?": "Donnerstag um 18:00 Uhr ist mit derselben Fahrlehrerin frei. Bestätigst du?",
+ "Sim, obrigado.": "Ja, danke.",
+ "Remarcada para quinta às 18h00. A aula de quarta fica libertada para quem está à espera.": "Auf Donnerstag um 18:00 Uhr umgebucht. Die Mittwochsstunde ist für den Nächsten auf der Warteliste frei.",
+ "Aula de quarta libertada na agenda e lista de espera avisada por ordem de chegada.": "Mittwochsstunde im Plan freigegeben und die Warteliste in der Reihenfolge der Anmeldung benachrichtigt.",
+ "Ao abrir a agenda já vejo quem vem, quem remarcou e as vagas preenchidas.": "Wenn ich den Plan öffne, sehe ich schon, wer kommt, wer umgebucht hat und welche Plätze belegt sind.",
+ "Remarcação feita pela própria mensagem": "Umbuchung direkt über die Nachricht",
+ "Vaga libertada oferecida a quem espera": "Freier Platz wird demjenigen angeboten, der wartet",
+ "Agenda das instrutoras sempre atualizada": "Plan der Fahrlehrerinnen immer aktuell",
+ "Lista de espera no CRM próprio": "Warteliste im eigenen CRM"
 }
