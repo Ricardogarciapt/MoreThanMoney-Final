@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { getSupabaseAdmin } from "@/lib/admin-api-helpers"
-import { ehAdminUi, ehVipUi } from "@/lib/perfil-ui"
 import {
   CHART_SOCIAL_CATEGORIES,
   inferChartSocialCategory,
@@ -127,15 +126,10 @@ export async function POST(request: NextRequest) {
       .eq("id", session.user.id)
       .single()
 
-    // Mesma leitura de VIP do resto do site (qualquer um dos campos) — é a que o botão do
-    // scanner passa a usar, para o botão e a rota nunca discordarem.
-    const canPost = ehAdminUi(profile) || ehVipUi(profile)
-
-    if (!canPost) {
-      return NextResponse.json(
-        { error: "Apenas membros VIP ou Admin podem partilhar gráficos no Social." },
-        { status: 403 }
-      )
+    // Qualquer membro autenticado pode partilhar o seu gráfico no Social (pedido do Ricardo: o cliente
+    // deve poder gravar e partilhar as suas análises). Sem perfil, a sessão não chega a este ponto.
+    if (!profile) {
+      return NextResponse.json({ error: "Perfil não encontrado." }, { status: 403 })
     }
 
     let body: Record<string, unknown>
