@@ -35,6 +35,7 @@ import { auditarInstagram, CHAVE_AUDITORIA } from "@/lib/instagram/auditoria"
 export const dynamic = "force-dynamic"
 export const maxDuration = 300
 
+const CHAVE_SEM_TESTE = "ig_reels_teste_sem_permissao"
 const MAX_PER_RUN = 4
 const MAX_ATTEMPTS = 3
 
@@ -115,6 +116,11 @@ export async function GET(request: NextRequest) {
   const autoAgentes = lerAutoPublicar(autoRow?.value)
   let carrosselLigado: Record<"ricardo" | "mtm", boolean> | undefined
   let reelsRicardo: EstadoReelsRicardo | undefined
+  // Contas cuja app não tem permissão para reels de TESTE (24–27/11: os 17 reels do motor no
+  // @morethanmoney.pt falharam todos com «Application does not have permission»). Nelas o reel sai
+  // normal, para os seguidores, e não se guarda reserva. Aprende-se sozinho no primeiro erro.
+  const { data: semTesteRow } = await supabase.from("site_settings").select("value").eq("key", CHAVE_SEM_TESTE).maybeSingle()
+  const semTeste = new Set<string>(Array.isArray(semTesteRow?.value) ? semTesteRow.value.map(String) : [])
 
   for (const row of due) {
     if (String(row.created_by || "").startsWith("agente:") && !autoAgentes.ligado) {
@@ -192,7 +198,7 @@ export async function GET(request: NextRequest) {
       // se publico»: graduação MANUAL, a passagem aos seguidores é decisão dele na app.
       // 22/11 «rascunho duplicado»: os reels do motor (estudio-clone) saem como teste em QUALQUER conta e
       // guardam uma reserva; a reserva (reserva_de) é a cópia que sai normal, para os seguidores, se o teste viralizar.
-      trial: row.media_type === "REELS" && !row.reserva_de && (row.ig_account_id === IG_ID.ricardo
+      trial: row.media_type === "REELS" && !row.reserva_de && !semTeste.has(String(row.ig_account_id)) && (row.ig_account_id === IG_ID.ricardo
         || row.created_by === CRIADOR_REELS_CLONE
         || (row.created_by === CRIADOR_REELS_PESSOAL && reelsRicardo?.teste)) ? "MANUAL" : null,
     }
@@ -216,7 +222,7 @@ export async function GET(request: NextRequest) {
         status: "published",
         permalink: res.permalink,
       })
-      if (levaReserva(row, post.trial ?? null)) await guardarReserva(supabase, row).catch((e) => console.error("[ig-publish] reserva:", e?.message))
+      if (!semTeste.has(String(row.ig_account_id)) && levaReserva(row, post.trial ?? null)) await guardarReserva(supabase, row).catch((e) => console.error("[ig-publish] reserva:", e?.message))
       if (row.media_type === "REELS") await agendarReelEmStory(supabase, row)
       if (row.media_type === "REELS") {
         // Depois do Instagram estar marcado como publicado: falhar aqui não repete nem reverte o reel.
@@ -247,6 +253,17 @@ export async function GET(request: NextRequest) {
           })
           .eq("id", row.id)
         results.push({ id: row.id, status: "processing" })
+        continue
+      }
+      if (post.trial && /does not have permission/i.test(String(e?.message))) {
+        // Sem permissão para o teste: regista a conta e devolve o reel à fila para sair normal já na próxima ronda.
+        semTeste.add(String(row.ig_account_id))
+        await supabase.from("site_settings").upsert({ key: CHAVE_SEM_TESTE, value: [...semTeste] }, { onConflict: "key" })
+        await supabase
+          .from("social_scheduled_posts")
+          .update({ status: "approved", attempts: attempts - 1, error: "sem permissão para reel de teste: sai normal", updated_at: new Date().toISOString() })
+          .eq("id", row.id)
+        results.push({ id: row.id, status: "retry", reason: "conta sem reels de teste" })
         continue
       }
       const failed = attempts >= MAX_ATTEMPTS
