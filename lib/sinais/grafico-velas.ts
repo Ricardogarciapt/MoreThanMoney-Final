@@ -51,6 +51,8 @@ export interface SinalGrafico {
   ticker: string
   timeframe: string | null | undefined
   direcao: 'buy' | 'sell'
+  /** Gráfico sem sinal (imagem do gráfico próprio): cabeçalho neutro, sem COMPRA/VENDA. */
+  neutro?: boolean
   entry: number | null
   sl: number | null
   tps: number[]
@@ -411,12 +413,18 @@ export function desenhoVelasSinal(sig: SinalGrafico, velas: VelaRef[]): DesenhoV
   txt({ x: 18, y: 36, cor: '#ffffff', tam: 24, peso: 700, texto: sig.ticker.toUpperCase() })
   // Largura aproximada do ticker a 24px bold (~14,2 px por letra) + folga, para o crachá não pisar.
   const largTicker = 18 + Math.round(sig.ticker.trim().length * 14.2) + 14
+  if (sig.neutro) {
+    // Sem sinal: só o símbolo e o intervalo, sem crachá de direção nem nome de estratégia.
+    txt({ x: largTicker, y: 35, cor: MUTED, tam: 17, texto: rotuloTf(sig.timeframe) })
+    txt({ x: W - 18, y: 35, cor: GOLD, tam: 17, peso: 800, espacamento: 2, ancora: 'end', texto: 'MORE THAN MONEY' })
+  } else {
   partes.push(`<rect x="${largTicker}" y="15" width="92" height="26" rx="6" fill="${dirCor}"/>`)
   txt({ x: largTicker + 46, y: 34, cor: '#08131a', tam: 15, peso: 800, ancora: 'middle', texto: dirTxt })
   const nomeEstrategia = sig.marca?.nome || sig.alertName || 'MTM'
   txt({ x: largTicker + 108, y: 35, cor: sig.marca?.cor ?? MUTED, tam: 17, peso: 700, texto: nomeEstrategia })
   txt({ x: largTicker + 108 + larguraTexto(nomeEstrategia, 17) + 6, y: 35, cor: MUTED, tam: 17, texto: `· ${rotuloTf(sig.timeframe)}` })
   txt({ x: W - 18, y: 35, cor: GOLD, tam: 17, peso: 800, espacamento: 2, ancora: 'end', texto: 'MORE THAN MONEY' })
+  }
 
   // ── rodapé com os parâmetros ────────────────────────────────────────────────
   partes.push(`<rect x="0" y="${H - RODAPE}" width="${W}" height="${RODAPE}" fill="${PANEL}"/>`)
