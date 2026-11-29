@@ -46,7 +46,22 @@ export async function POST(request: NextRequest) {
     const {
       data: { session },
     } = await supabase.auth.getSession()
-    if (!session) return NextResponse.json({ error: "Não autenticado" }, { status: 401 })
+    if (!session) {
+      // Sem login: a AIDA mostra só uma mensagem fixa com convite a entrar (decisão do coordenador,
+      // 29/11). Sem chamada à IA, logo sem custo nem abuso.
+      const bemVindo = "Olá! Sou a AIDA, da equipa MoreThanMoney. Para falarmos sobre análise, preços ou DCA, cria a tua conta ou entra na tua conta. Depois estou aqui para te ajudar."
+      const enc = new TextEncoder()
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(enc.encode(`data: ${JSON.stringify({ type: "text", text: bemVindo })}\n\n`))
+            controller.enqueue(enc.encode(`data: ${JSON.stringify({ type: "done", fornecedor: "aida-convite", emReserva: false })}\n\n`))
+            controller.close()
+          },
+        }),
+        { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" } }
+      )
+    }
     const userId = session.user.id
 
     const body = await request.json()
