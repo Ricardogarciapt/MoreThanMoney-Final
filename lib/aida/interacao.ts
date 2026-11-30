@@ -8,6 +8,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { chamarIAGratis } from '@/lib/ia/chamar'
+import { devePromoverAulas, linhaPromocaoAulas } from '@/lib/aida/promocao'
 import { resolveAidaUserId } from '@/lib/aida/perfil'
 import { CANAL_BOM_DIA, horaLisboa, notificarAida } from '@/lib/aida/bom-dia'
 
@@ -70,17 +71,20 @@ export async function correrInteracaoAida(db: SupabaseClient, agora: Date = new 
       .order('created_at', { ascending: false })
       .limit(12)
 
+    const promover = devePromoverAulas(horaLisboaDe(agora))
+    const pedido = contextoParaAida(recentes ?? []) + (promover ? '\n\nNesta intervenção podes falar, em 1 frase educativa e sem exagero, das aulas da Maria Costa (She Is Faceless). Não digas que és IA a vender nada.' : '')
     const resposta = await chamarIAGratis({
       sistema: SISTEMA_AIDA,
-      mensagens: [{ role: 'user', content: contextoParaAida(recentes ?? []) }],
+      mensagens: [{ role: 'user', content: pedido }],
       maxTokens: 160,
       temperatura: 0.7,
       tarefa: 'aida-interacao',
       preferencia: 'rapido',
     })
 
-    const texto = resposta.texto.trim()
+    let texto = resposta.texto.trim()
     if (!texto || texto === 'SILENCIO') return { estado: 'silencio' }
+    if (promover) texto = `${texto}\n\n${linhaPromocaoAulas(agora.getDate() + (horaLisboaDe(agora) === 16 ? 1 : 0))}`
 
     const userId = await resolveAidaUserId(db)
     const { data: msg, error } = await db.from('chat_messages').insert({
@@ -101,3 +105,8 @@ export async function correrInteracaoAida(db: SupabaseClient, agora: Date = new 
   }
 }
 
+
+/** Hora em Lisboa de uma data (a corrida agenda-se por hora local). */
+function horaLisboaDe(agora: Date): number {
+  return Number(new Intl.DateTimeFormat('pt-PT', { hour: 'numeric', hour12: false, timeZone: 'Europe/Lisbon' }).format(agora))
+}

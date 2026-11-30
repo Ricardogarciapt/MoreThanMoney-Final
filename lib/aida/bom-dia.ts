@@ -6,6 +6,7 @@
  * Não revela saldos, não mostra números de desempenho e não promete lucros.
  * Corre dentro do cron `social-link-preview` (a vercel.json está no tecto de crons).
  */
+import { linhaPromocaoAulas } from '@/lib/aida/promocao'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { resolveAidaUserId } from '@/lib/aida/perfil'
 import { notifyChatChannelMessage } from '@/lib/chat-channel-notify'
@@ -92,6 +93,7 @@ export function textoBomDia(agora: Date, alertaEmergencia?: string | null): stri
     ...(ocasiao ? ['', ocasiao] : []),
     '',
     `💡 Foco do dia: ${foco}`,
+    ...(indiceDoDia(dia + 'p', 2) === 0 ? ['', linhaPromocaoAulas(indiceDoDia(dia, 3))] : []),
     '',
     '⚠️ Conteúdo educativo. Não é aconselhamento financeiro.',
   ].join('\n')
