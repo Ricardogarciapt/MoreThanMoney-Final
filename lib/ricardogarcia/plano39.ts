@@ -38,8 +38,10 @@ export function semearPlano() {
     const ids = P.novas.map((x: any) => x.id)
     const { data } = await db().from('rg_app_missoes').select('id').in('id', ids)
     const ja = new Set((data || []).map(x => x.id))
+    // A tabela só aceita treino, mindset e digital (migração 270). Rede e melhoria entram como digital e mindset.
+    const TIPO_BD: Record<string, string> = { treino: 'treino', mindset: 'mindset', digital: 'digital', networking: 'digital', produtividade: 'mindset' }
     const falta = P.novas.filter((x: any) => !ja.has(x.id)).map((x: any, k: number) => ({
-      id: x.id, tipo: x.tipo, titulo: x.titulo, resumo: x.resumo, conteudo: x.conteudo,
+      id: x.id, tipo: TIPO_BD[x.tipo] || 'mindset', titulo: x.titulo, resumo: x.resumo, conteudo: x.conteudo,
       xp: x.xp || 20, min_seg: x.min_seg || 0, ordem: 100 + k, activo: true,
     }))
     if (falta.length) {

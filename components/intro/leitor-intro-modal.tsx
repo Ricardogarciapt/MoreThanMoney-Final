@@ -70,6 +70,30 @@ function LeitorPlaylist({ playlistId }: { playlistId: string }) {
   const [pronto, setPronto] = useState(false)
   const [aulas, setAulas] = useState<string[]>([])
   const [indice, setIndice] = useState(0)
+  const [titulos, setTitulos] = useState<Record<string, string>>({})
+
+  // O IFrame API da YouTube só devolve os IDs das aulas; os títulos vêm do oEmbed (público, sem chave).
+  useEffect(() => {
+    let cancelado = false
+    const pedidos = aulas
+      .filter((id) => id && !titulos[id])
+      .map((id) =>
+        fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}&format=json`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j) => (j?.title ? [id, String(j.title)] as const : null))
+          .catch(() => null),
+      )
+    if (pedidos.length === 0) return
+    Promise.all(pedidos).then((res) => {
+      if (cancelado) return
+      const novos: Record<string, string> = {}
+      for (const par of res) if (par) novos[par[0]] = par[1]
+      if (Object.keys(novos).length > 0) setTitulos((antes) => ({ ...antes, ...novos }))
+    })
+    return () => {
+      cancelado = true
+    }
+  }, [aulas]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let cancelado = false
@@ -200,7 +224,10 @@ function LeitorPlaylist({ playlistId }: { playlistId: string }) {
                   }`}
                 >
                   <span className="w-5 shrink-0 text-[11px] tabular-nums">{i + 1}</span>
-                  <span className="truncate">{i < indice ? "Vista" : i === indice ? "A ver" : "Aula"}</span>
+                  <span className="min-w-0 flex-1 truncate">{titulos[_id] || `Aula ${i + 1}`}</span>
+                  <span className="shrink-0 text-[10px] uppercase tracking-wide text-gray-500">
+                    {i < indice ? "Vista" : i === indice ? "A ver" : ""}
+                  </span>
                 </button>
               ))}
             </div>

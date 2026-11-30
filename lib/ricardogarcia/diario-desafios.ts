@@ -3,6 +3,7 @@
 // Desafios: qualquer membro cria um desafio de 3, 7, 14 ou 30 dias, público ou só para si; os outros
 // juntam-se, fazem check-in uma vez por dia e ganham XP. Três denúncias tiram um desafio do ar.
 import { db } from '@/lib/ricardogarcia/app'
+import { semearDesafiosOficiais } from '@/lib/ricardogarcia/desafios-oficiais'
 
 export const DIAS_DESAFIO = [3, 7, 14, 30]
 
@@ -16,6 +17,7 @@ export async function diarioLivre(membroId: string) {
 
 /** Desafios que o membro vê: os seus, aqueles em que entrou e os públicos mais recentes. */
 export async function desafiosDoMembro(membroId: string, dia: string) {
+  await semearDesafiosOficiais()
   const [pub, minhas] = await Promise.all([
     db().from('rg_app_desafios_m').select('id, autor_id, titulo, descricao, dias, publico, criado').eq('publico', true).eq('oculto', false).order('criado', { ascending: false }).limit(30),
     db().from('rg_app_desafios_m_adesoes').select('desafio_id, inicio, checkins, ultimo, concluido').eq('membro_id', membroId),

@@ -13,7 +13,7 @@ import { lerEtiquetas } from '@/lib/contas/etiquetas-servidor'
 import { carregarPainelMestres } from '@/lib/mestres/servidor/painel-leitura'
 import { mestresPorConta } from '@/lib/mestres/painel'
 import { rotuloUsoT2T } from '@/lib/mtmcopy/alvo-t2t'
-import { linhaDeAgua, provenienciaDoMotor, type LinhaDeAgua, type Proveniencia } from '../linha-de-agua'
+import { linhaDeAgua, provenienciaDaConta, type LinhaDeAgua, type Proveniencia } from '../linha-de-agua'
 
 /**
  * CONTAS — todas as contas numa lista (MT4/MT5/TradeLocker/MTM Funded; cliente, casa, seguidoras,
@@ -100,12 +100,12 @@ export async function carregarContas(): Promise<{ contas: ContaCentro[]; avisos:
  * simulado). Devolver o saldo sem a origem era o que deixava um +18% simulado passar por real.
  */
 function saldoAuto(
-  funded: { saldo: number | null; inicial: number | null; motor: string | null } | null,
+  funded: { saldo: number | null; inicial: number | null; motor: string | null; tipo?: string | null } | null,
   site: number | undefined,
   maximo: number | null,
 ): { saldo: number | null; saldoFonte: ContaCentro['saldoFonte']; saldoInicial: number | null; proveniencia: Proveniencia } {
   if (funded?.saldo != null) {
-    return { saldo: funded.saldo, saldoFonte: 'atual', saldoInicial: funded.inicial, proveniencia: provenienciaDoMotor(funded.motor) }
+    return { saldo: funded.saldo, saldoFonte: 'atual', saldoInicial: funded.inicial, proveniencia: provenienciaDaConta(funded.tipo, funded.motor) }
   }
   // Sem saldo da MTM Funded, o número é de uma conta de corretora: real, e sem linha de partida
   // declarada (o `baseline_balance` é a referência de quando se ligou, não uma linha de água).
@@ -187,10 +187,10 @@ async function lerContas(): Promise<{ contas: ContaCentro[]; avisos: string[]; l
   for (const c of site.linhas) { const acc = txt(c.metaapi_account_id); const s = num(c.baseline_balance); if (acc && s != null) saldoSitePorMetaApi.set(acc, s) }
   // Uma conta MTM Funded por id: saldo, a linha de partida e o motor (real vs simulado). As contas
   // MTM Auto e do site que apontam para uma delas herdam as TRÊS coisas, nunca só o número.
-  const fundedPorId = new Map<string, { saldo: number | null; inicial: number | null; motor: string | null }>()
+  const fundedPorId = new Map<string, { saldo: number | null; inicial: number | null; motor: string | null; tipo: string | null }>()
   const equityFunded = new Map<string, number>()
   for (const f of funded.linhas) {
-    fundedPorId.set(String(f.id), { saldo: num(f.sim_saldo), inicial: num(f.saldo_inicial), motor: txt(f.motor) })
+    fundedPorId.set(String(f.id), { saldo: num(f.sim_saldo), inicial: num(f.saldo_inicial), motor: txt(f.motor), tipo: txt(f.tipo) })
     const e = num(f.sim_equity)
     if (e != null) equityFunded.set(String(f.id), e)
   }
@@ -268,7 +268,7 @@ async function lerContas(): Promise<{ contas: ContaCentro[]; avisos: string[]; l
       metaapi: metaapi(txt(f.metaapi_account_id), f.motor === 'sim' ? 'simulada' : null), contaMetaApi: false,
       usos: [f.motor === 'sim' ? 'Simulada' : 'MT5', ...(mestre ? [`${mestre.rotulo} (motor: ${mestre.modo})`] : []), ...(f.segue_estrategia ? [`Segue ${f.segue_estrategia}`] : []), ...(f.aceita_t2t ? ['Aceita T2T'] : []), ...(usosRota.get(`funded:${f.id}`) ?? [])],
       estrategias: f.segue_estrategia ? [String(f.segue_estrategia)] : [], saldo: num(f.sim_saldo), saldoFonte: num(f.sim_saldo) == null ? null : 'atual',
-      saldoInicial: num(f.saldo_inicial), proveniencia: provenienciaDoMotor(txt(f.motor)), linhaDeAgua: SEM_LINHA, equity: num(f.sim_equity),
+      saldoInicial: num(f.saldo_inicial), proveniencia: provenienciaDaConta(txt(f.tipo), txt(f.motor)), linhaDeAgua: SEM_LINHA, equity: num(f.sim_equity),
       ultimaActividade: txt(f.sim_ultimo_dia), criadaEm: txt(f.created_at), atualizadaEm: txt(f.updated_at),
     })
   }

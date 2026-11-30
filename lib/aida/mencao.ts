@@ -13,6 +13,7 @@ import { resolveAidaUserId } from '@/lib/aida/perfil'
 import { CANAL_BOM_DIA, notificarAida } from '@/lib/aida/bom-dia'
 import { MARCA_INTERACAO, SISTEMA_AIDA } from '@/lib/aida/interacao'
 import { respostaDeAnalise } from '@/lib/aida/analise'
+import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 
 const MENCAO_AIDA = /(^|\s)@aida\b/i
 
@@ -52,6 +53,18 @@ export async function responderMencaoAida(
   db: SupabaseClient,
   p: { channelSlug: string; texto: string; nome: string; messageId: string; userId: string },
 ): Promise<{ estado: string; erro?: string }> {
+  const resultado = await responderMencaoAidaInterno(db, p)
+  console.log('[aida-mencao]', JSON.stringify({ canal: p.channelSlug, msg: p.messageId, ...resultado }))
+  if (resultado.estado === 'erro') console.error('[aida-mencao] falhou:', resultado.erro)
+  return resultado
+}
+
+async function responderMencaoAidaInterno(
+  db: SupabaseClient,
+  p: { channelSlug: string; texto: string; nome: string; messageId: string; userId: string },
+): Promise<{ estado: string; erro?: string }> {
+  // Escrita com a chave de serviço: o cliente do membro é barrado pela regra de INSERT (user_id tem de ser o do próprio).
+  const escrita = getSupabaseAdmin()
   try {
     if (!canalOuvidoPelaAida(p.channelSlug)) return { estado: 'canal_fora' }
     if (!mencionaAida(p.texto)) return { estado: 'sem_mencao' }
@@ -66,8 +79,8 @@ export async function responderMencaoAida(
     // Pedido de análise técnica, preço ou DCA: resposta com números reais (lib/aida/analise).
     const analise = await respostaDeAnalise(p.texto, p.nome)
     if (analise) {
-      const aidaId0 = await resolveAidaUserId(db)
-      const { data: m0, error: e0 } = await db.from('chat_messages').insert({
+      const aidaId0 = await resolveAidaUserId(escrita)
+      const { data: m0, error: e0 } = await escrita.from('chat_messages').insert({
         channel_slug: p.channelSlug,
         user_id: aidaId0,
         content: `${MARCA_INTERACAO}${analise.slice(0, 1200)}`,
@@ -95,8 +108,8 @@ export async function responderMencaoAida(
     const gerado = resposta.texto.trim()
     const texto = !gerado || gerado === 'SILENCIO' ? respostaDeRecurso(p.nome) : gerado
 
-    const aidaId = await resolveAidaUserId(db)
-    const { data: msg, error } = await db.from('chat_messages').insert({
+    const aidaId = await resolveAidaUserId(escrita)
+    const { data: msg, error } = await escrita.from('chat_messages').insert({
       channel_slug: p.channelSlug,
       user_id: aidaId,
       content: `${MARCA_INTERACAO}${texto.slice(0, 600)}`,
@@ -135,4 +148,42 @@ export async function gerarRespostaMencaoAidaTelegram(nome: string, texto: strin
   } catch {
     return respostaDeRecurso(nome)
   }
+}
+
+/**
+ * Rede de segurança (cron a cada 15 min): procura menções a @aida das últimas 84 h em canais ouvidos
+ * que ainda não têm resposta da AIDA (reply_to_id) e responde-lhes. Máximo de 5 por corrida.
+ */
+export async function repararMencoesAida(db: SupabaseClient): Promise<{ encontradas: number; respondidas: number }> {
+  const desde = new Date(Date.now() - 84 * 3_600_000).toISOString()
+  const { data: mencoes } = await db
+    .from('chat_messages')
+    .select('id, channel_slug, content, user_id')
+    .ilike('content', '%@aida%')
+    .gte('created_at', desde)
+    .order('created_at', { ascending: true })
+    .limit(50)
+  const candidatas = (mencoes ?? []).filter((m) => canalOuvidoPelaAida(m.channel_slug) && mencionaAida(m.content))
+  if (!candidatas.length) return { encontradas: 0, respondidas: 0 }
+
+  const { data: respostas } = await db
+    .from('chat_messages')
+    .select('reply_to_id')
+    .in('reply_to_id', candidatas.map((m) => m.id))
+  const jaRespondidas = new Set((respostas ?? []).map((r) => r.reply_to_id))
+  const pendentes = candidatas.filter((m) => !jaRespondidas.has(m.id)).slice(0, 5)
+
+  let respondidas = 0
+  for (const m of pendentes) {
+    const { data: autor } = await db.from('profiles').select('full_name').eq('id', m.user_id).maybeSingle()
+    const r = await responderMencaoAida(db, {
+      channelSlug: m.channel_slug,
+      texto: m.content ?? '',
+      nome: autor?.full_name || 'Membro',
+      messageId: m.id,
+      userId: m.user_id,
+    })
+    if (r.estado === 'respondeu' || r.estado === 'analise') respondidas++
+  }
+  return { encontradas: pendentes.length, respondidas }
 }

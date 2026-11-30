@@ -1,0 +1,18 @@
+{
+  "appId": "pt.morethanmoney.missao",
+  "appName": "Missão",
+  "webDir": "www",
+  "server": {
+    "url": "https://www.morethanmoney.pt/ricardogarcia/app",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0b0b0c"
+  },
+  "ios": {
+    "backgroundColor": "#0b0b0c",
+    "contentInset": "never"
+  }
+}

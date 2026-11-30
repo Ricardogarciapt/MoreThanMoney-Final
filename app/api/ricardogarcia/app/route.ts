@@ -16,6 +16,7 @@ import { configPush, guardarToken, tirarToken } from '@/lib/ricardogarcia/push'
 import { missoesDoMembro, FASES } from '@/lib/ricardogarcia/plano39'
 import { falarComMentor, historico as historicoMentor } from '@/lib/ricardogarcia/mentor'
 import { DIAS_DESAFIO, desafiosDoMembro, diarioLivre, textoLivre } from '@/lib/ricardogarcia/diario-desafios'
+import { tokenCalendario } from '@/lib/ricardogarcia/calendario'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -116,6 +117,7 @@ async function estado(m: any) {
       admin: souAdmin(m),
     },
     avatar_opcoes: { rostos: ROSTOS, fundos: Object.keys(FUNDOS), molduras: Object.keys(MOLDURAS) },
+    calendario: { url: `/api/ricardogarcia/app/calendario?m=${m.id}&t=${tokenCalendario(m.id)}` },
     push: configPush(), push_prefs: { missao: true, chat: true, serie: true, ...(m.push_prefs || {}) },
     patentes: PATENTES,
     hoje: { dia, xp: porDia.get(dia)?.xp || 0, max: eco.xp_dia_max + eco.bonus_dia_completo },
