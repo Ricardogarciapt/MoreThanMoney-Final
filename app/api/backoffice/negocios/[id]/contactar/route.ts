@@ -2,8 +2,8 @@
  * CONTACTAR UMA PESSOA PELAS CONTAS DA CASA (30/11/2026).
  *
  * Quem escreve é sempre a MoreThanMoney: WhatsApp pelo número da casa (Cloud API), email pela caixa
- * da casa, Telegram pelo bot MTM. O Instagram não passa por aqui — a Meta não deixa abrir DM a quem
- * não nos escreveu; o modal copia a mensagem e abre o perfil @morethanmoney.pt.
+ * da casa, Telegram pelo bot MTM, Instagram pela conta @morethanmoney.pt (resposta privada a quem
+ * comentou nos últimos 7 dias). Sem comentário nessa janela, a Meta recusa: o modal oferece copiar.
  *
  * Quem pode: quem tem o pipeline (`bo.pipeline_proprio`) e, ou participa no negócio, ou é um lead da
  * bolsa comum (ver `lib/backoffice-negocios.ts`). Ninguém contacta um negócio alheio com dono.
@@ -20,6 +20,8 @@ import { ehCanalDeContacto, primeiroNomeVisivel, textoParaEnvio, CONTA_DA_CASA }
 import { enviarTextoOuTemplate } from '@/lib/whatsapp/texto-ou-template'
 import { createMailTransporter, mailFrom, prepareBrandedEmailHtml, brandedMailAttachments } from '@/lib/mail-transport'
 import { getMtmcopyBotToken } from '@/lib/mtmcopy/telegram-bot'
+import { respostaPrivada } from '@/lib/instagram/resposta-privada'
+import { carregarTokensIG, tokenDaCasaIG } from '@/lib/instagram/dm-closer'
 
 export const dynamic = 'force-dynamic'
 
@@ -96,8 +98,30 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         ? { ok: true, detalhe: 'Enviado pelo bot MTM.' }
         : { ok: false, detalhe: d.description ?? 'O bot não conseguiu enviar (a pessoa bloqueou o bot ou nunca o abriu).' }
     } else {
-      // Instagram: a Meta não deixa abrir DM a quem não nos escreveu. O modal copia e abre o perfil da casa.
-      return NextResponse.json({ ok: false, modo: 'copiar', detalhe: 'O Instagram não envia daqui. Copia a mensagem e envia pelo @morethanmoney.pt.' }, { status: 200 })
+      // Instagram: a Meta só deixa uma resposta privada a quem comentou, uma vez, nos 7 dias seguintes ao comentário.
+      // Sem comentário nessa janela, a casa não pode abrir conversa — o modal oferece copiar à mão.
+      const handle = String(n.instagram_handle ?? '').replace(/^@/, '').trim().toLowerCase()
+      if (!handle) return NextResponse.json({ error: 'Este negócio não tem Instagram.' }, { status: 422 })
+      const desde = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()
+      const { data: comentario } = await db
+        .from('ig_leads')
+        .select('comment_id, created_at')
+        .ilike('commenter', handle)
+        .gte('created_at', desde)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (!comentario?.comment_id) {
+        return NextResponse.json({ ok: false, modo: 'copiar', detalhe: 'A Meta não deixa a casa escrever a quem não comentou nos últimos 7 dias. Copia a mensagem e envia pelo @morethanmoney.pt.' }, { status: 200 })
+      }
+      await carregarTokensIG()
+      const token = tokenDaCasaIG()
+      if (!token) return NextResponse.json({ ok: false, detalhe: 'Sem token do Instagram da casa configurado.' }, { status: 502 })
+      const r = await respostaPrivada(String(comentario.comment_id), texto, token)
+      resultado = {
+        ok: r.ok,
+        detalhe: r.ok ? 'Enviado por Instagram pela conta @morethanmoney.pt.' : (r.json?.error?.message || 'A Meta não aceitou o envio.'),
+      }
     }
   } catch (e) {
     return NextResponse.json({ ok: false, detalhe: e instanceof Error ? e.message : 'Falha no envio.' }, { status: 502 })
