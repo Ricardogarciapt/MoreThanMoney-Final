@@ -1004,6 +1004,15 @@ export default function ScannerMobile({
     }
     const link = normalizeNativeTradingViewShareUrl(match[0])
     if (!(isAdmin || isVip)) {
+      // Folha nativa do dispositivo (WhatsApp, Telegram, etc.) quando existir.
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        try {
+          await navigator.share({ title: "Gráfico MoreThanMoney", url: link })
+          return
+        } catch {
+          // Cancelado pelo utilizador ou não suportado: cai no aviso abaixo.
+        }
+      }
       toast({ title: "Link nativo pronto", description: link })
       return
     }
@@ -1243,6 +1252,11 @@ export default function ScannerMobile({
                 <Share2 className="w-3 h-3" />
               )}
             </Button>
+          )}
+          {!isNativeApp() && isDesktop && (
+            <span className="text-[10px] text-gray-400 whitespace-nowrap">
+              Copia o link no ícone de partilha do gráfico e depois carrega aqui.
+            </span>
           )}
 
           {isScannerAccess && (isAdmin || isVip) && (
