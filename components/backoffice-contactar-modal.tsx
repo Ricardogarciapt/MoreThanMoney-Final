@@ -53,6 +53,8 @@ export function ModalContactar({ negocioId, canal, pessoa, onFechar }: Props) {
   const [texto, setTexto] = useState<string>(opcoes[0].texto)
   const [a, setA] = useState(false)
   const [resultado, setResultado] = useState<{ ok: boolean; detalhe: string } | null>(null)
+  // Só fica ligado quando a casa não pode enviar por Instagram (sem comentário nos últimos 7 dias).
+  const [podeCopiar, setPodeCopiar] = useState(false)
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onFechar()
@@ -66,11 +68,13 @@ export function ModalContactar({ negocioId, canal, pessoa, onFechar }: Props) {
     setEscolhida(id)
     setTexto(o.texto)
     setResultado(null)
+    setPodeCopiar(false)
   }
 
   async function enviar() {
     setA(true)
     setResultado(null)
+    setPodeCopiar(false)
     try {
       const r = await fetch(`/api/backoffice/negocios/${negocioId}/contactar`, {
         method: 'POST',
@@ -79,7 +83,8 @@ export function ModalContactar({ negocioId, canal, pessoa, onFechar }: Props) {
       })
       const d = (await r.json().catch(() => ({}))) as { ok?: boolean; detalhe?: string; error?: string; modo?: string }
       if (d.modo === 'copiar') {
-        await copiar()
+        setPodeCopiar(true)
+        setResultado({ ok: false, detalhe: d.detalhe ?? 'Não foi possível enviar daqui.' })
         return
       }
       setResultado({ ok: Boolean(r.ok && d.ok), detalhe: d.detalhe ?? d.error ?? 'Sem resposta do servidor.' })
@@ -158,16 +163,17 @@ export function ModalContactar({ negocioId, canal, pessoa, onFechar }: Props) {
 
         <div className="flex items-center justify-between gap-3">
           <p className="text-[11px] text-zinc-600">Lê antes de enviar. Só sai quando carregas no botão.</p>
-          {canal === 'instagram' ? (
-            <button
-              type="button"
-              onClick={() => void copiar()}
-              disabled={a || !texto.trim()}
-              className="rounded-md bg-[#D2A63C] px-4 py-2 text-sm font-semibold text-black disabled:opacity-40"
-            >
-              Copiar e abrir Instagram da casa
-            </button>
-          ) : (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {canal === 'instagram' && podeCopiar && (
+              <button
+                type="button"
+                onClick={() => void copiar()}
+                disabled={a || !texto.trim()}
+                className="rounded-md border border-[#D2A63C] px-3 py-2 text-sm text-[#E9C46A] disabled:opacity-40"
+              >
+                Copiar e abrir Instagram da casa
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void enviar()}
@@ -176,7 +182,7 @@ export function ModalContactar({ negocioId, canal, pessoa, onFechar }: Props) {
             >
               {a ? 'A enviar…' : `Enviar por ${ROTULO_CANAL[canal]}`}
             </button>
-          )}
+          </div>
         </div>
       </div>
     </div>

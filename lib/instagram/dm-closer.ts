@@ -180,6 +180,11 @@ function brandToken(): string | null {
   return tokensBase.INSTAGRAM_TOKEN?.trim() || process.env.INSTAGRAM_TOKEN?.trim() || null
 }
 
+/** Token da conta da casa (@morethanmoney.pt) — para contactos feitos pelo backoffice. Chamar `carregarTokensIG()` antes. */
+export function tokenDaCasaIG(): string | null {
+  return brandToken()
+}
+
 /** Escolhe o token IG certo para a conta que recebeu a mensagem (marca vs pessoal). */
 export function tokenForIgAccount(igAccountId: string | null): string | null {
   return candidateTokensForIgAccount(igAccountId)[0] || null
