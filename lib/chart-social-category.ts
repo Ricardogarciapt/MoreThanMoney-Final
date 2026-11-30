@@ -1,5 +1,5 @@
 /** Categorias do feed Social (app-mobile) para gráficos partilhados */
-export type ChartSocialCategory = "crypto" | "forex"
+export type ChartSocialCategory = "crypto" | "forex" | "etfs"
 
 const CRYPTO_PREFIXES = ["BINANCE:", "COINBASE:", "KRAKEN:", "BITSTAMP:"]
 
@@ -14,4 +14,5 @@ export function inferChartSocialCategory(symbol: string): ChartSocialCategory {
 export const CHART_SOCIAL_CATEGORIES: { value: ChartSocialCategory; label: string }[] = [
   { value: "crypto", label: "Criptomoedas" },
   { value: "forex", label: "Forex" },
+  { value: "etfs", label: "ETFs" },
 ]

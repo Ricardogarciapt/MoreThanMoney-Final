@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
 
         // Se for mobile_only, limitar aos grupos principais: Social, Crypto, Forex, Trade
         if (mobileOnly) {
-          const allowedNames = ['social', 'crypto', 'forex', 'trade']
+          const allowedNames = ['social', 'crypto', 'forex', 'etf', 'trade']
           uniqueGroups = uniqueGroups.filter((g: any) => {
             const name = (g.name || '').toLowerCase()
             return allowedNames.some(keyword => name.includes(keyword))
@@ -170,12 +170,13 @@ export async function GET(request: NextRequest) {
           const isTradeChat = name.includes('trade')
           const isCryptoChat = name.includes('crypto')
           const isForexChat = name.includes('forex')
+          const isEtfChat = name.includes('etf')
 
           let canPost = false
           if (isSocialChat) {
             // Social Chat: todos podem publicar
             canPost = true
-          } else if (isTradeChat || isCryptoChat || isForexChat) {
+          } else if (isTradeChat || isCryptoChat || isForexChat || isEtfChat) {
             // Trade / Crypto / Forex Chat: apenas admins e VIPs podem publicar
             canPost = isAdmin || isVip
           } else {

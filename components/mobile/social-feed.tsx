@@ -72,6 +72,7 @@ interface StoryPreview {
 const CATEGORIES = [
   { id: "updates", label: "amC.feed.cat.updates", icon: "🆕", color: "from-blue-500 to-cyan-500" },
   { id: "forex", label: "amC.feed.cat.forex", icon: "💹", color: "from-green-500 to-emerald-500" },
+  { id: "etfs", label: "amC.feed.cat.etfs", icon: "📈", color: "from-teal-500 to-cyan-500" },
   { id: "crypto", label: "amC.feed.cat.crypto", icon: "₿", color: "from-yellow-500 to-orange-500" },
   { id: "mindset", label: "amC.feed.cat.mindset", icon: "🧠", color: "from-purple-500 to-pink-500" },
   { id: "lideranca", label: "amC.feed.cat.lideranca", icon: "👑", color: "from-amber-500 to-yellow-500" },
