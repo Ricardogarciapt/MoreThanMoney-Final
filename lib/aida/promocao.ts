@@ -3,6 +3,7 @@
  * (She Is Faceless Academy, sala https://www.morethanmoney.pt/live/05b60ed9-…). A AIDA fala delas de forma
  * educativa e rotativa, sem exagero, sem se rotular IA como argumento de venda e sem prometer resultados.
  */
+export const PLAYLIST_MARIA_COSTA = 'https://www.youtube.com/playlist?list=PLK3w_DvbNcTo'
 export const SALA_MARIA_COSTA = 'https://www.morethanmoney.pt/live/05b60ed9-63a1-4d19-a8ee-52dab02e3765'
 
 const FRASES = [
@@ -13,7 +14,10 @@ const FRASES = [
 
 /** Linha de promoção rotativa para a intervenção ou o bom dia. Puro e determinístico por dia. */
 export function linhaPromocaoAulas(indice: number): string {
-  return `🎓 ${FRASES[Math.abs(indice) % FRASES.length]}. Sala: ${SALA_MARIA_COSTA}`
+  const i = Math.abs(indice) % (FRASES.length + 1)
+  // Na última variante, o membro pode rever as aulas na playlist (a sala continua a ser o destino principal).
+  if (i === FRASES.length) return `🎓 Queres rever as aulas da She Is Faceless? Playlist: ${PLAYLIST_MARIA_COSTA}`
+  return `🎓 ${FRASES[i]}. Sala: ${SALA_MARIA_COSTA}`
 }
 
 /** Nas corridas de interação, a AIDA menciona as aulas só em algumas (10h e 16h), para não virar publicidade. Puro. */
