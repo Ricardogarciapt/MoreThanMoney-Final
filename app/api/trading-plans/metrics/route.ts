@@ -35,7 +35,11 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url)
     const startDate = searchParams.get('start_date') || new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()
-    const endDate = searchParams.get('end_date') || new Date().toISOString()
+    // A RPC compara closed_at < end_date (exclusivo). Para incluir o dia final inteiro,
+    // passamos o dia seguinte à data de fim.
+    const endBase = new Date(searchParams.get('end_date') || new Date().toISOString())
+    const endExclusive = new Date(Date.UTC(endBase.getUTCFullYear(), endBase.getUTCMonth(), endBase.getUTCDate() + 1))
+    const endDate = endExclusive.toISOString().slice(0, 10)
 
     // Chamar função SQL para calcular métricas
     const { data, error } = await supabase.rpc('get_trading_metrics', {
