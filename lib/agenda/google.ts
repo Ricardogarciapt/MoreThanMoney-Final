@@ -32,6 +32,8 @@ import type { Intervalo } from './horas'
 const AMBITOS = [
   'https://www.googleapis.com/auth/calendar.events',
   'https://www.googleapis.com/auth/calendar.readonly',
+  // Só leitura: o painel do Ricardo importa os contactos dele (People API). Pedido só ao ligar o Google.
+  'https://www.googleapis.com/auth/contacts.readonly',
 ].join(' ')
 
 /**
@@ -289,4 +291,32 @@ export async function apagarEventoNoGoogle(a: Anfitriao, eventId: string): Promi
   })
   // 410 = já lá não estava. Não é erro: é o estado que se queria.
   if (!r.ok && r.status !== 404 && r.status !== 410) throw new Error(`apagar evento falhou (${r.status})`)
+}
+
+/**
+ * Contactos do Google do anfitrião (People API, só leitura). Pagina até ao limite e devolve nome,
+ * email e telefone de cada pessoa. Sem o âmbito de contactos (ligação antiga) devolve o erro
+ * `sem_ambito_contactos` para o painel pedir para voltar a ligar o Google.
+ */
+export async function contactosDoGoogle(a: Anfitriao, limite = 2000): Promise<{ nome: string; email: string | null; telefone: string | null }[]> {
+  const token = await tokenDeAcesso(a)
+  const out: { nome: string; email: string | null; telefone: string | null }[] = []
+  let pagina = ''
+  do {
+    const qs = new URLSearchParams({ personFields: 'names,emailAddresses,phoneNumbers', pageSize: '500' })
+    if (pagina) qs.set('pageToken', pagina)
+    const r = await fetch(`https://people.googleapis.com/v1/people/me/connections?${qs}`, { headers: { authorization: `Bearer ${token}` } })
+    if (r.status === 403 || r.status === 401) throw Object.assign(new Error('sem_ambito_contactos'), { code: 'sem_ambito_contactos' })
+    if (!r.ok) throw new Error(`People API ${r.status}`)
+    const j: any = await r.json()
+    for (const p of j.connections ?? []) {
+      const nome = String(p.names?.[0]?.displayName ?? '').trim()
+      const email = String(p.emailAddresses?.[0]?.value ?? '').trim().toLowerCase() || null
+      const telefone = String(p.phoneNumbers?.[0]?.value ?? '').replace(/[^\d+]/g, '') || null
+      if (nome || email || telefone) out.push({ nome: (nome || email || telefone || '').slice(0, 120), email: email && /@/.test(email) ? email.slice(0, 200) : null, telefone: telefone ? telefone.slice(0, 30) : null })
+      if (out.length >= limite) return out
+    }
+    pagina = j.nextPageToken ?? ''
+  } while (pagina)
+  return out
 }
