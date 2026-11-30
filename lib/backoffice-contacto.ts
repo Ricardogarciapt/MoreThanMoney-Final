@@ -13,6 +13,10 @@
  * ficam só as decisões que se podem testar sem rede: como se chama uma pessoa, e que mensagens
  * se oferecem em cada canal.
  */
+import { linkAgendar } from '@/lib/agenda/link'
+
+const LINK_AGENDAR_APRESENTACAO = linkAgendar('apresentacao')
+
 
 /** Os canais que se escrevem a partir da casa. «Ligar» continua a ser o `tel:` do dispositivo. */
 export type CanalDeContacto = 'whatsapp' | 'email' | 'telegram' | 'instagram'
@@ -71,7 +75,7 @@ export function primeiroNomeVisivel(p: Parameters<typeof nomeVisivel>[0]): strin
 
 /** Uma mensagem que se pode escolher no modal. `texto` recebe a pessoa e devolve o texto pronto. */
 export interface OpcaoDeMensagem {
-  id: 'primeira' | 'trading' | 'corretor' | 'setter' | 'livre'
+  id: 'primeira' | 'marcar' | 'trading' | 'corretor' | 'setter' | 'livre'
   rotulo: string
   texto: (p: { ola: string }) => string
 }
@@ -82,6 +86,14 @@ export interface OpcaoDeMensagem {
  * da origem do lead — quem chama junta-a à lista.
  */
 export const OPCOES_DE_MENSAGEM: OpcaoDeMensagem[] = [
+  {
+    // 30/11: o passo que faltava. Quando a pessoa responde, a mensagem seguinte já leva a agenda;
+    // ao marcar, o negócio passa a «marcado» e vai para um closer (`lib/agenda/servidor.ts`).
+    id: 'marcar',
+    rotulo: 'Marcar apresentação',
+    texto: ({ ola }) =>
+      `${ola}! O melhor é falarmos 20 minutos por Google Meet: mostro-te como funciona e tiras as dúvidas todas. Escolhe a hora que te der jeito aqui: ${LINK_AGENDAR_APRESENTACAO}`,
+  },
   {
     id: 'trading',
     rotulo: 'Convite: aprender trading',

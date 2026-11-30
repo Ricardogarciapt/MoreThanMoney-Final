@@ -16,6 +16,7 @@
  *     pipeline que não se escreveu resolve-se à mão; uma marcação que se perdeu porque o Google
  *     estava em baixo é uma pessoa que vai aparecer a uma chamada que nós não sabemos que existe.
  */
+import { estadoAoMarcar, estadoDeNegocioNovo } from './estado-ao-marcar'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { escolherAnfitriao, horasLivres, janelasDoTipo, type Intervalo, type JanelaSemanal, type RegrasDoAnfitriao } from './horas'
@@ -356,10 +357,18 @@ async function ligarAoPipeline(p: {
 
     if (existente?.id) {
       await db().from('agenda_marcacoes').update({ negocio_id: existente.id }).eq('id', p.id)
+      const { data: actual } = await db().from('vendas_negocios').select('estado').eq('id', existente.id).maybeSingle()
+      const de = (actual?.estado as string | null) ?? null
+      const para = estadoAoMarcar(p.tipo.pipeline_estado, de)
       await db().from('vendas_negocios').update({
+        ...(para ? { estado: para } : {}),
         nota: `Marcou «${p.tipo.nome}» para ${p.inicio.toISOString().slice(0, 16).replace('T', ' ')} UTC.`,
         atualizado_em: new Date().toISOString(),
       }).eq('id', existente.id)
+      if (para) {
+        await db().from('vendas_negocio_eventos').insert({ negocio_id: existente.id, de, para, por: null, nota: `Marcou «${p.tipo.nome}» na agenda.` })
+        await entregarAoCloser(existente.id, p)
+      }
       return
     }
 
@@ -367,16 +376,58 @@ async function ligarAoPipeline(p: {
       nome: p.nome.slice(0, 120),
       email,
       telefone: p.telefone,
-      estado: p.tipo.pipeline_estado,
+      estado: estadoDeNegocioNovo(p.tipo.pipeline_estado),
       pack_previsto: p.tipo.pack_previsto,
       origem: 'agenda',
       chave_origem: `agenda:${p.id}`,
       nota: `Marcou «${p.tipo.nome}» para ${p.inicio.toISOString().slice(0, 16).replace('T', ' ')} UTC.`,
     }).select('id').maybeSingle()
 
-    if (novo?.id) await db().from('agenda_marcacoes').update({ negocio_id: novo.id }).eq('id', p.id)
+    if (novo?.id) {
+      await db().from('agenda_marcacoes').update({ negocio_id: novo.id }).eq('id', p.id)
+      if (estadoDeNegocioNovo(p.tipo.pipeline_estado) === 'marcado') await entregarAoCloser(novo.id, p)
+    }
   } catch (e) {
     console.error('[agenda] a marcação não entrou no pipeline (a chamada está marcada na mesma):', e)
+  }
+}
+
+/**
+ * A APRESENTAÇÃO VAI PARA UM CLOSER (30/11): se o negócio ainda não tem closer, fica com o que tem
+ * menos tarefas abertas (`donoPorPapel`), e esse closer recebe a tarefa no dia da chamada com a
+ * hora de Lisboa. Nunca rebenta a marcação.
+ */
+async function entregarAoCloser(negocioId: string, p: { id: string; tipo: TipoDeChamada; nome: string; inicio: Date }): Promise<void> {
+  try {
+    const { donoPorPapel, marcarDonoNoNegocio } = await import('@/lib/vendas/dono-por-papel')
+    const { data: n } = await db().from('vendas_negocios').select('closer_id, team_leader_id').eq('id', negocioId).maybeSingle()
+    let closer = (n?.closer_id as string | null) ?? null
+    if (!closer) {
+      const dono = await donoPorPapel(db(), 'closer')
+      if (dono) {
+        await marcarDonoNoNegocio(db(), negocioId, dono)
+        closer = dono.userId
+      }
+    }
+    const responsavel = closer ?? (n?.team_leader_id as string | null) ?? null
+    if (!responsavel) return
+    const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(p.inicio)
+    const hora = p.inicio.toLocaleTimeString('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' })
+    await db().from('vendas_tarefas').upsert(
+      {
+        chave: `agenda:${p.id}`,
+        titulo: `${p.tipo.nome} com ${p.nome.slice(0, 60)} às ${hora}`,
+        descricao: 'Marcou pela agenda do site. Abre a ficha antes da chamada: origem, conversa e objeções.',
+        responsavel_id: responsavel,
+        negocio_id: negocioId,
+        papel: 'closer',
+        prazo: dia,
+        estado: 'aberta',
+      },
+      { onConflict: 'chave', ignoreDuplicates: true },
+    )
+  } catch (e) {
+    console.error('[agenda] entregar ao closer falhou (a chamada está marcada na mesma):', e)
   }
 }
 
