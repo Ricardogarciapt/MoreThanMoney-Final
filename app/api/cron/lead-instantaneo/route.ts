@@ -48,6 +48,10 @@ export async function GET(request: NextRequest) {
   const leads = (data ?? []) as LeadNovo[]
   if (!leads.length) return NextResponse.json({ ok: true, ingestao, seguimentoSite, avisados: 0 })
 
+  // 30/11: quem entra fica já com o setter de turno e, se veio de um formulário, recebe a 1.ª mensagem.
+  const { responderAosNovos } = await import('@/lib/vendas/automatico-leads')
+  const automatico = await responderAosNovos(db, leads.map((l) => l.id)).catch((e) => ({ erro: e instanceof Error ? e.message : String(e) }))
+
   const chaves = leads.map((l) => `lead-instantaneo:${l.id}`)
   const { data: ja } = await db.from('bot_avisos_enviados').select('chave').in('chave', chaves)
   const avisadas = new Set((ja ?? []).map((r) => String(r.chave)))
@@ -63,5 +67,5 @@ export async function GET(request: NextRequest) {
     const r = await sendTelegramChannelMessage(chat, mensagemDoAviso(l, SITE), { parseMode: 'HTML' })
     if (r.ok) avisados++
   }
-  return NextResponse.json({ ok: true, ingestao, avisados })
+  return NextResponse.json({ ok: true, ingestao, avisados, automatico })
 }

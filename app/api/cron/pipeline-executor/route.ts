@@ -22,5 +22,8 @@ export async function GET(req: NextRequest) {
   const r = await correrExecutor(db)
   // Recrutamento no Threads vai à boleia (tecto de 100 crons). Uma falha lá não estraga o executor.
   const threads = await correrRecrutamentoThreads(db).catch((e) => ({ ok: false, erro: e instanceof Error ? e.message : String(e) }))
-  return NextResponse.json({ ...r, threads })
+  // 30/11: leads parados há 14 dias recebem a última mensagem e voltam à bolsa (máx. 15 por corrida).
+  const { reciclarParados } = await import('@/lib/vendas/automatico-leads')
+  const reciclar = await reciclarParados(db).catch((e) => ({ erro: e instanceof Error ? e.message : String(e) }))
+  return NextResponse.json({ ...r, threads, reciclar })
 }
