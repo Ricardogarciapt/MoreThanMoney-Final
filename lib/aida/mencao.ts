@@ -151,11 +151,11 @@ export async function gerarRespostaMencaoAidaTelegram(nome: string, texto: strin
 }
 
 /**
- * Rede de segurança (cron a cada 15 min): procura menções a @aida das últimas 24 h em canais ouvidos
+ * Rede de segurança (cron a cada 15 min): procura menções a @aida das últimas 84 h em canais ouvidos
  * que ainda não têm resposta da AIDA (reply_to_id) e responde-lhes. Máximo de 5 por corrida.
  */
 export async function repararMencoesAida(db: SupabaseClient): Promise<{ encontradas: number; respondidas: number }> {
-  const desde = new Date(Date.now() - 24 * 3_600_000).toISOString()
+  const desde = new Date(Date.now() - 84 * 3_600_000).toISOString()
   const { data: mencoes } = await db
     .from('chat_messages')
     .select('id, channel_slug, content, user_id')
