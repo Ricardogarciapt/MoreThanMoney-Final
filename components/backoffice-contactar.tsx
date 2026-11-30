@@ -12,6 +12,7 @@
  * e divergiriam no caso difícil, que é o único que importa.
  */
 import { useCallback, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { caminhos, type Canal, type PessoaDoNegocio } from '@/lib/vendas/abordagem'
 import { ModalContactar } from './backoffice-contactar-modal'
 import type { CanalDeContacto } from '@/lib/backoffice-contacto'
@@ -31,10 +32,27 @@ const ROTULO: Record<Canal, string> = {
  */
 const CANAIS_DA_CASA: Canal[] = ['whatsapp', 'email', 'telegram', 'instagram']
 
-export function Contactar({ negocioId, pessoa, limite = 3 }: { negocioId: string; pessoa: PessoaDoNegocio; limite?: number }) {
+export function Contactar({
+  negocioId,
+  pessoa,
+  limite = 3,
+  rascunho,
+  tarefaId,
+}: {
+  negocioId: string
+  pessoa: PessoaDoNegocio
+  limite?: number
+  rascunho?: string | null
+  tarefaId?: string | null
+}) {
   const vias = caminhos(pessoa).slice(0, limite)
   const [modal, setModal] = useState<CanalDeContacto | null>(null)
+  const router = useRouter()
   const fechar = useCallback(() => setModal(null), [])
+  const enviado = useCallback(() => {
+    setModal(null)
+    router.refresh()
+  }, [router])
 
   /**
    * Sem canal nenhum NÃO se mostra um espaço vazio: diz-se o que falta. Um lead sem contacto é
@@ -68,7 +86,9 @@ export function Contactar({ negocioId, pessoa, limite = 3 }: { negocioId: string
         )
       })}
       <span className="text-[11px] text-gray-600">{vias[0].destino}</span>
-      {modal && <ModalContactar negocioId={negocioId} canal={modal} pessoa={pessoa} onFechar={fechar} />}
+      {modal && (
+        <ModalContactar negocioId={negocioId} canal={modal} pessoa={pessoa} onFechar={fechar} rascunho={rascunho} tarefaId={tarefaId} onEnviado={enviado} />
+      )}
     </div>
   )
 }
