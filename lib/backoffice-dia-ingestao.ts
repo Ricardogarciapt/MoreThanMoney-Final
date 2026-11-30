@@ -304,7 +304,8 @@ async function doTelegram(db: SupabaseClient): Promise<Ingerido> {
     const interesse = nomeUtil(l.interesse as string, l.interest as string, 'sem interesse declarado')
     candidatos.push({
       chave_origem: `telegram:${String(l.chat_id)}`,
-      nome: nomeUtil(l.first_name as string, l.username as string, `Telegram ${String(l.chat_id)}`),
+      // 30/11: nunca o número do chat como nome. Sem nome de pessoa, o @utilizador; sem nada, diz-se.
+      nome: nomeUtil(l.first_name as string, l.username ? `@${String(l.username)}` : null, 'Contacto Telegram sem nome'),
       // Colunas novas (migração 142): até aqui o funil do bot não tinha onde aterrar um email, e
       // quatro dos seis leads existiam apenas como um número de conversa.
       email: ouNulo(l.email as string),

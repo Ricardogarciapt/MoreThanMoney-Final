@@ -12,6 +12,7 @@
  * Escrever (mover, mudar o funil, contactar) faz-se com os mesmos componentes da lista: uma escrita,
  * um sítio. O consentimento aparece SEMPRE, porque contactar sem ele é a linha que não se passa.
  */
+import { nomeVisivel } from '@/lib/backoffice-contacto'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
@@ -121,7 +122,7 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
         </a>
       </p>
 
-      <Cabecalho titulo={n.nome} sub="Ficha única: tudo o que a casa sabe deste contacto, de todos os canais." />
+      <Cabecalho titulo={nomeVisivel(n)} sub="Ficha única: tudo o que a casa sabe deste contacto, de todos os canais." />
 
       {semFunil && <Aviso>Falta aplicar a migração 262 (coluna «funil»): o funil ainda não se pode escolher.</Aviso>}
 
@@ -143,7 +144,7 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
           </div>
         )}
         <div className="mt-3">
-          <Contactar pessoa={n} />
+          <Contactar negocioId={n.id} pessoa={n} />
         </div>
         <p className={`mt-3 text-xs ${consentimentoActivo ? 'text-emerald-400' : 'text-amber-400'}`}>
           {consentimentoActivo

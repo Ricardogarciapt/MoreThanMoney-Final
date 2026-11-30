@@ -23,6 +23,7 @@
  * MOVER UM NEGÓCIO FAZ-SE AQUI, desde 2026-09-25 — mas o dinheiro continua de fora: marcar «ganho»
  * muda três campos do negócio e não cria venda nem comissão. A venda nasce do pagamento confirmado.
  */
+import { nomeVisivel } from '@/lib/backoffice-contacto'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 // O âmbito vem do modelo de equipas (`ambitoDaPagina`) e já não do stub que devolvia lista vazia:
 // sem isto, um responsável podia MEXER num negócio do liderado e não o VIA na lista.
@@ -96,6 +97,8 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
       procura,
       pagina,
       incluirSemDono: true,
+      // Os leads lançados por qualquer um da equipa aparecem a todos (30/11).
+      incluirLeadsDaEquipa: true,
     })
     negocios = lista.linhas
     haMais = lista.haMais
@@ -297,7 +300,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
                       >
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <a href={`${BASE}/ficha/${n.id}`} className="font-semibold text-white hover:text-[#E9C46A]">
-                            {n.nome}
+                            {nomeVisivel(n)}
                           </a>
                           <span className="text-xs text-zinc-500">
                             mexeu {dataCurta(n.atualizado_em)}
@@ -376,7 +379,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
                               </p>
                             )
                           })()}
-                          <Contactar pessoa={n} />
+                          <Contactar negocioId={n.id} pessoa={n} />
                           {/* O que ele respondeu, e o que isso quer mesmo dizer. Só aparece a
                               quem já pegou no negócio: perguntar «o que é que ele disse» sobre um
                               lead que não é de ninguém é perguntar ao vento. */}

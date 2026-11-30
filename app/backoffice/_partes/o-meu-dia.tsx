@@ -257,7 +257,7 @@ export async function OMeuDia({ ids, pessoaId }: Props) {
                   </div>
                 )}
 
-                {t.pessoa && <Contactar pessoa={t.pessoa} />}
+                {t.pessoa && <Contactar negocioId={t.negocio_id ?? ""} pessoa={t.pessoa} />}
 
                 {t.atrasada && (
                   <p className="text-[11px] text-zinc-600">Ficou de {t.prazo}</p>
