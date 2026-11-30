@@ -75,6 +75,7 @@ import {
   MessageCircle,
   Loader2,
   Share2,
+  Camera,
   CandlestickChart,
   Gem,
   Flame,
@@ -396,6 +397,8 @@ export default function ScannerMobile({
   const [sharePrefetch, setSharePrefetch] = useState<ChartSocialSharePrefetch | null>(null)
   const [openingShareSocial, setOpeningShareSocial] = useState(false)
   const [copyingChartLink, setCopyingChartLink] = useState(false)
+  const [snapMenuOpen, setSnapMenuOpen] = useState(false)
+  const [snapBusy, setSnapBusy] = useState(false)
   const chartStageRef = useRef<HTMLDivElement>(null)
   const [scannerAccessChartHeight, setScannerAccessChartHeight] = useState(800)
   const { toast } = useToast()
@@ -985,6 +988,61 @@ export default function ScannerMobile({
    * Botão de partilha: lê o clipboard. Se tiver um link tradingview.com/x/… (copiado da câmara
    * do gráfico), usa-o; se não, avisa para carregar na câmara e copiar o link.
    */
+  /** Captura o gráfico (imagem) para as ações do menu da câmara. */
+  const takeSnapshot = useCallback(async (): Promise<string | null> => {
+    if (!widgetLoaded) return null
+    focusTradingViewIframe(containerRef.current)
+    return captureChartScreenshot(resolveChartInstance(), containerRef.current, widgetRef.current)
+  }, [widgetLoaded])
+
+  const snapshotAction = useCallback(
+    async (kind: "share" | "copy" | "download") => {
+      if (snapBusy) return
+      setSnapBusy(true)
+      setSnapMenuOpen(false)
+      try {
+        const image = await takeSnapshot()
+        if (!image) {
+          toast({ title: t("scanner.toastErrorTitle"), description: "Não consegui capturar o gráfico.", variant: "destructive" })
+          return
+        }
+        if (kind === "copy") {
+          await copyChartImageToClipboard(image)
+          toast({ title: "Snapshot copiado", description: "Já podes colar a imagem onde quiseres." })
+          return
+        }
+        const blob = await fetch(image).then((r) => r.blob())
+        const file = new File([blob], `grafico-${Date.now()}.png`, { type: blob.type || "image/png" })
+        if (kind === "download") {
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement("a")
+          a.href = url
+          a.download = file.name
+          a.click()
+          setTimeout(() => URL.revokeObjectURL(url), 1000)
+          return
+        }
+        // share: folha nativa com a imagem
+        const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean }
+        if (typeof navigator.share === "function" && nav.canShare?.({ files: [file] })) {
+          try {
+            await navigator.share({ title: "Gráfico MoreThanMoney", files: [file] })
+          } catch {
+            // cancelado pelo utilizador
+          }
+          return
+        }
+        toast({ title: "Partilha não suportada", description: "Usa Descarregar ou Copiar snapshot neste dispositivo." })
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : t("scanner.toastShareError")
+        toast({ title: t("scanner.toastErrorTitle"), description: msg, variant: "destructive" })
+      } finally {
+        setSnapBusy(false)
+      }
+    },
+    [snapBusy, takeSnapshot, toast, t]
+  )
+
   const shareFromClipboard = useCallback(async () => {
     if (!widgetLoaded || openingShareSocial || copyingChartLink) return
     let text = ""
@@ -1258,6 +1316,57 @@ export default function ScannerMobile({
               Copia o link no ícone de partilha do gráfico e depois carrega aqui.
             </span>
           )}
+
+          {/* Câmara própria: snapshot + link (o menu da câmara do TradingView fica dentro do widget). */}
+          <div className="relative">
+            <Button
+              onClick={() => setSnapMenuOpen((v) => !v)}
+              disabled={!widgetLoaded || snapBusy}
+              size="sm"
+              variant="outline"
+              className={`bg-gray-800 text-white border-gray-700 hover:bg-gray-700 ${isDesktop ? "h-9 px-3" : "h-8 px-2"}`}
+              title="Snapshot do gráfico"
+              aria-label="Snapshot do gráfico"
+            >
+              {snapBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Camera className="w-3 h-3" />}
+            </Button>
+            {snapMenuOpen && (
+              <div className="absolute right-0 top-full mt-1 z-50 min-w-[210px] rounded-md border border-gray-700 bg-gray-900 p-1 shadow-lg">
+                <p className="px-2 py-1 text-[10px] uppercase tracking-wide text-gray-400">Chart Snapshot</p>
+                <button
+                  type="button"
+                  onClick={() => void snapshotAction("share")}
+                  className="w-full text-left px-2 py-1.5 text-xs text-white rounded hover:bg-gray-800"
+                >
+                  Partilhar snapshot
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void snapshotAction("copy")}
+                  className="w-full text-left px-2 py-1.5 text-xs text-white rounded hover:bg-gray-800"
+                >
+                  Copiar snapshot
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void snapshotAction("download")}
+                  className="w-full text-left px-2 py-1.5 text-xs text-white rounded hover:bg-gray-800"
+                >
+                  Descarregar imagem
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSnapMenuOpen(false)
+                    void shareFromClipboard()
+                  }}
+                  className="w-full text-left px-2 py-1.5 text-xs text-white rounded hover:bg-gray-800"
+                >
+                  Partilhar link (do clipboard)
+                </button>
+              </div>
+            )}
+          </div>
 
           {isScannerAccess && (isAdmin || isVip) && (
             <Button
