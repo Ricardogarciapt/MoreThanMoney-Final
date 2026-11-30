@@ -7,6 +7,8 @@ export const dynamic = 'force-dynamic'
 
 const t = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n)
 const ESTADOS = ['novo', 'respondido', 'agendado', 'cliente', 'arquivado']
+// Anfitrião da agenda do Ricardo (o mesmo registo do back-office: a agenda do site é a fonte).
+const ANFITRIAO_RICARDO = '215dd36f-ccd8-43df-9436-29554eceb560'
 
 // Painel pessoal do Ricardo: só administradores.
 export async function GET(req: NextRequest) {
@@ -35,6 +37,7 @@ export async function GET(req: NextRequest) {
   }
   const contactos30 = (conts.data ?? []).filter((c: any) => c.criado >= desde30).length
   const tipoDe = new Map((tipos.data ?? []).map((x: any) => [x.id, x]))
+  const anf = await db.from('agenda_anfitrioes').select('google_ligado, google_email, google_a_religar').eq('id', ANFITRIAO_RICARDO).maybeSingle()
   return NextResponse.json({
     agora: agora.toISOString(),
     seccoes: limparSeccoes(pag.data?.seccoes),
@@ -43,6 +46,7 @@ export async function GET(req: NextRequest) {
     dados: Object.fromEntries((dados.data ?? []).map((d: any) => [d.k, d.v])),
     agenda: (agenda.data ?? []).map((m: any) => ({ ...m, tipo: tipoDe.get(m.tipo_id)?.nome ?? null, cor: tipoDe.get(m.tipo_id)?.cor ?? null })),
     marketplace: mkt.data ?? [],
+    google: { ligado: !!anf.data?.google_ligado, email: anf.data?.google_email ?? null, aReligar: !!anf.data?.google_a_religar },
     metricas: { visitas, cliques: cliquesTot, contactos: contactos30, porAlvo, porDia },
   })
 }

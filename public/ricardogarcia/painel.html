@@ -545,7 +545,7 @@ dialog h2 { font-size: 24px; font-style: italic; margin-bottom: 14px; }
   function vContactos(el) {
     var lista = S.contactos.filter(function (c) { return filtroC === 'todos' ? c.estado !== 'arquivado' : c.estado === filtroC; });
     var cont = function (e) { return S.contactos.filter(function (c) { return c.estado === e; }).length; };
-    el.innerHTML = '<div class="cab"><div><h1>Contactos</h1><p>Quem te escreveu pelo formulário da tua página. Também te chega ao Telegram.</p></div></div>' +
+    el.innerHTML = '<div class="cab"><div><h1>Contactos</h1><p>Quem te escreveu pelo formulário da tua página. Também te chega ao Telegram.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="button" id="cImpG">Importar contactos do Google</button><label class="btn peq" style="cursor:pointer">ou CSV<input type="file" accept=".csv,text/csv" id="cImp" hidden></label></div></div>' +
       '<div class="filtros">' + [['novo', 'Novos'], ['respondido', 'Respondidos'], ['agendado', 'Agendados'], ['cliente', 'Clientes'], ['todos', 'Todos'], ['arquivado', 'Arquivo']].map(function (f) { return '<button class="btn peq ' + (filtroC === f[0] ? 'on' : '') + '" data-f="' + f[0] + '">' + f[1] + (f[0] !== 'todos' ? ' · ' + cont(f[0]) : '') + '</button>'; }).join('') + '</div>' +
       '<section class="cx">' + (lista.length ? lista.map(function (c) {
         var tel = (c.telefone || '').replace(/[^\d+]/g, ''), wa = tel ? 'https://wa.me/' + tel.replace(/^\+/, '').replace(/^(9\d{8})$/, '351$1') + '?text=' + encodeURIComponent('Olá ' + c.nome.split(' ')[0] + ', é o Ricardo Garcia. Recebi a tua mensagem na minha página.') : '';
@@ -555,15 +555,42 @@ dialog h2 { font-size: 24px; font-style: italic; margin-bottom: 14px; }
           '<select data-ce="' + c.id + '" aria-label="Estado de ' + esc(c.nome) + '">' + Object.keys(ESTADOS).map(function (k) { return '<option value="' + k + '" ' + (c.estado === k ? 'selected' : '') + '>' + ESTADOS[k] + '</option>'; }).join('') + '</select></div></div>';
       }).join('') : '<p class="vazio">' + (filtroC === 'novo' ? 'Sem contactos novos. Tudo em dia.' : 'Nada aqui.') + '</p>') + '</section>';
     $$('[data-f]', el).forEach(function (b) { b.addEventListener('click', function () { filtroC = b.getAttribute('data-f'); vContactos(el); }); });
+    var impG = el.querySelector('#cImpG');
+    if (impG) impG.addEventListener('click', function () {
+      impG.disabled = true; aviso('A ler os contactos do Google…');
+      fetch('/api/ricardogarcia/painel/contactos/google', { method: 'POST', credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok) { if (j.precisaLigar) aviso(j.erro + ' Vai a «Agenda» e carrega em ligar Google Calendar.'); else aviso(j.erro); impG.disabled = false; return; }
+        aviso('Importados ' + j.inseridos + ' de ' + j.lidos + (j.repetidos ? ' (' + j.repetidos + ' já existiam)' : '') + ' ✓');
+        return pedir().then(function (d) { S = d; badges(); vContactos(el); });
+      }).catch(function () { aviso('Não consegui ligar ao Google. Tenta de novo.'); impG.disabled = false; });
+    });
+    var imp = el.querySelector('#cImp');
+    if (imp) imp.addEventListener('change', function () {
+      var f = imp.files && imp.files[0]; if (!f) return;
+      var fd = new FormData(); fd.append('ficheiro', f);
+      aviso('A importar contactos…');
+      fetch('/api/ricardogarcia/painel/contactos/importar', { method: 'POST', credentials: 'same-origin', body: fd }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok) throw new Error(j.erro || 'A importação falhou');
+        aviso('Importados ' + j.inseridos + ' de ' + j.lidos + (j.repetidos ? ' (' + j.repetidos + ' já existiam)' : '') + ' ✓');
+        return pedir().then(function (d) { S = d; badges(); vContactos(el); });
+      }).catch(function (e) { aviso(e.message); imp.value = ''; });
+    });
     $$('[data-ce]', el).forEach(function (s) { s.addEventListener('change', function () { var id = s.getAttribute('data-ce'); pedir({ acao: 'contacto_estado', id: id, estado: s.value }).then(function () { S.contactos.forEach(function (c) { if (c.id === id) c.estado = s.value; }); badges(); aviso('Estado: ' + ESTADOS[s.value]); vContactos(el); }).catch(function (e) { aviso(e.message); }); }); });
   }
 
   // ───────────── AGENDA ─────────────
+  // Ligação Google Calendar: a mesma do back-office (o site é a fonte da agenda; as marcações vão ao Google).
+  function gCard() {
+    var g = (S && S.google) || {}, lig = '/api/admin/agenda/google/iniciar?anfitriao=215dd36f-ccd8-43df-9436-29554eceb560';
+    var estado = g.aReligar ? '⚠ Google a religar' + (g.email ? ': ' + esc(g.email) : '') + ' · as marcações não chegam à agenda' : g.ligado ? 'Google ligado' + (g.email ? ': ' + esc(g.email) : '') : 'Google por ligar';
+    return '<div class="contacto"><div><b>Google Calendar</b><div class="sub">' + estado + '</div><div class="acc"><a class="btn peq pri" href="' + lig + '">' + (g.ligado && !g.aReligar ? 'Voltar a ligar' : 'Ligar Google Calendar') + '</a></div></div></div>';
+  }
+
   function vAgenda(el) {
     var porDia = {}, futuras = S.agenda.filter(function (m) { return new Date(m.fim || m.inicio) >= new Date(Date.now() - 3600e3); });
     futuras.forEach(function (m) { var k = dk(new Date(m.inicio)); (porDia[k] = porDia[k] || []).push(m); });
     el.innerHTML = '<div class="cab"><div><h1>Agenda</h1><p>As marcações dos próximos 14 dias, vindas do /agendar.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="/backoffice/gestao" target="_blank" rel="noopener">Gerir no back-office ↗</a><a class="btn pri" href="/agendar?t=fecho-alto-valor" target="_blank" rel="noopener">O meu link de marcação ↗</a></div></div>' +
-      '<section class="cx">' + (Object.keys(porDia).length ? Object.keys(porDia).map(function (k) { var d = new Date(k + 'T12:00:00'); return '<div class="dia-sep">' + (k === hoje() ? 'Hoje' : k === maisDias(hoje(), 1) ? 'Amanhã' : DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()]) + '</div>' + porDia[k].map(linhaEvento).join(''); }).join('') : '<p class="vazio">Sem marcações nos próximos 14 dias.</p>') + '</section>';
+      '<section class="cx">' + gCard() + (Object.keys(porDia).length ? Object.keys(porDia).map(function (k) { var d = new Date(k + 'T12:00:00'); return '<div class="dia-sep">' + (k === hoje() ? 'Hoje' : k === maisDias(hoje(), 1) ? 'Amanhã' : DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()]) + '</div>' + porDia[k].map(linhaEvento).join(''); }).join('') : '<p class="vazio">Sem marcações nos próximos 14 dias.</p>') + '</section>';
   }
 
   // ───────────── METAS ─────────────

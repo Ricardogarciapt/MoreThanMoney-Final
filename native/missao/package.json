@@ -1,0 +1,19 @@
+{
+  "name": "missao-nativa",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Shell nativa (Capacitor) da app Missão. Carrega a app ao vivo em morethanmoney.pt/ricardogarcia/app.",
+  "scripts": {
+    "sync": "npx cap sync",
+    "android": "npx cap add android && npx cap sync android",
+    "ios": "npx cap add ios && npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.3.4",
+    "@capacitor/core": "^8.3.4",
+    "@capacitor/ios": "^8.3.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.3.4"
+  }
+}
