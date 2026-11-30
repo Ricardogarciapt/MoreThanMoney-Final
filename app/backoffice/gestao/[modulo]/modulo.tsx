@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { moduloGestao } from '@/lib/backoffice-gestao'
+import FormulariosOrigens from '@/components/admin/formularios-origens'
 
 /**
  * O ecrã de um módulo da Gestão. Os componentes são os MESMOS do /admin — importados, não copiados —
@@ -29,7 +30,7 @@ const ECRAS: Record<string, React.ComponentType> = {
   leads: dynamic(() => import('@/components/admin/social/leads-engagement').then((m) => { const C = m.default; return function LeadsCRM() { return <div className="p-4"><C embutido /></div> } }), { ssr: false, loading: carregar }),
   social: dynamic(() => import('@/components/admin/social/centro-social').then((m) => { const C = m.default; return function SocialBO() { return <C embutido /> } }), { ssr: false, loading: carregar }),
   conversao: dynamic(() => import('@/components/admin/conversao-painel'), { ssr: false, loading: carregar }),
-  formularios: dynamic(() => import('@/components/admin/formularios-admin'), { ssr: false, loading: carregar }),
+  formularios: dynamic(() => import('@/components/admin/formularios-admin').then((m) => { const C = m.default; return function FormulariosBO() { return <div><FormulariosOrigens /><C /></div> } }), { ssr: false, loading: carregar }),
   trafego: dynamic(() => import('@/components/admin/trafego-painel'), { ssr: false, loading: carregar }),
   'marketing:assistente': dynamic(() => import('@/components/admin/marketing/assistente'), { ssr: false, loading: carregar }),
   'marketing:estudio': dynamic(() => import('@/components/admin/marketing/estudio'), { ssr: false, loading: carregar }),
