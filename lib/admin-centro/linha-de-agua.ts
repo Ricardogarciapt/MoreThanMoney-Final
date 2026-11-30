@@ -49,6 +49,15 @@ export function provenienciaDoMotor(motor: string | null | undefined): Provenien
   return String(motor ?? '').toLowerCase() === 'sim' ? 'simulado' : 'real'
 }
 
+/**
+ * Proveniência de uma conta MTM Funded: uma conta `tipo = 'real'` (conta mestre da casa, ex.: Conta
+ * Pessoal, Todos os sinais) é saldo real mesmo quando corre no motor simulado — o dono confirmou
+ * (30/11). As `financiada` seguem o motor.
+ */
+export function provenienciaDaConta(tipo: string | null | undefined, motor: string | null | undefined): Proveniencia {
+  return String(tipo ?? '').toLowerCase() === 'real' ? 'real' : provenienciaDoMotor(motor)
+}
+
 const r2 = (n: number) => Math.round(n * 100) / 100
 
 /**
