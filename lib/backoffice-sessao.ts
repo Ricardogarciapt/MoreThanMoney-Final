@@ -15,6 +15,7 @@
  *    raciocínio que o `verifyAdminAccess` já faz, e pela mesma razão: a id não vem do cliente.
  */
 
+import { cache } from 'react'
 import { NextResponse } from 'next/server'
 import { userIdDoPedido } from '@/lib/sessao-do-pedido'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
@@ -50,6 +51,17 @@ export interface ContextoBackoffice {
  * «não entrou» de «entrou e não pode».
  */
 export async function contextoBackoffice(request?: Request): Promise<ContextoBackoffice | null> {
+  // Páginas e layouts (sem `request`) pedem o mesmo contexto várias vezes na mesma navegação: o layout,
+  // a página e a fechadura (`abrirPagina`). Lê-se uma vez por pedido e reaproveita-se. Com `request`
+  // (rotas de API) não se partilha nada: cada chamada tem o seu token.
+  if (!request) return contextoDaPaginaEmCache()
+  return lerContextoBackoffice(request)
+}
+
+/** Lido uma vez por pedido de página (React `cache`). Fora de um pedido de render, lê normalmente. */
+const contextoDaPaginaEmCache = cache(() => lerContextoBackoffice(undefined))
+
+async function lerContextoBackoffice(request: Request | undefined): Promise<ContextoBackoffice | null> {
   const userId = await userIdDoPedido(request)
   if (!userId) return null
 

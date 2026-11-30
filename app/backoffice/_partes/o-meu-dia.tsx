@@ -101,15 +101,37 @@ export async function OMeuDia({ ids, pessoaId }: Props) {
    * calcular: uma tarefa sozinha não sabe se a pessoa respondeu ontem ou nunca abriu a boca.
    */
   const idsNegocio = [...new Set(brutas.map((t) => t.negocio_id).filter(Boolean) as string[])]
+  /**
+   * As três leituras por negócio (pessoa, tentativas e funil) vão juntas numa só ida. Antes corriam
+   * uma atrás da outra — três viagens à base em série, a pagar a latência três vezes por cada
+   * abertura de «Hoje». Não dependem umas das outras: todas se pedem pelos mesmos ids.
+   */
   const negocios = new Map<string, PessoaDoNegocio>()
+  const funilPorNegocio = new Map<string, string | null>()
+  const tentativasPorNegocio = new Map<string, number>()
   if (idsNegocio.length) {
-    const { data: ns } = await db
-      .from('vendas_negocios')
-      .select('id, nome, email, telefone, telegram_id, telegram_username, instagram_handle, estado, criado_em, origem')
-      .in('id', idsNegocio)
+    const [{ data: ns }, { data: antigas }, { data: fs, error: erroFunil }] = await Promise.all([
+      db
+        .from('vendas_negocios')
+        .select('id, nome, email, telefone, telegram_id, telegram_username, instagram_handle, estado, criado_em, origem')
+        .in('id', idsNegocio),
+      db
+        .from('vendas_tarefas')
+        .select('negocio_id')
+        .in('negocio_id', idsNegocio)
+        // Canceladas NÃO são tentativas: ninguém falou com ninguém.
+        .neq('estado', 'cancelada'),
+      // O FUNIL (migração 262) é lido à parte: se a coluna falhar, o dia continua de pé, só sem o funil.
+      db.from('vendas_negocios').select('id, funil').in('id', idsNegocio),
+    ])
     for (const n of (ns ?? []) as unknown as Array<PessoaDoNegocio & { id: string }>) {
       negocios.set(n.id, n)
     }
+    for (const r of (antigas ?? []) as Array<{ negocio_id: string | null }>) {
+      if (!r.negocio_id) continue
+      tentativasPorNegocio.set(r.negocio_id, (tentativasPorNegocio.get(r.negocio_id) ?? 0) + 1)
+    }
+    if (!erroFunil) for (const f of (fs ?? []) as Array<{ id: string; funil: string | null }>) funilPorNegocio.set(f.id, f.funil)
   }
 
   /**
@@ -120,20 +142,6 @@ export async function OMeuDia({ ids, pessoaId }: Props) {
    * contacto» — duas frases a contradizerem-se no mesmo cartão. Contar as tarefas anteriores não
    * dá a data, mas dá o número, e o número já chega para não mentir.
    */
-  const tentativasPorNegocio = new Map<string, number>()
-  if (idsNegocio.length) {
-    const { data: antigas } = await db
-      .from('vendas_tarefas')
-      .select('negocio_id')
-      .in('negocio_id', idsNegocio)
-      // Canceladas NÃO são tentativas: ninguém falou com ninguém. Contá-las dizia «4 tentativas»
-      // por baixo de uma tarefa chamada «Segunda tentativa» — outra vez duas frases a discordar.
-      .neq('estado', 'cancelada')
-    for (const r of (antigas ?? []) as Array<{ negocio_id: string | null }>) {
-      if (!r.negocio_id) continue
-      tentativasPorNegocio.set(r.negocio_id, (tentativasPorNegocio.get(r.negocio_id) ?? 0) + 1)
-    }
-  }
 
   const agora = new Date()
   const porUrgencia: LinhaDoDia[] = brutas
@@ -173,12 +181,6 @@ export async function OMeuDia({ ids, pessoaId }: Props) {
    * O FUNIL de cada negócio (migração 262), lido à parte: se a coluna ainda não existir, a leitura
    * falha sozinha e o dia continua de pé, só sem o funil.
    */
-  const funilPorNegocio = new Map<string, string | null>()
-  const idsDoTopo = [...new Set(porUrgencia.map((t) => t.negocio_id).filter(Boolean) as string[])]
-  if (idsDoTopo.length) {
-    const { data: fs, error: erroFunil } = await db.from('vendas_negocios').select('id, funil').in('id', idsDoTopo)
-    if (!erroFunil) for (const f of (fs ?? []) as Array<{ id: string; funil: string | null }>) funilPorNegocio.set(f.id, f.funil)
-  }
 
   /**
    * A ORDEM FINAL É DA IA (CRM Fase 3), sobre as 20 que a urgência escolheu. Ver
