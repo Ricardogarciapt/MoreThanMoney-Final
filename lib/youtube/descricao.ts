@@ -27,8 +27,8 @@ export const DESTINOS_CURTOS: Record<string, string> = {
   registo: '/onboarding/mtm?lang=pt',
   start: '/onboarding/mtm?lang=en',
   // Circle Hub: grupos de sinais grátis por estratégia e corretora (site próprio, fora da marca MTM).
-  sinais: 'https://circlehub-ricardosubtilgarcia-8872s-projects.vercel.app/?src=youtube',
-  signals: 'https://circlehub-ricardosubtilgarcia-8872s-projects.vercel.app/en/?src=youtube',
+  sinais: 'https://circlhub.online/?src=youtube',
+  signals: 'https://circlhub.online/en/?src=youtube',
 }
 
 export const linkCurto = (nome: keyof typeof DESTINOS_CURTOS | string) => `${SITE}/l/${nome}`
