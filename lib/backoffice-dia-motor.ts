@@ -21,6 +21,7 @@ import {
   type MedidaDeEstado,
 } from '@/lib/backoffice-dia-regras'
 import { ingerirLeads, type Ingerido } from '@/lib/backoffice-dia-ingestao'
+import { tarefasParaArrumar, type TarefaParaArrumar } from '@/lib/backoffice-dia-arrumar'
 import { RASCUNHOS_POR_PESSOA, redigirRascunho } from '@/lib/backoffice-dia-mensagem'
 import { chamadasParaHoje } from '@/lib/captacao-hot-calls-leitura'
 import { chaveTarefaChamada } from '@/lib/captacao-hot-calls'
@@ -59,6 +60,8 @@ export interface ResultadoDoDia {
   socialCriadas: number
   chamadasCriadas: number
   semResponsavel: number
+  /** Tarefas velhas canceladas nesta passagem (substituídas, de negócios fechados, radar velho). */
+  arrumadas?: number
   avisos: string[]
   /** Só no ensaio: o dia inteiro, pessoa a pessoa, para se poder ver antes de ligar. */
   plano?: Array<{
@@ -549,6 +552,13 @@ export async function correrDia(
     else base.tarefasCriadas = count ?? linhas.length
   }
 
+  // Depois de escrever as de hoje, as de ontem do mesmo negócio ficam substituídas (ver `…-arrumar`).
+  try {
+    base.arrumadas = await arrumarTarefas(db, dia)
+  } catch (e) {
+    avisos.push(`arrumar: ${e instanceof Error ? e.message : String(e)}`)
+  }
+
   /**
    * QUEM RECEBE A TAREFA PASSA A SER O DONO DO NEGÓCIO.
    *
@@ -698,4 +708,39 @@ export function textoDoDia(
   ]
     .filter(Boolean)
     .join('\n')
+}
+
+/**
+ * Cancela (nunca apaga) as tarefas abertas que já não são trabalho: ver `lib/backoffice-dia-arrumar.ts`.
+ * Devolve quantas cancelou. Também se pode correr à mão pela rota do motor.
+ */
+export async function arrumarTarefas(db: SupabaseClient, dia: string): Promise<number> {
+  const { data, error } = await db
+    .from('vendas_tarefas')
+    .select('id, chave, negocio_id, prazo, vendas_negocios(estado)')
+    .eq('estado', 'aberta')
+    .limit(10000)
+  if (error) throw new Error(error.message)
+  const tarefas: TarefaParaArrumar[] = (data ?? []).map((r) => {
+    const x = r as { id: string; chave: string | null; negocio_id: string | null; prazo: string | null; vendas_negocios?: { estado?: string } | Array<{ estado?: string }> | null }
+    const n = Array.isArray(x.vendas_negocios) ? x.vendas_negocios[0] : x.vendas_negocios
+    return { id: x.id, chave: x.chave, negocio_id: x.negocio_id, prazo: x.prazo, estadoDoNegocio: n?.estado ?? null }
+  })
+  const cancelar = tarefasParaArrumar(tarefas, dia)
+  const agora = new Date().toISOString()
+  let total = 0
+  for (const motivo of ['substituida', 'negocio_fechado', 'radar_velho'] as const) {
+    const ids = [...cancelar].filter(([, m]) => m === motivo).map(([id]) => id)
+    for (let i = 0; i < ids.length; i += 200) {
+      const lote = ids.slice(i, i + 200)
+      const { error: e2, count } = await db
+        .from('vendas_tarefas')
+        .update({ estado: 'cancelada', atualizado_em: agora }, { count: 'exact' })
+        .in('id', lote)
+        .eq('estado', 'aberta')
+      if (e2) throw new Error(e2.message)
+      total += count ?? lote.length
+    }
+  }
+  return total
 }
