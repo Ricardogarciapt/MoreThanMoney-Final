@@ -84,6 +84,11 @@ export async function POST(request: NextRequest) {
     else if (passo === 'humano') await fx.pedirPessoaTelegram(chat, nome, lingua, 'a equipa passou para a fila dos setters')
     else if ((ROTAS_WA as readonly string[]).includes(passo)) await fx.enviarRotaTelegram(chat, passo as RotaWa, nome, lingua)
     else return NextResponse.json({ ok: false, porque: 'Passo do funil desconhecido.' }, { status: 400 })
+    // 30/11: o passo do funil fica no histórico da conversa. Antes ficava só no bot, e a conversa
+    // aparecia vazia no CRM — era o «o clique não faz nada».
+    const hist = (Array.isArray(lead.history) ? lead.history : []) as Array<{ role: string; text: string }>
+    const rotulo = passo === 'abrir' ? 'abertura (áudio + menu)' : passo === 'humano' ? 'passou à fila dos setters' : `passo ${passo}`
+    await db.from('telegram_leads').update({ history: [...hist, { role: 'assistant', text: `[equipa · funil] ${rotulo}` }].slice(-16), updated_at: new Date().toISOString() }).eq('chat_id', chat)
     return NextResponse.json({ ok: true })
   }
   return NextResponse.json({ ok: false, porque: 'Ação desconhecida.' }, { status: 400 })
