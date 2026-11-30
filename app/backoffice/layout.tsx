@@ -11,6 +11,7 @@
  */
 import Image from 'next/image'
 import { contextoBackoffice } from '@/lib/backoffice-sessao'
+import { userIdDoPedido } from '@/lib/sessao-do-pedido'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { AREA_GESTAO_NOME, pode, PAPEL_NOME, type Capacidade } from '@/lib/backoffice-papeis'
 import { GRUPOS_GESTAO, modulosVisiveis } from '@/lib/backoffice-gestao'
@@ -32,25 +33,22 @@ const TRABALHO: Array<{ href: string; label: string; exige: Capacidade }> = [
 ]
 
 export default async function BackofficeLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await contextoBackoffice()
-
   /**
    * A rede de IBs não é um papel do backoffice — é uma relação com uma corretora. Por isso a
    * entrada do menu não se decide por capacidade como as outras: pergunta-se à tabela quem é IB.
    * Mostrar o menu a quem depois leva «esta área não é tua» seria uma porta pintada na parede.
+   *
+   * A pergunta à tabela corre JUNTO com a leitura da sessão (ambas só precisam da id de quem pede),
+   * e não depois dela — antes eram duas viagens à base em série em cada navegação.
    */
-  const ehIb = ctx
-    ? Boolean(
-        (
-          await getSupabaseAdmin()
-            .from('ib_membros')
-            .select('user_id')
-            .eq('user_id', ctx.userId)
-            .is('ate', null)
-            .maybeSingle()
-        ).data,
-      ) || ctx.admin
-    : false
+  const userId = await userIdDoPedido()
+  const [ctx, ibRes] = await Promise.all([
+    contextoBackoffice(),
+    userId
+      ? getSupabaseAdmin().from('ib_membros').select('user_id').eq('user_id', userId).is('ate', null).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ])
+  const ehIb = ctx ? Boolean(ibRes.data) || ctx.admin : false
 
   /**
    * O layout NÃO reencaminha. É de propósito: a entrada (`/backoffice`) é justamente a página que

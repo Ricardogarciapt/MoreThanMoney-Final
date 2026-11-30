@@ -647,22 +647,26 @@ export async function ingerirLeads(db: SupabaseClient): Promise<Ingerido[]> {
     ['formulario', () => dosFormularios(db)],
   ]
 
-  const resultados: Ingerido[] = []
-  for (const [nome, correr] of fontes) {
-    try {
-      resultados.push(await correr())
-    } catch (e) {
-      resultados.push({
-        fonte: nome,
-        criados: 0,
-        jaExistiam: 0,
-        actualizados: 0,
-        propagacao: 'Não propagou: a fonte falhou antes disso.',
-        erro: e instanceof Error ? e.message : String(e),
-      })
-    }
-  }
-  return resultados
+  // As fontes correm JUNTAS. É seguro porque cada uma escreve numa chave_origem com prefixo próprio
+  // (`telegram:`, `ig-pessoa:`, `perfil:`, `ib:`, `form:`): nenhuma pode criar o negócio da outra.
+  // O guarda `backoffice-dia-ingestao.check.ts` impede que dois prefixos iguais entrem aqui.
+  // `Promise.all` com captura por fonte mantém a ordem e o aviso de falha de cada uma.
+  return Promise.all(
+    fontes.map(async ([nome, correr]): Promise<Ingerido> => {
+      try {
+        return await correr()
+      } catch (e) {
+        return {
+          fonte: nome,
+          criados: 0,
+          jaExistiam: 0,
+          actualizados: 0,
+          propagacao: 'Não propagou: a fonte falhou antes disso.',
+          erro: e instanceof Error ? e.message : String(e),
+        }
+      }
+    }),
+  )
 }
 
 /**
