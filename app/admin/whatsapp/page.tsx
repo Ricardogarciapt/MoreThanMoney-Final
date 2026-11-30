@@ -1,6 +1,36 @@
 "use client"
 
 import { useState } from "react"
+import { ESTADOS_PIPELINE, ESTADO_PIPELINE_NOME } from "@/lib/backoffice-vista"
+import { FUNIS, FUNIL_NOME } from "@/lib/backoffice-funis"
+
+interface LinhaLead {
+  id: string
+  nome: string | null
+  telefone: string | null
+  email: string | null
+  telegram_username: string | null
+  instagram_handle: string | null
+  estado: string
+  origem: string | null
+  funil: string | null
+}
+
+const ORIGENS_LEAD: Array<[string, string]> = [
+  ["meta_lead_ads", "Anúncios Meta"],
+  ["formulario", "Formulário do site"],
+  ["telegram", "Funil do Telegram"],
+  ["instagram", "Instagram"],
+  ["agenda", "Agenda"],
+  ["whatsapp_import", "Lista WhatsApp"],
+]
+
+function nomeDaLinha(l: LinhaLead): string {
+  if (l.nome && !/^telegram\s*\d+$/i.test(l.nome) && !/^\+?\d{6,}$/.test(l.nome)) return l.nome
+  if (l.telegram_username) return `@${l.telegram_username.replace(/^@/, "")}`
+  if (l.instagram_handle) return `@${l.instagram_handle.replace(/^@/, "")}`
+  return l.telefone || l.email || "Contacto sem nome"
+}
 
 /**
  * ESCREVER A ALGUÉM POR WHATSAPP — o ecrã.
@@ -36,6 +66,43 @@ export default function EcraWhatsApp() {
   const [parametros, setParametros] = useState("")
   const [aCarregar, setACarregar] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [q, setQ] = useState("")
+  const [fEstado, setFEstado] = useState("")
+  const [fOrigem, setFOrigem] = useState("")
+  const [fFunil, setFFunil] = useState("")
+  const [leads, setLeads] = useState<LinhaLead[] | null>(null)
+  const [avisoLeads, setAvisoLeads] = useState<string | null>(null)
+
+  async function pesquisarLeads() {
+    setAvisoLeads(null)
+    const s = new URLSearchParams({ q, estado: fEstado, origem: fOrigem, funil: fFunil })
+    try {
+      const r = await fetch(`/api/backoffice/leads/pesquisa?${s.toString()}`)
+      const j = await r.json()
+      if (!r.ok) { setLeads(null); setAvisoLeads(j?.error || "Não consegui pesquisar."); return }
+      setLeads(j.linhas as LinhaLead[])
+      if (j.aviso) setAvisoLeads(j.aviso)
+    } catch { setAvisoLeads("Não consegui falar com o servidor.") }
+  }
+
+  function escolherLead(l: LinhaLead) {
+    if (!l.telefone) { setAviso("Este lead não tem telefone. Não se escreve por WhatsApp."); return }
+    setNumero(l.telefone)
+    setDados(null)
+    setTexto("")
+    void procurarNumero(l.telefone)
+  }
+
+  async function procurarNumero(n: string) {
+    setACarregar(true); setAviso(null); setDados(null)
+    try {
+      const r = await fetch(`/api/admin/whatsapp?telefone=${encodeURIComponent(n)}`)
+      const j = await r.json()
+      if (!r.ok) { setAviso(j?.porque || j?.erro || "Número inválido."); return }
+      setDados(j as Estado)
+    } catch { setAviso("Não consegui falar com o servidor.") }
+    setACarregar(false)
+  }
 
   async function procurar() {
     setACarregar(true); setAviso(null); setDados(null)
@@ -75,6 +142,50 @@ export default function EcraWhatsApp() {
           Procura o número primeiro. O ecrã diz o que podes enviar antes de escreveres.
         </p>
       </div>
+
+      <section className="space-y-3 rounded-xl border border-gray-800 bg-gray-900/40 p-4">
+        <p className="text-xs uppercase tracking-wide text-gray-500">Procurar lead</p>
+        <div className="flex gap-2">
+          <input className={CAIXA} placeholder="Nome, telefone, email ou @utilizador" value={q}
+            onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void pesquisarLeads() }} />
+          <button onClick={() => void pesquisarLeads()} className="shrink-0 rounded-lg border border-[#D2A63C] px-4 py-2 text-sm text-[#E9C46A]">
+            Pesquisar
+          </button>
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <select className={CAIXA} value={fEstado} onChange={(e) => setFEstado(e.target.value)}>
+            <option value="">Todos os estados</option>
+            {ESTADOS_PIPELINE.map((e) => <option key={e} value={e}>{ESTADO_PIPELINE_NOME[e]}</option>)}
+          </select>
+          <select className={CAIXA} value={fOrigem} onChange={(e) => setFOrigem(e.target.value)}>
+            <option value="">Todas as origens</option>
+            {ORIGENS_LEAD.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+          </select>
+          <select className={CAIXA} value={fFunil} onChange={(e) => setFFunil(e.target.value)}>
+            <option value="">Todos os funis</option>
+            <option value="sem">Por classificar</option>
+            {FUNIS.map((f) => <option key={f} value={f}>{FUNIL_NOME[f]}</option>)}
+          </select>
+        </div>
+        {avisoLeads && <p className="text-xs text-gray-400">{avisoLeads}</p>}
+        {leads && leads.length === 0 && <p className="text-xs text-gray-500">Nenhum lead com este critério.</p>}
+        {leads && leads.length > 0 && (
+          <ul className="divide-y divide-gray-800 rounded-lg border border-gray-800">
+            {leads.map((l) => (
+              <li key={l.id}>
+                <button onClick={() => escolherLead(l)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-white/5">
+                  <span className="min-w-0 truncate">{nomeDaLinha(l)}</span>
+                  <span className="shrink-0 text-xs text-gray-500">
+                    {ESTADO_PIPELINE_NOME[l.estado as keyof typeof ESTADO_PIPELINE_NOME] ?? l.estado}
+                    {l.origem ? ` · ${l.origem}` : ""}
+                    {l.telefone ? ` · ${l.telefone}` : " · sem telefone"}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <div className="flex gap-2">
         <input className={CAIXA} placeholder="912 345 678 ou +351912345678" value={numero}
