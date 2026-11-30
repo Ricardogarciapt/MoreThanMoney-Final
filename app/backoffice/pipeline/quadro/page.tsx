@@ -15,6 +15,7 @@
  * O mesmo filtro de participação da lista (e com a bolsa dentro do MESMO `or`): quem não participa
  * num negócio com dono não o vê aqui.
  */
+import { nomeVisivel } from '@/lib/backoffice-contacto'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { ambitoDaPagina } from '@/lib/backoffice-equipa'
 import { filtroDeParticipacao } from '@/lib/backoffice-negocios'
@@ -198,7 +199,7 @@ export default async function QuadroPage({ searchParams }: { searchParams: Promi
                   return (
                     <li key={n.id} className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-2.5">
                       <a href={`/backoffice/pipeline/ficha/${n.id}`} className="block truncate text-sm font-medium text-white hover:text-[#E9C46A]">
-                        {n.nome}
+                        {nomeVisivel(n)}
                       </a>
                       <p className={`mt-0.5 text-[11px] ${parado ? 'text-amber-400' : 'text-zinc-500'}`}>
                         {n.origem ?? 'sem origem'}

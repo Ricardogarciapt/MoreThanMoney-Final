@@ -1,3 +1,5 @@
+'use client'
+
 /**
  * POR ONDE SE FALA COM ESTA PESSOA — os botões que abrem o canal já com o destino.
  *
@@ -9,8 +11,10 @@
  * guarda. Aqui só se desenha o que ela decidiu. Se a regra vivesse nos dois sítios, divergiriam —
  * e divergiriam no caso difícil, que é o único que importa.
  */
+import { useCallback, useState } from 'react'
 import { caminhos, type Canal, type PessoaDoNegocio } from '@/lib/vendas/abordagem'
-import { linkWhatsApp, primeiraMensagem } from '@/lib/whatsapp/primeira-mensagem'
+import { ModalContactar } from './backoffice-contactar-modal'
+import type { CanalDeContacto } from '@/lib/backoffice-contacto'
 
 const ROTULO: Record<Canal, string> = {
   whatsapp: 'WhatsApp',
@@ -20,27 +24,17 @@ const ROTULO: Record<Canal, string> = {
   instagram: 'Instagram',
 }
 
-/** O endereço que abre cada canal. Os números vão sem espaços nem sinais — é o que as apps aceitam. */
-function abrir(canal: Canal, destino: string, pessoa: PessoaDoNegocio): string | null {
-  switch (canal) {
-    case 'whatsapp':
-      // Ainda em «lead»: a conversa abre com a primeira mensagem já escrita (só falta «Enviar»).
-      return linkWhatsApp(destino, !pessoa.estado || pessoa.estado === 'lead' ? primeiraMensagem(pessoa) : null)
-    case 'telefone':
-      return `tel:${destino.replace(/\s/g, '')}`
-    case 'email':
-      return `mailto:${destino}`
-    case 'telegram':
-      return `https://t.me/${destino.replace(/^@/, '')}`
-    case 'instagram':
-      return `https://instagram.com/${destino.replace(/^@/, '')}`
-    default:
-      return null
-  }
-}
+/**
+ * Os canais da casa abrem um modal DENTRO do backoffice (30/11): a mensagem sai pela conta da
+ * MoreThanMoney, nunca pelo telemóvel ou pelo Instagram de quem está a trabalhar o lead. Só o
+ * telefone continua a ser `tel:` — ligar é do dispositivo.
+ */
+const CANAIS_DA_CASA: Canal[] = ['whatsapp', 'email', 'telegram', 'instagram']
 
-export function Contactar({ pessoa, limite = 3 }: { pessoa: PessoaDoNegocio; limite?: number }) {
+export function Contactar({ negocioId, pessoa, limite = 3 }: { negocioId: string; pessoa: PessoaDoNegocio; limite?: number }) {
   const vias = caminhos(pessoa).slice(0, limite)
+  const [modal, setModal] = useState<CanalDeContacto | null>(null)
+  const fechar = useCallback(() => setModal(null), [])
 
   /**
    * Sem canal nenhum NÃO se mostra um espaço vazio: diz-se o que falta. Um lead sem contacto é
@@ -58,22 +52,23 @@ export function Contactar({ pessoa, limite = 3 }: { pessoa: PessoaDoNegocio; lim
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {vias.map((v) => {
-        const href = abrir(v.canal, v.destino, pessoa)
-        if (!href) return null
+        const botao = 'rounded-md border border-gray-700 px-2 py-1 text-[11.5px] text-gray-300 transition-colors hover:border-[#D2A63C] hover:text-[#D2A63C]'
+        if (v.canal === 'telefone') {
+          return (
+            <a key={`${v.canal}-${v.destino}`} href={`tel:${v.destino.replace(/\s/g, '')}`} title={v.porque} className={botao}>
+              Ligar
+            </a>
+          )
+        }
+        if (!CANAIS_DA_CASA.includes(v.canal)) return null
         return (
-          <a
-            key={`${v.canal}-${v.destino}`}
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            title={v.porque}
-            className="rounded-md border border-gray-700 px-2 py-1 text-[11.5px] text-gray-300 transition-colors hover:border-[#D2A63C] hover:text-[#D2A63C]"
-          >
+          <button key={`${v.canal}-${v.destino}`} type="button" title={v.porque} onClick={() => setModal(v.canal as CanalDeContacto)} className={botao}>
             {ROTULO[v.canal]}
-          </a>
+          </button>
         )
       })}
       <span className="text-[11px] text-gray-600">{vias[0].destino}</span>
+      {modal && <ModalContactar negocioId={negocioId} canal={modal} pessoa={pessoa} onFechar={fechar} />}
     </div>
   )
 }

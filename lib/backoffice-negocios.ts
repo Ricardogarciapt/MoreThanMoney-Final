@@ -19,7 +19,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AmbitoLeitura } from '@/lib/backoffice-papeis'
 import { fatiar, lerPagina, type Pagina } from '@/lib/backoffice-paginacao'
 import { ESTADOS_PIPELINE, type EstadoPipeline } from '@/lib/backoffice-vista'
-import { FILTRO_SEM_DONO } from '@/lib/backoffice-bolsa'
+import { FILTRO_SEM_DONO, FILTRO_LEAD_DA_EQUIPA } from '@/lib/backoffice-bolsa'
 
 /** As colunas de atribuição. É por estas cinco que se responde «participo neste negócio?». */
 export const COLUNAS_DE_PARTICIPACAO = [
@@ -50,7 +50,7 @@ export function ehUuid(v: unknown): v is string {
  */
 export function filtroDeParticipacao(
   ids: readonly string[],
-  opcoes: { incluirSemDono?: boolean } = {},
+  opcoes: { incluirSemDono?: boolean; incluirLeadsDaEquipa?: boolean } = {},
 ): string | null {
   const limpos = [...new Set(ids.filter(ehUuid))]
   if (limpos.length === 0) return null
@@ -67,6 +67,10 @@ export function filtroDeParticipacao(
    * continua invisível a quem não participa nele.
    */
   if (opcoes.incluirSemDono) meus.push(FILTRO_SEM_DONO)
+  // LEADS LANÇADOS, VISÍVEIS À EQUIPA (30/11): um lead em «lead» aparece a todos os que trabalham o
+  // pipeline, mesmo que quem o lançou seja a única pessoa inscrita nele. Sem isto, o lead do Ivo
+  // não aparecia ao Ricardo e o Ricardo tinha de lho pedir. Só entra quando quem pede o opta.
+  if (opcoes.incluirLeadsDaEquipa) meus.push(FILTRO_LEAD_DA_EQUIPA)
   return meus.join(',')
 }
 
@@ -135,6 +139,11 @@ export interface FiltrosNegocios {
    * impasse — um lead sem dono não aparecia a ninguém, logo ninguém se podia atribuir a ele.
    */
   incluirSemDono?: boolean
+  /**
+   * Mostrar a TODA a equipa os leads que ainda estão em «lead», mesmo com dono (30/11). A etiqueta
+   * do dono continua a mesma; só a visibilidade alarga. Não se aplica a estados já avançados.
+   */
+  incluirLeadsDaEquipa?: boolean
   estado?: EstadoPipeline | null
   /** Procura no nome do contacto. Já limpa por `lerProcura` — nunca texto cru do endereço. */
   procura?: string | null
@@ -153,7 +162,7 @@ export async function negociosDoAmbito(
   // filtro — e esse caminho, um dia, é executado.
   const filtro = ambito.todos
     ? null
-    : filtroDeParticipacao(ambito.ids, { incluirSemDono: filtros.incluirSemDono })
+    : filtroDeParticipacao(ambito.ids, { incluirSemDono: filtros.incluirSemDono, incluirLeadsDaEquipa: filtros.incluirLeadsDaEquipa })
   if (!ambito.todos && !filtro) return { linhas: [], pagina, haMais: false }
 
   let query = supabase

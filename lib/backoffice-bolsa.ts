@@ -58,6 +58,12 @@ export function estaSemDono(n: DonosDoNegocio): boolean {
 export const FILTRO_SEM_DONO = `and(${COLUNAS_DE_DONO.map((c) => `${c}.is.null`).join(',')})`
 
 /**
+ * Os leads lançados e ainda em «lead», de qualquer dono (30/11). Dentro do mesmo `or`, como a bolsa.
+ * Só o estado inicial: quando um negócio avança, volta a ser de quem o trabalha.
+ */
+export const FILTRO_LEAD_DA_EQUIPA = `and(estado.eq.lead)`
+
+/**
  * QUE PAPEL É QUE ESTA PESSOA ASSUME AO PEGAR NESTE LEAD.
  *
  * Não é «o primeiro papel que ela tem»: é o papel que o MOMENTO do lead pede. Um lead cru precisa
