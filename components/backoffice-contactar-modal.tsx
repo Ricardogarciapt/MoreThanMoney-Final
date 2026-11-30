@@ -5,7 +5,7 @@
  *
  * Abre a partir de qualquer botão de canal (pipeline, cartão, «Hoje»). Escolhe-se a mensagem (ou um
  * dos percursos), lê-se, corrige-se, e envia-se pela conta MoreThanMoney. Nada sai sem o clique
- * de «Enviar». No Instagram não há envio: copia-se e abre-se o perfil da casa.
+ * de «Enviar». Depois do envio, o servidor avança o negócio, inscreve quem enviou e fecha a tarefa.
  */
 import { useEffect, useState } from 'react'
 import { primeiraMensagem } from '@/lib/whatsapp/primeira-mensagem'
@@ -33,11 +33,17 @@ interface Props {
   canal: CanalDeContacto
   pessoa: PessoaDoContacto
   onFechar: () => void
+  /** O rascunho que o motor do dia já escreveu para esta tarefa: abre-se já no texto, sem copiar e colar. */
+  rascunho?: string | null
+  /** A tarefa de «Hoje» de onde se abriu: o servidor fecha-a quando a mensagem sai. */
+  tarefaId?: string | null
+  /** Chamado depois de um envio bem-sucedido (a página volta a ler e a tarefa sai da lista). */
+  onEnviado?: () => void
 }
 
 const IG_DA_CASA = 'https://instagram.com/morethanmoney.pt'
 
-export function ModalContactar({ negocioId, canal, pessoa, onFechar }: Props) {
+export function ModalContactar({ negocioId, canal, pessoa, onFechar, rascunho, tarefaId, onEnviado }: Props) {
   const ola = (() => {
     const p = primeiroNomeVisivel(pessoa)
     return p ? `Olá ${p}` : 'Olá'
@@ -45,11 +51,12 @@ export function ModalContactar({ negocioId, canal, pessoa, onFechar }: Props) {
 
   // A primeira opção é a mensagem de abertura certa para a origem (`primeiraMensagem`); as outras são percursos.
   const opcoes = [
+    ...(rascunho?.trim() ? [{ id: 'rascunho', rotulo: 'Rascunho do dia', texto: rascunho.trim() }] : []),
     { id: 'primeira', rotulo: 'Primeira mensagem', texto: primeiraMensagem(pessoa as Parameters<typeof primeiraMensagem>[0]) },
     ...OPCOES_DE_MENSAGEM.map((o) => ({ id: o.id, rotulo: o.rotulo, texto: o.texto({ ola }) })),
   ]
 
-  const [escolhida, setEscolhida] = useState<string>('primeira')
+  const [escolhida, setEscolhida] = useState<string>(opcoes[0].id)
   const [texto, setTexto] = useState<string>(opcoes[0].texto)
   const [a, setA] = useState(false)
   const [resultado, setResultado] = useState<{ ok: boolean; detalhe: string } | null>(null)
@@ -79,7 +86,7 @@ export function ModalContactar({ negocioId, canal, pessoa, onFechar }: Props) {
       const r = await fetch(`/api/backoffice/negocios/${negocioId}/contactar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ canal, texto }),
+        body: JSON.stringify({ canal, texto, ...(tarefaId ? { tarefa_id: tarefaId } : {}) }),
       })
       const d = (await r.json().catch(() => ({}))) as { ok?: boolean; detalhe?: string; error?: string; modo?: string }
       if (d.modo === 'copiar') {
@@ -87,7 +94,10 @@ export function ModalContactar({ negocioId, canal, pessoa, onFechar }: Props) {
         setResultado({ ok: false, detalhe: d.detalhe ?? 'Não foi possível enviar daqui.' })
         return
       }
-      setResultado({ ok: Boolean(r.ok && d.ok), detalhe: d.detalhe ?? d.error ?? 'Sem resposta do servidor.' })
+      const ok = Boolean(r.ok && d.ok)
+      setResultado({ ok, detalhe: d.detalhe ?? d.error ?? 'Sem resposta do servidor.' })
+      // Enviado: fecha-se sozinho e a lista volta a ler (a tarefa já está feita no servidor).
+      if (ok && onEnviado) setTimeout(onEnviado, 1400)
     } catch {
       setResultado({ ok: false, detalhe: 'Sem ligação. Nada foi enviado — tenta outra vez.' })
     } finally {

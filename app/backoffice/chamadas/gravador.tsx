@@ -189,7 +189,31 @@ export function SalaDeChamadas() {
     else setErro(j.detalhe ?? j.error ?? 'Não foi possível.')
   }
 
+  /**
+   * GUARDAR TUDO NUM TOQUE (30/11): a nota e todas as tarefas propostas, em vez de um clique por
+   * linha. Cada uma continua a passar pela sua rota e pela sua fechadura; só se poupa o dedo.
+   */
+  async function guardarTudo() {
+    if (!resumo) return
+    if (resumo.negocio && resumo.nota_sugerida && !feitos.includes('nota')) {
+      await confirmar('nota', `/api/backoffice/negocios/${resumo.negocio.id}`, 'PATCH', { nota: resumo.nota_sugerida })
+    }
+    for (const [i, t] of resumo.tarefas.entries()) {
+      const chave = `t${i}`
+      if (feitos.includes(chave)) continue
+      await confirmar(chave, '/api/backoffice/tarefas', 'POST', {
+        titulo: t.titulo,
+        prazo: t.prazo,
+        ...(resumo.negocio ? { negocio_id: resumo.negocio.id } : {}),
+      })
+    }
+  }
+
   const gravando = estado === 'a-gravar'
+  const porGuardar = resumo
+    ? (resumo.negocio && resumo.nota_sugerida && !feitos.includes('nota') ? 1 : 0) +
+      resumo.tarefas.filter((_, i) => !feitos.includes(`t${i}`)).length
+    : 0
 
   return (
     <div className="space-y-5">
@@ -323,6 +347,17 @@ export function SalaDeChamadas() {
               <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Próximos passos</h3>
               <ul className="list-disc pl-5 text-sm text-zinc-300">{resumo.proximos_passos.map((o) => <li key={o}>{o}</li>)}</ul>
             </div>
+          )}
+
+          {porGuardar > 1 && (
+            <button
+              type="button"
+              onClick={() => void guardarTudo()}
+              className="block w-full rounded-lg px-3 py-2.5 text-center text-sm font-semibold text-zinc-950"
+              style={{ background: OURO }}
+            >
+              Guardar tudo ({porGuardar}): nota e tarefas
+            </button>
           )}
 
           {resumo.negocio && resumo.nota_sugerida && (

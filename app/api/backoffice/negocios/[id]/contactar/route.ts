@@ -22,6 +22,7 @@ import { createMailTransporter, mailFrom, prepareBrandedEmailHtml, brandedMailAt
 import { getMtmcopyBotToken } from '@/lib/mtmcopy/telegram-bot'
 import { respostaPrivada } from '@/lib/instagram/resposta-privada'
 import { carregarTokensIG, tokenDaCasaIG } from '@/lib/instagram/dm-closer'
+import { depoisDoEnvio } from '@/lib/backoffice-depois-do-envio'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,10 +46,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!ehCanalDeContacto(corpo.canal)) return NextResponse.json({ error: 'Canal desconhecido.' }, { status: 400 })
   const canal = corpo.canal
   const texto = textoParaEnvio(corpo.texto)
+  // A tarefa de «Hoje» de onde se abriu o modal: fecha-se sozinha quando a mensagem sai.
+  const tarefaId = typeof corpo.tarefa_id === 'string' && ehUuid(corpo.tarefa_id) ? corpo.tarefa_id : null
   if (!texto) return NextResponse.json({ error: 'A mensagem está vazia.' }, { status: 400 })
 
   const db = getSupabaseAdmin()
-  const { data: n, error } = await db.from('vendas_negocios').select('id, nome, email, telefone, telegram_id, telegram_username, instagram_handle, estado, origem, criado_em, prospector_id, setter_id, closer_id, team_leader_id, afiliado_id').eq('id', id).maybeSingle()
+  const { data: n, error } = await db.from('vendas_negocios').select('id, nome, email, telefone, telegram_id, telegram_username, instagram_handle, estado, origem, criado_em, prospector_id, setter_id, closer_id, team_leader_id, afiliado_id, etiquetas').eq('id', id).maybeSingle()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   if (!n) return NextResponse.json({ error: 'Negócio não encontrado.' }, { status: 404 })
 
@@ -127,16 +130,53 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ ok: false, detalhe: e instanceof Error ? e.message : 'Falha no envio.' }, { status: 502 })
   }
 
-  if (resultado.ok) {
-    // O rasto do envio: quem, por que canal e a que conta. A mensagem em si fica no canal (WhatsApp, email, Telegram).
-    await db.from('vendas_negocio_eventos').insert({
-      negocio_id: id,
-      de: n.estado,
-      para: n.estado,
-      por: ctx.userId,
-      nota: `Contacto por ${canal} pela conta da casa (${CONTA_DA_CASA[canal]}).`,
-    })
+  if (!resultado.ok) return NextResponse.json(resultado, { status: 502 })
+
+  // DEPOIS DO ENVIO, sem toques à mão: lead → contactado, quem enviou pega no lead sem dono, e a
+  // tarefa de onde se abriu o modal fica feita. Cada passo tem a sua guarda na própria escrita.
+  const agora = new Date().toISOString()
+  const depois = depoisDoEnvio(n as never, ctx.papeis)
+  const feito: string[] = []
+
+  if (depois.novoEstado) {
+    const etiquetas = [...new Set([...((n.etiquetas as string[] | null) ?? []), `${canal}_1a_enviada`])]
+    const { data: mudou } = await db
+      .from('vendas_negocios')
+      .update({ estado: depois.novoEstado, etiquetas, atualizado_em: agora })
+      .eq('id', id)
+      .eq('estado', n.estado)
+      .select('id')
+      .maybeSingle()
+    if (mudou) feito.push('passou a «contactado»')
   }
 
-  return NextResponse.json(resultado, { status: resultado.ok ? 200 : 502 })
+  if (depois.colunaParaPegar) {
+    const { data: pegou } = await db
+      .from('vendas_negocios')
+      .update({ [depois.colunaParaPegar]: ctx.userId, atualizado_em: agora })
+      .eq('id', id)
+      .is(depois.colunaParaPegar, null)
+      .select('id')
+      .maybeSingle()
+    if (pegou) feito.push('ficou teu')
+  }
+
+  if (tarefaId) {
+    // Só a tarefa deste negócio, aberta, e de quem enviou (o dono pode fechar qualquer uma).
+    let fechar = db.from('vendas_tarefas').update({ estado: 'feita', feita_em: agora }).eq('id', tarefaId).eq('negocio_id', id).eq('estado', 'aberta')
+    if (!ctx.admin) fechar = fechar.eq('responsavel_id', ctx.userId)
+    const { data: fechou } = await fechar.select('id').maybeSingle()
+    if (fechou) feito.push('tarefa feita')
+  }
+
+  // O rasto do envio: quem, por que canal e a que conta. A mensagem em si fica no canal (WhatsApp, email, Telegram).
+  await db.from('vendas_negocio_eventos').insert({
+    negocio_id: id,
+    de: n.estado,
+    para: depois.novoEstado ?? n.estado,
+    por: ctx.userId,
+    nota: `Contacto por ${canal} pela conta da casa (${CONTA_DA_CASA[canal]}).${depois.papelAoPegar && feito.includes('ficou teu') ? ` Pegou no lead como ${depois.papelAoPegar}.` : ''}`,
+  })
+
+  return NextResponse.json({ ...resultado, detalhe: feito.length ? `${resultado.detalhe} ${feito.join(', ')}.` : resultado.detalhe, automatico: feito })
 }

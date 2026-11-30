@@ -272,7 +272,14 @@ export async function OMeuDia({ ids, pessoaId }: Props) {
                   </div>
                 )}
 
-                {t.pessoa && <Contactar negocioId={t.negocio_id ?? ""} pessoa={t.pessoa} />}
+                {t.pessoa && (
+                  <Contactar
+                    negocioId={t.negocio_id ?? ''}
+                    pessoa={t.pessoa}
+                    rascunho={t.rascunho}
+                    tarefaId={t.responsavel_id === pessoaId ? t.id : null}
+                  />
+                )}
 
                 {t.atrasada && (
                   <p className="text-[11px] text-zinc-600">Ficou de {t.prazo}</p>
@@ -282,7 +289,7 @@ export async function OMeuDia({ ids, pessoaId }: Props) {
                   <div className="space-y-2 rounded-lg border border-zinc-800 bg-black/30 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-                        Rascunho — lê, corrige, envia
+                        Rascunho — já vem no botão de contacto
                       </span>
                       <Copiar texto={t.rascunho} />
                     </div>
