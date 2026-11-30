@@ -23,6 +23,11 @@
  * MOVER UM NEGÓCIO FAZ-SE AQUI, desde 2026-09-25 — mas o dinheiro continua de fora: marcar «ganho»
  * muda três campos do negócio e não cria venda nem comissão. A venda nasce do pagamento confirmado.
  */
+import { VistaCentral } from './vistas'
+import QuadroPage from './quadro/page'
+import FilaWhatsApp from './whatsapp/page'
+import WhatsappCrm from '@/components/admin/whatsapp-crm'
+import TelegramCrm from '@/components/admin/telegram-crm'
 import { nomeVisivel } from '@/lib/backoffice-contacto'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 // O âmbito vem do modelo de equipas (`ambitoDaPagina`) e já não do stub que devolvia lista vazia:
@@ -55,8 +60,26 @@ export const metadata = { title: 'Pipeline · Backoffice MTM' }
 
 const BASE = '/backoffice/pipeline'
 
+/**
+ * O PIPELINE CENTRALIZADO (30/11). Um só separador com as cinco vistas de trabalho: a lista, o quadro,
+ * a fila de WhatsApp (primeira mensagem), e as conversas de WhatsApp e de Telegram. Cada vista é o
+ * mesmo ecrã de antes, reutilizado; os endereços antigos (`/pipeline/quadro`, `/pipeline/whatsapp`)
+ * continuam a funcionar. Quem não tem acesso a uma vista vê a recusa dessa vista, como antes.
+ */
 export default async function PipelinePage({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams
+  const vista = typeof params.vista === 'string' ? params.vista : 'lista'
+  if (vista === 'quadro') return <VistaCentral atual="quadro"><QuadroPage searchParams={Promise.resolve(params)} /></VistaCentral>
+  if (vista === 'fila') {
+    const fila = typeof params.fila === 'string' ? params.fila : undefined
+    return <VistaCentral atual="fila"><FilaWhatsApp searchParams={Promise.resolve({ fila })} /></VistaCentral>
+  }
+  if (vista === 'whatsapp') return <VistaCentral atual="whatsapp"><WhatsappCrm /></VistaCentral>
+  if (vista === 'telegram') return <VistaCentral atual="telegram"><TelegramCrm /></VistaCentral>
+  return <VistaCentral atual="lista"><PipelineLista params={params} /></VistaCentral>
+}
+
+async function PipelineLista({ params }: { params: Params }) {
   const acesso = await abrirPagina('bo.pipeline_proprio')
   if (!acesso.ok) {
     return (
