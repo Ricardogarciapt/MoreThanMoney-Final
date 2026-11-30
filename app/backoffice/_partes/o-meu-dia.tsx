@@ -85,14 +85,27 @@ export async function OMeuDia({ ids, pessoaId }: Props) {
    * «até hoje» e não «igual a hoje»: uma tarefa de ontem que ficou por fazer continua a ser
    * trabalho de hoje. Escondê-la porque a data passou era a forma mais silenciosa de a perder.
    */
-  const { data } = await db
-    .from('vendas_tarefas')
-    .select('id, titulo, descricao, rascunho, papel, negocio_id, responsavel_id, prazo')
-    .in('responsavel_id', ids as string[])
-    .eq('estado', 'aberta')
-    .lte('prazo', hoje)
-    .order('prazo', { ascending: false })
-    .limit(120)
+  // A lista mostra até 120 tarefas, mas o rodapé tem de dizer o total real: contam-se na base, sem
+  // trazer as linhas. As três leituras correm juntas.
+  const abertasAteHoje = () =>
+    db
+      .from('vendas_tarefas')
+      .select('id', { count: 'exact', head: true })
+      .in('responsavel_id', ids as string[])
+      .eq('estado', 'aberta')
+      .lte('prazo', hoje)
+  const [{ data }, { count: totalAbertas }, { count: totalAtrasadas }] = await Promise.all([
+    db
+      .from('vendas_tarefas')
+      .select('id, titulo, descricao, rascunho, papel, negocio_id, responsavel_id, prazo')
+      .in('responsavel_id', ids as string[])
+      .eq('estado', 'aberta')
+      .lte('prazo', hoje)
+      .order('prazo', { ascending: false })
+      .limit(120),
+    abertasAteHoje(),
+    abertasAteHoje().lt('prazo', hoje),
+  ])
 
   const brutas = (data ?? []) as unknown as TarefaDoDia[]
 
@@ -221,7 +234,7 @@ export async function OMeuDia({ ids, pessoaId }: Props) {
         <span className="text-xs text-zinc-600">
           {/* O número total aparece SEMPRE, e não só o das 20 mostradas: esconder a dívida não a
               paga, e quem só vê vinte não sabe que precisa de ajuda. */}
-          {brutas.length} por fazer{atrasadas ? ` · ${atrasadas} de dias anteriores` : ''} · {hoje}
+          {totalAbertas ?? brutas.length} por fazer{(totalAtrasadas ?? atrasadas) ? ` · ${totalAtrasadas ?? atrasadas} de dias anteriores` : ''} · {hoje}
         </span>
       </div>
       <p className="text-[11px] text-zinc-600">
