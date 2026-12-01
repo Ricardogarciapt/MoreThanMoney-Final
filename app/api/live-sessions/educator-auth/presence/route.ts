@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextRequest, NextResponse, after } from "next/server"
+import { anunciarSessoesNoTelegram } from "@/lib/aida/sessoes-telegram"
 import { cookies } from "next/headers"
 import { getSupabaseAdmin } from "@/lib/admin-api-helpers"
 import { getEducatorCookieName, verifyEducatorToken } from "@/lib/lms-educator-auth"
@@ -137,6 +138,15 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+
+    // Anúncio imediato nos chats Telegram MTM System e MTM Chat (01/12). Cobre a emissão com OBS/VPS,
+    // que arranca por «Iniciar transmissão» nesta rota. `after` não atrasa a resposta.
+    if (data && notificar) {
+      after(async () => {
+        const r = await anunciarSessoesNoTelegram(supabase, new Date()).catch((e) => ({ estado: "erro", erros: [String(e)] }))
+        if (r.estado !== "ok") console.error("[presence] telegram:", JSON.stringify(r))
+      })
     }
 
     // Push notification when going live (nunca numa sala de gravação: não há sessão para abrir)
