@@ -6,35 +6,37 @@
 <title>Império Cripto · Rúben Pereira</title>
 <meta name="description" content="Império Cripto com Rúben Pereira: educação cripto, a primeira chave, a app Missão e o calendário de advento. Não é aconselhamento financeiro.">
 <link rel="icon" href="/ricardogarcia/icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
 <style>
-  :root{--ouro:#D2A63C;--ouro-claro:#E9C46A;--fundo:#0B0A07;--painel:#15120B;--texto:#F4EEDC;--suave:#B9AE92;--borda:rgba(210,166,60,.28)}
-  @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--fundo:#0B0A07}}
+  :root{--tinta:#0A1020;--papel:#EEF2F7;--teal:#2ED3B7;--ambar:#F2B33D;--painel:#121A2E;--suave:#A9B4C8;--borda:rgba(238,242,247,.14);--ouro:#F2B33D;--ouro-claro:#F2B33D;--fundo:#0A1020;--texto:#EEF2F7}
+  
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--fundo);color:var(--texto);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.55}
-  body{min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,rgba(210,166,60,.18),transparent 60%),var(--fundo)}
-  a{color:var(--ouro-claro)}
+  html,body{margin:0;background:var(--fundo);color:var(--texto);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+  body{min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,rgba(46,211,183,.12),transparent 60%),var(--fundo)}
+  a{color:var(--teal)}
   .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
   header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0}
-  .marca{font-weight:800;letter-spacing:.04em;color:var(--ouro-claro)}
+  .marca{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:.04em;color:var(--papel)}
   .langs{display:flex;gap:6px}
   .langs button{background:transparent;border:1px solid var(--borda);color:var(--suave);padding:6px 10px;border-radius:999px;cursor:pointer;font-size:13px}
-  .langs button[aria-pressed="true"]{background:var(--ouro);color:#120E04;border-color:var(--ouro)}
-  h1{font-size:clamp(30px,6vw,56px);line-height:1.08;margin:28px 0 12px;color:var(--ouro-claro)}
-  h2{font-size:24px;color:var(--ouro-claro);margin:0 0 10px}
+  .langs button[aria-pressed="true"]{background:var(--teal);color:#0A1020;border-color:var(--teal)}
+  h1{font-family:Manrope,Inter,sans-serif;font-size:clamp(30px,6vw,56px);line-height:1.08;margin:28px 0 12px;color:var(--papel)}
+  h2{font-family:Manrope,Inter,sans-serif;font-size:24px;color:var(--papel);margin:0 0 10px}
   .lead{font-size:18px;color:var(--suave);max-width:680px}
-  .cta{display:inline-block;margin:18px 10px 0 0;background:var(--ouro);color:#120E04;font-weight:700;text-decoration:none;padding:13px 20px;border-radius:12px}
-  .cta.sec{background:transparent;color:var(--ouro-claro);border:1px solid var(--borda)}
+  .cta{display:inline-block;margin:18px 10px 0 0;background:var(--ambar);color:#0A1020;font-weight:700;text-decoration:none;padding:13px 20px;border-radius:12px}
+  .cta.sec{background:transparent;color:var(--teal);border:1px solid var(--teal)}
   section{margin:44px 0}
   .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
   .card{background:var(--painel);border:1px solid var(--borda);border-radius:16px;padding:20px}
-  .preco{font-size:26px;font-weight:800;color:var(--ouro-claro);margin:6px 0}
+  .preco{font-family:Manrope,Inter,sans-serif;font-size:26px;font-weight:800;color:var(--ambar);margin:6px 0}
   .card p{color:var(--suave);margin:6px 0 0}
   .aviso{margin-top:48px;font-size:13px;color:var(--suave);border-top:1px solid var(--borda);padding:18px 0 40px}
   .sobre{display:grid;gap:18px;grid-template-columns:1fr}
   @media (min-width:800px){.sobre{grid-template-columns:1fr 1fr;align-items:center}}
   .foto{width:100%;border-radius:16px;border:1px solid var(--borda);background:#000;aspect-ratio:4/5;object-fit:cover}
   .fo-cripto{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
-  .selo{display:inline-block;background:rgba(210,166,60,.15);color:var(--ouro-claro);border:1px solid var(--borda);border-radius:999px;padding:4px 10px;font-size:12px}
+  .selo{display:inline-block;background:rgba(46,211,183,.12);color:var(--teal);border:1px solid var(--borda);border-radius:999px;padding:4px 10px;font-size:12px}
   [hidden]{display:none !important}
 </style>
 </head>
