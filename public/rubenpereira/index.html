@@ -181,6 +181,7 @@
   .prod{position:relative;display:flex;flex-direction:column;padding:28px 24px 24px;border-radius:var(--raio);background:rgba(22,19,14,.78);border:1px solid var(--borda);overflow:hidden;transition:transform .4s,border-color .4s,box-shadow .4s}
   .prod:hover{transform:translateY(-6px);border-color:var(--borda-forte);box-shadow:0 30px 70px -35px rgba(210,166,60,.5)}
   .prod.destaque{background:linear-gradient(170deg,rgba(210,166,60,.18),rgba(22,19,14,.92) 55%);border-color:var(--borda-forte)}
+  .prod.destaque{padding-top:58px}
   .prod .fita{position:absolute;top:18px;right:18px;font:700 10.5px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;background:var(--ouro);color:#140F05;padding:5px 10px;border-radius:999px}
   .prod .etq{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ouro)}
   .prod h3{font-size:21px;margin:10px 0 6px}
@@ -222,6 +223,17 @@
   .fecho{text-align:center;padding:120px 0 40px}
   .fecho h2{max-width:900px;margin:0 auto}
   .fecho .ctas{justify-content:center}
+  .fecho-nota{margin-top:22px;color:var(--suave);font-size:15px}
+  .fecho-nota a{color:var(--ouro-claro);font-weight:700}
+  .prod ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;color:var(--suave);font-size:14.5px}
+  .escolha{display:grid;gap:12px}
+  .esc{display:grid;grid-template-columns:1fr;gap:14px;align-items:center;padding:20px 22px;border-radius:18px;border:1px solid var(--borda);background:rgba(22,19,14,.6);transition:border-color .3s,transform .3s}
+  .esc:hover{border-color:var(--borda-forte);transform:translateX(4px)}
+  .esc .q{font:700 17px Manrope,sans-serif;color:var(--texto)}
+  .esc .r{color:var(--suave);font-size:14.5px;margin-top:4px}
+  .esc .r b{color:var(--ouro-claro)}
+  .esc .btn{justify-self:start;white-space:nowrap}
+  @media (min-width:760px){.esc{grid-template-columns:1fr auto}.esc .btn{justify-self:end}}
   footer{margin-top:90px;border-top:1px solid var(--borda);padding:34px 0 120px;color:var(--fraco);font-size:13px}
   footer .linha{display:flex;flex-wrap:wrap;gap:18px 30px;align-items:center;justify-content:space-between}
   footer .mtm{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--suave)}
@@ -568,7 +580,7 @@
         <h2 class="palavras" data-t="proT"></h2>
         <p data-t="proP"></p>
       </div>
-      <div class="produtos tres" id="produtosGrelha">
+      <div class="produtos" id="produtosGrelha">
         <article class="prod rev">
           <span class="etq" data-t="appE"></span>
           <h3 data-t="appN"></h3>
@@ -585,6 +597,14 @@
           <p data-t="livP"></p>
           <div class="esp"></div>
           <a class="btn seg" href="/ebooks/a-primeira-chave" data-t="livC"></a>
+        </article>
+        <article class="prod rev">
+          <span class="etq" data-t="memE"></span>
+          <h3 data-t="memN"></h3>
+          <div class="preco ouro">35 €<small data-t="memSub"></small></div>
+          <ul data-t="memL" data-html></ul>
+          <div class="esp"></div>
+          <a class="btn seg" href="/upgrade?plan=app_member&amp;utm_source=rubenpereira" data-t="memC"></a>
         </article>
         <article class="prod destaque rev">
           <span class="fita" data-t="curF"></span>
@@ -657,6 +677,15 @@
       </div>
     </section>
 
+    <section class="bloco" id="escolha">
+      <div class="cab rev">
+        <span class="kicker" data-t="escK"></span>
+        <h2 class="palavras" data-t="escT"></h2>
+        <p data-t="escP"></p>
+      </div>
+      <div class="escolha rev" id="escLista"></div>
+    </section>
+
     <section class="bloco" id="faq">
       <div class="cab rev">
         <span class="kicker" data-t="faqK"></span>
@@ -669,9 +698,11 @@
       <h2 class="palavras rev" data-t="fimT"></h2>
       <p style="color:var(--suave);max-width:620px;margin:18px auto 0" data-t="fimP"></p>
       <div class="ctas">
-        <button class="btn prim magnetico" type="button" data-abre="advento"><span data-t="ctaAdvento"></span></button>
-        <a class="btn seg magnetico" href="/marketplace/bootcamp-a-primeira-chave" data-t="curC"></a>
+        <a class="btn prim magnetico" href="/marketplace/bootcamp-a-primeira-chave" data-t="fimC1"></a>
+        <a class="btn seg magnetico" href="/upgrade?plan=app_member&amp;utm_source=rubenpereira" data-t="fimC2"></a>
+        <button class="btn seg magnetico" type="button" data-abre="advento"><span data-t="ctaAdvento"></span></button>
       </div>
+      <p class="fecho-nota"><span data-t="fimN"></span> <a href="/agendar?origem=rubenpereira" data-t="fimNL"></a></p>
     </section>
 
     <footer>
@@ -948,6 +979,60 @@
     }
   };
   ['pt','fr','en'].forEach(function(l){ for (var k in X[l]) T[l][k] = X[l][k]; });
+  var Y = {
+    pt:{
+      memE:'Para não estares sozinho', memN:'Membro MoreThanMoney', memSub:'/mês',
+      memL:'<li>App MTM System no telemóvel</li><li>Comunidade e chats com a equipa</li><li>Análise DCA Inteligente todos os dias</li><li>Ferramentas, alertas e aulas ao vivo</li>', memC:'Tornar-me membro',
+      escK:'Decide em 10 segundos', escT:'Qual é o teu próximo passo?', escP:'Escolhe a frase que mais se parece contigo.',
+      esc:[
+        ['Quero experimentar sem gastar nada.','Começa pela <b>app Missão</b> e pelo calendário de advento.','Abrir o advento','#advento'],
+        ['Quero perceber o básico este fim de semana.','O livro <b>A Primeira Chave</b> lê-se em poucas horas. 17 €.','Comprar o livro','/ebooks/a-primeira-chave'],
+        ['Quero companhia e ferramentas todos os dias.','<b>Membro MoreThanMoney</b>: app, comunidade e DCA Inteligente. 35 €/mês.','Tornar-me membro','/upgrade?plan=app_member&utm_source=rubenpereira'],
+        ['Quero um plano completo, do zero ao certificado.','O <b>Programa Completo</b>: 15 módulos, 3 níveis e exame final. 497 €.','Entrar no programa','/marketplace/bootcamp-a-primeira-chave']
+      ],
+      faqMem:['Qual é a diferença entre ser Membro e o Programa Completo?','O Membro é uma subscrição mensal: app MTM System, comunidade, análise DCA Inteligente e ferramentas para o dia a dia. O Programa Completo é a formação estruturada do Rúben, com 15 módulos, aulas em vídeo e certificado, paga uma vez. Muitos alunos juntam os dois.'],
+      fimC1:'Entrar no programa · 497 €', fimC2:'Ser membro · 35 €/mês', fimN:'Ainda tens dúvidas?', fimNL:'Marca uma conversa com a equipa →'
+    },
+    fr:{
+      memE:'Pour ne pas être seul', memN:'Membre MoreThanMoney', memSub:'/mois',
+      memL:'<li>App MTM System sur ton téléphone</li><li>Communauté et chats avec l’équipe</li><li>Analyse DCA Intelligent chaque jour</li><li>Outils, alertes et cours en direct</li>', memC:'Devenir membre',
+      escK:'Décide en 10 secondes', escT:'Quelle est ta prochaine étape ?', escP:'Choisis la phrase qui te ressemble le plus.',
+      esc:[
+        ['Je veux essayer sans rien dépenser.','Commence par l’<b>app Mission</b> et le calendrier de l’Avent.','Ouvrir l’Avent','#advento'],
+        ['Je veux comprendre les bases ce week-end.','Le livre <b>La Première Clé</b> se lit en quelques heures. 17 €.','Acheter le livre','/ebooks/a-primeira-chave-fr'],
+        ['Je veux être accompagné et avoir des outils chaque jour.','<b>Membre MoreThanMoney</b> : app, communauté et DCA Intelligent. 35 €/mois.','Devenir membre','/upgrade?plan=app_member&utm_source=rubenpereira'],
+        ['Je veux un plan complet, de zéro au certificat.','Le <b>Programme Complet</b> : 15 modules, 3 niveaux et examen final. 497 €.','Rejoindre le programme','/marketplace/bootcamp-a-primeira-chave']
+      ],
+      faqMem:['Quelle différence entre Membre et le Programme Complet ?','Membre est un abonnement mensuel : app MTM System, communauté, analyse DCA Intelligent et outils du quotidien. Le Programme Complet est la formation structurée de Rúben, avec 15 modules, cours vidéo et certificat, payée une fois. Beaucoup d’élèves combinent les deux.'],
+      fimC1:'Rejoindre le programme · 497 €', fimC2:'Devenir membre · 35 €/mois', fimN:'Encore des questions ?', fimNL:'Réserve un échange avec l’équipe →'
+    },
+    en:{
+      memE:'So you are not alone', memN:'MoreThanMoney Member', memSub:'/month',
+      memL:'<li>MTM System app on your phone</li><li>Community and chats with the team</li><li>Smart DCA analysis every day</li><li>Tools, alerts and live classes</li>', memC:'Become a member',
+      escK:'Decide in 10 seconds', escT:'What is your next step?', escP:'Pick the sentence that sounds most like you.',
+      esc:[
+        ['I want to try without spending anything.','Start with the <b>Mission app</b> and the Advent calendar.','Open the Advent','#advento'],
+        ['I want to understand the basics this weekend.','The book <b>The First Key</b> takes a few hours to read. €17.','Buy the book','/ebooks/a-primeira-chave-en'],
+        ['I want company and tools every day.','<b>MoreThanMoney Member</b>: app, community and Smart DCA. €35/month.','Become a member','/upgrade?plan=app_member&utm_source=rubenpereira'],
+        ['I want a complete plan, from zero to certificate.','The <b>Full Programme</b>: 15 modules, 3 levels and a final exam. €497.','Join the programme','/marketplace/bootcamp-a-primeira-chave']
+      ],
+      faqMem:['What is the difference between Member and the Full Programme?','Member is a monthly subscription: MTM System app, community, Smart DCA analysis and everyday tools. The Full Programme is Rúben’s structured course, with 15 modules, video lessons and a certificate, paid once. Many students combine both.'],
+      fimC1:'Join the programme · €497', fimC2:'Become a member · €35/month', fimN:'Still have questions?', fimNL:'Book a chat with the team →'
+    }
+  };
+  ['pt','fr','en'].forEach(function(l){ for (var k in Y[l]) T[l][k] = Y[l][k]; T[l].faq.splice(T[l].faq.length-1, 0, Y[l].faqMem); });
+  function desenharEscolha(){
+    var box = document.getElementById('escLista'); if (!box) return; box.innerHTML = '';
+    T[L].esc.forEach(function(e){
+      var d = document.createElement('div'); d.className = 'esc';
+      d.innerHTML = '<div><div class="q"></div><div class="r"></div></div>';
+      d.querySelector('.q').textContent = e[0]; d.querySelector('.r').innerHTML = e[1];
+      var a = document.createElement('a'); a.className = 'btn seg'; a.textContent = e[2]; a.href = e[3];
+      if (e[3] === '#advento') { a.setAttribute('data-abre','advento'); }
+      d.appendChild(a); box.appendChild(d);
+    });
+  }
+
 
   var TITULOS = { pt:'Rúben Pereira · Educador de Cripto', fr:'Rúben Pereira · Éducateur Crypto', en:'Rúben Pereira · Crypto Educator' };
 
@@ -1067,7 +1152,7 @@
 
   // Loja 3D (STRATO): muda para true quando a loja estiver terminada
   var LOJA_ATIVA = false;
-  if (LOJA_ATIVA) { document.querySelectorAll('[data-loja]').forEach(function(x){ x.hidden = false; }); document.getElementById('produtosGrelha').classList.remove('tres'); }
+  if (LOJA_ATIVA) { document.querySelectorAll('[data-loja]').forEach(function(x){ x.hidden = false; });  }
 
   // ===== v3: secções interativas =====
   var nivelAtivo = 0, quizPasso = 0, quizPts = [];
@@ -1188,7 +1273,7 @@
     document.querySelectorAll('.livro-capa').forEach(function(i){ i.src = '/marketplace/ebooks/a-primeira-chave' + (L === 'pt' ? '' : '-' + L) + '-3d.png'; });
     if (previa.getAttribute('src') && previa.getAttribute('src') !== srcPrevia()) { previa.setAttribute('src', srcPrevia()); var p = previa.play(); if (p && p.catch) p.catch(function(){}); }
     desenharCurr(); desenharQuiz(); calcular(); prepararAula();
-    desenharManifesto(); acentuar();
+    desenharManifesto(); acentuar(); desenharEscolha();
     // O livro tem nome e página próprios em cada língua
     document.querySelectorAll('a[href^="/ebooks/a-primeira-chave"]').forEach(function(a){ a.setAttribute('href', '/ebooks/a-primeira-chave' + (L === 'pt' ? '' : '-' + L)); });
   }
