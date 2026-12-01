@@ -58,7 +58,8 @@ export function proximaJanela(depoisMs: number): Date {
 export function legendaDoGuiao(g: Record<string, any>): string {
   const hashtags = (Array.isArray(g.hashtags) ? g.hashtags : []).slice(0, 5).map((h: string) => (String(h).startsWith('#') ? h : `#${h}`)).join(' ')
   const cta = g.palavra_chave ? `\n\nComenta «${g.palavra_chave}» e eu envio-te o próximo passo.` : ''
-  const corpo = `${g.legenda || g.nicho || ''}${cta}\n\n${DISCLAIMER}${hashtags ? `\n\n${hashtags}` : ''}`.trim()
+  const gratis = '\n\n📈 3 sinais grátis por dia no Telegram: morethanmoney.pt/l/gratis'
+  const corpo = `${g.legenda || g.nicho || ''}${cta}${gratis}\n\n${DISCLAIMER}${hashtags ? `\n\n${hashtags}` : ''}`.trim()
   return corrigirPtPt(corpo).texto.slice(0, 2200)
 }
 

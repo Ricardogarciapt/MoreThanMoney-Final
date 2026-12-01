@@ -29,6 +29,9 @@ export const DESTINOS_CURTOS: Record<string, string> = {
   // Circle Hub: grupos de sinais grátis por estratégia e corretora (site próprio, fora da marca MTM).
   sinais: 'https://circlhub.online/?src=youtube',
   signals: 'https://circlhub.online/en/?src=youtube',
+  // Grupo aberto do Circle Hub: 3 sinais grátis por dia, com o seguimento de cada trade.
+  gratis: 'https://t.me/CircleHubSignals',
+  free: 'https://t.me/CircleHubSignals',
 }
 
 export const linkCurto = (nome: keyof typeof DESTINOS_CURTOS | string) => `${SITE}/l/${nome}`
@@ -52,6 +55,7 @@ export function blocoDescricao(lingua: LinguaYoutube): string {
       `🚀 Join MTM (3 days of Premium free): ${linkCurto('start')}`,
       `📘 Free ebook, the Golden Zone guide (PDF): ${linkCurto('ebook-en')}`,
       `💬 Join us on Telegram: ${linkCurto('telegram')}`,
+      `📈 3 free signals a day, with every follow-up: ${linkCurto('free')}`,
       `🏦 Open your PU Prime broker account: ${linkCurto('corretora')}`,
       '',
       '⚠️ Educational content, not financial advice. Trading involves risk of loss; past results do not guarantee future results.',
@@ -63,6 +67,7 @@ export function blocoDescricao(lingua: LinguaYoutube): string {
     `🚀 Regista-te no MTM (3 dias de Premium grátis): ${linkCurto('registo')}`,
     `📘 Ebook grátis, o guia Golden Zone (PDF): ${linkCurto('ebook')}`,
     `💬 Entra no nosso Telegram: ${linkCurto('telegram')}`,
+    `📈 3 sinais grátis por dia, com o seguimento de cada trade: ${linkCurto('gratis')}`,
     `🏦 Abre a tua conta na corretora PU Prime: ${linkCurto('corretora')}`,
     '',
     '⚠️ Conteúdo educativo, não constitui consultoria financeira. O trading envolve risco de perda; resultados passados não garantem resultados futuros.',
