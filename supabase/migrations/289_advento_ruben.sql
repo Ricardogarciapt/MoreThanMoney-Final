@@ -44,9 +44,36 @@ create table if not exists public.advento_ruben_recompensas (
   atualizado_em timestamptz not null default now()
 );
 
--- 25 linhas vazias para o admin preencher. Sem conteúdo inventado.
-insert into public.advento_ruben_recompensas (dia)
-select g from generate_series(1, 25) g
+-- 25 dias de RASCUNHO (ativo = false). As criptos são propostas que NÃO foram verificadas
+-- contra o preço de hoje: o dono confirma no admin, cada uma abaixo de 0,20 €, antes de ativar.
+-- As ofertas são os freebies já existentes no catálogo da Missão; links e traduções ficam para o admin.
+insert into public.advento_ruben_recompensas (dia, cripto, oferta_pt, ativo)
+values
+  (1, 'Dogecoin', 'Guia · O Primeiro Passo', false),
+  (2, 'Shiba Inu', 'Guia · O Plano de 3 Passos', false),
+  (3, 'Stellar', 'Guia · Scanners MTM', false),
+  (4, 'Tron', 'E-book · A Decisão Que Adias', false),
+  (5, 'Cardano', 'E-book · O Método Frio', false),
+  (6, 'Hedera', 'Guia · O Primeiro Passo', false),
+  (7, 'Algorand', 'Guia · O Plano de 3 Passos', false),
+  (8, 'VeChain', 'Guia · Scanners MTM', false),
+  (9, 'IOTA', 'E-book · A Decisão Que Adias', false),
+  (10, 'Cronos', 'E-book · O Método Frio', false),
+  (11, 'Kaspa', 'Guia · O Primeiro Passo', false),
+  (12, 'Sui', 'Guia · O Plano de 3 Passos', false),
+  (13, 'Injective', 'Guia · Scanners MTM', false),
+  (14, 'Stacks', 'E-book · A Decisão Que Adias', false),
+  (15, 'Theta', 'E-book · O Método Frio', false),
+  (16, 'Filecoin', 'Guia · O Primeiro Passo', false),
+  (17, 'Arweave', 'Guia · O Plano de 3 Passos', false),
+  (18, 'Decentraland', 'Guia · Scanners MTM', false),
+  (19, 'Sandbox', 'E-book · A Decisão Que Adias', false),
+  (20, 'Chiliz', 'E-book · O Método Frio', false),
+  (21, 'Flow', 'Guia · O Primeiro Passo', false),
+  (22, 'Harmony', 'Guia · O Plano de 3 Passos', false),
+  (23, 'Mina', 'Guia · Scanners MTM', false),
+  (24, 'Zilliqa', 'E-book · A Decisão Que Adias', false),
+  (25, 'Axie', 'E-book · O Método Frio', false)
 on conflict (dia) do nothing;
 
 -- Só o servidor (service role) lê e escreve. A página fala com as rotas /api/rubenpereira/advento/*.

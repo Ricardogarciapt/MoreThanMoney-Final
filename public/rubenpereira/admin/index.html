@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Advento Rúben · Admin</title>
+<style>
+  :root{--ouro:#D2A63C;--ouro-claro:#E9C46A;--fundo:#0B0A07;--painel:#15120B;--texto:#F4EEDC;--suave:#B9AE92;--borda:rgba(210,166,60,.28)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fundo);color:var(--texto);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px}
+  h1{color:var(--ouro-claro);font-size:22px;margin:8px 0}
+  h2{color:var(--ouro-claro);font-size:17px;margin:22px 0 8px}
+  .panel{background:var(--painel);border:1px solid var(--borda);border-radius:12px;padding:14px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--borda);vertical-align:top}
+  th{color:var(--suave);font-weight:600}
+  input{background:#0B0A07;color:var(--texto);border:1px solid var(--borda);border-radius:6px;padding:5px 6px;width:100%;min-width:90px}
+  button{background:var(--ouro);color:#120E04;border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer}
+  button.sec{background:transparent;color:var(--ouro-claro);border:1px solid var(--borda)}
+  button:disabled{opacity:.5}
+  .msg{color:var(--suave);font-size:13px;min-height:1.2em;margin:6px 0}
+  .ok{color:var(--ouro-claro)}
+  .erro{color:#F3A09A}
+  .tag{display:inline-block;border:1px solid var(--borda);border-radius:999px;padding:2px 8px;font-size:12px;color:var(--suave)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Calendário de advento · Rúben</h1>
+  <div class="msg" id="estado">A carregar…</div>
+
+  <h2>Leads (<span id="nLeads">0</span>)</h2>
+  <div class="panel"><table><thead><tr><th>Nome</th><th>Contacto</th><th>Língua</th><th>Dias</th><th>Premium</th><th>Entrou</th></tr></thead><tbody id="leads"></tbody></table></div>
+
+  <h2>Recompensas por dia</h2>
+  <p class="msg">Cripto e ofertas são sugestões a confirmar. Só ficam visíveis quando marcadas como ativas.</p>
+  <div class="panel"><table><thead><tr><th>Dia</th><th>Cripto</th><th>Oferta PT</th><th>Oferta FR</th><th>Oferta EN</th><th>Link</th><th>Ativo</th><th></th></tr></thead><tbody id="recs"></tbody></table></div>
+
+  <h2>Comprovativos aceites (últimos 300)</h2>
+  <div class="panel"><table><thead><tr><th>Quando</th><th>Dia</th><th>Inscrito</th><th>IA</th><th>Motivo</th></tr></thead><tbody id="comp"></tbody></table></div>
+</div>
+<script>
+(function(){
+  var dados = null;
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function msg(t, cls){ var m = document.getElementById('estado'); m.textContent = t; m.className = 'msg ' + (cls || ''); }
+  function nomes(){ var m = {}; (dados.leads || []).forEach(function(l){ m[l.id] = l.nome; }); return m; }
+
+  function desenhar(){
+    var n = nomes();
+    document.getElementById('nLeads').textContent = dados.leads.length;
+    document.getElementById('leads').innerHTML = dados.leads.map(function(l){
+      var btn = l.elegivelPremium && !l.premium_ganho
+        ? '<button data-premio="' + esc(l.id) + '">Marcar Premium</button>'
+        : (l.premium_ganho ? '<span class="tag ok">Premium marcado</span>' : '<span class="tag">' + l.diasAbertos + '/' + dados.limitePremium + '</span>');
+      return '<tr><td>' + esc(l.nome) + '</td><td>' + esc(l.email || '') + '<br>' + esc(l.telefone || '') + '</td><td>' + esc(l.lingua) + '</td><td>' + l.diasAbertos + '</td><td>' + btn + '</td><td>' + esc((l.criado_em || '').slice(0,16).replace('T',' ')) + '</td></tr>';
+    }).join('') || '<tr><td colspan="6">Ainda sem inscritos.</td></tr>';
+    document.getElementById('recs').innerHTML = dados.recompensas.map(function(r){
+      return '<tr data-dia="' + r.dia + '">' +
+        '<td>' + r.dia + '</td>' +
+        '<td><input data-c="cripto" value="' + esc(r.cripto) + '"></td>' +
+        '<td><input data-c="oferta_pt" value="' + esc(r.oferta_pt) + '"></td>' +
+        '<td><input data-c="oferta_fr" value="' + esc(r.oferta_fr) + '"></td>' +
+        '<td><input data-c="oferta_en" value="' + esc(r.oferta_en) + '"></td>' +
+        '<td><input data-c="link" value="' + esc(r.link) + '"></td>' +
+        '<td><input type="checkbox" data-c="ativo"' + (r.ativo ? ' checked' : '') + '></td>' +
+        '<td><button class="sec" data-gravar="' + r.dia + '">Gravar</button></td></tr>';
+    }).join('');
+    document.getElementById('comp').innerHTML = dados.comprovativos.map(function(c){
+      return '<tr><td>' + esc((c.aberto_em || '').slice(0,16).replace('T',' ')) + '</td><td>' + c.dia + '</td><td>' + esc(n[c.inscrito_id] || c.inscrito_id) + '</td><td>' + esc(c.ia_fornecedor || '') + '</td><td>' + esc(c.ia_motivo || '') + '</td></tr>';
+    }).join('') || '<tr><td colspan="5">Ainda sem comprovativos.</td></tr>';
+  }
+
+  function carregar(){
+    msg('A carregar…');
+    fetch('/api/admin/rubenpereira/advento', { credentials: 'same-origin' })
+      .then(function(r){ if (r.status === 403 || r.status === 401) { msg('Só admin. Entra na conta de administração e recarrega.', 'erro'); return null; } return r.json(); })
+      .then(function(j){ if (!j) return; dados = j; desenhar(); msg('Atualizado.', 'ok'); })
+      .catch(function(){ msg('Não consegui carregar.', 'erro'); });
+  }
+
+  function enviar(corpo, depois){
+    return fetch('/api/admin/rubenpereira/advento', { method:'PATCH', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(corpo) })
+      .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+      .then(function(x){ if (!x.ok) { msg('Não gravou: ' + (x.j.erro || 'erro'), 'erro'); return; } msg('Gravado.', 'ok'); if (depois) depois(); });
+  }
+
+  document.getElementById('recs').addEventListener('click', function(e){
+    var b = e.target.closest('[data-gravar]'); if (!b) return;
+    var tr = b.closest('tr'); var corpo = { dia: Number(b.getAttribute('data-gravar')) };
+    tr.querySelectorAll('[data-c]').forEach(function(i){ corpo[i.getAttribute('data-c')] = i.type === 'checkbox' ? i.checked : i.value; });
+    enviar(corpo, carregar);
+  });
+  document.getElementById('leads').addEventListener('click', function(e){
+    var b = e.target.closest('[data-premio]'); if (!b) return;
+    if (!confirm('Marcar a mensalidade Premium para este inscrito?')) return;
+    enviar({ acao: 'premio', inscrito_id: b.getAttribute('data-premio') }, carregar);
+  });
+
+  carregar();
+})();
+</script>
+</body>
+</html>
