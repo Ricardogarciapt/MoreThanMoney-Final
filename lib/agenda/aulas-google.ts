@@ -31,6 +31,8 @@ export interface AulaConcreta {
   duracaoMin: number
   /** access_tier do slot ou da sala: free, all, app_member, premium, vip… */
   tier: string | null
+  /** id da sala (lms_streams) — para o link /live-sessions/<id>. Não vem da chave. */
+  streamId?: string | null
 }
 
 /** O que um evento do Google devia ser. Só os campos que a sincronização gere. */

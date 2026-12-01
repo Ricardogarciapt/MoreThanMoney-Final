@@ -69,6 +69,7 @@ export async function aulasConcretas(de: Date, dias: number): Promise<AulaConcre
       inicio: new Date(p.scheduledAt),
       duracaoMin: p.durationMin && p.durationMin > 0 ? p.durationMin : 60,
       tier: p.accessTier ?? sala?.access_tier ?? null,
+      streamId: p.streamId,
     }
   })
   for (const s of (avulsas ?? []) as Array<Record<string, unknown>>) {
@@ -83,6 +84,7 @@ export async function aulasConcretas(de: Date, dias: number): Promise<AulaConcre
       inicio,
       duracaoMin: 60,
       tier: (s.access_tier as string | null) ?? null,
+      streamId: String(s.id),
     })
   }
   return out
