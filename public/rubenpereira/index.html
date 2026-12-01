@@ -16,7 +16,7 @@
 <link rel="icon" href="/rubenpereira/logo-rp.png" type="image/png">
 <link rel="preload" as="image" href="/rubenpereira/ruben-heroi.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@1&family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
     --fundo:#08070A;--fundo2:#100E0B;--carvao:#16130E;
@@ -168,6 +168,7 @@
   .fotos figure img{width:100%;height:100%;object-fit:cover}
   .fotos .f1{inset:0 18% 14% 0}
   .fotos .f2{right:0;bottom:0;width:52%;aspect-ratio:3/4}
+  .fotos .f1 img{object-position:50% 12%}
   .citacao{font:600 clamp(22px,2.6vw,30px)/1.3 Manrope,sans-serif;margin:0 0 20px;position:relative;padding-left:22px;border-left:2px solid var(--ouro)}
   .sobre p{color:var(--suave);font-size:16.5px;margin:0 0 14px}
   .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
@@ -254,6 +255,142 @@
   @media (max-width:699px) and (orientation:portrait){#mVideo .caixa-modal{width:min(100%,420px)}#mVideo video{max-height:calc(100vh - 40px)}}
 
   @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none !important;transition:none !important}.rev,.palavras .p{opacity:1 !important;transform:none !important}}
+  /* ===== v3: apresentação, aula grátis, quiz, programa, calculadora, contador ===== */
+  .ecra{position:relative;border-radius:28px;overflow:hidden;aspect-ratio:16/9;background:#000;border:1px solid var(--borda-forte);box-shadow:0 60px 140px -50px rgba(210,166,60,.5),var(--sombra);cursor:pointer}
+  .ecra video,.ecra img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .ecra::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,7,10,0) 45%,rgba(8,7,10,.82) 100%);pointer-events:none}
+  .ecra .som{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:92px;height:92px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:linear-gradient(180deg,var(--ouro-claro),var(--ouro));color:#140F05;font-size:26px;box-shadow:0 0 0 0 rgba(233,196,106,.6);animation:pulso 2.4s infinite}
+  @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(233,196,106,.55)}70%{box-shadow:0 0 0 26px rgba(233,196,106,0)}100%{box-shadow:0 0 0 0 rgba(233,196,106,0)}}
+  .ecra .leg{position:absolute;z-index:2;left:24px;right:24px;bottom:20px;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+  .ecra .leg b{font:800 clamp(17px,2vw,22px) Manrope,sans-serif}
+  .ecra .leg span{font-size:13px;color:var(--suave)}
+  .ecra .chips{display:flex;gap:8px}
+  #ecra::after{display:none}
+  #ecra .chips{position:absolute;z-index:2;top:18px;right:18px}
+  .ecra .chips i{font-style:normal;font:700 11px Inter,sans-serif;letter-spacing:.12em;padding:6px 10px;border-radius:999px;border:1px solid var(--borda-forte);background:rgba(8,7,10,.55)}
+  @media (max-width:560px){.ecra{border-radius:18px}.ecra .som{width:68px;height:68px;font-size:20px}.ecra .leg{left:14px;right:14px;bottom:12px}.ecra .chips{display:none}}
+  .ecra-nota{margin:14px 0 0;font-size:13px;color:var(--fraco);text-align:center}
+
+  .duas{display:grid;gap:34px;align-items:center}
+  @media (min-width:940px){.duas{grid-template-columns:1.15fr .85fr;gap:60px}}
+  .lista-ok{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+  .lista-ok li{display:flex;gap:12px;color:var(--suave)}
+  .lista-ok li::before{content:"";flex:none;width:20px;height:20px;margin-top:3px;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--ouro-claro) 0 4px,transparent 5px),rgba(210,166,60,.14);border:1px solid var(--borda-forte)}
+
+  .quiz{border-radius:28px;padding:clamp(22px,4vw,44px);background:linear-gradient(160deg,rgba(210,166,60,.12),rgba(22,19,14,.85) 40%);border:1px solid var(--borda-forte)}
+  .quiz .barraq{height:4px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden;margin:18px 0 26px}
+  .quiz .barraq i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ouro),var(--ouro-claro));transition:width .5s}
+  .quiz h3{font-size:clamp(22px,2.6vw,30px);margin-bottom:18px}
+  .opcoes{display:grid;gap:12px}
+  @media (min-width:760px){.opcoes{grid-template-columns:repeat(3,1fr)}}
+  .opcao{font:600 15px Inter,sans-serif;text-align:left;color:var(--texto);padding:18px;border-radius:16px;border:1px solid var(--borda);background:rgba(8,7,10,.55);cursor:pointer;transition:border-color .2s,transform .2s,background .2s}
+  .opcao:hover{border-color:var(--borda-forte);transform:translateY(-3px);background:rgba(210,166,60,.08)}
+  .opcao em{display:block;font-style:normal;font-size:12px;letter-spacing:.16em;color:var(--ouro);margin-bottom:6px}
+  .resultado{display:grid;gap:22px;align-items:center}
+  @media (min-width:760px){.resultado{grid-template-columns:auto 1fr}}
+  .resultado .selo{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font:400 46px Anton,sans-serif;color:#140F05;background:linear-gradient(180deg,var(--ouro-claro),var(--ouro));box-shadow:0 20px 60px -20px rgba(210,166,60,.8)}
+  .resultado p{color:var(--suave);margin:8px 0 0}
+  .resultado .ctas{margin-top:18px}
+  .ligeiro{background:none;border:0;color:var(--suave);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;margin-left:6px}
+
+  .curr{border-radius:28px;border:1px solid var(--borda);background:rgba(22,19,14,.78);overflow:hidden}
+  .separadores{display:flex;gap:6px;padding:10px;overflow-x:auto;border-bottom:1px solid var(--borda);scrollbar-width:none}
+  .separadores::-webkit-scrollbar{display:none}
+  .separadores button{flex:none;font:700 14px Manrope,sans-serif;color:var(--suave);background:none;border:1px solid transparent;padding:12px 16px;border-radius:12px;cursor:pointer}
+  .separadores button[aria-selected="true"]{color:#140F05;background:linear-gradient(180deg,var(--ouro-claro),var(--ouro))}
+  .painel-curr{display:grid;gap:26px;padding:clamp(20px,3.4vw,36px)}
+  @media (min-width:900px){.painel-curr{grid-template-columns:1.3fr .7fr}}
+  .modulos{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .modulos li{display:flex;gap:16px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(8,7,10,.5);border:1px solid rgba(210,166,60,.12);animation:entra .45s both}
+  .modulos li b{font:400 24px Anton,sans-serif;color:var(--ouro-claro);min-width:34px}
+  @keyframes entra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .missao{border-radius:18px;padding:22px;border:1px dashed var(--borda-forte);background:rgba(210,166,60,.06);align-self:start}
+  .missao span{font:700 11px Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--ouro)}
+  .missao p{margin:10px 0 0;color:var(--texto)}
+  .missao .btn{margin-top:18px;width:100%}
+
+  .calc{display:grid;gap:30px;border-radius:28px;padding:clamp(22px,4vw,44px);border:1px solid var(--borda);background:rgba(22,19,14,.78)}
+  @media (min-width:900px){.calc{grid-template-columns:1fr 1fr;gap:56px}}
+  .campo{margin-bottom:20px}
+  .campo label{display:flex;justify-content:space-between;font-size:14px;color:var(--suave);margin-bottom:10px}
+  .campo label output{font:700 15px Manrope,sans-serif;color:var(--ouro-claro)}
+  .campo input[type=range]{width:100%;accent-color:var(--ouro)}
+  .campo input[type=number]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--borda);background:#0B0A07;color:var(--texto);font:600 18px Manrope,sans-serif}
+  .saida{display:grid;gap:14px}
+  .saida div{padding:20px;border-radius:18px;background:rgba(8,7,10,.55);border:1px solid rgba(210,166,60,.14)}
+  .saida small{display:block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--fraco)}
+  .saida strong{display:block;font:400 clamp(34px,4vw,48px)/1.1 Anton,sans-serif;margin-top:6px}
+  .saida p{margin:0;color:var(--suave);font-size:14.5px}
+
+  @media (min-width:1080px){.produtos.tres{grid-template-columns:repeat(3,1fr)}}
+  .livro-capa{display:block;width:170px;margin:-8px auto 6px;filter:drop-shadow(0 24px 30px rgba(0,0,0,.6));transition:transform .5s}
+  .prod:hover .livro-capa{transform:translateY(-6px) rotate(-2deg)}
+
+  .doca{position:fixed;z-index:40;left:20px;bottom:20px;display:none;align-items:center;gap:14px;padding:12px 16px 12px 12px;border-radius:18px;background:rgba(12,10,8,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--borda-forte);box-shadow:var(--sombra);cursor:pointer;color:var(--texto);font:inherit;text-align:left;transform:translateY(140%);transition:transform .5s cubic-bezier(.2,.9,.2,1)}
+  .doca.vis{transform:none}
+  .doca .d{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;font:400 24px Anton,sans-serif;color:#140F05;background:linear-gradient(180deg,var(--ouro-claro),var(--ouro))}
+  .doca b{display:block;font:700 14px Manrope,sans-serif}
+  .doca small{display:block;font-size:12.5px;color:var(--suave)}
+  .doca small em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--ouro-claro)}
+  @media (min-width:900px){.doca{display:flex}}
+  /* ===== v4: camada visual ===== */
+  @property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+  h2 .p.acento,.lema em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;letter-spacing:0;color:var(--ouro-claro)}
+  h2 .p.acento{font-size:1.12em;line-height:.9;background:linear-gradient(180deg,#FFF3CF,var(--ouro-claro) 45%,var(--ouro));-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.06em}
+  .lema em{font-size:1.15em}
+  body{counter-reset:sec}
+  section.bloco .cab .kicker{counter-increment:sec}
+  section.bloco .cab .kicker::after{content:counter(sec,decimal-leading-zero);order:-1;font:400 13px Anton,sans-serif;letter-spacing:.08em;color:var(--fraco);margin-right:2px}
+
+  /* moldura viva: borda dourada que roda */
+  .vivo{position:relative;isolation:isolate}
+  .vivo::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;z-index:-1;pointer-events:none;
+    background:conic-gradient(from var(--ang),rgba(233,196,106,.08) 0deg,rgba(233,196,106,.95) 40deg,rgba(210,166,60,.08) 90deg,rgba(210,166,60,.08) 270deg,rgba(255,240,200,.9) 320deg,rgba(233,196,106,.08) 360deg);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:roda 7s linear infinite}
+  @keyframes roda{to{--ang:360deg}}
+
+  /* holofote que segue o cursor */
+  .foco{position:relative;overflow:hidden}
+  .foco::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),rgba(233,196,106,.13),transparent 60%)}
+  .foco:hover::after{opacity:1}
+
+  /* moeda 3D com o monograma */
+  .moeda3d{position:absolute;z-index:5;top:-34px;left:-34px;width:104px;height:104px;perspective:600px;pointer-events:none}
+  .moeda3d .gira{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:moeda 9s cubic-bezier(.45,.05,.55,.95) infinite}
+  .moeda3d .face{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;backface-visibility:hidden;
+    background:radial-gradient(circle at 32% 28%,#FFF1C4 0,#E9C46A 22%,#C99A2E 55%,#8A6A22 100%);
+    box-shadow:inset 0 0 0 4px rgba(255,236,180,.55),inset 0 0 0 9px rgba(138,106,34,.55),0 18px 40px -10px rgba(0,0,0,.8),0 0 40px rgba(233,196,106,.35)}
+  .moeda3d .face img{width:56%;filter:brightness(.25) sepia(1) saturate(2) contrast(1.4);mix-blend-mode:multiply}
+  .moeda3d .tras{transform:rotateY(180deg)}
+  .moeda3d .tras b{font:400 26px Anton,sans-serif;color:#5A4210;letter-spacing:.04em}
+  @keyframes moeda{0%{transform:rotateY(0) rotateX(8deg)}45%{transform:rotateY(180deg) rotateX(-6deg)}50%{transform:rotateY(180deg) rotateX(-6deg)}95%{transform:rotateY(360deg) rotateX(8deg)}100%{transform:rotateY(360deg) rotateX(8deg)}}
+  @media (max-width:560px){.moeda3d{width:74px;height:74px;top:-22px;left:-6px}.moeda3d .tras b{font-size:19px}}
+
+  /* faixa grande em contorno, mexe com o scroll */
+  .manifesto{position:relative;z-index:2;overflow:hidden;padding:70px 0 10px;margin-top:40px}
+  .manifesto .linha{display:flex;gap:.6em;width:max-content;white-space:nowrap;font:400 clamp(64px,11vw,150px)/1 Anton,sans-serif;text-transform:uppercase;letter-spacing:.01em;will-change:transform}
+  .manifesto .linha span{color:transparent;-webkit-text-stroke:1.2px rgba(233,196,106,.5)}
+  .manifesto .linha span.cheio{color:var(--ouro-claro);-webkit-text-stroke:0;background:linear-gradient(180deg,#FFF3CF,var(--ouro-claro) 40%,var(--ouro) 70%,#9C7524);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .manifesto .linha i{font-style:normal;color:var(--ouro);font-size:.4em;align-self:center}
+  .manifesto .l2{margin-top:6px}
+
+  /* método: a linha desenha-se com o scroll */
+  .passos::after{content:"";position:absolute;left:27px;top:20px;width:2px;margin-left:-.5px;height:calc((100% - 40px) * var(--prog,0));background:linear-gradient(180deg,var(--ouro-claro),var(--ouro));box-shadow:0 0 14px rgba(233,196,106,.8);border-radius:2px}
+  .passo .n{transition:background .4s,color .4s,box-shadow .4s}
+  .passo.aceso .n{background:linear-gradient(180deg,var(--ouro-claro),var(--ouro));color:#140F05;box-shadow:0 0 0 6px var(--fundo),0 0 30px rgba(233,196,106,.6)}
+
+  /* herói: nome com brilho que passa e ligeira paralaxe */
+  .nome .l2{position:relative}
+  .nome .l1,.nome .l2{will-change:transform}
+  .heroi::after{content:"";position:absolute;left:50%;top:40%;width:900px;height:900px;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(210,166,60,.10),transparent 60%);pointer-events:none;z-index:-1}
+  .heroi{position:relative}
+
+  /* cartões: elevação mais rica */
+  .pilar,.prod,.opcao,.modulos li,.saida div{transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .4s,box-shadow .45s}
+  .pilar:hover,.prod:hover{box-shadow:0 40px 80px -40px rgba(210,166,60,.45)}
+  .prod.destaque{background:linear-gradient(165deg,rgba(233,196,106,.16),rgba(22,19,14,.9) 45%);transform:translateY(-10px)}
+  .prod.destaque:hover{transform:translateY(-16px)}
+  @media (prefers-reduced-motion:reduce){.vivo::before,.moeda3d .gira,.manifesto .linha{animation:none!important;transform:none!important}}
 </style>
 </head>
 <body>
@@ -271,7 +408,8 @@
     </a>
     <nav class="menu" aria-label="Secções">
       <a href="#metodo" data-t="nMetodo"></a>
-      <a href="#sobre" data-t="nSobre"></a>
+      <a href="#aula" data-t="nAula"></a>
+      <a href="#programa" data-t="nPrograma"></a>
       <a href="#produtos" data-t="nProdutos"></a>
       <a href="#faq" data-t="nFaq"></a>
     </nav>
@@ -306,6 +444,7 @@
       </div>
 
       <div class="palco rev">
+        <div class="moeda3d" aria-hidden="true"><div class="gira"><div class="face"><img src="/rubenpereira/logo-rp.png" alt=""></div><div class="face tras"><b>RP</b></div></div></div>
         <div class="velas" aria-hidden="true"><i style="height:60px"></i><i style="height:90px;animation-delay:-.6s"></i><i style="height:74px;animation-delay:-1.2s"></i><i style="height:120px;animation-delay:-1.8s"></i><i style="height:150px;animation-delay:-2.4s"></i></div>
         <div class="moldura" id="moldura">
           <picture>
@@ -329,6 +468,23 @@
       <span>BITCOIN</span><span>ETHEREUM</span><span>SOLANA</span><span>CARDANO</span><span>POLKADOT</span><span>CHAINLINK</span><span>AVALANCHE</span><span>POLYGON</span><span>COSMOS</span><span>LITECOIN</span><span>STELLAR</span><span>FANTOM</span>
       <span>BITCOIN</span><span>ETHEREUM</span><span>SOLANA</span><span>CARDANO</span><span>POLKADOT</span><span>CHAINLINK</span><span>AVALANCHE</span><span>POLYGON</span><span>COSMOS</span><span>LITECOIN</span><span>STELLAR</span><span>FANTOM</span>
     </div>
+  </div>
+
+  <div class="wrap">
+    <section class="bloco" id="apresentacao" style="padding-top:90px">
+      <div class="cab rev">
+        <span class="kicker" data-t="apK"></span>
+        <h2 class="palavras" data-t="apT"></h2>
+        <p data-t="apP"></p>
+      </div>
+      <div class="ecra rev" id="ecra" data-abre="video" role="button" tabindex="0">
+        <img src="/rubenpereira/og.jpg" alt="" loading="lazy">
+        <video id="previa" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <button class="som" type="button" data-abre="video" aria-label="▶">▶</button>
+        <div class="chips"><i>PT</i><i>FR</i><i>EN</i></div>
+      </div>
+      <p class="ecra-nota" data-t="apLegSub"></p>
+    </section>
   </div>
 
   <div class="wrap">
@@ -362,10 +518,31 @@
       </div>
     </section>
 
+    <section class="bloco" id="aula">
+      <div class="duas">
+        <div class="ecra rev" id="aulaEcra" role="button" tabindex="0">
+          <img id="aulaCapa" alt="" loading="lazy">
+          <button class="som" type="button" aria-label="▶">▶</button>
+          <div class="leg"><div><b data-t="aulaLeg"></b><br><span data-t="aulaLegSub"></span></div></div>
+        </div>
+        <div class="rev">
+          <span class="kicker" data-t="aulaK"></span>
+          <h2 class="palavras" style="margin-top:14px" data-t="aulaT"></h2>
+          <p style="color:var(--suave);margin:16px 0 0" data-t="aulaP"></p>
+          <ul class="lista-ok"><li data-t="aulaL1"></li><li data-t="aulaL2"></li><li data-t="aulaL3"></li></ul>
+          <div class="ctas"><a class="btn seg magnetico" href="/marketplace/bootcamp-a-primeira-chave" data-t="aulaC"></a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloco" id="quiz">
+      <div class="quiz rev" id="quizCaixa" aria-live="polite"></div>
+    </section>
+
     <section class="bloco" id="sobre">
       <div class="sobre">
         <div class="fotos rev">
-          <figure class="f1"><img src="/educadores/ruben/fotos/grafico-noite.jpg" alt="Rúben Pereira a analisar o mercado" loading="lazy"></figure>
+          <figure class="f1"><img src="/educadores/ruben/capa-educador.jpg" alt="Rúben Pereira, educador de cripto" loading="lazy"></figure>
           <figure class="f2"><img src="/educadores/ruben/fotos/portatil-por-do-sol.jpg" alt="Rúben Pereira a trabalhar ao pôr do sol" loading="lazy"></figure>
         </div>
         <div class="rev">
@@ -379,23 +556,30 @@
       </div>
     </section>
 
-    <section class="bloco" id="produtos">
+  </div>
+  <div class="manifesto" aria-hidden="true">
+    <div class="linha l1" id="manL1"></div>
+    <div class="linha l2" id="manL2"></div>
+  </div>
+  <div class="wrap">
+    <section class="bloco" id="produtos" style="padding-top:80px">
       <div class="cab rev">
         <span class="kicker" data-t="proK"></span>
         <h2 class="palavras" data-t="proT"></h2>
         <p data-t="proP"></p>
       </div>
-      <div class="produtos">
+      <div class="produtos tres" id="produtosGrelha">
         <article class="prod rev">
           <span class="etq" data-t="appE"></span>
           <h3 data-t="appN"></h3>
           <div class="preco ouro" data-t="appPreco"></div>
           <p data-t="appP"></p>
           <div class="esp"></div>
-          <a class="btn seg" href="/downloads/missao.apk" data-t="appC"></a>
+          <a class="btn seg" href="/missao" data-missao-app="rubenpereira" data-t="appC"></a>
         </article>
         <article class="prod rev">
           <span class="etq" data-t="livE"></span>
+          <img class="livro-capa" alt="" width="150" height="150" loading="lazy">
           <h3 data-t="livN"></h3>
           <div class="preco ouro">17 €</div>
           <p data-t="livP"></p>
@@ -411,13 +595,46 @@
           <div class="esp"></div>
           <a class="btn prim" href="/marketplace/bootcamp-a-primeira-chave" data-t="curC"></a>
         </article>
-        <article class="prod rev">
+        <!-- Loja 3D do Rúben: pronta a ligar (LOJA_ATIVA no script) quando estiver terminada -->
+        <article class="prod rev" data-loja hidden>
           <span class="etq" data-t="lojE"></span>
           <h3 data-t="lojN"></h3>
           <p data-t="lojP"></p>
           <div class="esp"></div>
           <a class="btn seg" href="https://strato-loja.vercel.app" target="_blank" rel="noopener" data-t="lojC"></a>
         </article>
+      </div>
+    </section>
+
+    <section class="bloco" id="programa">
+      <div class="cab rev">
+        <span class="kicker" data-t="prgK"></span>
+        <h2 class="palavras" data-t="prgT"></h2>
+        <p data-t="prgP"></p>
+      </div>
+      <div class="curr rev">
+        <div class="separadores" role="tablist" id="sepCurr"></div>
+        <div class="painel-curr" role="tabpanel" id="painelCurr"></div>
+      </div>
+    </section>
+
+    <section class="bloco" id="risco">
+      <div class="cab rev">
+        <span class="kicker" data-t="calK"></span>
+        <h2 class="palavras" data-t="calT"></h2>
+        <p data-t="calP"></p>
+      </div>
+      <div class="calc rev">
+        <div>
+          <div class="campo"><label for="cCap"><span data-t="calCap"></span></label><input id="cCap" type="number" inputmode="decimal" min="10" step="10" value="1000"></div>
+          <div class="campo"><label for="cRisco"><span data-t="calRisco"></span><output id="oRisco">1 %</output></label><input id="cRisco" type="range" min="0.25" max="5" step="0.25" value="1"></div>
+          <div class="campo"><label for="cStop"><span data-t="calStop"></span><output id="oStop">5 %</output></label><input id="cStop" type="range" min="1" max="30" step="0.5" value="5"></div>
+        </div>
+        <div class="saida">
+          <div><small data-t="calR1"></small><strong class="ouro" id="rRisco">10 €</strong></div>
+          <div><small data-t="calR2"></small><strong class="ouro" id="rPos">200 €</strong></div>
+          <div><p id="rFrase"></p></div>
+        </div>
       </div>
     </section>
 
@@ -469,6 +686,11 @@
   </div>
 </main>
 
+<button class="doca" id="doca" type="button" data-abre="advento" hidden>
+  <span class="d" id="docaDia">01</span>
+  <span><b data-t="docaT"></b><small><span data-t="docaS"></span> <em id="docaRel">--:--:--</em></small></span>
+</button>
+
 <div class="barra" id="barra">
   <button class="btn prim" type="button" data-abre="advento"><span data-t="barraA"></span></button>
   <button class="btn seg" type="button" data-abre="video" data-so-video hidden>▶ <span data-t="barraV"></span></button>
@@ -499,7 +721,7 @@
   'use strict';
   var T = {
     pt: {
-      marcaSub:'EDUCADOR DE CRIPTO', nMetodo:'Método', nSobre:'Sobre', nProdutos:'Produtos', nFaq:'Perguntas', nAdvento:'Calendário de advento', nPriv:'Privacidade',
+      marcaSub:'EDUCADOR DE CRIPTO', nMetodo:'Método', nSobre:'Sobre', nAula:'Aula grátis', nPrograma:'Programa', nProdutos:'Produtos', nFaq:'Perguntas', nAdvento:'Calendário de advento', nPriv:'Privacidade',
       pilula:'Advento · dia {d}', pilulaFora:'Calendário de advento',
       kicker:'Império Cripto', papel:'Educador de cripto',
       lema:'Simplificar o complexo.<br>Mais do que dinheiro, <em>é um plano.</em>',
@@ -543,7 +765,7 @@
       aviso:'Conteúdo educativo. Não é aconselhamento financeiro. O mercado cripto é volátil e tem risco de perda total do capital. Resultados passados não garantem resultados futuros.'
     },
     fr: {
-      marcaSub:'ÉDUCATEUR CRYPTO', nMetodo:'Méthode', nSobre:'À propos', nProdutos:'Produits', nFaq:'Questions', nAdvento:'Calendrier de l’Avent', nPriv:'Confidentialité',
+      marcaSub:'ÉDUCATEUR CRYPTO', nMetodo:'Méthode', nSobre:'À propos', nAula:'Leçon gratuite', nPrograma:'Programme', nProdutos:'Produits', nFaq:'Questions', nAdvento:'Calendrier de l’Avent', nPriv:'Confidentialité',
       pilula:'Avent · jour {d}', pilulaFora:'Calendrier de l’Avent',
       kicker:'Empire Crypto', papel:'Éducateur crypto',
       lema:'Simplifier le complexe.<br>Plus que de l’argent, <em>c’est un plan.</em>',
@@ -587,7 +809,7 @@
       aviso:'Contenu pédagogique. Ceci n’est pas un conseil financier. Le marché crypto est volatil et comporte un risque de perte totale du capital. Les performances passées ne garantissent pas les résultats futurs.'
     },
     en: {
-      marcaSub:'CRYPTO EDUCATOR', nMetodo:'Method', nSobre:'About', nProdutos:'Products', nFaq:'FAQ', nAdvento:'Advent calendar', nPriv:'Privacy',
+      marcaSub:'CRYPTO EDUCATOR', nMetodo:'Method', nSobre:'About', nAula:'Free lesson', nPrograma:'Programme', nProdutos:'Products', nFaq:'FAQ', nAdvento:'Advent calendar', nPriv:'Privacy',
       pilula:'Advent · day {d}', pilulaFora:'Advent calendar',
       kicker:'Crypto Empire', papel:'Crypto educator',
       lema:'Simplify the complex.<br>More than money, <em>it’s a plan.</em>',
@@ -631,6 +853,102 @@
       aviso:'Educational content. Not financial advice. The crypto market is volatile and carries a risk of total loss of capital. Past performance does not guarantee future results.'
     }
   };
+  // ===== v3: textos das secções novas =====
+  var AULA = { pt:'VNWQvy8oWaE', fr:'GlE0zRuprVI', en:'DmFI1zQIok0' };
+  var X = {
+    pt: {
+      apK:'A apresentação', apT:'Conhece o Rúben em 50 segundos.', apP:'Quem é, como ensina e o que encontras aqui, contado por ele, na tua língua.',
+      apLeg:'Rúben Pereira · Império Cripto', apLegSub:'Toca para ver com som',
+      aulaK:'Aula grátis', aulaT:'Experimenta antes de decidir.', aulaP:'A primeira aula do Programa Completo, inteira e sem registo. Vê como o Rúben explica e decide se o método é para ti.',
+      aulaL1:'Narrada pelo Rúben, com exemplos visuais', aulaL2:'Do zero, sem jargão nem promessas', aulaL3:'Disponível em português, francês e inglês',
+      aulaC:'Ver o programa completo', aulaLeg:'Aula 1 · A Primeira Chave', aulaLegSub:'Programa Completo · grátis',
+      qK:'Por onde começar', qT:'Três perguntas. Uma recomendação.', qPasso:'Pergunta {n} de 3', qRefazer:'Refazer',
+      q:[
+        ['Onde estás hoje com a cripto?', ['Começo do zero','Nunca comprei'], ['Já comprei','Mas sem plano'], ['Já invisto','Quero regras e método']],
+        ['Quanto tempo tens por dia?', ['5 minutos','Um hábito pequeno'], ['15 a 30 minutos','Ler e praticar'], ['1 hora ou mais','Estudar a sério']],
+        ['O que queres primeiro?', ['Perceber sem gastar','Grátis'], ['Um guia curto e prático','Ler ao meu ritmo'], ['O caminho completo','Com certificado']]
+      ],
+      rApp:['Começa pela app Missão e pelo advento','Missões diárias de 5 minutos e uma caixa por dia em dezembro. Ganhas o hábito antes de gastar um cêntimo.','Abrir o calendário','/rubenpereira#calendario','Descarregar a app','/missao'],
+      rLiv:['O livro «A Primeira Chave» é o teu passo','Lês em poucas horas o que cada cripto é, como comprar em segurança e o que evitar. Depois decides se queres ir mais longe.','Comprar o livro · 17 €','/ebooks/a-primeira-chave','Ver a aula grátis','#aula'],
+      rPrg:['O Programa Completo foi feito para ti','15 módulos em 3 níveis, aulas narradas pelo Rúben, PDFs e exame final com certificado. Do zero a um plano teu.','Entrar no programa · 497 €','/marketplace/bootcamp-a-primeira-chave','Ver o que tem dentro','#programa'],
+      prgK:'O programa por dentro', prgT:'15 módulos. 3 níveis. Um plano teu.', prgP:'Cada nível acaba com uma missão prática. Escolhe um nível para ver os módulos.',
+      niveis:[
+        ['Nível 1 · Fundamentos', ['Dinheiro, blockchain e Bitcoin','O mapa das moedas','A primeira compra segura','A tua chave: carteiras e seed phrase','Escudo anti-burla'], 'Primeira compra pequena numa plataforma autorizada, transferência de teste para a tua carteira e checklist anti-burla.'],
+        ['Nível 2 · Investidor', ['DCA, halving e ciclos','O teu DCA com o DCA Inteligente MTM','Construir o teu portefólio','Ler o mercado como investidor','Realizar e proteger'], 'Um plano DCA escrito, alertas ligados na app e o ritual de sexta feito quatro semanas seguidas.'],
+        ['Nível 3 · Trader (opcional)', ['Perpétuos a sério','A estratégia Aurum Flow Cripto','Risco e tamanho de posição','Executar sem emoção'], '30 operações em conta simulada, com diário completo, antes de pensar em conta real.'],
+        ['Fecho', ['Impostos, plano de 90 dias e certificado'], 'Exame final e certificado MTM, com o teu plano de 90 dias pronto a seguir.']
+      ],
+      prgMis:'Missão do nível', prgC:'Entrar no programa',
+      calK:'Experimenta', calT:'A regra de 1 %, na prática.', calP:'Antes de qualquer compra, decides quanto aceitas perder. Mexe nos valores e vê o tamanho máximo da posição.',
+      calCap:'O teu capital (€)', calRisco:'Risco por operação', calStop:'Distância ao stop',
+      calR1:'Valor que arriscas', calR2:'Posição máxima',
+      calFrase:'Com o stop a {s} de distância, a posição pode ir até {p}. Se o stop for atingido, perdes {r}, e nada mais.',
+      calAviso:'Ferramenta educativa. Não é aconselhamento financeiro.',
+      docaT:'Caixa do dia {d}', docaS:'A próxima abre em', docaFim:'Calendário aberto até dia 25'
+    },
+    fr: {
+      apK:'La présentation', apT:'Découvre Rúben en 50 secondes.', apP:'Qui il est, comment il enseigne et ce que tu trouves ici, raconté par lui, dans ta langue.',
+      apLeg:'Rúben Pereira · Empire Crypto', apLegSub:'Touche pour regarder avec le son',
+      aulaK:'Leçon gratuite', aulaT:'Essaie avant de décider.', aulaP:'La première leçon du Programme Complet, en entier et sans inscription. Regarde comment Rúben explique et décide si la méthode est faite pour toi.',
+      aulaL1:'Racontée par Rúben, avec des exemples visuels', aulaL2:'Depuis zéro, sans jargon ni promesses', aulaL3:'Disponible en portugais, français et anglais',
+      aulaC:'Voir le programme complet', aulaLeg:'Leçon 1 · La Première Clé', aulaLegSub:'Programme Complet · gratuit',
+      qK:'Par où commencer', qT:'Trois questions. Une recommandation.', qPasso:'Question {n} sur 3', qRefazer:'Recommencer',
+      q:[
+        ['Où en es-tu avec la crypto ?', ['Je pars de zéro','Jamais acheté'], ['J’ai déjà acheté','Mais sans plan'], ['J’investis déjà','Je veux des règles']],
+        ['Combien de temps as-tu par jour ?', ['5 minutes','Une petite habitude'], ['15 à 30 minutes','Lire et pratiquer'], ['1 heure ou plus','Étudier sérieusement']],
+        ['Que veux-tu d’abord ?', ['Comprendre sans dépenser','Gratuit'], ['Un guide court et pratique','À mon rythme'], ['Le parcours complet','Avec certificat']]
+      ],
+      rApp:['Commence par l’app Mission et l’Avent','Des missions de 5 minutes par jour et une case par jour en décembre. Tu prends l’habitude avant de dépenser un centime.','Ouvrir le calendrier','/rubenpereira#calendario','Télécharger l’app','/missao'],
+      rLiv:['Le livre « La Première Clé » est ton étape','En quelques heures, tu sais ce qu’est chaque crypto, comment acheter en sécurité et quoi éviter. Ensuite, tu décides d’aller plus loin.','Acheter le livre · 17 €','/ebooks/a-primeira-chave-fr','Voir la leçon gratuite','#aula'],
+      rPrg:['Le Programme Complet est fait pour toi','15 modules sur 3 niveaux, leçons racontées par Rúben, PDF et examen final avec certificat. De zéro à ton propre plan.','Rejoindre le programme · 497 €','/marketplace/bootcamp-a-primeira-chave','Voir le contenu','#programa'],
+      prgK:'Le programme de l’intérieur', prgT:'15 modules. 3 niveaux. Ton plan.', prgP:'Chaque niveau se termine par une mission pratique. Choisis un niveau pour voir les modules.',
+      niveis:[
+        ['Niveau 1 · Fondamentaux', ['Argent, blockchain et Bitcoin','La carte des cryptos','Le premier achat en sécurité','Ta clé : portefeuilles et seed phrase','Bouclier anti-arnaque'], 'Un petit premier achat sur une plateforme autorisée, un transfert test vers ton portefeuille et la checklist anti-arnaque.'],
+        ['Niveau 2 · Investisseur', ['DCA, halving et cycles','Ton DCA avec le DCA Intelligent MTM','Construire ton portefeuille','Lire le marché en investisseur','Encaisser et protéger'], 'Un plan DCA écrit, les alertes activées dans l’app et le rituel du vendredi tenu quatre semaines de suite.'],
+        ['Niveau 3 · Trader (optionnel)', ['Les perpétuels pour de vrai','La stratégie Aurum Flow Crypto','Risque et taille de position','Exécuter sans émotion'], '30 opérations sur compte simulé, avec un journal complet, avant de penser à un compte réel.'],
+        ['Clôture', ['Impôts, plan de 90 jours et certificat'], 'Examen final et certificat MTM, avec ton plan de 90 jours prêt à suivre.']
+      ],
+      prgMis:'Mission du niveau', prgC:'Rejoindre le programme',
+      calK:'Essaie', calT:'La règle des 1 %, en pratique.', calP:'Avant tout achat, tu décides combien tu acceptes de perdre. Change les valeurs et vois la taille maximale de la position.',
+      calCap:'Ton capital (€)', calRisco:'Risque par opération', calStop:'Distance au stop',
+      calR1:'Montant risqué', calR2:'Position maximale',
+      calFrase:'Avec un stop à {s}, la position peut aller jusqu’à {p}. Si le stop est touché, tu perds {r}, pas plus.',
+      calAviso:'Outil pédagogique. Ce n’est pas un conseil financier.',
+      docaT:'Case du jour {d}', docaS:'La prochaine s’ouvre dans', docaFim:'Calendrier ouvert jusqu’au 25'
+    },
+    en: {
+      apK:'The introduction', apT:'Meet Rúben in 50 seconds.', apP:'Who he is, how he teaches and what you will find here, told by him, in your language.',
+      apLeg:'Rúben Pereira · Crypto Empire', apLegSub:'Tap to watch with sound',
+      aulaK:'Free lesson', aulaT:'Try it before you decide.', aulaP:'The first lesson of the Full Programme, complete and with no sign-up. See how Rúben explains things and decide if the method is for you.',
+      aulaL1:'Narrated by Rúben, with visual examples', aulaL2:'From zero, no jargon and no promises', aulaL3:'Available in Portuguese, French and English',
+      aulaC:'See the full programme', aulaLeg:'Lesson 1 · The First Key', aulaLegSub:'Full Programme · free',
+      qK:'Where to start', qT:'Three questions. One recommendation.', qPasso:'Question {n} of 3', qRefazer:'Start over',
+      q:[
+        ['Where are you with crypto today?', ['Starting from zero','Never bought'], ['I have bought some','But no plan'], ['I already invest','I want rules']],
+        ['How much time do you have per day?', ['5 minutes','A small habit'], ['15 to 30 minutes','Read and practise'], ['1 hour or more','Study seriously']],
+        ['What do you want first?', ['Understand without spending','Free'], ['A short, practical guide','At my own pace'], ['The complete path','With certificate']]
+      ],
+      rApp:['Start with the Mission app and the Advent calendar','5-minute daily missions and one box a day in December. You build the habit before spending a cent.','Open the calendar','/rubenpereira#calendario','Download the app','/missao'],
+      rLiv:['The book “The First Key” is your step','In a few hours you learn what each crypto is, how to buy safely and what to avoid. Then you decide whether to go further.','Buy the book · €17','/ebooks/a-primeira-chave-en','Watch the free lesson','#aula'],
+      rPrg:['The Full Programme was made for you','15 modules across 3 levels, lessons narrated by Rúben, PDFs and a final exam with certificate. From zero to a plan of your own.','Join the programme · €497','/marketplace/bootcamp-a-primeira-chave','See what is inside','#programa'],
+      prgK:'Inside the programme', prgT:'15 modules. 3 levels. Your plan.', prgP:'Each level ends with a practical mission. Pick a level to see its modules.',
+      niveis:[
+        ['Level 1 · Foundations', ['Money, blockchain and Bitcoin','The map of coins','Your first safe purchase','Your key: wallets and seed phrase','Anti-scam shield'], 'A small first purchase on an authorised platform, a test transfer to your wallet and the anti-scam checklist.'],
+        ['Level 2 · Investor', ['DCA, halving and cycles','Your DCA with MTM Smart DCA','Building your portfolio','Reading the market as an investor','Taking profit and protecting'], 'A written DCA plan, alerts on in the app and the Friday ritual done four weeks in a row.'],
+        ['Level 3 · Trader (optional)', ['Perpetuals for real','The Aurum Flow Crypto strategy','Risk and position size','Executing without emotion'], '30 trades on a simulated account, with a full journal, before thinking about a real account.'],
+        ['Wrap-up', ['Taxes, 90-day plan and certificate'], 'Final exam and MTM certificate, with your 90-day plan ready to follow.']
+      ],
+      prgMis:'Level mission', prgC:'Join the programme',
+      calK:'Try it', calT:'The 1% rule, in practice.', calP:'Before any purchase, you decide how much you accept to lose. Move the values and see the maximum position size.',
+      calCap:'Your capital (€)', calRisco:'Risk per trade', calStop:'Distance to stop',
+      calR1:'Amount at risk', calR2:'Maximum position',
+      calFrase:'With the stop {s} away, the position can go up to {p}. If the stop is hit, you lose {r}, and nothing more.',
+      calAviso:'Educational tool. Not financial advice.',
+      docaT:'Box of day {d}', docaS:'The next one opens in', docaFim:'Calendar open until the 25th'
+    }
+  };
+  ['pt','fr','en'].forEach(function(l){ for (var k in X[l]) T[l][k] = X[l][k]; });
+
   var TITULOS = { pt:'Rúben Pereira · Educador de Cripto', fr:'Rúben Pereira · Éducateur Crypto', en:'Rúben Pereira · Crypto Educator' };
 
   // Dia do advento (hora de Lisboa chega: o calendário valida no servidor)
@@ -677,6 +995,7 @@
     var fr = document.getElementById('iAdvento');
     if (fr.getAttribute('src')) fr.src = urlAdvento();
     verificarVideo();
+    extras();
     observarPalavras();
   }
 
@@ -745,6 +1064,181 @@
     else if (mes === 11 && i < dia) b.classList.add('passou');
     cx.appendChild(b);
   }
+
+  // Loja 3D (STRATO): muda para true quando a loja estiver terminada
+  var LOJA_ATIVA = false;
+  if (LOJA_ATIVA) { document.querySelectorAll('[data-loja]').forEach(function(x){ x.hidden = false; }); document.getElementById('produtosGrelha').classList.remove('tres'); }
+
+  // ===== v3: secções interativas =====
+  var nivelAtivo = 0, quizPasso = 0, quizPts = [];
+  function moeda(v){ return new Intl.NumberFormat(L === 'en' ? 'en-IE' : L === 'fr' ? 'fr-FR' : 'pt-PT', { style:'currency', currency:'EUR', maximumFractionDigits: v < 100 ? 2 : 0 }).format(v); }
+  function el(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+  function desenharCurr(){
+    var D = T[L], sep = document.getElementById('sepCurr'), p = document.getElementById('painelCurr');
+    sep.innerHTML = '';
+    var num = 1, inicio = [];
+    D.niveis.forEach(function(n){ inicio.push(num); num += n[1].length; });
+    D.niveis.forEach(function(n, i){
+      var b = el('button', null, n[0]); b.type = 'button'; b.setAttribute('role','tab'); b.setAttribute('aria-selected', String(i === nivelAtivo));
+      b.addEventListener('click', function(){ nivelAtivo = i; desenharCurr(); });
+      sep.appendChild(b);
+    });
+    var n = D.niveis[nivelAtivo]; p.innerHTML = '';
+    var ul = el('ul', 'modulos');
+    n[1].forEach(function(m, j){ var li = el('li'); li.style.animationDelay = (j*60)+'ms'; var b = el('b', null, String(inicio[nivelAtivo]+j).padStart(2,'0')); li.appendChild(b); li.appendChild(el('span', null, m)); ul.appendChild(li); });
+    var mi = el('div', 'missao'); mi.appendChild(el('span', null, D.prgMis)); mi.appendChild(el('p', null, n[2]));
+    var a = el('a', 'btn prim', D.prgC); a.href = '/marketplace/bootcamp-a-primeira-chave'; mi.appendChild(a);
+    p.appendChild(ul); p.appendChild(mi);
+  }
+
+  function desenharQuiz(){
+    var D = T[L], c = document.getElementById('quizCaixa'); c.innerHTML = '';
+    c.appendChild(el('span', 'kicker', D.qK));
+    if (quizPasso < 3) {
+      c.appendChild(el('h2', null, D.qT)).style.margin = '14px 0 0';
+      var bq = el('div', 'barraq'); var bi = el('i'); bi.style.width = (quizPasso/3*100)+'%'; bq.appendChild(bi); c.appendChild(bq);
+      var q = D.q[quizPasso];
+      c.appendChild(el('small', null, D.qPasso.replace('{n}', quizPasso+1))).style.color = 'var(--fraco)';
+      c.appendChild(el('h3', null, q[0])).style.marginTop = '6px';
+      var op = el('div', 'opcoes');
+      [1,2,3].forEach(function(k){
+        var b = el('button', 'opcao'); b.type = 'button';
+        b.appendChild(el('em', null, q[k][1])); b.appendChild(document.createTextNode(q[k][0]));
+        b.addEventListener('click', function(){ quizPts[quizPasso] = k-1; quizPasso++; desenharQuiz(); });
+        op.appendChild(b);
+      });
+      c.appendChild(op);
+      return;
+    }
+    var soma = quizPts.reduce(function(a,b){ return a+b; }, 0);
+    var r = soma <= 1 ? D.rApp : soma <= 3 ? D.rLiv : D.rPrg;
+    var bq2 = el('div', 'barraq'); var bi2 = el('i'); bi2.style.width = '100%'; bq2.appendChild(bi2); c.appendChild(bq2);
+    var res = el('div', 'resultado');
+    res.appendChild(el('div', 'selo', '✓'));
+    var t = el('div'); t.appendChild(el('h3', null, r[0])).style.margin = '0'; t.appendChild(el('p', null, r[1]));
+    var ct = el('div', 'ctas');
+    var a1 = el('a', 'btn prim', r[2]); a1.href = r[3]; ct.appendChild(a1);
+    var a2 = el('a', 'btn seg', r[4]); a2.href = r[5]; if (r[5] === '/missao') a2.setAttribute('data-missao-app', 'rubenpereira'); ct.appendChild(a2);
+    var rf = el('button', 'ligeiro', D.qRefazer); rf.type = 'button'; rf.addEventListener('click', function(){ quizPasso = 0; quizPts = []; desenharQuiz(); }); ct.appendChild(rf);
+    t.appendChild(ct); res.appendChild(t); c.appendChild(res);
+    // O calendário abre na própria página
+    a1.addEventListener('click', function(e){ if (r[3].indexOf('#calendario') > -1) { e.preventDefault(); abrir('mAdvento'); } });
+  }
+
+  function calcular(){
+    var cap = Math.max(0, parseFloat(document.getElementById('cCap').value) || 0);
+    var ri = parseFloat(document.getElementById('cRisco').value), st = parseFloat(document.getElementById('cStop').value);
+    var pct = function(v){ return String(v).replace('.', L === 'en' ? '.' : ',') + (L === 'en' ? '%' : ' %'); };
+    document.getElementById('oRisco').textContent = pct(ri);
+    document.getElementById('oStop').textContent = pct(st);
+    var risco = cap * ri / 100, pos = Math.min(cap, risco / (st / 100));
+    document.getElementById('rRisco').textContent = moeda(risco);
+    document.getElementById('rPos').textContent = moeda(pos);
+    document.getElementById('rFrase').textContent = T[L].calFrase.replace('{s}', pct(st)).replace('{p}', moeda(pos)).replace('{r}', moeda(risco)) + ' ' + T[L].calAviso;
+  }
+  ['cCap','cRisco','cStop'].forEach(function(id){ document.getElementById(id).addEventListener('input', calcular); });
+
+  // Aula 1 grátis: capa leve, o YouTube só carrega ao tocar
+  function prepararAula(){
+    var id = AULA[L] || AULA.pt, ec = document.getElementById('aulaEcra');
+    if (ec.dataset.id === id) return;
+    ec.dataset.id = id; ec.classList.remove('a-tocar');
+    var f = ec.querySelector('iframe'); if (f) f.remove();
+    var img = document.getElementById('aulaCapa'); img.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; img.hidden = false;
+    ec.querySelectorAll('.som,.leg').forEach(function(x){ x.hidden = false; });
+  }
+  function tocarAula(){
+    var ec = document.getElementById('aulaEcra'); if (ec.querySelector('iframe')) return;
+    var f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + ec.dataset.id + '?autoplay=1&rel=0&modestbranding=1';
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.title = T[L].aulaLeg;
+    f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:3';
+    ec.appendChild(f); ec.querySelectorAll('.som,.leg').forEach(function(x){ x.hidden = true; });
+  }
+  document.getElementById('aulaEcra').addEventListener('click', tocarAula);
+  document.getElementById('aulaEcra').addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocarAula(); } });
+  document.getElementById('ecra').addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir('mVideo'); } });
+
+  // Pré-visualização muda da apresentação: só corre quando está à vista
+  var previa = document.getElementById('previa');
+  function srcPrevia(){ return '/rubenpereira/intro-' + L + '.mp4'; }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function(es){ es.forEach(function(e){
+      if (e.isIntersecting) { if (previa.getAttribute('src') !== srcPrevia()) previa.setAttribute('src', srcPrevia()); var p = previa.play(); if (p && p.catch) p.catch(function(){}); }
+      else previa.pause();
+    }); }, { threshold: .35 }).observe(document.getElementById('ecra'));
+  }
+  previa.addEventListener('error', function(){ previa.hidden = true; });
+
+  // Contador da próxima caixa (até dia 25)
+  function relogio(){
+    var d = document.getElementById('doca'); if (!emDezembro) { d.hidden = true; return; }
+    d.hidden = false;
+    var a = new Date(), m = new Date(a); m.setHours(24,0,0,0);
+    var s = Math.max(0, Math.floor((m - a)/1000)), h = Math.floor(s/3600), mi = Math.floor(s%3600/60), se = s%60;
+    var z = function(n){ return (n<10?'0':'') + n; };
+    document.getElementById('docaDia').textContent = z(a.getDate());
+    document.getElementById('docaRel').textContent = a.getDate() >= 25 ? '' : z(h)+':'+z(mi)+':'+z(se);
+  }
+  function extras(){
+    var D = T[L];
+    document.querySelectorAll('[data-t="docaT"]').forEach(function(e){ e.textContent = D.docaT.replace('{d}', dia); });
+    if (dia >= 25) document.querySelectorAll('[data-t="docaS"]').forEach(function(e){ e.textContent = D.docaFim; });
+    document.querySelectorAll('.livro-capa').forEach(function(i){ i.src = '/marketplace/ebooks/a-primeira-chave' + (L === 'pt' ? '' : '-' + L) + '-3d.png'; });
+    if (previa.getAttribute('src') && previa.getAttribute('src') !== srcPrevia()) { previa.setAttribute('src', srcPrevia()); var p = previa.play(); if (p && p.catch) p.catch(function(){}); }
+    desenharCurr(); desenharQuiz(); calcular(); prepararAula();
+    desenharManifesto(); acentuar();
+    // O livro tem nome e página próprios em cada língua
+    document.querySelectorAll('a[href^="/ebooks/a-primeira-chave"]').forEach(function(a){ a.setAttribute('href', '/ebooks/a-primeira-chave' + (L === 'pt' ? '' : '-' + L)); });
+  }
+  relogio(); setInterval(relogio, 1000);
+  setTimeout(function(){ document.getElementById('doca').classList.add('vis'); }, 2600);
+
+  // ===== v4: camada visual =====
+  var MANI = { pt:[['Simplificar','o complexo'],['Mais do que dinheiro','é um plano']], fr:[['Simplifier','le complexe'],['Plus que de l’argent','c’est un plan']], en:[['Simplify','the complex'],['More than money','it’s a plan']] };
+  function desenharManifesto(){
+    var m = MANI[L] || MANI.pt;
+    [['manL1', m[0]], ['manL2', m[1]]].forEach(function(par){
+      var el2 = document.getElementById(par[0]); if (!el2) return; el2.innerHTML = '';
+      for (var k = 0; k < 4; k++) {
+        var a = document.createElement('span'); a.textContent = par[1][0]; el2.appendChild(a);
+        var b = document.createElement('span'); b.className = 'cheio'; b.textContent = par[1][1]; el2.appendChild(b);
+        var s = document.createElement('i'); s.textContent = '✦'; el2.appendChild(s);
+      }
+    });
+  }
+  // As duas últimas palavras de cada título ganham o acento em itálico
+  function acentuar(){
+    document.querySelectorAll('h2.palavras').forEach(function(h){
+      var ps = h.querySelectorAll('.p'); var n = ps.length;
+      for (var k = Math.max(0, n - (n > 4 ? 2 : 1)); k < n; k++) ps[k].classList.add('acento');
+    });
+  }
+  ['.prod.destaque','.quiz','.calc','.curr','#ecra','.adv'].forEach(function(sel){ document.querySelectorAll(sel).forEach(function(x){ x.classList.add('vivo'); }); });
+  document.querySelectorAll('.pilar,.prod,.quiz,.calc,.missao').forEach(function(x){ x.classList.add('foco'); });
+  document.addEventListener('pointermove', function(e){
+    var c = e.target.closest && e.target.closest('.foco'); if (!c) return;
+    var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  }, { passive: true });
+
+  // Scroll: faixa grande, linha do método e paralaxe do nome
+  var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var pas = document.querySelector('.passos'), l1 = document.getElementById('manL1'), l2 = document.getElementById('manL2');
+  var n1 = document.querySelector('.nome .l1'), n2 = document.querySelector('.nome .l2');
+  var pedido = false;
+  function aoRolar(){
+    pedido = false; var y = window.scrollY, vh = window.innerHeight;
+    if (!reduz && l1 && l2) { var mr = l1.parentNode.getBoundingClientRect(); var t = Math.max(0, (vh - mr.top) * .35); l1.style.transform = 'translateX(' + (-t) + 'px)'; l2.style.transform = 'translateX(' + (t - 600) + 'px)'; }
+    if (pas) {
+      var r = pas.getBoundingClientRect(); var p = Math.min(1, Math.max(0, (vh * .6 - r.top) / r.height));
+      pas.style.setProperty('--prog', p.toFixed(3));
+      pas.querySelectorAll('.passo').forEach(function(s){ var sr = s.getBoundingClientRect(); s.classList.toggle('aceso', sr.top < vh * .6); });
+    }
+    if (!reduz && n1 && y < vh) { n1.style.transform = 'translateX(' + (-y * .12) + 'px)'; n2.style.transform = 'translateX(' + (y * .08) + 'px)'; }
+  }
+  window.addEventListener('scroll', function(){ if (!pedido) { pedido = true; requestAnimationFrame(aoRolar); } }, { passive: true });
+  aoRolar();
 
   // Línguas
   document.querySelectorAll('.langs button').forEach(function(b){ b.addEventListener('click', function(){ aplicar(b.getAttribute('data-lang')); }); });
@@ -853,5 +1347,6 @@
   if (window.THREE) campo(); else window.addEventListener('load', campo);
 })();
 </script>
+<script src="/missao/escolher-app.js" defer></script>
 </body>
 </html>
