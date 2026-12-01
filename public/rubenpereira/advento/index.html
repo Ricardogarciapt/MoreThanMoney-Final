@@ -48,13 +48,21 @@
   .aviso{margin-top:22px;font-size:13px;color:var(--suave);border-top:1px solid var(--borda);padding-top:14px}
   .premio{margin-top:12px;font-size:14px;color:var(--suave)}
   [hidden]{display:none !important}
+  a.marca{display:flex;align-items:center;gap:10px;text-decoration:none}
+  a.marca img{width:34px;height:34px;object-fit:contain}
+  /* Dentro do modal da landing (/rubenpereira): sem cabeçalho, a língua vem da landing */
+  html.embed header{display:none}
+  html.embed .wrap{padding-top:4px}
+  html.embed h1{display:none}
+  html.embed .sub{margin-top:14px}
   @media (max-width:520px){.grelha{gap:7px}.caixa{min-height:74px}.caixa .n{font-size:21px}}
 </style>
 </head>
 <body>
+<script>if (/[?&]embed=1/.test(location.search) || window.self !== window.top) document.documentElement.classList.add('embed');</script>
 <div class="wrap">
   <header>
-    <div class="marca">IMPÉRIO CRIPTO</div>
+    <a class="marca" href="/rubenpereira"><img src="/rubenpereira/logo-rp.png" alt="" width="34" height="34">IMPÉRIO CRIPTO</a>
     <nav class="langs" aria-label="Idioma">
       <button type="button" data-lang="pt" aria-pressed="true">PT</button>
       <button type="button" data-lang="fr" aria-pressed="false">FR</button>
