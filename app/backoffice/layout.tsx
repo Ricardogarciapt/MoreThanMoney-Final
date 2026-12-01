@@ -20,7 +20,10 @@ import { BotaoVoz } from './_partes/botao-voz'
 
 export const dynamic = 'force-dynamic'
 
-/** O trabalho de cada um. Cada entrada declara a capacidade que a torna visível — sem capacidade, não existe. */
+/**
+ * O trabalho de cada um. Cada entrada declara a capacidade que a torna visível — sem capacidade, não existe.
+ * A Academia de Vendas não tem entrada própria (01/12): vive dentro de Materiais, que já a liga.
+ */
 const TRABALHO: Array<{ href: string; label: string; exige: Capacidade }> = [
   { href: '/backoffice', label: 'Hoje', exige: 'bo.entrar' },
   { href: '/backoffice/pipeline', label: 'Pipeline', exige: 'bo.pipeline_proprio' },
@@ -29,7 +32,6 @@ const TRABALHO: Array<{ href: string; label: string; exige: Capacidade }> = [
   { href: '/backoffice/extracto', label: 'O meu extracto', exige: 'bo.extracto_proprio' },
   { href: '/backoffice/equipa', label: 'A minha equipa', exige: 'bo.equipa_ver' },
   { href: '/backoffice/material', label: 'Materiais', exige: 'bo.material' },
-  { href: '/backoffice/material/formacao', label: 'Academia de Vendas', exige: 'bo.material' },
 ]
 
 export default async function BackofficeLayout({ children }: { children: React.ReactNode }) {
