@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextRequest, NextResponse, after } from "next/server"
+import { anunciarSessoesNoTelegram } from "@/lib/aida/sessoes-telegram"
 import { cookies } from "next/headers"
 import { getSupabaseAdmin } from "@/lib/admin-api-helpers"
 import { getEducatorCookieName, verifyEducatorToken } from "@/lib/lms-educator-auth"
@@ -237,6 +238,15 @@ export async function PATCH(request: NextRequest) {
       .update({ is_live: true, live_started_at: new Date().toISOString(), live_ended_at: null })
       .eq("id", streamId)
       .eq("educator_id", edu.educatorId)
+  }
+
+  // Sessão que acaba de abrir: publica já nos chats Telegram MTM System e MTM Chat (01/12, pedido do Ricardo).
+  // `after` corre depois da resposta, por isso não atrasa o WHIP. Dedupe por chat em site_settings.
+  if (!wasLive && !nuncaAoVivo) {
+    after(async () => {
+      const r = await anunciarSessoesNoTelegram(getSupabaseAdmin(), new Date()).catch((e) => ({ estado: "erro", erros: [String(e)] }))
+      if (r.estado !== "ok") console.error("[whip] telegram:", JSON.stringify(r))
+    })
   }
 
   // Notificação de início de sessão (mesma do ingest OBS/presence) — o studio do browser também
