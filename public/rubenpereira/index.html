@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Império Cripto · Rúben Pereira</title>
+<meta name="description" content="Império Cripto com Rúben Pereira: educação cripto, a primeira chave, a app Missão e o calendário de advento. Não é aconselhamento financeiro.">
+<link rel="icon" href="/ricardogarcia/icone.png">
+<style>
+  :root{--ouro:#D2A63C;--ouro-claro:#E9C46A;--fundo:#0B0A07;--painel:#15120B;--texto:#F4EEDC;--suave:#B9AE92;--borda:rgba(210,166,60,.28)}
+  @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--fundo:#0B0A07}}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--fundo);color:var(--texto);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+  body{min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,rgba(210,166,60,.18),transparent 60%),var(--fundo)}
+  a{color:var(--ouro-claro)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0}
+  .marca{font-weight:800;letter-spacing:.04em;color:var(--ouro-claro)}
+  .langs{display:flex;gap:6px}
+  .langs button{background:transparent;border:1px solid var(--borda);color:var(--suave);padding:6px 10px;border-radius:999px;cursor:pointer;font-size:13px}
+  .langs button[aria-pressed="true"]{background:var(--ouro);color:#120E04;border-color:var(--ouro)}
+  h1{font-size:clamp(30px,6vw,56px);line-height:1.08;margin:28px 0 12px;color:var(--ouro-claro)}
+  h2{font-size:24px;color:var(--ouro-claro);margin:0 0 10px}
+  .lead{font-size:18px;color:var(--suave);max-width:680px}
+  .cta{display:inline-block;margin:18px 10px 0 0;background:var(--ouro);color:#120E04;font-weight:700;text-decoration:none;padding:13px 20px;border-radius:12px}
+  .cta.sec{background:transparent;color:var(--ouro-claro);border:1px solid var(--borda)}
+  section{margin:44px 0}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .card{background:var(--painel);border:1px solid var(--borda);border-radius:16px;padding:20px}
+  .preco{font-size:26px;font-weight:800;color:var(--ouro-claro);margin:6px 0}
+  .card p{color:var(--suave);margin:6px 0 0}
+  .aviso{margin-top:48px;font-size:13px;color:var(--suave);border-top:1px solid var(--borda);padding:18px 0 40px}
+  .sobre{display:grid;gap:18px;grid-template-columns:1fr}
+  @media (min-width:800px){.sobre{grid-template-columns:1fr 1fr;align-items:center}}
+  .foto{width:100%;border-radius:16px;border:1px solid var(--borda);background:#000;aspect-ratio:4/5;object-fit:cover}
+  .fo-cripto{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .selo{display:inline-block;background:rgba(210,166,60,.15);color:var(--ouro-claro);border:1px solid var(--borda);border-radius:999px;padding:4px 10px;font-size:12px}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="marca">IMPÉRIO CRIPTO</div>
+    <nav class="langs" aria-label="Idioma">
+      <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+      <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </nav>
+  </header>
+
+  <main>
+    <section style="margin-top:12px">
+      <span class="selo" data-t="selo"></span>
+      <h1 data-t="h1"></h1>
+      <p class="lead" data-t="lead"></p>
+      <a class="cta" href="/rubenpereira/advento" data-t="ctaAdvento"></a>
+      <a class="cta sec" href="/cursos/a-primeira-chave" data-t="ctaCurso"></a>
+    </section>
+
+    <section class="sobre">
+      <img class="foto" src="/educadores/ruben/fotos/grafico-noite.jpg" alt="Rúben Pereira" loading="lazy">
+      <div>
+        <h2 data-t="sobreTitulo"></h2>
+        <p class="lead" data-t="sobreTexto"></p>
+        <p class="fo-cripto" data-t="sobreTags"></p>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-t="produtosTitulo"></h2>
+      <div class="grid">
+        <div class="card">
+          <h3 data-t="ebookNome"></h3>
+          <div class="preco">17 €</div>
+          <p data-t="ebookDesc"></p>
+          <a class="cta" href="/ebooks" data-t="ebookCta"></a>
+        </div>
+        <div class="card">
+          <h3 data-t="cursoNome"></h3>
+          <div class="preco">497 €</div>
+          <p data-t="cursoDesc"></p>
+          <a class="cta" href="/cursos/a-primeira-chave" data-t="cursoCta"></a>
+        </div>
+        <div class="card">
+          <h3 data-t="lojaNome"></h3>
+          <p data-t="lojaDesc"></p>
+          <a class="cta" href="https://strato-loja.vercel.app" target="_blank" rel="noopener" data-t="lojaCta"></a>
+        </div>
+        <div class="card">
+          <h3 data-t="appNome"></h3>
+          <p data-t="appDesc"></p>
+          <a class="cta" href="/downloads/missao.apk" data-t="appCta"></a>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-t="advTitulo"></h2>
+      <p class="lead" data-t="advTexto"></p>
+      <a class="cta" href="/rubenpereira/advento" data-t="advCta"></a>
+    </section>
+  </main>
+
+  <footer class="aviso" data-t="aviso"></footer>
+</div>
+
+<script>
+(function(){
+  var T = {
+    pt: {
+      selo:'Educador cripto', h1:'Império Cripto', lead:'Aprende a investir em cripto com calma, método e sem ruído. Primeiro a chave, depois o caminho.',
+      ctaAdvento:'Abrir o calendário de advento', ctaCurso:'Ver o curso',
+      sobreTitulo:'Quem é o Rúben', sobreTexto:'Educador de cripto. Ensina a ler o mercado com disciplina, a gerir o risco e a não decidir com a emoção. Os conteúdos são educativos.', sobreTags:'<span class="selo">Cripto</span><span class="selo">Educação</span><span class="selo">Gestão de risco</span>',
+      produtosTitulo:'Os produtos',
+      ebookNome:'A Primeira Chave', ebookDesc:'O livro de entrada: o que é cada cripto, como a comprar com segurança e o que evitar.', ebookCta:'Comprar o e-book',
+      cursoNome:'Programa Completo', cursoDesc:'Curso em vídeo, com material de apoio e exame final com certificado.', cursoCta:'Entrar no curso',
+      lojaNome:'Loja 3D', lojaDesc:'Os produtos e materiais do Império Cripto numa loja em 3D.', lojaCta:'Visitar a loja',
+      appNome:'App Missão', appDesc:'Missões diárias para criar o hábito. Instala no Android.', appCta:'Descarregar a app',
+      advTitulo:'Calendário de advento cripto', advTexto:'25 dias, 25 criptos, cada uma a menos de 0,20 €. Abre cada dia com o comprovativo da compra e recebe a oferta do dia. Quem abrir mais de 80 % dos dias ganha uma mensalidade Premium.', advCta:'Entrar no calendário',
+      aviso:'Conteúdo educativo. Não é aconselhamento financeiro. O mercado cripto tem risco de perda total do capital.'
+    },
+    fr: {
+      selo:'Éducateur crypto', h1:'Empire Crypto', lead:'Apprends à investir en crypto avec calme, méthode et sans bruit. D’abord la clé, ensuite le chemin.',
+      ctaAdvento:'Ouvrir le calendrier de l’Avent', ctaCurso:'Voir la formation',
+      sobreTitulo:'Qui est Rúben', sobreTexto:'Éducateur crypto. Il enseigne à lire le marché avec discipline, à gérer le risque et à ne pas décider sous le coup de l’émotion. Les contenus sont pédagogiques.', sobreTags:'<span class="selo">Crypto</span><span class="selo">Éducation</span><span class="selo">Gestion du risque</span>',
+      produtosTitulo:'Les produits',
+      ebookNome:'La Première Clé', ebookDesc:'Le livre d’entrée : ce qu’est chaque crypto, comment l’acheter en sécurité et ce qu’il faut éviter.', ebookCta:'Acheter l’e-book',
+      cursoNome:'Programme Complet', cursoDesc:'Formation en vidéo, avec supports et examen final avec certificat.', cursoCta:'Accéder à la formation',
+      lojaNome:'Boutique 3D', lojaDesc:'Les produits et supports d’Empire Crypto dans une boutique en 3D.', lojaCta:'Visiter la boutique',
+      appNome:'App Mission', appDesc:'Missions quotidiennes pour créer l’habitude. Installation sur Android.', appCta:'Télécharger l’app',
+      advTitulo:'Calendrier de l’Avent crypto', advTexto:'25 jours, 25 cryptos, chacune à moins de 0,20 €. Ouvre chaque jour avec le justificatif d’achat et reçois l’offre du jour. Ceux qui ouvrent plus de 80 % des jours gagnent un mois Premium offert.', advCta:'Entrer dans le calendrier',
+      aviso:'Contenu pédagogique. Ceci n’est pas un conseil financier. Le marché crypto comporte un risque de perte totale du capital.'
+    },
+    en: {
+      selo:'Crypto educator', h1:'Crypto Empire', lead:'Learn to invest in crypto with calm, method and no noise. First the key, then the path.',
+      ctaAdvento:'Open the Advent calendar', ctaCurso:'See the course',
+      sobreTitulo:'Who is Rúben', sobreTexto:'Crypto educator. He teaches how to read the market with discipline, manage risk and not decide on emotion. The content is educational.', sobreTags:'<span class="selo">Crypto</span><span class="selo">Education</span><span class="selo">Risk management</span>',
+      produtosTitulo:'The products',
+      ebookNome:'The First Key', ebookDesc:'The entry book: what each crypto is, how to buy it safely and what to avoid.', ebookCta:'Buy the e-book',
+      cursoNome:'Full Programme', cursoDesc:'Video course with support material and a final exam with certificate.', cursoCta:'Enter the course',
+      lojaNome:'3D Shop', lojaDesc:'Empire Crypto products and materials in a 3D shop.', lojaCta:'Visit the shop',
+      appNome:'Mission App', appDesc:'Daily missions to build the habit. Install on Android.', appCta:'Download the app',
+      advTitulo:'Crypto Advent Calendar', advTexto:'25 days, 25 cryptos, each one under €0.20. Open each day with your proof of purchase and get that day’s offer. Anyone who opens more than 80% of the days wins a free month of Premium.', advCta:'Enter the calendar',
+      aviso:'Educational content. Not financial advice. The crypto market carries a risk of total loss of capital.'
+    }
+  };
+  var atual = 'pt';
+  function aplicar(l){
+    if(!T[l]) l = 'pt';
+    atual = l;
+    document.documentElement.lang = l;
+    document.querySelectorAll('[data-t]').forEach(function(el){
+      var k = el.getAttribute('data-t');
+      if (T[l][k] !== undefined) {
+        if (k === 'sobreTags') el.innerHTML = T[l][k]; else el.textContent = T[l][k];
+      }
+    });
+    document.querySelectorAll('.langs button').forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === l));
+    });
+    document.title = (l === 'pt' ? 'Império Cripto · Rúben Pereira' : l === 'fr' ? 'Empire Crypto · Rúben Pereira' : 'Crypto Empire · Rúben Pereira');
+    try { localStorage.setItem('rp-lang', l); } catch(e) {}
+    var u = new URL(location.href); u.searchParams.set('lang', l); history.replaceState(null, '', u.toString());
+  }
+  document.querySelectorAll('.langs button').forEach(function(b){
+    b.addEventListener('click', function(){ aplicar(b.getAttribute('data-lang')); });
+  });
+  var q = new URLSearchParams(location.search).get('lang');
+  var g = null; try { g = localStorage.getItem('rp-lang'); } catch(e) {}
+  aplicar(q || g || (navigator.language || 'pt').slice(0,2).toLowerCase() || 'pt');
+})();
+</script>
+</body>
+</html>

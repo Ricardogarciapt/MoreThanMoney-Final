@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendário de advento cripto · Rúben Pereira</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--ouro:#D2A63C;--ouro-claro:#E9C46A;--fundo:#0B0A07;--painel:#15120B;--texto:#F4EEDC;--suave:#B9AE92;--borda:rgba(210,166,60,.28);--verm:#8E1B1B;--verde:#1D5A2C;--preto:#14110B}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--fundo);color:var(--texto);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+  body{min-height:100vh;background:radial-gradient(900px 500px at 50% -10%,rgba(210,166,60,.16),transparent 65%),var(--fundo)}
+  .wrap{max-width:900px;margin:0 auto;padding:0 16px 40px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 0}
+  .marca{font-weight:800;letter-spacing:.04em;color:var(--ouro-claro)}
+  .langs{display:flex;gap:6px}
+  .langs button{background:transparent;border:1px solid var(--borda);color:var(--suave);padding:6px 10px;border-radius:999px;cursor:pointer;font-size:13px}
+  .langs button[aria-pressed="true"]{background:var(--ouro);color:#120E04;border-color:var(--ouro)}
+  h1{font-size:clamp(26px,5vw,40px);color:var(--ouro-claro);margin:14px 0 6px;line-height:1.1}
+  .sub{color:var(--suave);margin:0 0 18px}
+  .panel{background:var(--painel);border:1px solid var(--borda);border-radius:16px;padding:20px}
+  label{display:block;font-size:14px;color:var(--suave);margin:12px 0 4px}
+  input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--borda);background:#0B0A07;color:var(--texto);font-size:16px}
+  .btn{background:var(--ouro);color:#120E04;font-weight:700;border:0;border-radius:12px;padding:13px 18px;font-size:16px;cursor:pointer;margin-top:16px}
+  .btn[disabled]{opacity:.5;cursor:default}
+  .btn.sec{background:transparent;color:var(--ouro-claro);border:1px solid var(--borda)}
+  .erro{color:#F3A09A;margin-top:10px;font-size:14px;min-height:1em}
+  .ok{color:var(--ouro-claro);font-size:14px}
+  .barra{height:10px;background:#0B0A07;border:1px solid var(--borda);border-radius:999px;overflow:hidden;margin:6px 0 4px}
+  .barra>i{display:block;height:100%;background:linear-gradient(90deg,var(--ouro),var(--ouro-claro));width:0}
+  .progresso{font-size:14px;color:var(--suave)}
+  .grelha{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}
+  .caixa{position:relative;border-radius:12px;padding:10px 6px;min-height:86px;text-align:center;cursor:pointer;border:1px solid rgba(210,166,60,.45);color:#FFF4D1;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
+  .caixa.v{background:var(--verm)} .caixa.g{background:var(--verde)} .caixa.p{background:var(--preto)}
+  .caixa::before{content:"";position:absolute;left:50%;top:-6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ouro-claro)}
+  .caixa .n{font-size:26px;font-weight:800;color:var(--ouro-claro);display:block}
+  .caixa .c{font-size:12px;color:#F4EEDC;opacity:.9;display:block;min-height:1em}
+  .caixa.aberta{opacity:.7;filter:saturate(.6)}
+  .caixa.aberta .n::after{content:" ✓";font-size:14px}
+  .caixa.bloq{cursor:not-allowed;opacity:.55}
+  .caixa:focus-visible{outline:2px solid var(--ouro-claro);outline-offset:2px}
+  #cartao{margin-top:16px;border:1px solid var(--borda);border-radius:14px;padding:16px;background:#0B0A07;display:none}
+  .oferta{font-size:17px;color:var(--ouro-claro)}
+  .aviso{margin-top:22px;font-size:13px;color:var(--suave);border-top:1px solid var(--borda);padding-top:14px}
+  .premio{margin-top:12px;font-size:14px;color:var(--suave)}
+  [hidden]{display:none !important}
+  @media (max-width:520px){.grelha{gap:7px}.caixa{min-height:74px}.caixa .n{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="marca">IMPÉRIO CRIPTO</div>
+    <nav class="langs" aria-label="Idioma">
+      <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+      <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </nav>
+  </header>
+
+  <h1 id="titulo"></h1>
+  <p class="sub" id="sub"></p>
+
+  <!-- Entrada: nome + contacto -->
+  <section class="panel" id="entrada" hidden>
+    <form id="formEntrada" novalidate>
+      <label for="nome" id="lNome"></label>
+      <input id="nome" name="nome" autocomplete="name" required>
+      <label for="email" id="lEmail"></label>
+      <input id="email" name="email" type="email" autocomplete="email">
+      <label for="telefone" id="lTel"></label>
+      <input id="telefone" name="telefone" type="tel" autocomplete="tel">
+      <p class="sub" id="lContacto" style="margin-top:8px;font-size:13px"></p>
+      <button class="btn" type="submit" id="bEntrar"></button>
+      <div class="erro" id="erroEntrada" role="alert"></div>
+    </form>
+  </section>
+
+  <!-- Calendário -->
+  <section id="calendario" hidden>
+    <div class="panel">
+      <div class="progresso" id="progresso"></div>
+      <div class="barra" aria-hidden="true"><i id="barra"></i></div>
+      <div class="premio" id="premio"></div>
+      <div class="grelha" id="grelha"></div>
+      <div id="cartao" role="dialog" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <p class="aviso" id="aviso"></p>
+</div>
+
+<script>
+(function(){
+  var T = {
+    pt:{ titulo:'Calendário de advento cripto', sub:'25 dias, 25 criptos, cada uma a menos de 0,20 €. Abre cada dia com o comprovativo da compra da cripto desse dia.',
+      lNome:'Nome', lEmail:'Email', lTel:'Telemóvel', lContacto:'Preenche pelo menos o email ou o telemóvel. Usamos os teus dados para te enviar o calendário e as ofertas.',
+      bEntrar:'Entrar no calendário', erroNome:'Diz-nos o teu nome.', erroContacto:'Preenche o email ou o telemóvel.', erroEmail:'Email inválido.', erroRede:'Não consegui ligar. Tenta outra vez.',
+      progresso:function(a,t){return a+' de '+t+' dias abertos'}, premio:function(f){return f>0?'Faltam '+f+' dias para a mensalidade Premium oferta (mais de 80 %).':'Já cumpriste os 80 %. A mensalidade Premium é atribuída no fim do calendário.'},
+      cartaoTitulo:function(d,c){return 'Dia '+d+(c?' · '+c:'')}, cartaoPedido:'Envia o comprovativo de compra desta cripto (imagem ou captura do recibo ou extrato).', escolher:'Escolher imagem', enviar:'Validar comprovativo', aVerificar:'A verificar…',
+      cartaoFechar:'Fechar', oferta:'A tua oferta de hoje:', abrirLink:'Abrir', ainda:'Este dia ainda não está preparado. Volta mais perto.', bloqueado:'Preenche primeiro o comprovativo do dia anterior?', recusado:'Não foi aceite.', ok:'Dia aberto.', repetido:'Este comprovativo já foi usado.', grande:'Imagem demasiado grande. Usa uma até 4 MB.', tipo:'Envia uma imagem (PNG, JPG ou WebP).', indisponivel:'A validação está ocupada. Tenta daqui a pouco.', jaAberto:'Este dia já está aberto.',
+      aviso:'Conteúdo educativo. Não é aconselhamento financeiro. O mercado cripto tem risco de perda total do capital.' },
+    fr:{ titulo:'Calendrier de l’Avent crypto', sub:'25 jours, 25 cryptos, chacune à moins de 0,20 €. Ouvre chaque jour avec le justificatif d’achat de la crypto de ce jour.',
+      lNome:'Nom', lEmail:'Email', lTel:'Téléphone', lContacto:'Indique au moins l’email ou le téléphone. Nous utilisons tes données pour t’envoyer le calendrier et les offres.',
+      bEntrar:'Entrer dans le calendrier', erroNome:'Indique ton nom.', erroContacto:'Indique l’email ou le téléphone.', erroEmail:'Email invalide.', erroRede:'Connexion impossible. Réessaie.',
+      progresso:function(a,t){return a+' jours sur '+t+' ouverts'}, premio:function(f){return f>0?'Encore '+f+' jours pour le mois Premium offert (plus de 80 %).':'Tu as atteint les 80 %. Le mois Premium est attribué à la fin du calendrier.'},
+      cartaoTitulo:function(d,c){return 'Jour '+d+(c?' · '+c:'')}, cartaoPedido:'Envoie le justificatif d’achat de cette crypto (image ou capture du reçu ou relevé).', escolher:'Choisir une image', enviar:'Valider le justificatif', aVerificar:'Vérification…',
+      cartaoFechar:'Fermer', oferta:'Ton offre du jour :', abrirLink:'Ouvrir', ainda:'Ce jour n’est pas encore prêt. Reviens plus tard.', bloqueado:'', recusado:'Non accepté.', ok:'Jour ouvert.', repetido:'Ce justificatif a déjà été utilisé.', grande:'Image trop grande. Utilise une image de 4 Mo maximum.', tipo:'Envoie une image (PNG, JPG ou WebP).', indisponivel:'La validation est occupée. Réessaie dans un moment.', jaAberto:'Ce jour est déjà ouvert.',
+      aviso:'Contenu pédagogique. Ceci n’est pas un conseil financier. Le marché crypto comporte un risque de perte totale du capital.' },
+    en:{ titulo:'Crypto Advent Calendar', sub:'25 days, 25 cryptos, each one under €0.20. Open each day with the proof of purchase of that day’s crypto.',
+      lNome:'Name', lEmail:'Email', lTel:'Phone', lContacto:'Enter at least an email or a phone number. We use your details to send you the calendar and the offers.',
+      bEntrar:'Enter the calendar', erroNome:'Tell us your name.', erroContacto:'Enter an email or a phone number.', erroEmail:'Invalid email.', erroRede:'Could not connect. Try again.',
+      progresso:function(a,t){return a+' of '+t+' days open'}, premio:function(f){return f>0?f+' more days to get the free Premium month (over 80%).':'You have reached 80%. The Premium month is granted at the end of the calendar.'},
+      cartaoTitulo:function(d,c){return 'Day '+d+(c?' · '+c:'')}, cartaoPedido:'Send the proof of purchase of this crypto (image or screenshot of the receipt or statement).', escolher:'Choose image', enviar:'Validate proof', aVerificar:'Checking…',
+      cartaoFechar:'Close', oferta:'Your offer today:', abrirLink:'Open', ainda:'This day is not ready yet. Come back later.', bloqueado:'', recusado:'Not accepted.', ok:'Day opened.', repetido:'This proof has already been used.', grande:'Image too large. Use one up to 4 MB.', tipo:'Send an image (PNG, JPG or WebP).', indisponivel:'Validation is busy. Try again shortly.', jaAberto:'This day is already open.',
+      aviso:'Educational content. Not financial advice. The crypto market carries a risk of total loss of capital.' }
+  };
+  var L = 'pt', dados = null, token = null;
+  function t(k){ return (T[L][k] !== undefined) ? T[L][k] : T.pt[k]; }
+  function $(id){ return document.getElementById(id); }
+  function guardar(k,v){ try{ localStorage.setItem(k, v) }catch(e){} }
+  function ler(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }
+
+  function aplicarTextos(){
+    document.documentElement.lang = L;
+    $('titulo').textContent = t('titulo'); $('sub').textContent = t('sub');
+    $('lNome').textContent = t('lNome'); $('lEmail').textContent = t('lEmail'); $('lTel').textContent = t('lTel');
+    $('lContacto').textContent = t('lContacto'); $('bEntrar').textContent = t('bEntrar'); $('aviso').textContent = t('aviso');
+    document.querySelectorAll('.langs button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === L)); });
+    if (dados) desenhar();
+  }
+  function definirLingua(l){
+    L = T[l] ? l : 'pt'; guardar('rp-advento-lang', L);
+    var u = new URL(location.href); u.searchParams.set('lang', L); history.replaceState(null,'',u.toString());
+    aplicarTextos();
+  }
+
+  // Cada caixa: cor por posição (vermelho/verde/preto), como no calendário de referência.
+  function corDe(n){ return ['v','g','p'][(n + Math.floor((n-1)/5)) % 3]; }
+
+  function desenhar(){
+    if (!dados) return;
+    var g = $('grelha'); g.innerHTML = '';
+    dados.dias.forEach(function(d){
+      var b = document.createElement('button');
+      b.type = 'button';
+      var bloq = !d.cripto || d.ativo === false;
+      b.className = 'caixa ' + corDe(d.dia) + (d.aberto ? ' aberta' : '') + (bloq ? ' bloq' : '');
+      b.setAttribute('aria-label', 'Dia ' + d.dia);
+      b.innerHTML = '<span class="n">' + d.dia + '</span><span class="c">' + (d.cripto ? d.cripto : '') + '</span>';
+      b.addEventListener('click', function(){ abrirDia(d); });
+      g.appendChild(b);
+    });
+    $('progresso').textContent = t('progresso')(dados.diasAbertos, dados.diasTotal);
+    $('barra').style.width = Math.round(100 * dados.diasAbertos / dados.diasTotal) + '%';
+    $('premio').textContent = t('premio')(dados.faltamParaPremium);
+  }
+
+  function abrirDia(d){
+    var c = $('cartao'); c.style.display = 'block'; c.innerHTML = '';
+    var h = document.createElement('h2'); h.style.margin = '0 0 6px'; h.style.color = 'var(--ouro-claro)'; h.style.fontSize = '20px';
+    h.textContent = t('cartaoTitulo')(d.dia, d.cripto); c.appendChild(h);
+    if (d.aberto) {
+      var o = document.createElement('p'); o.className = 'oferta'; o.textContent = t('oferta') + ' ' + (d.oferta || ''); c.appendChild(o);
+      if (d.link) { var a = document.createElement('a'); a.href = d.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t('abrirLink'); a.className = 'btn sec'; a.style.display='inline-block'; a.style.textDecoration='none'; c.appendChild(a); }
+      return;
+    }
+    if (!d.cripto || d.ativo === false) { var p = document.createElement('p'); p.textContent = t('ainda'); c.appendChild(p); return; }
+    var p2 = document.createElement('p'); p2.className = 'sub'; p2.textContent = t('cartaoPedido'); c.appendChild(p2);
+    var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/png,image/jpeg,image/webp'; fi.setAttribute('aria-label', t('escolher')); c.appendChild(fi);
+    var bt = document.createElement('button'); bt.className = 'btn'; bt.type = 'button'; bt.textContent = t('enviar'); bt.disabled = true; c.appendChild(bt);
+    var msg = document.createElement('div'); msg.className = 'erro'; msg.setAttribute('role','alert'); c.appendChild(msg);
+    var imagem = null;
+    fi.addEventListener('change', function(){
+      msg.textContent = ''; imagem = null; bt.disabled = true;
+      var f = fi.files && fi.files[0]; if (!f) return;
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { msg.textContent = t('tipo'); return; }
+      reduzir(f, function(url){ imagem = url; bt.disabled = false; }, function(){ msg.textContent = t('tipo'); });
+    });
+    bt.addEventListener('click', function(){
+      if (!imagem) return;
+      bt.disabled = true; bt.textContent = t('aVerificar'); msg.textContent = '';
+      fetch('/api/rubenpereira/advento/comprovativo', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ t: token, dia: d.dia, imagem: imagem }) })
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { st: r.status, j: j }; }); })
+        .then(function(x){
+          var j = x.j || {};
+          if (x.st === 503) { msg.textContent = t('indisponivel'); return; }
+          if (x.st === 413 || j.erro === 'imagem_grande') { msg.textContent = t('grande'); return; }
+          if (x.st === 409 && j.erro === 'comprovativo_repetido') { msg.textContent = t('repetido'); return; }
+          if (x.st === 409 && j.erro === 'ja_aberto') { msg.textContent = t('jaAberto'); return; }
+          if (x.st === 409) { msg.textContent = t('ainda'); return; }
+          if (!j.ok) { msg.textContent = t('erroRede'); return; }
+          if (!j.valido) { msg.textContent = (j.motivo || t('recusado')); return; }
+          carregar(function(){ abrirDia(dados.dias.filter(function(x){ return x.dia === d.dia; })[0]); });
+        })
+        .catch(function(){ msg.textContent = t('erroRede'); })
+        .then(function(){ bt.textContent = t('enviar'); bt.disabled = false; });
+    });
+  }
+
+  // Reduz a imagem para ≤1600 px e JPEG 0,85: fica muito abaixo do limite do servidor.
+  function reduzir(f, ok, falha){
+    var r = new FileReader();
+    r.onload = function(){
+      var im = new Image();
+      im.onload = function(){
+        var k = Math.min(1, 1600 / Math.max(im.width, im.height));
+        var c = document.createElement('canvas'); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        ok(c.toDataURL('image/jpeg', 0.85));
+      };
+      im.onerror = falha; im.src = r.result;
+    };
+    r.onerror = falha; r.readAsDataURL(f);
+  }
+
+  function carregar(depois){
+    fetch('/api/rubenpereira/advento/estado?t=' + encodeURIComponent(token))
+      .then(function(r){ if (r.status === 401) { esquecer(); return null; } return r.json(); })
+      .then(function(j){
+        if (!j) return;
+        dados = j; mostrarCalendario(); desenhar(); if (depois) depois();
+      })
+      .catch(function(){ $('sub').textContent = t('erroRede'); });
+  }
+  function esquecer(){ token = null; try{ localStorage.removeItem('rp-advento-token') }catch(e){} mostrarEntrada(); }
+  function mostrarEntrada(){ $('entrada').hidden = false; $('calendario').hidden = true; }
+  function mostrarCalendario(){ $('entrada').hidden = true; $('calendario').hidden = false; }
+
+  $('formEntrada').addEventListener('submit', function(e){
+    e.preventDefault();
+    var nome = $('nome').value.trim(), email = $('email').value.trim(), tel = $('telefone').value.trim();
+    var erro = $('erroEntrada'); erro.textContent = '';
+    if (nome.length < 2) { erro.textContent = t('erroNome'); return; }
+    if (!email && !tel) { erro.textContent = t('erroContacto'); return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { erro.textContent = t('erroEmail'); return; }
+    var b = $('bEntrar'); b.disabled = true;
+    fetch('/api/rubenpereira/advento/inscrever', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ nome: nome, email: email, telefone: tel, lingua: L }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j.ok) { erro.textContent = j.erro === 'email' ? t('erroEmail') : t('erroRede'); return; }
+        token = j.token; guardar('rp-advento-token', token); carregar();
+      })
+      .catch(function(){ erro.textContent = t('erroRede'); })
+      .then(function(){ b.disabled = false; });
+  });
+
+  document.querySelectorAll('.langs button').forEach(function(b){
+    b.addEventListener('click', function(){ definirLingua(b.getAttribute('data-lang')); });
+  });
+
+  var q = new URLSearchParams(location.search).get('lang');
+  definirLingua(q || ler('rp-advento-lang') || (navigator.language || 'pt').slice(0,2).toLowerCase());
+  token = ler('rp-advento-token');
+  if (token) carregar(); else mostrarEntrada();
+})();
+</script>
+</body>
+</html>
