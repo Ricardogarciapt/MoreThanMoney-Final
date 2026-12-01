@@ -50,9 +50,9 @@ export async function PATCH(req: NextRequest) {
 
   const dia = Number(corpo.dia)
   if (!Number.isInteger(dia) || dia < 1 || dia > 25) return NextResponse.json({ ok: false, erro: 'dia' }, { status: 400 })
-  const campos = ['cripto', 'oferta_pt', 'oferta_fr', 'oferta_en', 'link'] as const
+  const campos = ['cripto', 'oferta_pt', 'oferta_fr', 'oferta_en', 'link', 'licao_pt', 'licao_fr', 'licao_en'] as const
   const alteracao: Record<string, unknown> = { atualizado_em: new Date().toISOString() }
-  for (const c of campos) if (c in corpo) alteracao[c] = corpo[c] === '' ? null : String(corpo[c]).slice(0, 500)
+  for (const c of campos) if (c in corpo) alteracao[c] = corpo[c] === '' ? null : String(corpo[c]).slice(0, 1000)
   if ('ativo' in corpo) alteracao.ativo = corpo.ativo === true
   const { error } = await db.from('advento_ruben_recompensas').update(alteracao).eq('dia', dia)
   if (error) return NextResponse.json({ ok: false, erro: 'gravacao' }, { status: 500 })

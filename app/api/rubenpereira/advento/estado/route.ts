@@ -18,6 +18,9 @@ export async function GET(req: NextRequest) {
     db.from('advento_ruben_dias').select('dia, aberto_em').eq('inscrito_id', ins.id),
     db.from('advento_ruben_recompensas').select(`dia, cripto, oferta_${lingua}, link, ativo`).order('dia'),
   ])
+  // Lições (licao_*): a coluna só existe depois da migração 290. Sem ela a página segue sem lição.
+  const { data: licoesRows } = await db.from('advento_ruben_recompensas').select(`dia, licao_${lingua}`)
+  const licoes = new Map((licoesRows || []).map((l) => [l.dia as number, ((l as Record<string, unknown>)[`licao_${lingua}`] as string | null) || null]))
   const abertosSet = new Map((abertos || []).map((d) => [d.dia as number, d.aberto_em as string]))
   const dias = (recs || []).map((r) => {
     const aberto = abertosSet.has(r.dia as number)
@@ -29,6 +32,7 @@ export async function GET(req: NextRequest) {
       aberto,
       oferta: aberto ? oferta : null,
       link: aberto ? r.link || null : null,
+      licao: aberto ? licoes.get(r.dia as number) || null : null,
     }
   })
   const total = abertosSet.size

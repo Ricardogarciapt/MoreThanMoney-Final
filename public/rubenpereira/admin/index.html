@@ -36,7 +36,7 @@
 
   <h2>Recompensas por dia</h2>
   <p class="msg">Cripto e ofertas são sugestões a confirmar. Só ficam visíveis quando marcadas como ativas.</p>
-  <div class="panel"><table><thead><tr><th>Dia</th><th>Cripto</th><th>Oferta PT</th><th>Oferta FR</th><th>Oferta EN</th><th>Link</th><th>Ativo</th><th></th></tr></thead><tbody id="recs"></tbody></table></div>
+  <div class="panel"><table><thead><tr><th>Dia</th><th>Cripto</th><th>Oferta PT</th><th>Oferta FR</th><th>Oferta EN</th><th>Link</th><th>Lição PT</th><th>Lição FR</th><th>Lição EN</th><th>Ativo</th><th></th></tr></thead><tbody id="recs"></tbody></table></div>
 
   <h2>Comprovativos aceites (últimos 300)</h2>
   <div class="panel"><table><thead><tr><th>Quando</th><th>Dia</th><th>Inscrito</th><th>IA</th><th>Motivo</th></tr></thead><tbody id="comp"></tbody></table></div>
@@ -65,6 +65,9 @@
         '<td><input data-c="oferta_fr" value="' + esc(r.oferta_fr) + '"></td>' +
         '<td><input data-c="oferta_en" value="' + esc(r.oferta_en) + '"></td>' +
         '<td><input data-c="link" value="' + esc(r.link) + '"></td>' +
+        '<td><textarea rows="3" data-c="licao_pt">' + esc(r.licao_pt) + '</textarea></td>' +
+        '<td><textarea rows="3" data-c="licao_fr">' + esc(r.licao_fr) + '</textarea></td>' +
+        '<td><textarea rows="3" data-c="licao_en">' + esc(r.licao_en) + '</textarea></td>' +
         '<td><input type="checkbox" data-c="ativo"' + (r.ativo ? ' checked' : '') + '></td>' +
         '<td><button class="sec" data-gravar="' + r.dia + '">Gravar</button></td></tr>';
     }).join('');
