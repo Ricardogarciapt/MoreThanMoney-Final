@@ -15,7 +15,7 @@
  * ser aberta ao fim de dois dias.
  */
 
-import { FUNIS_MENSAGEM, linkWhatsApp, mensagemDoFunil, type IdFunilMensagem } from "@/lib/whatsapp/primeira-mensagem"
+import { FUNIS_MENSAGEM, mensagemDoFunil, type IdFunilMensagem } from "@/lib/whatsapp/primeira-mensagem"
 import { useCallback, useEffect, useState } from "react"
 import { Clock, Loader2, MessageSquare, RefreshCw, Send, User } from "lucide-react"
 
@@ -300,16 +300,6 @@ export default function WhatsappCrm() {
                         >
                           Mandar template do funil
                         </button>
-                        {linkWhatsApp(c.telefone, texto.trim() || null) && (
-                          <a
-                            href={linkWhatsApp(c.telefone, texto.trim() || null) ?? "#"}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="rounded-md border border-zinc-700 px-2.5 py-1.5 text-[12px] text-zinc-300 hover:border-[#D2A63C] hover:text-[#D2A63C]"
-                          >
-                            Abrir no meu WhatsApp (sem limite)
-                          </a>
-                        )}
                       </div>
                     )}
 

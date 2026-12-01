@@ -60,7 +60,7 @@ export default async function FilaWhatsApp({ searchParams }: { searchParams: Pro
     <div className="space-y-5">
       <Cabecalho
         titulo="WhatsApp · primeira mensagem"
-        sub="Toca em «Abrir WhatsApp»: a conversa abre já com o texto. Envia e marca. O automático (Cloud API) corre em paralelo no executor do pipeline."
+        sub="Escolhes a mensagem e envias pelo WhatsApp da casa (+351 923 533 741), dentro do backoffice. Nunca pelo teu número. O automático corre em paralelo no executor do pipeline."
       />
       <div className="flex flex-wrap gap-2">
         {aba('novos', 'Leads novos')}
