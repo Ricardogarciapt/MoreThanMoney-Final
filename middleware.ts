@@ -360,7 +360,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/scanner") ||
     pathname.startsWith("/apresentacoes") ||
     pathname.startsWith("/mtmsocial") ||
-    // O calendário de advento do Rúben abre num modal (iframe) da própria landing /rubenpereira.
+    // O calendário de advento do Ruben abre num modal (iframe) da própria landing /rubenpereira.
     pathname.startsWith("/rubenpereira/advento") ||
     // A biblioteca Advanced Charts do TradingView desenha-se num iframe do PRÓPRIO site
     // (public/charting_library/*.html): com DENY o gráfico ficava em branco.
