@@ -15,14 +15,16 @@ export async function enviarTextoOuTemplate(p: {
   texto: string
   template: CorpoTemplate
   agente?: { funil?: string; codigoExplicito?: unknown }
+  /** Contacto manual da equipa pelo backoffice (01/12/2026): ver `Pedido.contactoDaEquipa`. */
+  contactoDaEquipa?: boolean
 }): Promise<ResultadoEnvio & { via: 'texto' | 'template' }> {
   const { e164 } = normalizarE164(p.para)
   const estado = e164 ? await lerEstadoDoContacto(e164) : undefined
   const aberta = estado ? estadoDaJanela(estado.ultimaEntradaIso, Date.now()).aberta : false
   if (aberta && p.texto.trim()) {
-    const r = await enviarWhatsApp({ para: p.para, finalidade: p.finalidade, texto: p.texto, estado, agente: p.agente })
+    const r = await enviarWhatsApp({ para: p.para, finalidade: p.finalidade, texto: p.texto, estado, agente: p.agente, contactoDaEquipa: p.contactoDaEquipa })
     return { ...r, via: 'texto' }
   }
-  const r = await enviarWhatsApp({ para: p.para, finalidade: p.finalidade, template: p.template, estado, agente: p.agente })
+  const r = await enviarWhatsApp({ para: p.para, finalidade: p.finalidade, template: p.template, estado, agente: p.agente, contactoDaEquipa: p.contactoDaEquipa })
   return { ...r, via: 'template' }
 }

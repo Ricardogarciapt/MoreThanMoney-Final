@@ -208,7 +208,17 @@ export interface Pedido {
    * mais nenhum template: o que vem depois só sai com o «Sim» dela (opt-in com prova, `fluxo.ts`).
    */
   licencaDono?: string | null
+  /**
+   * CONTACTO MANUAL DA EQUIPA PELO BACKOFFICE (decisão do dono, 01/12/2026). Só vale para o template
+   * `TEMPLATE_CONTACTO_EQUIPA`, enviado por alguém da equipa a partir do modal de contacto. Dispensa
+   * o livro do consentimento e a janela de 24 h (fora dela sai o template aprovado, nunca texto
+   * livre). Não passa por cima do «retirou» nem do número inválido, e não se aplica à automação.
+   */
+  contactoDaEquipa?: boolean
 }
+
+/** O template com que a equipa retoma um lead da lista fora da janela de 24 h. */
+export const TEMPLATE_CONTACTO_EQUIPA = 'mtm_prospeto'
 
 /** Templates cujo corpo é só um pedido de licença com botões Sim / Não / Sair. */
 export const TEMPLATES_PEDIDO_DE_LICENCA = ['mtm_reencontro', 'mtm_reencontro_v2'] as const
@@ -247,6 +257,15 @@ export function decidirEnvio(p: Pedido, estado: EstadoDoContacto, agoraMs: numbe
       pode: false,
       codigo: 'numero_invalido',
       porque: `número não utilizável: ${normalizarE164(p.para).porque}`,
+    }
+  }
+
+  if (p.contactoDaEquipa && p.tipo === 'template' && p.templateNome === TEMPLATE_CONTACTO_EQUIPA) {
+    return {
+      ...base,
+      pode: true,
+      codigo: 'ok',
+      porque: 'contacto manual da equipa pelo backoffice, com o template aprovado (decisão do dono, 01/12/2026)',
     }
   }
 
