@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { isCronAuthorized } from "@/lib/cron-auth"
 import { evaluateOpenAlerts } from "@/lib/mtm-alerts/evaluate"
 import { avisarAulasAida } from "@/lib/aida/aulas"
+import { anunciarSessoesNoTelegram } from "@/lib/aida/sessoes-telegram"
 import { correrMencoesSkoolAida } from "@/lib/aida/skool-mencoes"
 import { repararMencoesAida } from "@/lib/aida/mencao"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
@@ -22,6 +23,8 @@ export async function GET(request: NextRequest) {
   }
   // Aviso da AIDA 15 min antes de cada aula (pedido do Ricardo, 24/11). Nunca derruba a avaliação.
   const avisoAulas = await avisarAulasAida(getSupabaseAdmin()).catch((e) => ({ estado: "erro", erro: String(e) }))
+  // Sessões ao vivo e aulas de 15 min nos chats Telegram MTM System e MTM Chat (01/12). Nunca derruba a avaliação.
+  const avisoTelegram = await anunciarSessoesNoTelegram(getSupabaseAdmin()).catch((e) => ({ estado: "erro", erro: String(e) }))
   const mencoesChat = await repararMencoesAida(getSupabaseAdmin()).catch((e) => ({ encontradas: 0, respondidas: 0, erro: String(e) }))
   const mencoesSkool = await correrMencoesSkoolAida(getSupabaseAdmin()).catch((e) => ({ estado: "erro", erro: String(e) }))
 
@@ -32,7 +35,7 @@ export async function GET(request: NextRequest) {
       origin: new URL(request.url).origin,
       secret: process.env.CRON_SECRET,
     })
-    return NextResponse.json({ success: true, avisoAulas, mencoesSkool, mencoesChat, ...result })
+    return NextResponse.json({ success: true, avisoAulas, avisoTelegram, mencoesSkool, mencoesChat, ...result })
   } catch (err) {
     return NextResponse.json(
       { success: false, error: err instanceof Error ? err.message : "erro" },
