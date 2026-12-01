@@ -2,278 +2,808 @@
 <html lang="pt">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Império Cripto · Rúben Pereira</title>
-<meta name="description" content="Império Cripto com Rúben Pereira: educação cripto, a primeira chave, a app Missão e o calendário de advento. Não é aconselhamento financeiro.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rúben Pereira · Educador de Cripto</title>
+<meta name="description" content="Rúben Pereira, educador de cripto. Simplificar o complexo: método, gestão de risco e um plano. Livro, Programa Completo, app Missão e calendário de advento cripto. Conteúdo educativo.">
 <meta name="robots" content="index,follow">
+<meta name="theme-color" content="#08070A">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rúben Pereira · Educador de Cripto">
+<meta property="og:description" content="Simplificar o complexo. Mais do que dinheiro, é um plano.">
+<meta property="og:image" content="https://www.morethanmoney.pt/rubenpereira/og.jpg">
+<meta property="og:url" content="https://www.morethanmoney.pt/rubenpereira">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/rubenpereira/logo-rp.png" type="image/png">
+<link rel="preload" as="image" href="/rubenpereira/ruben-heroi.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{--tinta:#0A1020;--tinta2:#0F1830;--papel:#EEF2F7;--teal:#2ED3B7;--ambar:#F2B33D;--suave:#A9B4C8;--borda:rgba(238,242,247,.14);--vidro:rgba(18,26,46,.55)}
+  :root{
+    --fundo:#08070A;--fundo2:#100E0B;--carvao:#16130E;
+    --ouro:#D2A63C;--ouro-claro:#E9C46A;--ouro-fundo:#8A6A22;
+    --texto:#F5EFE0;--suave:#B8AE96;--fraco:#7E7562;
+    --borda:rgba(210,166,60,.20);--borda-forte:rgba(233,196,106,.55);
+    --vidro:rgba(22,19,14,.62);--teal:#2ED3B7;
+    --raio:22px;--sombra:0 40px 80px -40px rgba(0,0,0,.85);
+  }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--tinta);color:var(--papel);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.55;overflow-x:hidden}
-  body{min-height:100vh}
-  a{color:var(--teal)}
-  h1,h2,h3,.marca,.preco{font-family:Manrope,Inter,sans-serif}
-  .wrap{max-width:1120px;margin:0 auto;padding:0 18px;position:relative;z-index:2}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  html,body{margin:0;background:var(--fundo);color:var(--texto);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.6;overflow-x:hidden}
+  body.preso{overflow:hidden}
+  a{color:inherit}
+  img{max-width:100%;display:block}
+  h1,h2,h3{font-family:Manrope,Inter,sans-serif;margin:0}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px;position:relative;z-index:2}
+  .ouro{background:linear-gradient(180deg,#FFF3CF 0%,var(--ouro-claro) 30%,var(--ouro) 62%,#9C7524 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  [hidden]{display:none !important}
+  :focus-visible{outline:2px solid var(--ouro-claro);outline-offset:3px;border-radius:8px}
 
-  /* Fundo: campo de partículas (Three.js) + véu e grão */
+  /* Fundo vivo */
   #campo{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-  .veu{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(1000px 700px at 75% -15%,rgba(46,211,183,.20),transparent 60%),radial-gradient(900px 600px at -10% 40%,rgba(242,179,61,.12),transparent 60%),linear-gradient(180deg,rgba(10,16,32,0) 0%,#0A1020 92%)}
-  .grao{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:grao 1.2s steps(6) infinite}
-  @keyframes grao{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+  .veu{position:fixed;inset:0;z-index:1;pointer-events:none;background:
+      radial-gradient(900px 620px at 78% -10%,rgba(210,166,60,.22),transparent 62%),
+      radial-gradient(700px 500px at -10% 35%,rgba(210,166,60,.08),transparent 60%),
+      linear-gradient(180deg,rgba(8,7,10,0) 0%,rgba(8,7,10,.55) 70%,#08070A 100%)}
+  .grao{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:grao 1.2s steps(6) infinite}
+  @keyframes grao{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+  .luz{position:fixed;width:520px;height:520px;border-radius:50%;pointer-events:none;z-index:1;left:0;top:0;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(233,196,106,.10),transparent 65%);transition:opacity .4s;opacity:0}
+  .progresso{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;background:linear-gradient(90deg,var(--ouro-fundo),var(--ouro-claro));box-shadow:0 0 12px rgba(233,196,106,.7)}
 
   /* Cabeçalho */
-  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
-  .marca{font-weight:800;letter-spacing:.14em;font-size:13px;color:var(--papel);display:flex;align-items:center;gap:12px;text-decoration:none}
-  .marca img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(242,179,61,.35));animation:flutua 5s ease-in-out infinite}
-  @keyframes flutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-  .langs{display:flex;gap:6px}
-  .langs button{background:rgba(255,255,255,.03);border:1px solid var(--borda);color:var(--suave);padding:6px 11px;border-radius:999px;cursor:pointer;font-size:12px;letter-spacing:.06em;backdrop-filter:blur(6px);transition:all .25s}
-  .langs button:hover{border-color:var(--teal);color:var(--papel)}
-  .langs button[aria-pressed="true"]{background:var(--teal);color:var(--tinta);border-color:var(--teal);box-shadow:0 0 18px rgba(46,211,183,.45)}
+  .topo{position:sticky;top:0;z-index:50;transition:background .3s,border-color .3s,backdrop-filter .3s;border-bottom:1px solid transparent}
+  .topo.cheio{background:rgba(8,7,10,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:var(--borda)}
+  .topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;height:72px}
+  .marca{display:flex;align-items:center;gap:12px;text-decoration:none}
+  .marca img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 0 14px rgba(210,166,60,.45))}
+  .marca b{font-family:Manrope,sans-serif;font-weight:800;letter-spacing:.16em;font-size:13px;line-height:1.15}
+  .marca small{display:block;font-weight:600;letter-spacing:.22em;font-size:10px;color:var(--ouro)}
+  .menu{display:none;gap:26px;font-size:14px;color:var(--suave)}
+  .menu a{text-decoration:none;transition:color .2s}
+  .menu a:hover{color:var(--texto)}
+  @media (min-width:980px){.menu{display:flex}}
+  .acoes-topo{display:flex;align-items:center;gap:10px}
+  .langs{display:flex;gap:4px;padding:3px;border:1px solid var(--borda);border-radius:999px;background:rgba(255,255,255,.02)}
+  .langs button{background:transparent;border:0;color:var(--suave);padding:6px 10px;border-radius:999px;cursor:pointer;font:600 12px Inter,sans-serif;letter-spacing:.06em;transition:all .25s}
+  .langs button[aria-pressed="true"]{background:var(--ouro);color:#120E04}
+  .pilula{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--borda-forte);color:var(--ouro-claro);background:rgba(210,166,60,.08);padding:8px 14px;border-radius:999px;font:600 13px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+  .pilula .ponto{width:8px;height:8px;border-radius:50%;background:var(--ouro-claro);box-shadow:0 0 0 0 rgba(233,196,106,.7);animation:pulsa 1.8s infinite}
+  @keyframes pulsa{70%{box-shadow:0 0 0 10px rgba(233,196,106,0)}100%{box-shadow:0 0 0 0 rgba(233,196,106,0)}}
+  @media (max-width:560px){.pilula .txt{display:none}.pilula{padding:9px}}
+  @media (max-width:480px){.marca b{font-size:12px;letter-spacing:.1em;white-space:nowrap}.marca small{display:none}.marca img{width:34px;height:34px}.langs button{padding:6px 8px}.topo .wrap{gap:8px}}
 
   /* Herói */
-  .heroi{min-height:86vh;display:flex;flex-direction:column;justify-content:center;padding:40px 0 20px;position:relative}
-  .selo{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);border:1px solid rgba(46,211,183,.35);border-radius:999px;padding:6px 14px;background:rgba(46,211,183,.06);width:max-content;opacity:0;transform:translateY(10px);animation:entra .9s .15s forwards}
-  h1{font-size:clamp(42px,9vw,104px);line-height:.98;margin:22px 0 16px;letter-spacing:-.02em;font-weight:800;background:linear-gradient(180deg,#FFFFFF 10%,#9FB3CC 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 60px rgba(46,211,183,.15)}
-  .lead{font-size:clamp(17px,2vw,21px);color:var(--suave);max-width:640px;opacity:0;transform:translateY(14px);animation:entra 1s .45s forwards}
-  .ctas{margin-top:28px;display:flex;flex-wrap:wrap;gap:12px;opacity:0;transform:translateY(14px);animation:entra 1s .7s forwards}
-  .cta{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:14px;background:var(--ambar);color:#0A1020;position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s}
-  .cta::after{content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:brilho 3.6s 1.6s infinite}
-  .cta:hover{transform:translateY(-2px);box-shadow:0 14px 40px -10px rgba(242,179,61,.6)}
-  .cta.sec{background:transparent;color:var(--teal);border:1px solid var(--teal)}
-  .cta.sec::after{display:none}
-  .cta.sec:hover{box-shadow:0 14px 40px -10px rgba(46,211,183,.5)}
+  .heroi{display:grid;gap:36px;align-items:center;padding:34px 0 40px;min-height:calc(100vh - 72px)}
+  @media (min-width:940px){.heroi{grid-template-columns:1.08fr .92fr;gap:56px;padding:20px 0 60px}}
+  .kicker{display:inline-flex;align-items:center;gap:10px;font:600 12px Inter,sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--ouro)}
+  .kicker::before{content:"";width:28px;height:1px;background:var(--ouro)}
+  .nome{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;text-transform:uppercase;line-height:.88;font-size:clamp(68px,13vw,168px);letter-spacing:.005em;margin:30px 0 10px;padding-top:.08em}
+  .nome .l1{display:block;color:#F7F2E6;text-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .nome .l2{display:block}
+  .papel{font:700 clamp(13px,1.6vw,17px) Manrope,sans-serif;letter-spacing:.42em;text-transform:uppercase;color:var(--ouro-claro);margin:6px 0 22px}
+  .lema{font:600 clamp(19px,2.3vw,25px)/1.35 Manrope,sans-serif;color:var(--texto);max-width:560px;margin:0}
+  .lema em{font-style:normal;color:var(--ouro-claro)}
+  .sub{color:var(--suave);font-size:clamp(15px,1.5vw,17px);max-width:540px;margin:14px 0 0}
+  .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+  .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;font:700 15px Manrope,sans-serif;padding:16px 24px;border-radius:14px;border:0;cursor:pointer;overflow:hidden;transition:transform .25s,box-shadow .25s,background .25s;will-change:transform}
+  .btn.prim{background:linear-gradient(180deg,var(--ouro-claro),var(--ouro));color:#140F05;box-shadow:0 14px 40px -14px rgba(210,166,60,.75),inset 0 1px 0 rgba(255,255,255,.45)}
+  .btn.prim::after{content:"";position:absolute;top:0;left:-120%;width:55%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg);animation:brilho 3.8s 1.2s infinite}
+  .btn.prim:hover{box-shadow:0 20px 50px -14px rgba(210,166,60,.9),inset 0 1px 0 rgba(255,255,255,.45)}
+  .btn.seg{background:rgba(255,255,255,.03);color:var(--texto);border:1px solid var(--borda-forte)}
+  .btn.seg:hover{background:rgba(210,166,60,.1)}
+  .btn .ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ouro);color:#140F05;font-size:11px}
   @keyframes brilho{0%{left:-120%}55%,100%{left:160%}}
-  @keyframes entra{to{opacity:1;transform:none}}
+  .provas{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:28px;color:var(--suave);font-size:13px}
+  .provas span{display:inline-flex;align-items:center;gap:8px}
+  .provas span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ouro);box-shadow:0 0 10px var(--ouro)}
 
-  /* Anéis orbitais em CSS (sem números) */
-  .scan{position:absolute;right:-10px;top:10%;width:min(420px,70vw);aspect-ratio:1;opacity:.9;pointer-events:none;z-index:1}
-  .anel{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(46,211,183,.35);animation:gira 26s linear infinite}
-  .anel.b{inset:12%;border:1px solid rgba(242,179,61,.35);animation:gira 18s linear infinite reverse}
-  .anel.c{inset:26%;border:1px solid rgba(46,211,183,.25);animation:gira 12s linear infinite}
-  .nucleo{position:absolute;inset:38%;border-radius:50%;background:radial-gradient(circle,#FFFFFF 0%,var(--teal) 35%,transparent 70%);filter:blur(1px);animation:respira 3.2s ease-in-out infinite}
-  @keyframes gira{to{transform:rotate(360deg)}}
-  @keyframes respira{0%,100%{transform:scale(.85);opacity:.7}50%{transform:scale(1.15);opacity:1}}
-  @media (max-width:760px){.scan{opacity:.35;right:-120px;top:auto;bottom:-60px}}
+  /* Retrato do herói = cartão de vídeo */
+  .palco{position:relative;justify-self:center;width:min(100%,470px)}
+  .moldura{position:relative;border-radius:28px;overflow:hidden;aspect-ratio:900/880;background:#000;border:1px solid var(--borda-forte);box-shadow:0 50px 120px -40px rgba(210,166,60,.45),var(--sombra);transform-style:preserve-3d;transition:transform .25s ease-out}
+  .moldura img{width:100%;height:100%;object-fit:cover;transform:scale(1.04);animation:respira 9s ease-in-out infinite}
+  @keyframes respira{0%,100%{transform:scale(1.04)}50%{transform:scale(1.09)}}
+  .moldura::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(8,7,10,.92)),linear-gradient(90deg,rgba(8,7,10,.25),transparent 30%);pointer-events:none}
+  .feixe{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,230,160,.16) 48%,transparent 60%);animation:feixe 6.5s ease-in-out infinite}
+  @keyframes feixe{0%{transform:translateX(-120%)}60%,100%{transform:translateX(120%)}}
+  .tocar{position:absolute;z-index:3;left:22px;right:22px;bottom:22px;display:flex;align-items:center;gap:14px;background:rgba(10,9,7,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--borda-forte);border-radius:18px;padding:12px 14px;color:var(--texto);cursor:pointer;text-align:left;font:inherit;transition:transform .25s,border-color .25s}
+  .tocar:hover{transform:translateY(-3px);border-color:var(--ouro-claro)}
+  .tocar .play{flex:0 0 52px;height:52px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,var(--ouro-claro),var(--ouro));color:#140F05;position:relative}
+  .tocar .play::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(233,196,106,.6);animation:onda 2.2s ease-out infinite}
+  @keyframes onda{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.35);opacity:0}}
+  .tocar b{display:block;font:700 15px Manrope,sans-serif}
+  .tocar small{color:var(--suave);font-size:12.5px}
+  .selo-palco{position:absolute;z-index:4;top:18px;right:-10px;background:rgba(10,9,7,.75);border:1px solid var(--borda-forte);border-radius:14px;padding:10px 14px;backdrop-filter:blur(10px);font-size:12px;color:var(--suave);box-shadow:var(--sombra);animation:boia 6s ease-in-out infinite}
+  .selo-palco b{display:block;color:var(--ouro-claro);font:800 13px Manrope,sans-serif;letter-spacing:.08em}
+  .selo-palco.b{top:auto;bottom:118px;right:auto;left:-14px;animation-delay:-3s}
+  @keyframes boia{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .velas{position:absolute;z-index:1;right:-30px;bottom:-20px;display:flex;align-items:flex-end;gap:8px;opacity:.55;pointer-events:none}
+  .velas i{display:block;width:8px;border-radius:2px;background:linear-gradient(180deg,var(--ouro-claro),var(--ouro-fundo));box-shadow:0 0 14px rgba(233,196,106,.5);animation:vela 3.4s ease-in-out infinite}
+  @keyframes vela{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.18)}}
+  @media (max-width:560px){.selo-palco{right:6px}.selo-palco.b{left:6px}}
 
-  /* Secções com revelação ao deslizar */
-  section.sec{margin:90px 0;opacity:0;transform:translateY(40px);transition:opacity 1s,transform 1s}
-  section.sec.vis{opacity:1;transform:none}
-  h2{font-size:clamp(28px,4.2vw,44px);line-height:1.1;margin:0 0 14px;letter-spacing:-.01em}
-  .fio{width:72px;height:3px;background:linear-gradient(90deg,var(--teal),var(--ambar));border-radius:3px;margin-bottom:18px;box-shadow:0 0 16px rgba(46,211,183,.5)}
+  /* Faixa de criptos */
+  .faixa{position:relative;z-index:2;border-block:1px solid var(--borda);background:rgba(16,14,11,.7);overflow:hidden;padding:16px 0;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+  .faixa .trilho{display:flex;gap:46px;width:max-content;animation:corre 38s linear infinite;font:700 14px Manrope,sans-serif;letter-spacing:.22em;color:var(--fraco)}
+  .faixa .trilho span{display:inline-flex;align-items:center;gap:46px}
+  .faixa .trilho span::after{content:"✦";color:var(--ouro);font-size:10px}
+  @keyframes corre{to{transform:translateX(-50%)}}
+
+  /* Secções */
+  section.bloco{padding:110px 0 0}
+  .rev{opacity:0;transform:translateY(34px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+  .rev.vis{opacity:1;transform:none}
+  .cab{max-width:760px;margin-bottom:46px}
+  .cab .kicker{margin-bottom:14px}
+  h2{font-size:clamp(32px,4.6vw,56px);line-height:1.04;letter-spacing:-.02em;font-weight:800}
+  .cab p{color:var(--suave);font-size:clamp(16px,1.6vw,18px);margin:16px 0 0}
+  .palavras .p{display:inline-block;opacity:0;transform:translateY(.5em);transition:opacity .6s,transform .6s cubic-bezier(.2,.7,.2,1)}
+  .palavras.vis .p{opacity:1;transform:none}
+
+  /* Pilares */
+  .pilares{display:grid;gap:18px;grid-template-columns:1fr}
+  @media (min-width:860px){.pilares{grid-template-columns:repeat(3,1fr)}}
+  .pilar{position:relative;padding:30px 26px 28px;border-radius:var(--raio);background:linear-gradient(170deg,rgba(210,166,60,.09),rgba(22,19,14,.85) 42%);border:1px solid var(--borda);overflow:hidden;transition:transform .4s,border-color .4s}
+  .pilar:hover{transform:translateY(-6px);border-color:var(--borda-forte)}
+  .pilar .num{font:400 64px/1 Anton,sans-serif;color:transparent;-webkit-text-stroke:1px rgba(233,196,106,.45);position:absolute;right:20px;top:16px}
+  .pilar .ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:rgba(210,166,60,.12);border:1px solid var(--borda-forte);margin-bottom:22px}
+  .pilar .ico svg{width:24px;height:24px;stroke:var(--ouro-claro);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .pilar h3{font-size:22px;margin-bottom:8px}
+  .pilar p{color:var(--suave);margin:0;font-size:15.5px}
+
+  /* Método */
+  .metodo{display:grid;gap:40px;align-items:start}
+  @media (min-width:940px){.metodo{grid-template-columns:.9fr 1.1fr;gap:70px}.metodo .cab{position:sticky;top:110px}}
+  .passos{position:relative;display:grid;gap:16px}
+  .passos::before{content:"";position:absolute;left:27px;top:20px;bottom:20px;width:1px;background:linear-gradient(180deg,var(--ouro),transparent)}
+  .passo{position:relative;display:grid;grid-template-columns:56px 1fr;gap:18px;padding:20px 22px 20px 0}
+  .passo .n{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--fundo);border:1px solid var(--borda-forte);font:400 22px Anton,sans-serif;color:var(--ouro-claro);position:relative;z-index:1;box-shadow:0 0 0 6px var(--fundo)}
+  .passo h3{font-size:20px;margin:6px 0 6px}
+  .passo p{color:var(--suave);margin:0;font-size:15.5px}
+  .passo .chave{display:inline-block;margin-top:10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ouro)}
 
   /* Sobre */
-  .sobre{display:grid;gap:28px;grid-template-columns:1fr}
-  @media (min-width:860px){.sobre{grid-template-columns:1.05fr 1fr;align-items:center}}
-  .retrato{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--borda);background:#000;aspect-ratio:4/5;transform-style:preserve-3d;transition:transform .2s}
-  .retrato img{width:100%;height:100%;object-fit:cover;display:block;filter:contrast(1.05) saturate(.9)}
-  .retrato::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,16,32,.9)),repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px);pointer-events:none}
-  .retrato::before{content:"";position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--teal),transparent);box-shadow:0 0 18px var(--teal);z-index:2;animation:varre 4.5s linear infinite}
-  @keyframes varre{0%{top:-2%}100%{top:102%}}
-  .vidro{background:var(--vidro);border:1px solid var(--borda);border-radius:18px;padding:22px;backdrop-filter:blur(14px)}
-  .fo-cripto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .tag{font-size:12px;color:var(--papel);border:1px solid var(--borda);border-radius:999px;padding:4px 11px;background:rgba(255,255,255,.03)}
+  .sobre{display:grid;gap:34px;align-items:center}
+  @media (min-width:900px){.sobre{grid-template-columns:.95fr 1.05fr;gap:64px}}
+  .fotos{position:relative;aspect-ratio:4/4.4}
+  .fotos figure{margin:0;position:absolute;border-radius:var(--raio);overflow:hidden;border:1px solid var(--borda-forte);box-shadow:var(--sombra)}
+  .fotos figure img{width:100%;height:100%;object-fit:cover}
+  .fotos .f1{inset:0 18% 14% 0}
+  .fotos .f2{right:0;bottom:0;width:52%;aspect-ratio:3/4}
+  .citacao{font:600 clamp(22px,2.6vw,30px)/1.3 Manrope,sans-serif;margin:0 0 20px;position:relative;padding-left:22px;border-left:2px solid var(--ouro)}
+  .sobre p{color:var(--suave);font-size:16.5px;margin:0 0 14px}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .tag{font-size:12.5px;border:1px solid var(--borda);border-radius:999px;padding:6px 12px;color:var(--texto);background:rgba(255,255,255,.02)}
 
   /* Produtos */
-  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(245px,1fr))}
-  .card{position:relative;background:linear-gradient(160deg,rgba(46,211,183,.07),rgba(18,26,46,.8) 45%);border:1px solid var(--borda);border-radius:20px;padding:24px;overflow:hidden;transition:transform .35s,border-color .35s,box-shadow .35s;transform-style:preserve-3d}
-  .card:hover{transform:translateY(-6px) rotateX(2deg);border-color:rgba(46,211,183,.55);box-shadow:0 30px 60px -25px rgba(46,211,183,.35)}
-  .card::before{content:"";position:absolute;inset:-1px;border-radius:20px;padding:1px;background:conic-gradient(from var(--ang,0deg),transparent 0 70%,var(--teal) 80%,transparent 90%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .4s}
-  .card:hover::before{opacity:1;animation:volta 2.6s linear infinite}
-  @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
-  @keyframes volta{to{--ang:360deg}}
-  .card h3{font-size:19px;margin:0 0 6px}
-  .card p{color:var(--suave);margin:8px 0 0;font-size:15px}
-  .preco{font-size:28px;font-weight:800;color:var(--ambar);margin:10px 0 0;text-shadow:0 0 24px rgba(242,179,61,.35)}
-  .card .cta{margin-top:18px}
+  .produtos{display:grid;gap:18px;grid-template-columns:1fr}
+  @media (min-width:720px){.produtos{grid-template-columns:repeat(2,1fr)}}
+  @media (min-width:1080px){.produtos{grid-template-columns:repeat(4,1fr)}}
+  .prod{position:relative;display:flex;flex-direction:column;padding:28px 24px 24px;border-radius:var(--raio);background:rgba(22,19,14,.78);border:1px solid var(--borda);overflow:hidden;transition:transform .4s,border-color .4s,box-shadow .4s}
+  .prod:hover{transform:translateY(-6px);border-color:var(--borda-forte);box-shadow:0 30px 70px -35px rgba(210,166,60,.5)}
+  .prod.destaque{background:linear-gradient(170deg,rgba(210,166,60,.18),rgba(22,19,14,.92) 55%);border-color:var(--borda-forte)}
+  .prod .fita{position:absolute;top:18px;right:18px;font:700 10.5px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;background:var(--ouro);color:#140F05;padding:5px 10px;border-radius:999px}
+  .prod .etq{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ouro)}
+  .prod h3{font-size:21px;margin:10px 0 6px}
+  .prod .preco{font:400 40px/1 Anton,sans-serif;margin:14px 0 4px;letter-spacing:.01em}
+  .prod .preco small{font:500 13px Inter,sans-serif;color:var(--suave);margin-left:6px}
+  .prod p{color:var(--suave);margin:8px 0 0;font-size:14.5px}
+  .prod ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px;font-size:14px;color:var(--texto)}
+  .prod li{display:flex;gap:10px}
+  .prod li::before{content:"✓";color:var(--ouro-claro);font-weight:700}
+  .prod .btn{margin-top:auto;width:100%}
+  .prod .esp{flex:1;min-height:22px}
 
-  /* Calendário */
-  .advento{position:relative;border-radius:26px;padding:34px;border:1px solid rgba(242,179,61,.3);background:radial-gradient(700px 300px at 100% 0%,rgba(242,179,61,.16),transparent 60%),linear-gradient(135deg,#0F1830,#0A1020);overflow:hidden}
-  .advento::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.06) 50%,transparent 60%);animation:feixe 7s linear infinite;pointer-events:none}
-  @keyframes feixe{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
-  .dias{display:flex;gap:6px;margin-top:20px;flex-wrap:wrap}
-  .dias span{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--borda);font-size:13px;font-weight:600;color:var(--suave);background:rgba(255,255,255,.02);animation:acende 4s ease-in-out infinite}
-  .dias span:nth-child(3n){animation-delay:.6s}
-  .dias span:nth-child(4n){animation-delay:1.4s}
-  .dias span:nth-child(5n){color:var(--ambar);border-color:rgba(242,179,61,.4)}
-  @keyframes acende{0%,100%{box-shadow:none}50%{box-shadow:0 0 16px rgba(46,211,183,.35);color:var(--papel)}}
+  /* Advento (secção) */
+  .adv{position:relative;border-radius:30px;padding:clamp(28px,5vw,56px);overflow:hidden;border:1px solid var(--borda-forte);background:radial-gradient(800px 380px at 100% 0%,rgba(210,166,60,.25),transparent 60%),radial-gradient(500px 300px at 0% 100%,rgba(142,27,27,.25),transparent 60%),linear-gradient(140deg,#17120A,#0C0A07)}
+  .adv-grid{display:grid;gap:34px;align-items:center}
+  @media (min-width:940px){.adv-grid{grid-template-columns:1fr 1fr}}
+  .caixas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .caixa{aspect-ratio:1;border-radius:12px;border:1px solid var(--borda);background:linear-gradient(160deg,rgba(210,166,60,.10),rgba(12,10,7,.9));display:grid;place-items:center;font:400 clamp(16px,2.2vw,22px) Anton,sans-serif;color:var(--suave);cursor:pointer;position:relative;transition:transform .25s,border-color .25s,color .25s}
+  .caixa:hover{transform:translateY(-3px) rotate(-1deg);border-color:var(--ouro-claro);color:var(--texto)}
+  .caixa.hoje{color:#140F05;background:linear-gradient(180deg,var(--ouro-claro),var(--ouro));border-color:var(--ouro-claro);box-shadow:0 0 30px rgba(233,196,106,.55);animation:batida 2.4s ease-in-out infinite}
+  .caixa.passou{color:var(--ouro);border-color:rgba(210,166,60,.35)}
+  .caixa.passou::after{content:"";position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--ouro)}
+  @keyframes batida{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .regras{list-style:none;padding:0;margin:22px 0 28px;display:grid;gap:12px}
+  .regras li{display:flex;gap:12px;color:var(--texto)}
+  .regras li b{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(210,166,60,.16);color:var(--ouro-claro);font:800 12px Manrope,sans-serif}
 
-  /* Aviso */
-  .aviso{margin-top:70px;font-size:13px;color:var(--suave);border-top:1px solid var(--borda);padding:22px 0 60px}
+  /* FAQ */
+  .faq{display:grid;gap:12px;max-width:860px}
+  .faq details{border:1px solid var(--borda);border-radius:18px;background:rgba(22,19,14,.6);overflow:hidden;transition:border-color .3s}
+  .faq details[open]{border-color:var(--borda-forte)}
+  .faq summary{cursor:pointer;list-style:none;padding:20px 22px;font:700 17px Manrope,sans-serif;display:flex;justify-content:space-between;gap:16px;align-items:center}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";font:400 26px/1 Inter,sans-serif;color:var(--ouro-claro);transition:transform .3s}
+  .faq details[open] summary::after{transform:rotate(45deg)}
+  .faq details p{margin:0;padding:0 22px 20px;color:var(--suave)}
 
-  [hidden]{display:none !important}
-  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none !important;transition:none !important}.sec,.lead,.ctas,.selo{opacity:1 !important;transform:none !important}}
+  /* Fecho */
+  .fecho{text-align:center;padding:120px 0 40px}
+  .fecho h2{max-width:900px;margin:0 auto}
+  .fecho .ctas{justify-content:center}
+  footer{margin-top:90px;border-top:1px solid var(--borda);padding:34px 0 120px;color:var(--fraco);font-size:13px}
+  footer .linha{display:flex;flex-wrap:wrap;gap:18px 30px;align-items:center;justify-content:space-between}
+  footer .mtm{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--suave)}
+  footer .mtm img{width:46px;height:46px;object-fit:contain}
+  footer nav{display:flex;flex-wrap:wrap;gap:18px}
+  footer nav a{text-decoration:none;color:var(--suave)}
+  footer nav a:hover{color:var(--texto)}
+  .aviso{margin-top:22px;line-height:1.6}
+
+  /* Barra fixa no telemóvel */
+  .barra{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:55;display:flex;gap:8px;transform:translateY(140%);transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+  .barra.vis{transform:none}
+  .barra .btn{flex:1;padding:14px 12px;font-size:14px}
+  @media (min-width:900px){.barra{display:none}}
+
+  /* Modais */
+  .modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:rgba(4,3,2,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .35s}
+  .modal.aberto{opacity:1;pointer-events:auto}
+  .caixa-modal{position:relative;width:min(100%,980px);max-height:calc(100vh - 32px);border-radius:26px;border:1px solid var(--borda-forte);background:#0C0A07;box-shadow:0 60px 140px -40px rgba(210,166,60,.45);overflow:hidden;transform:translateY(24px) scale(.97);transition:transform .45s cubic-bezier(.2,.7,.2,1);display:flex;flex-direction:column}
+  .modal.aberto .caixa-modal{transform:none}
+  .fechar{position:absolute;top:12px;right:12px;z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid var(--borda-forte);background:rgba(10,9,7,.8);color:var(--texto);font-size:20px;cursor:pointer;display:grid;place-items:center}
+  .cab-modal{display:flex;align-items:center;gap:14px;padding:18px 64px 16px 22px;border-bottom:1px solid var(--borda);background:linear-gradient(90deg,rgba(210,166,60,.14),transparent)}
+  .cab-modal img{width:36px;height:36px;object-fit:contain}
+  .cab-modal b{font:800 17px Manrope,sans-serif;display:block}
+  .cab-modal small{color:var(--suave);font-size:13px}
+  .cab-modal a{margin-left:auto;font-size:13px;color:var(--ouro-claro);white-space:nowrap}
+  #mAdvento iframe{width:100%;height:min(78vh,820px);border:0;display:block;background:#0B0A07}
+  @media (max-width:640px){#mAdvento{padding:0}#mAdvento .caixa-modal{border-radius:0;max-height:100vh;height:100%;width:100%}#mAdvento iframe{height:auto;flex:1}.cab-modal a{display:none}}
+  #mVideo .caixa-modal{width:min(100%,1080px);background:#000}
+  #mVideo video{width:100%;max-height:80vh;display:block;background:#000}
+  @media (max-width:699px) and (orientation:portrait){#mVideo .caixa-modal{width:min(100%,420px)}#mVideo video{max-height:calc(100vh - 40px)}}
+
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none !important;transition:none !important}.rev,.palavras .p{opacity:1 !important;transform:none !important}}
 </style>
 </head>
 <body>
 <canvas id="campo" aria-hidden="true"></canvas>
 <div class="veu" aria-hidden="true"></div>
 <div class="grao" aria-hidden="true"></div>
+<div class="luz" id="luz" aria-hidden="true"></div>
+<div class="progresso" id="progresso" aria-hidden="true"></div>
 
-<div class="wrap">
-  <header>
-    <a class="marca" href="/rubenpereira" aria-label="Rúben Pereira"><img src="/rubenpereira/logo-rp.png" alt="RP" width="44" height="44"><span>IMPÉRIO CRIPTO</span></a>
-    <nav class="langs" aria-label="Idioma">
-      <button type="button" data-lang="pt" aria-pressed="true">PT</button>
-      <button type="button" data-lang="fr" aria-pressed="false">FR</button>
-      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+<header class="topo" id="topo">
+  <div class="wrap">
+    <a class="marca" href="/rubenpereira" aria-label="Rúben Pereira">
+      <img src="/rubenpereira/logo-rp.png" alt="" width="40" height="40">
+      <span><b>RÚBEN PEREIRA</b><small data-t="marcaSub"></small></span>
+    </a>
+    <nav class="menu" aria-label="Secções">
+      <a href="#metodo" data-t="nMetodo"></a>
+      <a href="#sobre" data-t="nSobre"></a>
+      <a href="#produtos" data-t="nProdutos"></a>
+      <a href="#faq" data-t="nFaq"></a>
     </nav>
-  </header>
+    <div class="acoes-topo">
+      <button class="pilula" type="button" data-abre="advento"><span class="ponto"></span><span class="txt" data-t="pilula"></span></button>
+      <nav class="langs" aria-label="Idioma">
+        <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+        <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </nav>
+    </div>
+  </div>
+</header>
 
-  <main>
+<main>
+  <div class="wrap">
     <section class="heroi">
-      <div class="scan" aria-hidden="true"><div class="anel"></div><div class="anel b"></div><div class="anel c"></div><div class="nucleo"></div></div>
-      <span class="selo" data-t="selo"></span>
-      <h1 data-t="h1"></h1>
-      <p class="lead" data-t="lead"></p>
-      <div class="ctas">
-        <a class="cta" href="/rubenpereira/advento" data-t="ctaAdvento"></a>
-        <a class="cta sec" href="/cursos/a-primeira-chave" data-t="ctaCurso"></a>
+      <div>
+        <span class="kicker rev" data-t="kicker"></span>
+        <h1 class="nome"><span class="l1 rev">Rúben</span><span class="l2 ouro rev">Pereira</span></h1>
+        <div class="papel rev" data-t="papel"></div>
+        <p class="lema rev" data-t="lema" data-html></p>
+        <p class="sub rev" data-t="sub"></p>
+        <div class="ctas rev">
+          <button class="btn prim magnetico" type="button" data-abre="advento"><span data-t="ctaAdvento"></span></button>
+          <button class="btn seg magnetico" type="button" data-abre="video" data-so-video hidden><span class="ic">▶</span><span data-t="ctaVideo"></span></button>
+          <a class="btn seg magnetico" href="#produtos" data-sem-video><span data-t="ctaProdutos"></span></a>
+        </div>
+        <div class="provas rev">
+          <span data-t="prova1"></span><span data-t="prova2"></span><span data-t="prova3"></span>
+        </div>
+      </div>
+
+      <div class="palco rev">
+        <div class="velas" aria-hidden="true"><i style="height:60px"></i><i style="height:90px;animation-delay:-.6s"></i><i style="height:74px;animation-delay:-1.2s"></i><i style="height:120px;animation-delay:-1.8s"></i><i style="height:150px;animation-delay:-2.4s"></i></div>
+        <div class="moldura" id="moldura">
+          <picture>
+            <source srcset="/rubenpereira/ruben-heroi.webp" type="image/webp">
+            <img src="/rubenpereira/ruben-heroi.jpg" alt="Rúben Pereira" width="900" height="880" fetchpriority="high">
+          </picture>
+          <div class="feixe" aria-hidden="true"></div>
+          <button class="tocar" type="button" data-abre="video" data-so-video hidden>
+            <span class="play" aria-hidden="true">▶</span>
+            <span><b data-t="tocarTit"></b><small data-t="tocarSub"></small></span>
+          </button>
+        </div>
+        <div class="selo-palco"><b data-t="seloA"></b><span data-t="seloASub"></span></div>
+        <div class="selo-palco b"><b data-t="seloB"></b><span data-t="seloBSub"></span></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="faixa" aria-hidden="true">
+    <div class="trilho">
+      <span>BITCOIN</span><span>ETHEREUM</span><span>SOLANA</span><span>CARDANO</span><span>POLKADOT</span><span>CHAINLINK</span><span>AVALANCHE</span><span>POLYGON</span><span>COSMOS</span><span>LITECOIN</span><span>STELLAR</span><span>FANTOM</span>
+      <span>BITCOIN</span><span>ETHEREUM</span><span>SOLANA</span><span>CARDANO</span><span>POLKADOT</span><span>CHAINLINK</span><span>AVALANCHE</span><span>POLYGON</span><span>COSMOS</span><span>LITECOIN</span><span>STELLAR</span><span>FANTOM</span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section class="bloco" id="pilares">
+      <div class="cab rev">
+        <span class="kicker" data-t="pilK"></span>
+        <h2 class="palavras" data-t="pilT"></h2>
+        <p data-t="pilP"></p>
+      </div>
+      <div class="pilares">
+        <article class="pilar rev"><span class="num">01</span><div class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><h3 data-t="p1T"></h3><p data-t="p1P"></p></article>
+        <article class="pilar rev"><span class="num">02</span><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3 data-t="p2T"></h3><p data-t="p2P"></p></article>
+        <article class="pilar rev"><span class="num">03</span><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/><path d="M15 8h4v4"/></svg></div><h3 data-t="p3T"></h3><p data-t="p3P"></p></article>
       </div>
     </section>
 
-    <section class="sec">
+    <section class="bloco" id="metodo">
+      <div class="metodo">
+        <div class="cab rev">
+          <span class="kicker" data-t="metK"></span>
+          <h2 class="palavras" data-t="metT"></h2>
+          <p data-t="metP"></p>
+          <div class="ctas"><a class="btn prim magnetico" href="/ebooks/a-primeira-chave" data-t="metCta"></a></div>
+        </div>
+        <div class="passos">
+          <div class="passo rev"><span class="n">1</span><div><h3 data-t="s1T"></h3><p data-t="s1P"></p><span class="chave" data-t="s1K"></span></div></div>
+          <div class="passo rev"><span class="n">2</span><div><h3 data-t="s2T"></h3><p data-t="s2P"></p><span class="chave" data-t="s2K"></span></div></div>
+          <div class="passo rev"><span class="n">3</span><div><h3 data-t="s3T"></h3><p data-t="s3P"></p><span class="chave" data-t="s3K"></span></div></div>
+          <div class="passo rev"><span class="n">4</span><div><h3 data-t="s4T"></h3><p data-t="s4P"></p><span class="chave" data-t="s4K"></span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloco" id="sobre">
       <div class="sobre">
-        <div class="retrato" id="retrato">
-          <img src="/educadores/ruben/fotos/grafico-noite.jpg" alt="Rúben Pereira" loading="lazy">
+        <div class="fotos rev">
+          <figure class="f1"><img src="/educadores/ruben/fotos/grafico-noite.jpg" alt="Rúben Pereira a analisar o mercado" loading="lazy"></figure>
+          <figure class="f2"><img src="/educadores/ruben/fotos/portatil-por-do-sol.jpg" alt="Rúben Pereira a trabalhar ao pôr do sol" loading="lazy"></figure>
         </div>
-        <div class="vidro">
-          <div class="fio"></div>
-          <h2 data-t="sobreTitulo"></h2>
-          <p class="lead" style="opacity:1;transform:none;animation:none" data-t="sobreTexto"></p>
-          <p class="fo-cripto" data-t="sobreTags"></p>
-        </div>
-      </div>
-    </section>
-
-    <section class="sec">
-      <div class="fio"></div>
-      <h2 data-t="produtosTitulo"></h2>
-      <div class="grid" style="margin-top:26px">
-        <div class="card">
-          <h3 data-t="ebookNome"></h3>
-          <div class="preco">17 €</div>
-          <p data-t="ebookDesc"></p>
-          <a class="cta" href="/ebooks/a-primeira-chave" data-t="ebookCta"></a>
-        </div>
-        <div class="card">
-          <h3 data-t="cursoNome"></h3>
-          <div class="preco">497 €</div>
-          <p data-t="cursoDesc"></p>
-          <a class="cta" href="/marketplace/bootcamp-a-primeira-chave" data-t="cursoCta"></a>
-        </div>
-        <div class="card">
-          <h3 data-t="lojaNome"></h3>
-          <p data-t="lojaDesc"></p>
-          <a class="cta sec" href="https://strato-loja.vercel.app" target="_blank" rel="noopener" data-t="lojaCta"></a>
-        </div>
-        <div class="card">
-          <h3 data-t="appNome"></h3>
-          <p data-t="appDesc"></p>
-          <a class="cta sec" href="/downloads/missao.apk" data-t="appCta"></a>
+        <div class="rev">
+          <span class="kicker" data-t="sobK"></span>
+          <h2 style="margin:14px 0 24px" data-t="sobT"></h2>
+          <blockquote class="citacao" data-t="sobQ"></blockquote>
+          <p data-t="sobP1"></p>
+          <p data-t="sobP2"></p>
+          <div class="tags" data-t="sobTags" data-html></div>
         </div>
       </div>
     </section>
 
-    <section class="sec">
-      <div class="advento">
-        <div class="fio"></div>
-        <h2 data-t="advTitulo"></h2>
-        <p class="lead" style="opacity:1;transform:none;animation:none;max-width:720px" data-t="advTexto"></p>
-        <div class="dias" aria-hidden="true">
-          <span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span><span>07</span><span>08</span><span>09</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span>
-        </div>
-        <a class="cta" href="/rubenpereira/advento" data-t="advCta" style="margin-top:26px"></a>
+    <section class="bloco" id="produtos">
+      <div class="cab rev">
+        <span class="kicker" data-t="proK"></span>
+        <h2 class="palavras" data-t="proT"></h2>
+        <p data-t="proP"></p>
+      </div>
+      <div class="produtos">
+        <article class="prod rev">
+          <span class="etq" data-t="appE"></span>
+          <h3 data-t="appN"></h3>
+          <div class="preco ouro" data-t="appPreco"></div>
+          <p data-t="appP"></p>
+          <div class="esp"></div>
+          <a class="btn seg" href="/downloads/missao.apk" data-t="appC"></a>
+        </article>
+        <article class="prod rev">
+          <span class="etq" data-t="livE"></span>
+          <h3 data-t="livN"></h3>
+          <div class="preco ouro">17 €</div>
+          <p data-t="livP"></p>
+          <div class="esp"></div>
+          <a class="btn seg" href="/ebooks/a-primeira-chave" data-t="livC"></a>
+        </article>
+        <article class="prod destaque rev">
+          <span class="fita" data-t="curF"></span>
+          <span class="etq" data-t="curE"></span>
+          <h3 data-t="curN"></h3>
+          <div class="preco ouro">497 €<small data-t="curPrecoSub"></small></div>
+          <ul data-t="curL" data-html></ul>
+          <div class="esp"></div>
+          <a class="btn prim" href="/marketplace/bootcamp-a-primeira-chave" data-t="curC"></a>
+        </article>
+        <article class="prod rev">
+          <span class="etq" data-t="lojE"></span>
+          <h3 data-t="lojN"></h3>
+          <p data-t="lojP"></p>
+          <div class="esp"></div>
+          <a class="btn seg" href="https://strato-loja.vercel.app" target="_blank" rel="noopener" data-t="lojC"></a>
+        </article>
       </div>
     </section>
-  </main>
 
-  <footer class="aviso" data-t="aviso"></footer>
+    <section class="bloco" id="advento">
+      <div class="adv rev">
+        <div class="adv-grid">
+          <div>
+            <span class="kicker" data-t="advK"></span>
+            <h2 style="margin:14px 0 14px" data-t="advT"></h2>
+            <p style="color:var(--suave);margin:0" data-t="advP"></p>
+            <ul class="regras">
+              <li><b>1</b><span data-t="r1"></span></li>
+              <li><b>2</b><span data-t="r2"></span></li>
+              <li><b>3</b><span data-t="r3"></span></li>
+            </ul>
+            <button class="btn prim magnetico" type="button" data-abre="advento"><span data-t="advC"></span></button>
+          </div>
+          <div class="caixas" id="caixas" aria-label="25 dias"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloco" id="faq">
+      <div class="cab rev">
+        <span class="kicker" data-t="faqK"></span>
+        <h2 class="palavras" data-t="faqT"></h2>
+      </div>
+      <div class="faq rev" id="faqLista"></div>
+    </section>
+
+    <section class="fecho">
+      <h2 class="palavras rev" data-t="fimT"></h2>
+      <p style="color:var(--suave);max-width:620px;margin:18px auto 0" data-t="fimP"></p>
+      <div class="ctas">
+        <button class="btn prim magnetico" type="button" data-abre="advento"><span data-t="ctaAdvento"></span></button>
+        <a class="btn seg magnetico" href="/marketplace/bootcamp-a-primeira-chave" data-t="curC"></a>
+      </div>
+    </section>
+
+    <footer>
+      <div class="linha">
+        <a class="mtm" href="https://www.morethanmoney.pt" aria-label="MoreThanMoney"><img src="/logo-mtm-transparent.png" alt="" loading="lazy"><span data-t="parte"></span></a>
+        <nav>
+          <a href="#metodo" data-t="nMetodo"></a><a href="#produtos" data-t="nProdutos"></a><a href="/rubenpereira/advento" data-t="nAdvento"></a><a href="https://www.instagram.com/ruben_invest701/" target="_blank" rel="noopener">Instagram</a><a href="/privacidade" data-t="nPriv"></a>
+        </nav>
+      </div>
+      <p class="aviso" data-t="aviso"></p>
+    </footer>
+  </div>
+</main>
+
+<div class="barra" id="barra">
+  <button class="btn prim" type="button" data-abre="advento"><span data-t="barraA"></span></button>
+  <button class="btn seg" type="button" data-abre="video" data-so-video hidden>▶ <span data-t="barraV"></span></button>
+</div>
+
+<div class="modal" id="mAdvento" role="dialog" aria-modal="true" aria-labelledby="mAdvTit">
+  <div class="caixa-modal">
+    <button class="fechar" type="button" data-fecha aria-label="Fechar">×</button>
+    <div class="cab-modal">
+      <img src="/rubenpereira/logo-rp.png" alt="">
+      <div><b id="mAdvTit" data-t="mAdvT"></b><small data-t="mAdvS"></small></div>
+      <a href="/rubenpereira/advento" target="_blank" rel="noopener" data-t="mAdvAbrir"></a>
+    </div>
+    <iframe id="iAdvento" title="Calendário de advento" loading="lazy"></iframe>
+  </div>
+</div>
+
+<div class="modal" id="mVideo" role="dialog" aria-modal="true" aria-label="Apresentação">
+  <div class="caixa-modal">
+    <button class="fechar" type="button" data-fecha aria-label="Fechar">×</button>
+    <video id="vIntro" controls playsinline preload="none" poster="/rubenpereira/ruben-heroi.jpg"></video>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js" defer></script>
 <script>
 (function(){
+  'use strict';
   var T = {
     pt: {
-      selo:'Educador cripto · Império Cripto', h1:'Império Cripto', lead:'Aprende a investir em cripto com calma, método e sem ruído. Primeiro a chave, depois o caminho.',
-      ctaAdvento:'Abrir o calendário de advento', ctaCurso:'Ver o curso',
-      sobreTitulo:'Quem é o Rúben', sobreTexto:'Educador de cripto. Ensina a ler o mercado com disciplina, a gerir o risco e a não decidir com a emoção. Os conteúdos são educativos.', sobreTags:'<span class="tag">Cripto</span><span class="tag">Educação</span><span class="tag">Gestão de risco</span>',
-      produtosTitulo:'Os produtos',
-      ebookNome:'A Primeira Chave', ebookDesc:'O livro de entrada: o que é cada cripto, como a comprar com segurança e o que evitar.', ebookCta:'Comprar o e-book',
-      cursoNome:'Programa Completo', cursoDesc:'Curso em vídeo, com material de apoio e exame final com certificado.', cursoCta:'Entrar no curso',
-      lojaNome:'Loja 3D', lojaDesc:'Os produtos e materiais do Império Cripto numa loja em 3D.', lojaCta:'Visitar a loja',
-      appNome:'App Missão', appDesc:'Missões diárias para criar o hábito. Instala no Android.', appCta:'Descarregar a app',
-      advTitulo:'Calendário de advento cripto', advTexto:'25 dias, 25 criptos. Cada comprovativo de compra ganha uma oferta diária. Quem abrir mais de 80 % dos dias ganha uma mensalidade Premium.', advCta:'Entrar no calendário',
-      aviso:'Conteúdo educativo. Não é aconselhamento financeiro. O mercado cripto tem risco de perda total do capital.'
+      marcaSub:'EDUCADOR DE CRIPTO', nMetodo:'Método', nSobre:'Sobre', nProdutos:'Produtos', nFaq:'Perguntas', nAdvento:'Calendário de advento', nPriv:'Privacidade',
+      pilula:'Advento · dia {d}', pilulaFora:'Calendário de advento',
+      kicker:'Império Cripto', papel:'Educador de cripto',
+      lema:'Simplificar o complexo.<br>Mais do que dinheiro, <em>é um plano.</em>',
+      sub:'Aprende cripto com método, gestão de risco e calma. Sem promessas, sem ruído, ao teu ritmo.',
+      ctaAdvento:'Abrir o calendário de advento', ctaVideo:'Ver a apresentação', ctaProdutos:'Ver os produtos',
+      prova1:'Aulas em PT · FR · EN', prova2:'Exame final com certificado', prova3:'Parte da MoreThanMoney',
+      tocarTit:'Conhece o Rúben', tocarSub:'Apresentação com a voz do Rúben · 50 s',
+      seloA:'A PRIMEIRA CHAVE', seloASub:'o método do Rúben', seloB:'25 DIAS · 25 CRIPTOS', seloBSub:'calendário de advento',
+      pilK:'A filosofia', pilT:'Cripto não tem de ser confuso.', pilP:'O Rúben ensina o que realmente importa, pela ordem certa, para decidires com cabeça e não com emoção.',
+      p1T:'Entender', p1P:'O que é cada cripto, para que serve e como ler o mercado sem cair no ruído das redes.',
+      p2T:'Proteger', p2P:'Carteiras, segurança, gestão de risco. Primeiro proteges o que tens, depois pensas em crescer.',
+      p3T:'Planear', p3P:'Um plano de longo prazo com regras claras, compras regulares e disciplina. Mais do que dinheiro, é um plano.',
+      metK:'O método', metT:'A Primeira Chave, em 4 passos.', metP:'Um caminho simples, pela ordem certa, do zero até um plano teu.', metCta:'Começar pelo livro · 17 €',
+      s1T:'A chave', s1P:'Os fundamentos: blockchain, Bitcoin, altcoins e o vocabulário que precisas de dominar.', s1K:'Livro e módulos 1–4',
+      s2T:'A carteira', s2P:'Comprar com segurança, guardar com segurança, evitar burlas e erros caros.', s2K:'Módulos 5–8',
+      s3T:'O plano', s3P:'DCA inteligente, gestão de risco e como montar a tua estratégia sem depender de palpites.', s3K:'Módulos 9–13',
+      s4T:'A disciplina', s4P:'Rotina, revisão e consistência, com missões diárias na app para criar o hábito.', s4K:'Módulos 14–15 e app Missão',
+      sobK:'Quem é o Rúben', sobT:'Um educador, não um guru.', sobQ:'Perceber antes de investir. Proteger antes de crescer. Seguir um plano, não o barulho.',
+      sobP1:'O Rúben Pereira é educador de cripto na MoreThanMoney. Vive em França e ensina em português, francês e inglês.',
+      sobP2:'Não promete riqueza: dá um método e a calma para o seguir, com conteúdo sempre educativo.',
+      sobTags:'<span class="tag">Cripto</span><span class="tag">DCA inteligente</span><span class="tag">Gestão de risco</span><span class="tag">Segurança de carteiras</span><span class="tag">Mentalidade</span>',
+      proK:'Os produtos', proT:'Escolhe por onde começar.', proP:'Do primeiro passo gratuito ao programa completo com certificado.',
+      appE:'Para criar o hábito', appN:'App Missão', appPreco:'Grátis', appP:'Missões diárias, mapa e desafios para manter a consistência. Android.', appC:'Descarregar a app',
+      livE:'O primeiro passo', livN:'A Primeira Chave', livP:'O livro de entrada: o que é cada cripto, como comprar com segurança e o que evitar.', livC:'Comprar o livro',
+      curF:'O mais completo', curE:'Do zero ao plano', curN:'Programa Completo', curPrecoSub:'pagamento único',
+      curL:'<li>20 aulas em vídeo, narradas pelo Rúben</li><li>15 módulos em 3 níveis</li><li>PDFs e guia do aluno</li><li>Exame final com certificado</li>', curC:'Entrar no programa',
+      lojE:'Materiais', lojN:'Loja STRATO', lojP:'Os produtos e materiais do Império Cripto numa loja em 3D.', lojC:'Visitar a loja',
+      advK:'Só em dezembro', advT:'Calendário de advento cripto', advP:'25 dias, 25 criptos. Cada dia abre uma caixa com uma cripto, uma lição curta e uma oferta.',
+      r1:'Inscreve-te com o teu nome e contacto.', r2:'Em cada dia, envia o comprovativo de compra da cripto do dia para abrir a caixa e a lição.', r3:'Abre pelo menos 21 dias e ganhas um mês Premium.', advC:'Abrir o calendário',
+      faqK:'Perguntas', faqT:'O que costumam perguntar.',
+      faq:[
+        ['Preciso de experiência para começar?','Não. O método começa do zero, com o vocabulário e a segurança antes de qualquer compra.'],
+        ['Isto é aconselhamento financeiro?','Não. Todo o conteúdo é educativo. Cada pessoa decide por si e investe por sua conta e risco.'],
+        ['Em que línguas está o conteúdo?','Em português, francês e inglês. O Programa Completo tem também aulas em espanhol.'],
+        ['Quanto tempo preciso por dia?','Entre 15 e 30 minutos chegam. A app Missão ajuda a manter a rotina.'],
+        ['Como funciona o calendário de advento?','Inscreves-te, e em cada dia de 1 a 25 de dezembro envias o comprovativo de compra da cripto do dia. A caixa abre com a lição e a oferta. Quem abrir 21 dias ou mais ganha um mês Premium.']
+      ],
+      fimT:'Mais do que dinheiro, é um plano.', fimP:'Começa hoje pela caixa do dia, ou vai direto ao programa completo.',
+      parte:'Parte da MoreThanMoney', barraA:'Advento', barraV:'Vídeo',
+      mAdvT:'Calendário de advento cripto', mAdvS:'25 dias · 25 criptos · uma lição por dia', mAdvAbrir:'Abrir em página inteira ↗',
+      aviso:'Conteúdo educativo. Não é aconselhamento financeiro. O mercado cripto é volátil e tem risco de perda total do capital. Resultados passados não garantem resultados futuros.'
     },
     fr: {
-      selo:'Éducateur crypto · Empire Crypto', h1:'Empire Crypto', lead:'Apprends à investir en crypto avec calme, méthode et sans bruit. D’abord la clé, ensuite le chemin.',
-      ctaAdvento:'Ouvrir le calendrier de l’Avent', ctaCurso:'Voir la formation',
-      sobreTitulo:'Qui est Rúben', sobreTexto:'Éducateur crypto. Il enseigne à lire le marché avec discipline, à gérer le risque et à ne pas décider sous le coup de l’émotion. Les contenus sont pédagogiques.', sobreTags:'<span class="tag">Crypto</span><span class="tag">Éducation</span><span class="tag">Gestion du risque</span>',
-      produtosTitulo:'Les produits',
-      ebookNome:'La Première Clé', ebookDesc:'Le livre d’entrée : ce qu’est chaque crypto, comment l’acheter en sécurité et ce qu’il faut éviter.', ebookCta:'Acheter l’e-book',
-      cursoNome:'Programme Complet', cursoDesc:'Formation en vidéo, avec supports et examen final avec certificat.', cursoCta:'Accéder à la formation',
-      lojaNome:'Boutique 3D', lojaDesc:'Les produits et supports d’Empire Crypto dans une boutique en 3D.', lojaCta:'Visiter la boutique',
-      appNome:'App Mission', appDesc:'Missions quotidiennes pour créer l’habitude. Installation sur Android.', appCta:'Télécharger l’app',
-      advTitulo:'Calendrier de l’Avent crypto', advTexto:'25 jours, 25 cryptos. Chaque justificatif d’achat donne droit à une offre quotidienne. Ceux qui ouvrent plus de 80 % des jours gagnent un mois Premium offert.', advCta:'Entrer dans le calendrier',
-      aviso:'Contenu pédagogique. Ceci n’est pas un conseil financier. Le marché crypto comporte un risque de perte totale du capital.'
+      marcaSub:'ÉDUCATEUR CRYPTO', nMetodo:'Méthode', nSobre:'À propos', nProdutos:'Produits', nFaq:'Questions', nAdvento:'Calendrier de l’Avent', nPriv:'Confidentialité',
+      pilula:'Avent · jour {d}', pilulaFora:'Calendrier de l’Avent',
+      kicker:'Empire Crypto', papel:'Éducateur crypto',
+      lema:'Simplifier le complexe.<br>Plus que de l’argent, <em>c’est un plan.</em>',
+      sub:'Apprends la crypto avec méthode, gestion du risque et sérénité. Sans promesses, sans bruit, à ton rythme.',
+      ctaAdvento:'Ouvrir le calendrier de l’Avent', ctaVideo:'Voir la présentation', ctaProdutos:'Voir les produits',
+      prova1:'Cours en PT · FR · EN', prova2:'Examen final avec certificat', prova3:'Membre de MoreThanMoney',
+      tocarTit:'Découvre Rúben', tocarSub:'Présentation avec la voix de Rúben · 50 s',
+      seloA:'LA PREMIÈRE CLÉ', seloASub:'la méthode de Rúben', seloB:'25 JOURS · 25 CRYPTOS', seloBSub:'calendrier de l’Avent',
+      pilK:'La philosophie', pilT:'La crypto n’a pas à être compliquée.', pilP:'Rúben enseigne ce qui compte vraiment, dans le bon ordre, pour décider avec la tête et non avec l’émotion.',
+      p1T:'Comprendre', p1P:'Ce qu’est chaque crypto, à quoi elle sert et comment lire le marché sans tomber dans le bruit des réseaux.',
+      p2T:'Protéger', p2P:'Portefeuilles, sécurité, gestion du risque. D’abord protéger ce que tu as, ensuite penser à grandir.',
+      p3T:'Planifier', p3P:'Un plan à long terme avec des règles claires, des achats réguliers et de la discipline. Plus que de l’argent, c’est un plan.',
+      metK:'La méthode', metT:'La Première Clé, en 4 étapes.', metP:'Un chemin simple, dans le bon ordre, de zéro jusqu’à ton propre plan.', metCta:'Commencer par le livre · 17 €',
+      s1T:'La clé', s1P:'Les fondamentaux : blockchain, Bitcoin, altcoins et le vocabulaire à maîtriser.', s1K:'Livre et modules 1–4',
+      s2T:'Le portefeuille', s2P:'Acheter en sécurité, conserver en sécurité, éviter les arnaques et les erreurs coûteuses.', s2K:'Modules 5–8',
+      s3T:'Le plan', s3P:'DCA intelligent, gestion du risque et comment construire ta stratégie sans dépendre des intuitions.', s3K:'Modules 9–13',
+      s4T:'La discipline', s4P:'Routine, révision et constance, avec des missions quotidiennes dans l’app pour créer l’habitude.', s4K:'Modules 14–15 et app Mission',
+      sobK:'Qui est Rúben', sobT:'Un éducateur, pas un gourou.', sobQ:'Comprendre avant d’investir. Protéger avant de grandir. Suivre un plan, pas le bruit.',
+      sobP1:'Rúben Pereira est éducateur crypto chez MoreThanMoney. Il vit en France et enseigne en portugais, en français et en anglais.',
+      sobP2:'Il ne promet pas la richesse : il donne une méthode et le calme pour la suivre, avec un contenu toujours pédagogique.',
+      sobTags:'<span class="tag">Crypto</span><span class="tag">DCA intelligent</span><span class="tag">Gestion du risque</span><span class="tag">Sécurité des portefeuilles</span><span class="tag">Mental</span>',
+      proK:'Les produits', proT:'Choisis par où commencer.', proP:'Du premier pas gratuit au programme complet avec certificat.',
+      appE:'Pour créer l’habitude', appN:'App Mission', appPreco:'Gratuit', appP:'Missions quotidiennes, carte et défis pour rester constant. Android.', appC:'Télécharger l’app',
+      livE:'Le premier pas', livN:'La Première Clé', livP:'Le livre d’entrée : ce qu’est chaque crypto, comment acheter en sécurité et ce qu’il faut éviter.', livC:'Acheter le livre',
+      curF:'Le plus complet', curE:'De zéro au plan', curN:'Programme Complet', curPrecoSub:'paiement unique',
+      curL:'<li>20 cours vidéo racontés par Rúben</li><li>15 modules sur 3 niveaux</li><li>PDF et guide de l’élève</li><li>Examen final avec certificat</li>', curC:'Accéder au programme',
+      lojE:'Supports', lojN:'Boutique STRATO', lojP:'Les produits et supports d’Empire Crypto dans une boutique en 3D.', lojC:'Visiter la boutique',
+      advK:'Seulement en décembre', advT:'Calendrier de l’Avent crypto', advP:'25 jours, 25 cryptos. Chaque jour ouvre une case avec une crypto, une courte leçon et une offre.',
+      r1:'Inscris-toi avec ton nom et ton contact.', r2:'Chaque jour, envoie la preuve d’achat de la crypto du jour pour ouvrir la case et la leçon.', r3:'Ouvre au moins 21 jours et gagne un mois Premium.', advC:'Ouvrir le calendrier',
+      faqK:'Questions', faqT:'Ce qu’on nous demande souvent.',
+      faq:[
+        ['Faut-il de l’expérience pour commencer ?','Non. La méthode part de zéro, avec le vocabulaire et la sécurité avant tout achat.'],
+        ['Est-ce un conseil financier ?','Non. Tout le contenu est pédagogique. Chacun décide pour soi et investit à ses propres risques.'],
+        ['Dans quelles langues est le contenu ?','En portugais, français et anglais. Le Programme Complet a aussi des cours en espagnol.'],
+        ['Combien de temps par jour ?','Entre 15 et 30 minutes suffisent. L’app Mission t’aide à garder la routine.'],
+        ['Comment fonctionne le calendrier de l’Avent ?','Tu t’inscris, puis chaque jour du 1er au 25 décembre tu envoies la preuve d’achat de la crypto du jour. La case s’ouvre avec la leçon et l’offre. Ceux qui ouvrent 21 jours ou plus gagnent un mois Premium.']
+      ],
+      fimT:'Plus que de l’argent, c’est un plan.', fimP:'Commence aujourd’hui par la case du jour, ou va directement au programme complet.',
+      parte:'Membre de MoreThanMoney', barraA:'Avent', barraV:'Vidéo',
+      mAdvT:'Calendrier de l’Avent crypto', mAdvS:'25 jours · 25 cryptos · une leçon par jour', mAdvAbrir:'Ouvrir en pleine page ↗',
+      aviso:'Contenu pédagogique. Ceci n’est pas un conseil financier. Le marché crypto est volatil et comporte un risque de perte totale du capital. Les performances passées ne garantissent pas les résultats futurs.'
     },
     en: {
-      selo:'Crypto educator · Crypto Empire', h1:'Crypto Empire', lead:'Learn to invest in crypto with calm, method and no noise. First the key, then the path.',
-      ctaAdvento:'Open the Advent calendar', ctaCurso:'See the course',
-      sobreTitulo:'Who is Rúben', sobreTexto:'Crypto educator. He teaches how to read the market with discipline, manage risk and not decide on emotion. The content is educational.', sobreTags:'<span class="tag">Crypto</span><span class="tag">Education</span><span class="tag">Risk management</span>',
-      produtosTitulo:'The products',
-      ebookNome:'The First Key', ebookDesc:'The entry book: what each crypto is, how to buy it safely and what to avoid.', ebookCta:'Buy the e-book',
-      cursoNome:'Full Programme', cursoDesc:'Video course with support material and a final exam with certificate.', cursoCta:'Enter the course',
-      lojaNome:'3D Shop', lojaDesc:'Empire Crypto products and materials in a 3D shop.', lojaCta:'Visit the shop',
-      appNome:'Mission App', appDesc:'Daily missions to build the habit. Install on Android.', appCta:'Download the app',
-      advTitulo:'Crypto Advent Calendar', advTexto:'25 days, 25 cryptos. Every proof of purchase earns a daily offer. Anyone who opens more than 80% of the days wins a free month of Premium.', advCta:'Enter the calendar',
-      aviso:'Educational content. Not financial advice. The crypto market carries a risk of total loss of capital.'
+      marcaSub:'CRYPTO EDUCATOR', nMetodo:'Method', nSobre:'About', nProdutos:'Products', nFaq:'FAQ', nAdvento:'Advent calendar', nPriv:'Privacy',
+      pilula:'Advent · day {d}', pilulaFora:'Advent calendar',
+      kicker:'Crypto Empire', papel:'Crypto educator',
+      lema:'Simplify the complex.<br>More than money, <em>it’s a plan.</em>',
+      sub:'Learn crypto with method, risk management and calm. No promises, no noise, at your own pace.',
+      ctaAdvento:'Open the Advent calendar', ctaVideo:'Watch the intro', ctaProdutos:'See the products',
+      prova1:'Lessons in PT · FR · EN', prova2:'Final exam with certificate', prova3:'Part of MoreThanMoney',
+      tocarTit:'Meet Rúben', tocarSub:'Intro in Rúben’s voice · 50 s',
+      seloA:'THE FIRST KEY', seloASub:'Rúben’s method', seloB:'25 DAYS · 25 CRYPTOS', seloBSub:'Advent calendar',
+      pilK:'The philosophy', pilT:'Crypto doesn’t have to be confusing.', pilP:'Rúben teaches what really matters, in the right order, so you decide with your head and not your emotions.',
+      p1T:'Understand', p1P:'What each crypto is, what it’s for and how to read the market without falling for social media noise.',
+      p2T:'Protect', p2P:'Wallets, security, risk management. First protect what you have, then think about growing.',
+      p3T:'Plan', p3P:'A long-term plan with clear rules, regular buys and discipline. More than money, it’s a plan.',
+      metK:'The method', metT:'The First Key, in 4 steps.', metP:'A simple path, in the right order, from zero to a plan of your own.', metCta:'Start with the book · €17',
+      s1T:'The key', s1P:'The fundamentals: blockchain, Bitcoin, altcoins and the vocabulary you need to master.', s1K:'Book and modules 1–4',
+      s2T:'The wallet', s2P:'Buy safely, store safely, avoid scams and costly mistakes.', s2K:'Modules 5–8',
+      s3T:'The plan', s3P:'Smart DCA, risk management and how to build your strategy without relying on hunches.', s3K:'Modules 9–13',
+      s4T:'The discipline', s4P:'Routine, review and consistency, with daily missions in the app to build the habit.', s4K:'Modules 14–15 and Mission app',
+      sobK:'Who is Rúben', sobT:'An educator, not a guru.', sobQ:'Understand before investing. Protect before growing. Follow a plan, not the noise.',
+      sobP1:'Rúben Pereira is a crypto educator at MoreThanMoney. He lives in France and teaches in Portuguese, French and English.',
+      sobP2:'He doesn’t promise wealth: he gives you a method and the calm to follow it, always with educational content.',
+      sobTags:'<span class="tag">Crypto</span><span class="tag">Smart DCA</span><span class="tag">Risk management</span><span class="tag">Wallet security</span><span class="tag">Mindset</span>',
+      proK:'The products', proT:'Choose where to start.', proP:'From the free first step to the full programme with certificate.',
+      appE:'To build the habit', appN:'Mission App', appPreco:'Free', appP:'Daily missions, a map and challenges to stay consistent. Android.', appC:'Download the app',
+      livE:'The first step', livN:'The First Key', livP:'The entry book: what each crypto is, how to buy safely and what to avoid.', livC:'Buy the book',
+      curF:'Most complete', curE:'From zero to a plan', curN:'Full Programme', curPrecoSub:'one-off payment',
+      curL:'<li>20 video lessons narrated by Rúben</li><li>15 modules across 3 levels</li><li>PDFs and student guide</li><li>Final exam with certificate</li>', curC:'Join the programme',
+      lojE:'Materials', lojN:'STRATO Shop', lojP:'Crypto Empire products and materials in a 3D shop.', lojC:'Visit the shop',
+      advK:'December only', advT:'Crypto Advent calendar', advP:'25 days, 25 cryptos. Each day opens a box with a crypto, a short lesson and an offer.',
+      r1:'Sign up with your name and contact.', r2:'Each day, send the proof of purchase of the day’s crypto to open the box and the lesson.', r3:'Open at least 21 days and win a month of Premium.', advC:'Open the calendar',
+      faqK:'FAQ', faqT:'What people usually ask.',
+      faq:[
+        ['Do I need experience to start?','No. The method starts from zero, with vocabulary and security before any purchase.'],
+        ['Is this financial advice?','No. All content is educational. Everyone decides for themselves and invests at their own risk.'],
+        ['What languages is the content in?','Portuguese, French and English. The Full Programme also has lessons in Spanish.'],
+        ['How much time do I need per day?','15 to 30 minutes is enough. The Mission app helps you keep the routine.'],
+        ['How does the Advent calendar work?','You sign up, and on each day from 1 to 25 December you send the proof of purchase of the day’s crypto. The box opens with the lesson and the offer. Anyone who opens 21 days or more wins a month of Premium.']
+      ],
+      fimT:'More than money, it’s a plan.', fimP:'Start today with the box of the day, or go straight to the full programme.',
+      parte:'Part of MoreThanMoney', barraA:'Advent', barraV:'Video',
+      mAdvT:'Crypto Advent calendar', mAdvS:'25 days · 25 cryptos · one lesson a day', mAdvAbrir:'Open full page ↗',
+      aviso:'Educational content. Not financial advice. The crypto market is volatile and carries a risk of total loss of capital. Past performance does not guarantee future results.'
     }
   };
-  var TITULOS = { pt:'Império Cripto · Rúben Pereira', fr:'Empire Crypto · Rúben Pereira', en:'Crypto Empire · Rúben Pereira' };
+  var TITULOS = { pt:'Rúben Pereira · Educador de Cripto', fr:'Rúben Pereira · Éducateur Crypto', en:'Rúben Pereira · Crypto Educator' };
+
+  // Dia do advento (hora de Lisboa chega: o calendário valida no servidor)
+  var agora = new Date(), mes = agora.getMonth(), dia = agora.getDate();
+  var emDezembro = mes === 11 && dia <= 25;
+  var L = 'pt';
+  var temVideo = {};
+
+  function guardar(k,v){ try { localStorage.setItem(k,v); } catch(e) {} }
+  function ler(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
+
+  function partirPalavras(el){
+    var txt = el.textContent; el.textContent = '';
+    txt.split(/\s+/).filter(Boolean).forEach(function(p, i){
+      var s = document.createElement('span'); s.className = 'p'; s.textContent = p;
+      s.style.transitionDelay = (i*55) + 'ms';
+      el.appendChild(s); el.appendChild(document.createTextNode(' '));
+    });
+  }
 
   function aplicar(l){
-    if(!T[l]) l = 'pt';
-    document.documentElement.lang = l;
+    L = T[l] ? l : 'pt';
+    var D = T[L];
+    document.documentElement.lang = L;
     document.querySelectorAll('[data-t]').forEach(function(el){
-      var k = el.getAttribute('data-t');
-      if (T[l][k] !== undefined) { if (k === 'sobreTags') el.innerHTML = T[l][k]; else el.textContent = T[l][k]; }
+      var k = el.getAttribute('data-t'), v = D[k];
+      if (v === undefined) return;
+      if (k === 'pilula') v = emDezembro ? v.replace('{d}', dia) : D.pilulaFora;
+      if (el.hasAttribute('data-html')) el.innerHTML = v; else el.textContent = v;
+      if (el.classList.contains('palavras')) partirPalavras(el);
     });
-    document.querySelectorAll('.langs button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === l)); });
-    document.title = TITULOS[l];
-    try { localStorage.setItem('rp-lang', l); } catch(e) {}
-    var u = new URL(location.href); u.searchParams.set('lang', l); history.replaceState(null, '', u.toString());
+    var f = document.getElementById('faqLista'); f.innerHTML = '';
+    D.faq.forEach(function(q, i){
+      var d = document.createElement('details'); if (i === 0) d.open = true;
+      var s = document.createElement('summary'); s.textContent = q[0];
+      var p = document.createElement('p'); p.textContent = q[1];
+      d.appendChild(s); d.appendChild(p); f.appendChild(d);
+    });
+    document.querySelectorAll('.langs button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === L)); });
+    document.title = TITULOS[L];
+    guardar('rp-lang', L); guardar('rp-advento-lang', L);
+    var u = new URL(location.href); u.searchParams.set('lang', L); history.replaceState(null, '', u.toString());
+    // O calendário aberto acompanha a língua
+    var fr = document.getElementById('iAdvento');
+    if (fr.getAttribute('src')) fr.src = urlAdvento();
+    verificarVideo();
+    observarPalavras();
   }
+
+  function urlAdvento(){ return '/rubenpereira/advento?embed=1&lang=' + L; }
+
+  // Vídeo de apresentação por língua: só aparece o botão quando o ficheiro existe
+  function verificarVideo(){
+    var l = L;
+    function mostrar(ok){
+      document.querySelectorAll('[data-so-video]').forEach(function(el){ el.hidden = !ok; });
+      document.querySelectorAll('[data-sem-video]').forEach(function(el){ el.hidden = ok; });
+    }
+    if (temVideo[l] !== undefined) { mostrar(temVideo[l]); return; }
+    mostrar(false);
+    fetch('/rubenpereira/intro-' + l + '.mp4', { method: 'HEAD' }).then(function(r){
+      temVideo[l] = r.ok && /video/.test(r.headers.get('content-type') || '');
+      if (l === L) mostrar(temVideo[l]);
+    }).catch(function(){ temVideo[l] = false; });
+  }
+
+  // Modais
+  var ultimoFoco = null;
+  function abrir(id){
+    var m = document.getElementById(id); if (!m) return;
+    ultimoFoco = document.activeElement;
+    if (id === 'mAdvento') {
+      var fr = document.getElementById('iAdvento');
+      if (!fr.getAttribute('src')) fr.src = urlAdvento();
+      guardar('rp-advento-visto', String(dia) + '-' + mes);
+    }
+    if (id === 'mVideo') {
+      var v = document.getElementById('vIntro');
+      // No telemóvel ao alto vai a versão vertical (1080×1920 na origem)
+      var vertical = window.innerWidth < 700 && window.innerHeight > window.innerWidth;
+      var src = '/rubenpereira/intro-' + L + (vertical ? '-vertical' : '') + '.mp4';
+      if (v.getAttribute('src') !== src) v.setAttribute('src', src);
+      setTimeout(function(){ var p = v.play(); if (p && p.catch) p.catch(function(){}); }, 250);
+    }
+    m.classList.add('aberto'); document.body.classList.add('preso');
+    var fx = m.querySelector('.fechar'); if (fx) fx.focus();
+  }
+  function fechar(m){
+    m.classList.remove('aberto'); document.body.classList.remove('preso');
+    if (m.id === 'mVideo') { try { document.getElementById('vIntro').pause(); } catch(e) {} }
+    if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus();
+    if (location.hash === '#calendario') history.replaceState(null, '', location.pathname + location.search);
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('[data-abre]');
+    if (a) { e.preventDefault(); abrir(a.getAttribute('data-abre') === 'video' ? 'mVideo' : 'mAdvento'); return; }
+    var f = e.target.closest('[data-fecha]');
+    if (f) { fechar(f.closest('.modal')); return; }
+    if (e.target.classList && e.target.classList.contains('modal')) fechar(e.target);
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') document.querySelectorAll('.modal.aberto').forEach(fechar);
+  });
+
+  // 25 caixas
+  var cx = document.getElementById('caixas');
+  for (var i = 1; i <= 25; i++) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'caixa'; b.textContent = (i < 10 ? '0' : '') + i;
+    b.setAttribute('data-abre', 'advento'); b.setAttribute('aria-label', 'Dia ' + i);
+    if (mes === 11 && i === dia) b.classList.add('hoje');
+    else if (mes === 11 && i < dia) b.classList.add('passou');
+    cx.appendChild(b);
+  }
+
+  // Línguas
   document.querySelectorAll('.langs button').forEach(function(b){ b.addEventListener('click', function(){ aplicar(b.getAttribute('data-lang')); }); });
   var q = new URLSearchParams(location.search).get('lang');
-  var g = null; try { g = localStorage.getItem('rp-lang'); } catch(e) {}
-  aplicar(q || g || (navigator.language || 'pt').slice(0,2).toLowerCase());
+  aplicar(q || ler('rp-lang') || (navigator.language || 'pt').slice(0,2).toLowerCase());
 
-  // Secções que entram ao deslizar
+  // O calendário abre sozinho: em dezembro, uma vez por dia; ou com #calendario
+  var visto = ler('rp-advento-visto') === String(dia) + '-' + mes;
+  if (location.hash === '#calendario' || location.hash === '#advento-abrir') setTimeout(function(){ abrir('mAdvento'); }, 400);
+  else if (emDezembro && !visto) setTimeout(function(){ if (!document.querySelector('.modal.aberto')) abrir('mAdvento'); }, 1600);
+
+  // Revelação ao deslizar
+  var io = null;
   if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }); }, { threshold: .12 });
-    document.querySelectorAll('section.sec').forEach(function(s){ io.observe(s); });
-  } else {
-    document.querySelectorAll('section.sec').forEach(function(s){ s.classList.add('vis'); });
-  }
-
-  // Retrato: inclinação 3D que segue o cursor
-  var r = document.getElementById('retrato');
-  if (r && window.matchMedia('(pointer:fine)').matches) {
-    r.addEventListener('mousemove', function(e){
-      var b = r.getBoundingClientRect(), x = (e.clientX - b.left)/b.width - .5, y = (e.clientY - b.top)/b.height - .5;
-      r.style.transform = 'perspective(900px) rotateY(' + (x*8) + 'deg) rotateX(' + (-y*8) + 'deg)';
+    io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }); }, { threshold: .14, rootMargin: '0px 0px -40px 0px' });
+    document.querySelectorAll('.rev').forEach(function(s, i){ s.style.transitionDelay = (s.closest('.heroi') ? i*90 : 0) + 'ms'; io.observe(s); });
+  } else document.querySelectorAll('.rev').forEach(function(s){ s.classList.add('vis'); });
+  function observarPalavras(){
+    document.querySelectorAll('.palavras').forEach(function(el){
+      if (!io) { el.classList.add('vis'); return; }
+      el.classList.remove('vis'); io.observe(el);
     });
-    r.addEventListener('mouseleave', function(){ r.style.transform = ''; });
+  }
+  observarPalavras();
+
+  // Cabeçalho, progresso, barra fixa
+  var topo = document.getElementById('topo'), prog = document.getElementById('progresso'), barra = document.getElementById('barra');
+  function rolar(){
+    var y = window.scrollY, h = document.documentElement.scrollHeight - window.innerHeight;
+    topo.classList.toggle('cheio', y > 10);
+    prog.style.width = (h > 0 ? (y/h)*100 : 0) + '%';
+    barra.classList.toggle('vis', y > window.innerHeight*.7 && (h - y) > 300);
+  }
+  window.addEventListener('scroll', rolar, { passive: true }); rolar();
+
+  var fino = window.matchMedia('(pointer:fine)').matches;
+  var reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (fino && !reduzir) {
+    // Luz que segue o cursor
+    var luz = document.getElementById('luz');
+    window.addEventListener('mousemove', function(e){ luz.style.opacity = 1; luz.style.left = e.clientX + 'px'; luz.style.top = e.clientY + 'px'; }, { passive: true });
+    // Retrato em 3D
+    var mo = document.getElementById('moldura');
+    mo.addEventListener('mousemove', function(e){
+      var r = mo.getBoundingClientRect(), x = (e.clientX - r.left)/r.width - .5, y = (e.clientY - r.top)/r.height - .5;
+      mo.style.transform = 'perspective(1000px) rotateY(' + (x*9) + 'deg) rotateX(' + (-y*9) + 'deg)';
+    });
+    mo.addEventListener('mouseleave', function(){ mo.style.transform = ''; });
+    // Botões magnéticos
+    document.querySelectorAll('.magnetico').forEach(function(b){
+      b.addEventListener('mousemove', function(e){
+        var r = b.getBoundingClientRect();
+        b.style.transform = 'translate(' + ((e.clientX - r.left - r.width/2)*.18) + 'px,' + ((e.clientY - r.top - r.height/2)*.3) + 'px)';
+      });
+      b.addEventListener('mouseleave', function(){ b.style.transform = ''; });
+    });
   }
 
-  // Campo de partículas em Three.js (WebGL). Sem WebGL, fica só o fundo CSS.
-  var reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Fundo em Three.js: poeira dourada e velas a subir
   function campo(){
     if (!window.THREE || reduzir) return;
     var cv = document.getElementById('campo');
@@ -281,37 +811,44 @@
     ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     var cena = new THREE.Scene();
     var cam = new THREE.PerspectiveCamera(55, 1, .1, 100); cam.position.z = 22;
-    var n = window.innerWidth < 760 ? 900 : 2200, pos = new Float32Array(n*3), cor = new Float32Array(n*3);
-    var c1 = new THREE.Color('#2ED3B7'), c2 = new THREE.Color('#F2B33D');
-    for (var i=0;i<n;i++){
-      var rad = 14 + Math.random()*26, th = Math.random()*Math.PI*2, ph = Math.acos(2*Math.random()-1);
-      pos[i*3] = rad*Math.sin(ph)*Math.cos(th); pos[i*3+1] = rad*Math.sin(ph)*Math.sin(th)*.6; pos[i*3+2] = rad*Math.cos(ph);
-      var c = Math.random() < .8 ? c1 : c2; cor[i*3]=c.r; cor[i*3+1]=c.g; cor[i*3+2]=c.b;
+    var movel = window.innerWidth < 760;
+    var n = movel ? 700 : 1800, pos = new Float32Array(n*3), vel = new Float32Array(n);
+    for (var i=0;i<n;i++){ pos[i*3]=(Math.random()-.5)*60; pos[i*3+1]=(Math.random()-.5)*40; pos[i*3+2]=(Math.random()-.5)*30; vel[i]=.004+Math.random()*.012; }
+    var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+    var pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: .08, color: 0xE9C46A, transparent: true, opacity: .75, depthWrite: false }));
+    cena.add(pts);
+    // Velas (candlesticks) ao fundo, à direita
+    var velas = new THREE.Group();
+    var m1 = new THREE.MeshBasicMaterial({ color: 0xD2A63C, transparent: true, opacity: .22 });
+    var m2 = new THREE.MeshBasicMaterial({ color: 0xE9C46A, transparent: true, opacity: .35 });
+    var alt = 2;
+    for (var k=0;k<14;k++){
+      alt = Math.max(1, alt + (Math.random()-.35)*1.6);
+      var corpo = new THREE.Mesh(new THREE.BoxGeometry(.5, alt, .5), m1);
+      corpo.position.set(k*1.1, alt/2 + k*.35, 0); velas.add(corpo);
+      var pavio = new THREE.Mesh(new THREE.BoxGeometry(.06, alt + 1.4, .06), m2);
+      pavio.position.copy(corpo.position); velas.add(pavio);
     }
-    var geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
-    geo.setAttribute('color', new THREE.BufferAttribute(cor,3));
-    var mat = new THREE.PointsMaterial({ size: .09, vertexColors: true, transparent: true, opacity: .85, depthWrite: false });
-    var pts = new THREE.Points(geo, mat); cena.add(pts);
-    // Anéis wireframe a rodar
-    var anel = new THREE.Mesh(new THREE.TorusGeometry(7.5, .02, 8, 140), new THREE.MeshBasicMaterial({ color: 0x2ED3B7, transparent: true, opacity: .35 }));
-    anel.rotation.x = Math.PI/2.6; cena.add(anel);
-    var anel2 = new THREE.Mesh(new THREE.TorusGeometry(10.5, .015, 8, 160), new THREE.MeshBasicMaterial({ color: 0xF2B33D, transparent: true, opacity: .25 }));
-    anel2.rotation.x = Math.PI/1.9; anel2.rotation.y = .4; cena.add(anel2);
+    velas.position.set(movel ? -2 : 4, -9, -12); velas.rotation.y = -.35; cena.add(velas);
     var mx = 0, my = 0;
-    window.addEventListener('mousemove', function(e){ mx = e.clientX/window.innerWidth - .5; my = e.clientY/window.innerHeight - .5; });
+    window.addEventListener('mousemove', function(e){ mx = e.clientX/window.innerWidth - .5; my = e.clientY/window.innerHeight - .5; }, { passive: true });
     function ajustar(){ var w = window.innerWidth, h = window.innerHeight; ren.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix(); }
     ajustar(); window.addEventListener('resize', ajustar);
+    var visivel = true; document.addEventListener('visibilitychange', function(){ visivel = !document.hidden; if (visivel) requestAnimationFrame(loop); });
     var t0 = performance.now();
-    (function loop(t){
-      var s = (t - t0)/1000;
-      pts.rotation.y = s*.02 + mx*.25; pts.rotation.x = my*.15;
-      anel.rotation.z = s*.12; anel2.rotation.z = -s*.08;
-      cam.position.x += (mx*4 - cam.position.x)*.03; cam.position.y += (-my*3 - cam.position.y)*.03;
+    function loop(t){
+      if (!visivel) return;
+      var s = (t - t0)/1000, p = geo.attributes.position.array;
+      for (var i=0;i<n;i++){ p[i*3+1] += vel[i]; if (p[i*3+1] > 20) p[i*3+1] = -20; }
+      geo.attributes.position.needsUpdate = true;
+      velas.position.y = -9 - window.scrollY*.004;
+      velas.children.forEach(function(c, j){ c.scale.y = 1 + Math.sin(s*.8 + j*.6)*.06; });
+      cam.position.x += (mx*3 - cam.position.x)*.03; cam.position.y += (-my*2 - cam.position.y)*.03;
       cam.lookAt(0,0,0);
       ren.render(cena, cam);
       requestAnimationFrame(loop);
-    })(t0);
+    }
+    requestAnimationFrame(loop);
   }
   if (window.THREE) campo(); else window.addEventListener('load', campo);
 })();
