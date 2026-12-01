@@ -40,8 +40,10 @@ export function lerImagemDataUrl(dataUrl: unknown): { imagem: ImagemIA; hash: st
 }
 
 /** Prompt da validação. A IA só responde se a prova bate com a cripto do dia. */
-export function promptValidacao(cripto: string): string {
+export function promptValidacao(cripto: string, agora: Date = new Date()): string {
+  const hoje = agora.toLocaleDateString('pt-PT', { timeZone: 'Europe/Lisbon', day: 'numeric', month: 'long', year: 'numeric' })
   return [
+    `Data de hoje: ${hoje}. O teu conhecimento pode estar desatualizado: confia nesta data. Datas até hoje, inclusive, são válidas; só uma data DEPOIS de hoje é suspeita.`,
     `Analisa a imagem enviada. Pergunta: é um comprovativo REAL de compra de ${cripto} (recibo, extrato, ordem ou ecrã de uma app/corretora/exchange com a compra concluída)?`,
     'Aceita: confirmação de compra ou extrato com o ativo, quantidade e data.',
     'Rejeita: fotos de outras coisas, prints de gráficos, capturas de conversa, comprovativos de outra cripto, imagens editadas ou sem data/valor visível.',
