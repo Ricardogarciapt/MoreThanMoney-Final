@@ -5,7 +5,7 @@ import { DIAS_PARA_PREMIUM, ganhouPremium } from '@/lib/rubenpereira/advento'
 
 export const dynamic = 'force-dynamic'
 
-// Painel do calendário de advento do Rúben: só admin.
+// Painel do calendário de advento do Ruben: só admin.
 export async function GET(req: NextRequest) {
   const negado = await requireAdmin(req)
   if (negado) return negado

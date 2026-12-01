@@ -53,7 +53,7 @@ const nextConfig = {
         // Painel pessoal do Ricardo (só admin; a API é que guarda o acesso).
         { source: '/ricardogarcia/painel', destination: '/ricardogarcia/painel.html' },
         { source: '/ricardogarcia/app', destination: '/ricardogarcia/app.html' },
-        // Landing do Rúben Pereira (PT/FR/EN, seletor na página) e o calendário de advento cripto.
+        // Landing do Ruben Pereira (PT/FR/EN, seletor na página) e o calendário de advento cripto.
         { source: '/rubenpereira', destination: '/rubenpereira/index.html' },
         { source: '/rubenpereira/', destination: '/rubenpereira/index.html' },
         { source: '/rubenpereira/advento', destination: '/rubenpereira/advento/index.html' },
