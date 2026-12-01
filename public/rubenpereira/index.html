@@ -321,6 +321,7 @@
   .saida strong{display:block;font:400 clamp(34px,4vw,48px)/1.1 Anton,sans-serif;margin-top:6px}
   .saida p{margin:0;color:var(--suave);font-size:14.5px}
 
+  @media (min-width:1080px){.produtos.tres{grid-template-columns:repeat(3,1fr)}}
   .livro-capa{display:block;width:170px;margin:-8px auto 6px;filter:drop-shadow(0 24px 30px rgba(0,0,0,.6));transition:transform .5s}
   .prod:hover .livro-capa{transform:translateY(-6px) rotate(-2deg)}
 
@@ -501,14 +502,14 @@
         <h2 class="palavras" data-t="proT"></h2>
         <p data-t="proP"></p>
       </div>
-      <div class="produtos">
+      <div class="produtos tres" id="produtosGrelha">
         <article class="prod rev">
           <span class="etq" data-t="appE"></span>
           <h3 data-t="appN"></h3>
           <div class="preco ouro" data-t="appPreco"></div>
           <p data-t="appP"></p>
           <div class="esp"></div>
-          <a class="btn seg" href="/downloads/missao.apk" data-t="appC"></a>
+          <a class="btn seg" href="/missao" data-missao-app="rubenpereira" data-t="appC"></a>
         </article>
         <article class="prod rev">
           <span class="etq" data-t="livE"></span>
@@ -528,7 +529,8 @@
           <div class="esp"></div>
           <a class="btn prim" href="/marketplace/bootcamp-a-primeira-chave" data-t="curC"></a>
         </article>
-        <article class="prod rev">
+        <!-- Loja 3D do Rúben: pronta a ligar (LOJA_ATIVA no script) quando estiver terminada -->
+        <article class="prod rev" data-loja hidden>
           <span class="etq" data-t="lojE"></span>
           <h3 data-t="lojN"></h3>
           <p data-t="lojP"></p>
@@ -800,7 +802,7 @@
         ['Quanto tempo tens por dia?', ['5 minutos','Um hábito pequeno'], ['15 a 30 minutos','Ler e praticar'], ['1 hora ou mais','Estudar a sério']],
         ['O que queres primeiro?', ['Perceber sem gastar','Grátis'], ['Um guia curto e prático','Ler ao meu ritmo'], ['O caminho completo','Com certificado']]
       ],
-      rApp:['Começa pela app Missão e pelo advento','Missões diárias de 5 minutos e uma caixa por dia em dezembro. Ganhas o hábito antes de gastar um cêntimo.','Abrir o calendário','/rubenpereira#calendario','Descarregar a app','/downloads/missao.apk'],
+      rApp:['Começa pela app Missão e pelo advento','Missões diárias de 5 minutos e uma caixa por dia em dezembro. Ganhas o hábito antes de gastar um cêntimo.','Abrir o calendário','/rubenpereira#calendario','Descarregar a app','/missao'],
       rLiv:['O livro «A Primeira Chave» é o teu passo','Lês em poucas horas o que cada cripto é, como comprar em segurança e o que evitar. Depois decides se queres ir mais longe.','Comprar o livro · 17 €','/ebooks/a-primeira-chave','Ver a aula grátis','#aula'],
       rPrg:['O Programa Completo foi feito para ti','15 módulos em 3 níveis, aulas narradas pelo Rúben, PDFs e exame final com certificado. Do zero a um plano teu.','Entrar no programa · 497 €','/marketplace/bootcamp-a-primeira-chave','Ver o que tem dentro','#programa'],
       prgK:'O programa por dentro', prgT:'15 módulos. 3 níveis. Um plano teu.', prgP:'Cada nível acaba com uma missão prática. Escolhe um nível para ver os módulos.',
@@ -830,7 +832,7 @@
         ['Combien de temps as-tu par jour ?', ['5 minutes','Une petite habitude'], ['15 à 30 minutes','Lire et pratiquer'], ['1 heure ou plus','Étudier sérieusement']],
         ['Que veux-tu d’abord ?', ['Comprendre sans dépenser','Gratuit'], ['Un guide court et pratique','À mon rythme'], ['Le parcours complet','Avec certificat']]
       ],
-      rApp:['Commence par l’app Mission et l’Avent','Des missions de 5 minutes par jour et une case par jour en décembre. Tu prends l’habitude avant de dépenser un centime.','Ouvrir le calendrier','/rubenpereira#calendario','Télécharger l’app','/downloads/missao.apk'],
+      rApp:['Commence par l’app Mission et l’Avent','Des missions de 5 minutes par jour et une case par jour en décembre. Tu prends l’habitude avant de dépenser un centime.','Ouvrir le calendrier','/rubenpereira#calendario','Télécharger l’app','/missao'],
       rLiv:['Le livre « La Première Clé » est ton étape','En quelques heures, tu sais ce qu’est chaque crypto, comment acheter en sécurité et quoi éviter. Ensuite, tu décides d’aller plus loin.','Acheter le livre · 17 €','/ebooks/a-primeira-chave','Voir la leçon gratuite','#aula'],
       rPrg:['Le Programme Complet est fait pour toi','15 modules sur 3 niveaux, leçons racontées par Rúben, PDF et examen final avec certificat. De zéro à ton propre plan.','Rejoindre le programme · 497 €','/marketplace/bootcamp-a-primeira-chave','Voir le contenu','#programa'],
       prgK:'Le programme de l’intérieur', prgT:'15 modules. 3 niveaux. Ton plan.', prgP:'Chaque niveau se termine par une mission pratique. Choisis un niveau pour voir les modules.',
@@ -860,7 +862,7 @@
         ['How much time do you have per day?', ['5 minutes','A small habit'], ['15 to 30 minutes','Read and practise'], ['1 hour or more','Study seriously']],
         ['What do you want first?', ['Understand without spending','Free'], ['A short, practical guide','At my own pace'], ['The complete path','With certificate']]
       ],
-      rApp:['Start with the Mission app and the Advent calendar','5-minute daily missions and one box a day in December. You build the habit before spending a cent.','Open the calendar','/rubenpereira#calendario','Download the app','/downloads/missao.apk'],
+      rApp:['Start with the Mission app and the Advent calendar','5-minute daily missions and one box a day in December. You build the habit before spending a cent.','Open the calendar','/rubenpereira#calendario','Download the app','/missao'],
       rLiv:['The book “The First Key” is your step','In a few hours you learn what each crypto is, how to buy safely and what to avoid. Then you decide whether to go further.','Buy the book · €17','/ebooks/a-primeira-chave','Watch the free lesson','#aula'],
       rPrg:['The Full Programme was made for you','15 modules across 3 levels, lessons narrated by Rúben, PDFs and a final exam with certificate. From zero to a plan of your own.','Join the programme · €497','/marketplace/bootcamp-a-primeira-chave','See what is inside','#programa'],
       prgK:'Inside the programme', prgT:'15 modules. 3 levels. Your plan.', prgP:'Each level ends with a practical mission. Pick a level to see its modules.',
@@ -997,6 +999,10 @@
     cx.appendChild(b);
   }
 
+  // Loja 3D (STRATO): muda para true quando a loja estiver terminada
+  var LOJA_ATIVA = false;
+  if (LOJA_ATIVA) { document.querySelectorAll('[data-loja]').forEach(function(x){ x.hidden = false; }); document.getElementById('produtosGrelha').classList.remove('tres'); }
+
   // ===== v3: secções interativas =====
   var nivelAtivo = 0, quizPasso = 0, quizPts = [];
   function moeda(v){ return new Intl.NumberFormat(L === 'en' ? 'en-IE' : L === 'fr' ? 'fr-FR' : 'pt-PT', { style:'currency', currency:'EUR', maximumFractionDigits: v < 100 ? 2 : 0 }).format(v); }
@@ -1047,7 +1053,7 @@
     var t = el('div'); t.appendChild(el('h3', null, r[0])).style.margin = '0'; t.appendChild(el('p', null, r[1]));
     var ct = el('div', 'ctas');
     var a1 = el('a', 'btn prim', r[2]); a1.href = r[3]; ct.appendChild(a1);
-    var a2 = el('a', 'btn seg', r[4]); a2.href = r[5]; ct.appendChild(a2);
+    var a2 = el('a', 'btn seg', r[4]); a2.href = r[5]; if (r[5] === '/missao') a2.setAttribute('data-missao-app', 'rubenpereira'); ct.appendChild(a2);
     var rf = el('button', 'ligeiro', D.qRefazer); rf.type = 'button'; rf.addEventListener('click', function(){ quizPasso = 0; quizPts = []; desenharQuiz(); }); ct.appendChild(rf);
     t.appendChild(ct); res.appendChild(t); c.appendChild(res);
     // O calendário abre na própria página
@@ -1227,5 +1233,6 @@
   if (window.THREE) campo(); else window.addEventListener('load', campo);
 })();
 </script>
+<script src="/missao/escolher-app.js" defer></script>
 </body>
 </html>
