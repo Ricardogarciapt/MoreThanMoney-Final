@@ -337,7 +337,7 @@ async function doTelegram(db: SupabaseClient): Promise<Ingerido> {
 async function doInstagram(db: SupabaseClient): Promise<Ingerido> {
   const comentarios = await db
     .from('ig_leads')
-    .select('comment_id, commenter, keyword, intent, comment_text, created_at')
+    .select('comment_id, commenter, keyword, intent, comment_text, created_at, ig_username')
     .order('created_at', { ascending: false })
     .limit(200)
 
@@ -355,13 +355,15 @@ async function doInstagram(db: SupabaseClient): Promise<Ingerido> {
    * para quem vai falar com ela: quem comentou «Premium» e «DESAFIO» está mais quente do que quem
    * comentou uma vez.
    */
-  const porPessoa = new Map<string, { quem: string; palavras: string[]; textos: string[] }>()
+  const porPessoa = new Map<string, { quem: string; palavras: string[]; textos: string[]; circlehub: boolean }>()
   for (const r of comentarios.data ?? []) {
     const l = r as Record<string, unknown>
     const quem = nomeUtil(l.commenter as string)
     if (quem === 'Sem nome') continue // sem pessoa não há negócio
     const chave = quem.toLowerCase()
-    const acc = porPessoa.get(chave) ?? { quem, palavras: [], textos: [] }
+    const acc = porPessoa.get(chave) ?? { quem, palavras: [], textos: [], circlehub: false }
+    // Veio do Instagram do Circle Hub (marca em inglês): quem lhe escrever tem de saber.
+    if (String(l.intent ?? '').startsWith('circlehub:')) acc.circlehub = true
     const palavra = (l.keyword as string) ?? ''
     if (palavra && !acc.palavras.includes(palavra)) acc.palavras.push(palavra)
     const texto = ((l.comment_text as string) ?? '').trim()
@@ -385,7 +387,7 @@ async function doInstagram(db: SupabaseClient): Promise<Ingerido> {
       origem: 'instagram',
       estado: 'lead',
       nota:
-        `Comentou no Instagram` +
+        (acc.circlehub ? `Comentou no Instagram do Circle Hub (marca em inglês, falar como Circle Hub)` : `Comentou no Instagram`) +
         (acc.palavras.length ? ` (${acc.palavras.map((p) => `«${p}»`).join(', ')})` : '') +
         (acc.textos.length ? `: ${acc.textos.join(' | ')}` : ''),
     })
