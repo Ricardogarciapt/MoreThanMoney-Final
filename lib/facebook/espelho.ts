@@ -47,7 +47,7 @@ async function graph(caminho: string, params: Record<string, string>, metodo: "G
  * O token guardado pode já ser o da Página ou ser de um utilizador de sistema com acesso a ela.
  * No segundo caso pede-se o token da Página; no primeiro a Meta recusa o campo e usa-se o mesmo.
  */
-async function tokenDaPagina(pagina: string, token: string): Promise<string> {
+export async function tokenDaPagina(pagina: string, token: string): Promise<string> {
   try {
     const j = await graph(pagina, { fields: "access_token", access_token: token }, "GET")
     if (typeof j?.access_token === "string" && j.access_token) return j.access_token
