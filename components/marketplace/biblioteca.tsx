@@ -165,11 +165,14 @@ export default function Biblioteca() {
  */
 // Livros que também têm versão em francês (conteudo-privado/ebooks/<slug>-fr/).
 const COM_FRANCES = new Set(["a-primeira-chave"])
+// Os livros do Circle Hub existem em PT e EN (sem espanhol).
+const linguasDe = (slug: string): ("en" | "es" | "fr")[] =>
+  slug.startsWith("circlehub-") ? ["en"] : COM_FRANCES.has(slug) ? ["en", "es", "fr"] : ["en", "es"]
 
 function versoesEbook(url: string): { lingua: "EN" | "ES" | "FR"; url: string }[] {
   const m = url.match(/^(.*)\/api\/ebooks\/([a-z0-9-]+?)(\?.*)?$/)
   if (!m || /-(en|es|fr)$/.test(m[2])) return []
-  const linguas: ("en" | "es" | "fr")[] = COM_FRANCES.has(m[2]) ? ["en", "es", "fr"] : ["en", "es"]
+  const linguas = linguasDe(m[2])
   return linguas.map((l) => ({
     lingua: l.toUpperCase() as "EN" | "ES" | "FR",
     url: `${m[1]}/api/ebooks-traducoes/${m[2]}-${l}${m[3] ?? ""}`,
