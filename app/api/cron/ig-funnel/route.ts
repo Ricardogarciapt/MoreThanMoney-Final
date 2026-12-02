@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { isCronAuthorized } from "@/lib/cron-auth"
 import { runIgFunnel } from "@/lib/instagram/funnel"
 import { reenviarDmsPorSair } from "@/lib/instagram/setter"
+import { runFbFunil } from "@/lib/facebook/funil-paginas"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 120
@@ -21,8 +22,11 @@ export async function GET(request: NextRequest) {
   // partir daí ficam `expirado` e nunca saem (lib/envios-aprovacao.ts, `dm_ao_comentador`).
   let reenvio = { enviadas: 0, expiradas: 0 }
   try { reenvio = await reenviarDmsPorSair() } catch {}
+  // As Páginas do Facebook (MTM e Ricardo Garcia) com as mesmas palavras-chave (lib/facebook/funil-paginas.ts).
+  let facebook: Awaited<ReturnType<typeof runFbFunil>> = []
+  try { facebook = await runFbFunil() } catch (e) { console.error("[ig-funnel] facebook:", e) }
   const dms = result.accounts.reduce((s, a) => s + a.dmsSent, 0)
   const leads = result.accounts.reduce((s, a) => s + a.leads, 0)
-  console.log(`[ig-funnel] leads=${leads} dms=${dms} ::`, JSON.stringify(result.accounts))
-  return NextResponse.json({ leads, dms, reenvio, ...result })
+  console.log(`[ig-funnel] leads=${leads} dms=${dms} ::`, JSON.stringify(result.accounts), "facebook:", JSON.stringify(facebook))
+  return NextResponse.json({ leads, dms, reenvio, facebook, ...result })
 }

@@ -160,7 +160,7 @@ async function intencoesEditaveis(): Promise<Intent[]> {
   return cacheIntencoes.lista
 }
 
-async function detectIntent(text: string): Promise<Intent | null> {
+export async function detectIntent(text: string): Promise<Intent | null> {
   const up = (text || "").toUpperCase()
   // As editáveis primeiro: quem escreveu uma regra no ecrã espera que ela ganhe ao que está no
   // código, e não o contrário.
