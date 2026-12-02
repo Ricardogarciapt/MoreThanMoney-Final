@@ -153,6 +153,19 @@ export async function responderMensagem(m: MensagemRecebida): Promise<{ resultad
     return { resultado: 'repetida' }
   }
 
+  /**
+   * CIRCLE HUB (02/12/2026): a Página e o @circlehub.online são outra marca, em inglês. O closer
+   * da casa responderia em português com links da casa, por isso aqui sai uma resposta fixa do
+   * Circle Hub (guia + sinais gratuitos), no máximo uma por pessoa a cada 24 h. O resto da
+   * conversa fica para uma pessoa, na caixa da Página.
+   */
+  {
+    const { PAGINA_CIRCLEHUB, eContaCircleHub, tokenCircleHub } = await import('@/lib/circlehub/instagram')
+    if (m.contaId === PAGINA_CIRCLEHUB || (m.canal === 'instagram' && (await eContaCircleHub(m.contaId)))) {
+      return responderCircleHub(m, texto, tokenCircleHub)
+    }
+  }
+
   const igConta = m.canal === 'instagram' ? m.contaId : igDaPagina(m.contaId)
   if (candidateTokensForIgAccount(igConta).length === 0) {
     await supabase.from('ig_dm_log').update({ status: 'error', error: 'sem token' }).eq('mid', m.mid)
@@ -237,6 +250,39 @@ export async function responderMensagem(m: MensagemRecebida): Promise<{ resultad
     } catch {}
     return { resultado: 'erro', erro }
   }
+}
+
+async function responderCircleHub(
+  m: MensagemRecebida,
+  texto: string,
+  tokenCircleHub: () => Promise<string | undefined>,
+): Promise<{ resultado: ResultadoDm; erro?: string }> {
+  const supabase = getSupabaseAdmin()
+  const { count } = await supabase
+    .from('ig_dm_log')
+    .select('mid', { count: 'exact', head: true })
+    .eq('sender_id', m.remetente)
+    .eq('account_id', m.contaId)
+    .eq('status', 'replied')
+    .gte('created_at', new Date(Date.now() - 24 * 3_600_000).toISOString())
+  if ((count ?? 0) > 0) {
+    await supabase.from('ig_dm_log').update({ status: 'circlehub_humano' }).eq('mid', m.mid)
+    return { resultado: 'ignorada' }
+  }
+  const token = await tokenCircleHub()
+  if (!token) {
+    await supabase.from('ig_dm_log').update({ status: 'error', error: 'sem token Circle Hub' }).eq('mid', m.mid)
+    return { resultado: 'erro', erro: 'sem token Circle Hub' }
+  }
+  const { respostaDmCircleHub } = await import('@/lib/circlehub/funil-instagram')
+  const { sendInstagramDm } = await import('@/lib/instagram/dm-closer')
+  const reply = respostaDmCircleHub(texto)
+  const sent = await sendInstagramDm(m.contaId, m.remetente, reply, token)
+  await supabase
+    .from('ig_dm_log')
+    .update({ reply, status: sent.ok ? 'replied' : 'error', error: sent.ok ? null : sent.error })
+    .eq('mid', m.mid)
+  return sent.ok ? { resultado: 'respondida' } : { resultado: 'erro', erro: sent.error }
 }
 
 type Messaging = {
