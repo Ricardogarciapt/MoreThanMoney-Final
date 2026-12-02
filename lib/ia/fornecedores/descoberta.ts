@@ -35,7 +35,7 @@ import { resumirErro } from './comum'
 
 /** Texto que denuncia um NOME de modelo morto — e não a chave, o crédito ou o serviço. */
 const TEXTO_DE_MODELO_MORTO =
-  /model[^.]*?(does not exist|not found|no longer available|decommissioned|deprecated|is not supported|has been retired)|unknown model|no such model|not have access to it/i
+  /model[^.]*?(does not exist|not found|no longer available|decommissioned|deprecated|is not supported|has been retired)|unknown model|no such model|not have access to it|toolcall model requires|non-empty 'tools' array/i
 
 export function ehErroDeModelo(err: unknown): err is ErroFornecedor {
   if (!(err instanceof ErroFornecedor)) return false
