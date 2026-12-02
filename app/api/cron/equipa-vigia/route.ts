@@ -5,12 +5,9 @@ import { sendTelegramChannelMessage } from '@/lib/mtmcopy/telegram-bot'
 import { chatDeAdminDoAmbiente } from '@/lib/telegram-admin-menu'
 import {
   chaveComissao,
-  chaveNegocioParado,
   chaveRank,
   decidirAvisos,
-  semanasParadas,
   textoComissoesNovas,
-  textoNegociosParados,
   textoRanksSubidos,
   type Candidato,
 } from '@/lib/telegram-admin-equipa-avisos'
@@ -23,9 +20,10 @@ export const maxDuration = 60
 /**
  * O VIGIA DA EQUIPA — o que o dono tem de saber sem ir procurar.
  *
- * Três avisos, e não mais: comissão nova (alguém trabalhou e está à espera de um sim), negócio
- * parado (dinheiro a evaporar-se em silêncio), subida de rank (boa notícia, e uma mudança no que
- * se lhe paga). Todos vão para o chat dele e para mais nenhum.
+ * Dois avisos, e não mais: comissão nova (alguém trabalhou e está à espera de um sim) e subida de
+ * rank (boa notícia, e uma mudança no que se lhe paga). Todos vão para o chat dele e para mais nenhum.
+ *
+ * 2026-12-02: os negócios parados saíram daqui por pedido do dono. Não se avisa sobre eles.
  *
  * O QUE ISTO NÃO FAZ, e é o mais importante: não decide nada. Não aprova uma comissão, não move um
  * negócio, não paga. Um cron que agisse sobre dinheiro sem ninguém confirmar era exactamente o
@@ -122,28 +120,7 @@ export async function GET(request: NextRequest) {
     await tratar('comissao_nova', candidatos, textoComissoesNovas)
   }
 
-  // ── 2. NEGÓCIOS PARADOS ───────────────────────────────────────────────────────────────────────
-  {
-    const { data } = await db
-      .from('vendas_negocios')
-      .select('id, nome, estado, atualizado_em')
-      .not('estado', 'in', '("ganho","perdido")')
-      .order('atualizado_em', { ascending: true })
-      .limit(500)
-    const candidatos: Candidato[] = []
-    for (const n of data ?? []) {
-      const x = n as { id: string; nome: string; estado: string; atualizado_em?: string }
-      const semanas = semanasParadas(x.atualizado_em, agora)
-      if (semanas < 1) continue
-      candidatos.push({
-        chave: chaveNegocioParado(String(x.id), semanas),
-        linha: `${x.nome} — ${x.estado}, parado há ${semanas} semana${semanas === 1 ? '' : 's'}`,
-      })
-    }
-    await tratar('negocio_parado', candidatos, textoNegociosParados)
-  }
-
-  // ── 3. SUBIDAS DE RANK ────────────────────────────────────────────────────────────────────────
+  // ── 2. SUBIDAS DE RANK ────────────────────────────────────────────────────────────────────────
   //
   // A subida deduz-se da AUSÊNCIA de aviso para o rank actual, e não de uma comparação com um
   // valor anterior guardado à parte: um segundo sítio a guardar «o rank de ontem» era um segundo
