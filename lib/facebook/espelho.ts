@@ -61,7 +61,13 @@ const eVideo = (u: string) => /\.(mp4|mov)(\?|$)/i.test(u)
 
 export async function espelharNoFacebook(post: Post, legenda: string, tokenIg: string | undefined): Promise<EspelhoFb> {
   if (!espelhoLigado()) return null
-  const alvo = PAGINA_DA_CONTA[String(post.ig_account_id)]
+  let alvo = PAGINA_DA_CONTA[String(post.ig_account_id)]
+  if (!alvo) {
+    // @circlehub.online → Página Circle Hub. Fica fora de PAGINA_DA_CONTA porque essa lista também
+    // alimenta o funil de comentários da MTM (em português, com links da MTM).
+    const ch = await import("@/lib/circlehub/instagram")
+    if (await ch.eContaCircleHub(post.ig_account_id)) alvo = { pagina: ch.PAGINA_CIRCLEHUB, nome: "Circle Hub" }
+  }
   if (!alvo || !tokenIg) return null
   if (post.media_type === "STORIES") return null
   const urls = (post.media_urls || []).filter(Boolean)

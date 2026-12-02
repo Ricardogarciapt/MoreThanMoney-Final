@@ -10,7 +10,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { agendarDia, type Resultado } from './motor'
 import { CRIADO_POR, type Perfil } from './tipos'
 
-const PERFIS: Perfil[] = ['mtm', 'ricardo']
+const PERFIS: Perfil[] = ['mtm', 'ricardo', 'circlehub']
 
 export async function garantirCarrosselDoDia(agora = new Date()): Promise<Resultado[]> {
   if (agora.getUTCHours() * 60 + agora.getUTCMinutes() < 7 * 60 + 15) return []

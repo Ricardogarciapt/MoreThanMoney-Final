@@ -21,11 +21,26 @@ const TEAL = '#0097b2'
 const TEAL_CLARO = '#19b5d1'
 const OURO = '#D2A63C'
 const OURO_CLARO = '#E9C46A'
+const LIMA = '#c8f169'
+const LIMA_CLARO = '#e2ffa8'
 
-type Estilo = { cor: string; cor2: string; fundo: string; nome: string; arroba: string }
+type Estilo = {
+  cor: string
+  cor2: string
+  fundo: string
+  nome: string
+  arroba: string
+  /** O brilho do fundo da marca (rgb sem alfa). */
+  brilho: string
+  /** Textos fixos das lâminas, na língua do perfil. */
+  t: { desliza: string; segue: string; comenta: (p: string) => string }
+}
+const PT = { desliza: 'DESLIZA', segue: 'SEGUE', comenta: (p: string) => `COMENTA «${p}»` }
+const EN = { desliza: 'SWIPE', segue: 'FOLLOW', comenta: (p: string) => `COMMENT "${p}"` }
 const ESTILO: Record<Perfil, Estilo> = {
-  ricardo: { cor: TEAL, cor2: TEAL_CLARO, fundo: '#0a0a0a', nome: 'Ricardo Garcia', arroba: '@ricardogarciapt' },
-  mtm: { cor: OURO, cor2: OURO_CLARO, fundo: '#0b0d12', nome: 'More Than Money', arroba: '@morethanmoney.pt' },
+  ricardo: { cor: TEAL, cor2: TEAL_CLARO, fundo: '#0a0a0a', nome: 'Ricardo Garcia', arroba: '@ricardogarciapt', brilho: '210,166,60', t: PT },
+  mtm: { cor: OURO, cor2: OURO_CLARO, fundo: '#0b0d12', nome: 'More Than Money', arroba: '@morethanmoney.pt', brilho: '210,166,60', t: PT },
+  circlehub: { cor: LIMA, cor2: LIMA_CLARO, fundo: '#0b0c10', nome: 'Circle Hub', arroba: '@circlehub.online', brilho: '200,241,105', t: EN },
 }
 
 export type Imagens = {
@@ -104,10 +119,10 @@ function LinhaGrande({ texto, tam }: { texto: string; tam: number }) {
   )
 }
 
-function Desliza({ cor }: { cor: string }) {
+function Desliza({ cor, texto = 'DESLIZA' }: { cor: string; texto?: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', fontFamily: 'Montserrat', fontWeight: 800, fontSize: 24, letterSpacing: 5, color: 'rgba(255,255,255,0.75)' }}>
-      <div style={{ display: 'flex' }}>DESLIZA</div>
+      <div style={{ display: 'flex' }}>{texto}</div>
       <div style={{ display: 'flex', marginLeft: 14, color: cor, fontSize: 30 }}>→</div>
     </div>
   )
@@ -192,7 +207,7 @@ function FundoMarca({ e, marcaDagua }: { e: Estilo; marcaDagua?: string | null }
         left: 0,
         width: LARGURA,
         height: ALTURA,
-        backgroundImage: `radial-gradient(900px 700px at 85% 0%, rgba(210,166,60,0.22), rgba(0,0,0,0) 70%), radial-gradient(700px 600px at 0% 100%, rgba(210,166,60,0.10), rgba(0,0,0,0) 70%)`,
+        backgroundImage: `radial-gradient(900px 700px at 85% 0%, rgba(${e.brilho},0.22), rgba(0,0,0,0) 70%), radial-gradient(700px 600px at 0% 100%, rgba(${e.brilho},0.10), rgba(0,0,0,0) 70%)`,
       }}
     />
     </div>
@@ -223,7 +238,7 @@ function CapaOuFecho(p: PecaCarrossel & { e: Estilo }) {
         {/* Topo: arroba (Ricardo) ou logótipo (MTM). */}
         <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', fontFamily: 'Montserrat', fontWeight: 800, fontSize: 28, color: 'rgba(255,255,255,0.92)', letterSpacing: 1 }}>{e.arroba}</div>
-          {perfil === 'mtm' && img.logo ? <img alt="" src={img.logo} width={150} height={150} style={{ objectFit: 'contain' }} /> : null}
+          {perfil !== 'ricardo' && img.logo ? <img alt="" src={img.logo} width={150} height={150} style={{ objectFit: 'contain' }} /> : null}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
@@ -247,19 +262,19 @@ function CapaOuFecho(p: PecaCarrossel & { e: Estilo }) {
           {!capa && p.palavraChave ? (
             <div style={{ display: 'flex', marginTop: 36 }}>
               <div style={{ display: 'flex', padding: '20px 44px', borderRadius: 999, background: e.cor, color: '#0b0b0b', fontFamily: 'Montserrat', fontWeight: 800, fontSize: 36, letterSpacing: 1 }}>
-                {`COMENTA «${p.palavraChave}»`}
+                {e.t.comenta(p.palavraChave)}
               </div>
             </div>
           ) : null}
           {!capa && !p.palavraChave ? (
             <div style={{ display: 'flex', marginTop: 36 }}>
               <div style={{ display: 'flex', padding: '18px 40px', borderRadius: 999, border: `3px solid ${e.cor}`, color: '#ffffff', fontFamily: 'Montserrat', fontWeight: 800, fontSize: 32 }}>
-                {`SEGUE ${e.arroba}`}
+                {`${e.t.segue} ${e.arroba}`}
               </div>
             </div>
           ) : null}
           <div style={{ display: 'flex', width: '100%', justifyContent: capa ? 'flex-end' : 'flex-start', marginTop: 40 }}>
-            {capa ? <Desliza cor={e.cor2} /> : <div style={{ display: 'flex', fontFamily: 'Montserrat', fontWeight: 500, fontSize: 19, color: 'rgba(255,255,255,0.5)' }}>{p.aviso}</div>}
+            {capa ? <Desliza cor={e.cor2} texto={e.t.desliza} /> : <div style={{ display: 'flex', fontFamily: 'Montserrat', fontWeight: 500, fontSize: 19, color: 'rgba(255,255,255,0.5)' }}>{p.aviso}</div>}
           </div>
         </div>
       </div>
@@ -272,7 +287,7 @@ function Meio(p: PecaCarrossel & { e: Estilo }) {
   const { e, lamina: l } = p
   return (
     <div style={{ display: 'flex', position: 'relative', width: LARGURA, height: ALTURA, background: e.fundo, overflow: 'hidden' }}>
-      {p.perfil === 'mtm' ? <FundoMarca e={e} /> : null}
+      {p.perfil !== 'ricardo' ? <FundoMarca e={e} /> : null}
       <div
         style={{
           display: 'flex',
@@ -303,7 +318,7 @@ function Meio(p: PecaCarrossel & { e: Estilo }) {
         <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
           <Progresso e={e} indice={p.indice} total={p.total} />
           <div style={{ display: 'flex', width: '100%', justifyContent: 'flex-end', marginTop: 22 }}>
-            <Desliza cor={e.cor2} />
+            <Desliza cor={e.cor2} texto={e.t.desliza} />
           </div>
         </div>
       </div>
