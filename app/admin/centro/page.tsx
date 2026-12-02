@@ -18,6 +18,7 @@ import SeccaoContas from "@/components/admin/centro/seccoes/contas"
 import SeccaoCopia from "@/components/admin/centro/seccoes/copia"
 import SeccaoRotas from "@/components/admin/centro/seccoes/rotas"
 import SeccaoUtilizadores from "@/components/admin/centro/seccoes/utilizadores"
+import SeccaoEstudo from "@/components/admin/centro/seccoes/estudo"
 
 /**
  * «Centro de Controlo MTM Auto» — o sítio único para execução e cópia (substitui /admin/mtmcopy
@@ -29,9 +30,10 @@ import SeccaoUtilizadores from "@/components/admin/centro/seccoes/utilizadores"
  */
 
 const ICONE: Record<SeccaoCentro, typeof Activity> = {
-  cockpit: Activity, rotas: Columns3, sinais: Radio, estrategias: ListTree, contas: Wallet, copia: ArrowLeftRight, utilizadores: Users,
+  cockpit: Activity, rotas: Columns3, sinais: Radio, estrategias: ListTree, contas: Wallet, copia: ArrowLeftRight, utilizadores: Users, estudo: Activity,
 }
 const DESCRICAO: Record<SeccaoCentro, string> = {
+  estudo: "Estudo virtual MTM Funded: público virtual em contas de estudo a seguir os sinais reais. SIMULAÇÃO, nunca publicada.",
   cockpit: "Saúde em tempo real: pipeline de sinais, execução, MetaApi, streaming, base, VPS, crons e alertas com runbook.",
   rotas: "Uma coluna por estratégia ligada: de onde vem o sinal, a conta mestre e onde aparece nas apps — e as contas dos clientes em cartões que se arrastam de uma estratégia para outra.",
   sinais: "Todos os sinais das últimas 24 h e o fan-out de cada um: quem executou, quem saltou e porquê, erros.",
@@ -198,6 +200,7 @@ function Centro() {
             {seccao === "contas" && <SeccaoContas />}
             {seccao === "copia" && <SeccaoCopia />}
             {seccao === "utilizadores" && <SeccaoUtilizadores />}
+            {seccao === "estudo" && <SeccaoEstudo />}
           </div>
         </main>
 
