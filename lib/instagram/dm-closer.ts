@@ -218,6 +218,11 @@ export async function sendInstagramDm(
   text: string,
   token: string,
 ): Promise<{ ok: boolean; error?: string; authError?: boolean }> {
+  // Placeholder que o modelo deixou no texto (ex.: «instagram.com/p/xxxxxxxxx»): nunca sai.
+  // 02/12: 79 DMs saíram com este link inventado e a Meta recusou todas («Invalid message id»).
+  if (/x{6,}/i.test(text) || /\[(link|url)\]/i.test(text)) {
+    return { ok: false, error: "texto com placeholder por preencher: não enviado" }
+  }
   try {
     // Endpoint "me/messages" resolve a conta pelo próprio token — evita erros quando
     // o entry.id não é exatamente o id que o token espera.
