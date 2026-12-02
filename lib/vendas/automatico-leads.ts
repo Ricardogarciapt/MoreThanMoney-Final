@@ -142,6 +142,9 @@ export async function reciclarParados(db: SupabaseClient, agora: Date = new Date
     .select(COLS)
     .in('estado', ['lead', 'contactado'])
     .neq('origem', 'whatsapp_import')
+    // Quem já recusou o envio (sem origem, sem consentimento, template em falta) não volta a ser tentado
+    // em cada corrida: ficou marcado e só um humano o tira daqui.
+    .not('etiquetas', 'cs', '{envio_recusado}')
     .lt('atualizado_em', limite)
     .order('atualizado_em', { ascending: true })
     .limit(RECICLAR_POR_CORRIDA)
@@ -163,8 +166,13 @@ export async function reciclarParados(db: SupabaseClient, agora: Date = new Date
       const r = await enviar(accao.canal, n, textoDaUltima(p ? `Olá ${p}` : 'Olá', link))
       if (r.ok) nota = `Última mensagem por ${r.porque}.`
       else {
-        nota = `A última mensagem não saiu (${r.porque}).`
+        // Falhou: marca e não mexe na data, para não voltar à bolsa a cada corrida.
         out.falhas.push(`${n.id}: ${r.porque}`)
+        // Contacto automático que não chegou: sem novas tentativas automáticas, e livre para o setter pegar.
+        const marcas = [...new Set([...(n.etiquetas ?? []), 'envio_recusado', 'sem_seguimento_auto'])]
+        await db.from('vendas_negocios').update({ etiquetas: marcas }).eq('id', n.id)
+        await db.from('vendas_negocio_eventos').insert({ negocio_id: n.id, de: n.estado, para: n.estado, por: null, nota: `Contactado automaticamente (${r.porque}), mas não deu seguimento: sem novas tentativas automáticas. O setter pode pegar neste lead.` })
+        continue
       }
     } else out.semCanal++
     // Volta à bolsa: sem dono, com a etiqueta que faz a próxima paragem fechar o negócio.

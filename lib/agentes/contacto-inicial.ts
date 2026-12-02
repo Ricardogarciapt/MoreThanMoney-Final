@@ -368,6 +368,26 @@ export async function contarHoje(db: Db, agenteId: string, canal: string): Promi
   return { agenteHoje: linhas.length, canalHoje: linhas.filter((l) => l.canal === canal).length }
 }
 
+/**
+ * Um bloqueio ou fila JÁ registado para este destino (e este agente, canal e decisão) não se grava
+ * outra vez. Sem isto, o ciclo que volta a olhar para a mesma fila escrevia uma linha nova por pessoa
+ * a cada corrida (Vendedora: 673 linhas de Telegram bloqueado). A recusa continua a ser feita e
+ * continua a ficar escrita: só não se repete a linha.
+ */
+export async function jaRegistadoDecisao(db: Db, agenteId: string, p: PedidoContacto, destino: 'bloqueado' | 'fila'): Promise<boolean> {
+  const canal = String(p.canal).toLowerCase()
+  const { data, error } = await db
+    .from('agentes_envios')
+    .select('id')
+    .eq('agente_id', agenteId)
+    .eq('canal', canal)
+    .eq('destino', normaliza(canal, p.destino))
+    .eq('decisao', destino)
+    .limit(1)
+  if (error) return false
+  return Boolean((data ?? []).length)
+}
+
 /** Grava a decisão — saia ou não — com a base legal. É o registo que a lei pede para provar a base. */
 export async function registarEnvio(db: Db, agenteId: string, p: PedidoContacto, d: Decisao, ensaio = false) {
   if (ensaio) return { ok: true }

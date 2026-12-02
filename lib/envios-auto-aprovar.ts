@@ -29,7 +29,7 @@
 import { lerConfigOs, tectosContactoDb } from '@/lib/agentes/os/os-db'
 import { KIND_ENVIO, type PayloadEmailRecuperacao, type PayloadFollowupTelegram } from '@/lib/envios-aprovacao'
 import {
-  contarHoje, decidirContacto, juntarEvidencia, registarEnvio, TECTOS_PADRAO,
+  contarHoje, decidirContacto, juntarEvidencia, registarEnvio, jaRegistadoDecisao, TECTOS_PADRAO,
   type Decisao, type Evidencia, type Familia, type PedidoContacto, type Tectos,
 } from '@/lib/agentes/contacto-inicial'
 
@@ -318,8 +318,11 @@ export async function processarLinhas(
           await db.from('aios_tasks').update({ erro: nota }).eq('id', d.id).eq('status', 'pendente')
           // O registo da base legal guarda a decisão, saia ou não (uma vez por motivo novo).
           if (!it.prep.saltar && d.agenteId && d.destino !== 'saltado') {
-            await registarEnvio(db, d.agenteId, { ...it.prep.pedido, familiaOferta: it.prep.familias[0] ?? null },
-              { pode: false, base: null, porque: d.porque, destino: d.destino as 'fila' | 'bloqueado' })
+            const jaRegistado = await jaRegistadoDecisao(db, d.agenteId, it.prep.pedido, d.destino as 'fila' | 'bloqueado')
+            if (!jaRegistado) {
+              await registarEnvio(db, d.agenteId, { ...it.prep.pedido, familiaOferta: it.prep.familias[0] ?? null },
+                { pode: false, base: null, porque: d.porque, destino: d.destino as 'fila' | 'bloqueado' })
+            }
           }
         }
       }
