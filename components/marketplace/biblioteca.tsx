@@ -140,7 +140,7 @@ export default function Biblioteca() {
               <button
                 key={v.lingua}
                 onClick={() => window.open(v.url, "_blank", "noopener,noreferrer")}
-                title={{ EN: "Read in English", ES: "Leer en español", FR: "Lire en français" }[v.lingua]}
+                title={{ EN: "Read in English", ES: "Leer en español", FR: "Lire en français", DE: "Auf Deutsch lesen" }[v.lingua]}
                 className="rounded-lg border border-[#D2A63C]/50 px-2.5 py-2 text-xs font-semibold text-[#E9C46A] hover:bg-[#D2A63C]/10"
               >
                 {v.lingua}
@@ -165,16 +165,16 @@ export default function Biblioteca() {
  */
 // Livros que também têm versão em francês (conteudo-privado/ebooks/<slug>-fr/).
 const COM_FRANCES = new Set(["a-primeira-chave"])
-// Os livros do Circle Hub existem em PT e EN (sem espanhol).
-const linguasDe = (slug: string): ("en" | "es" | "fr")[] =>
-  slug.startsWith("circlehub-") ? ["en"] : COM_FRANCES.has(slug) ? ["en", "es", "fr"] : ["en", "es"]
+// Os livros do Circle Hub existem em PT, EN, FR e DE (sem espanhol).
+const linguasDe = (slug: string): ("en" | "es" | "fr" | "de")[] =>
+  slug.startsWith("circlehub-") ? ["en", "fr", "de"] : COM_FRANCES.has(slug) ? ["en", "es", "fr"] : ["en", "es"]
 
-function versoesEbook(url: string): { lingua: "EN" | "ES" | "FR"; url: string }[] {
+function versoesEbook(url: string): { lingua: "EN" | "ES" | "FR" | "DE"; url: string }[] {
   const m = url.match(/^(.*)\/api\/ebooks\/([a-z0-9-]+?)(\?.*)?$/)
-  if (!m || /-(en|es|fr)$/.test(m[2])) return []
+  if (!m || /-(en|es|fr|de)$/.test(m[2])) return []
   const linguas = linguasDe(m[2])
   return linguas.map((l) => ({
-    lingua: l.toUpperCase() as "EN" | "ES" | "FR",
+    lingua: l.toUpperCase() as "EN" | "ES" | "FR" | "DE",
     url: `${m[1]}/api/ebooks-traducoes/${m[2]}-${l}${m[3] ?? ""}`,
   }))
 }

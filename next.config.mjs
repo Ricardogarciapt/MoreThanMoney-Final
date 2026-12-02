@@ -15,7 +15,7 @@ const nextConfig = {
   // separadas: tudo junto dava 360 MB e a Vercel recusa funções acima de 250 MB.
   outputFileTracingIncludes: {
     '/api/ebooks/[slug]': servidos(LIVROS),
-    '/api/ebooks-traducoes/[slug]': servidos([...LIVROS.flatMap((l) => [`${l}-en`, `${l}-es`]), 'a-primeira-chave-fr']),
+    '/api/ebooks-traducoes/[slug]': servidos(LIVROS.flatMap((l) => [`${l}-en`, `${l}-es`, `${l}-fr`, `${l}-de`])),
     // material do curso do Ruben (slides, caderno e guia nas 4 línguas, ~31 MB): só sai pela rota com acesso
     '/api/cursos/a-primeira-chave/material': ['./conteudo-privado/cursos/a-primeira-chave/**/*.pdf'],
   },
@@ -26,7 +26,7 @@ const nextConfig = {
     // A rota PT lê o ficheiro com um caminho dinâmico (`ebooks/<slug>/…`), e o rastreio apanhava
     // TODAS as versões (-en, -es, -fr) em cada função: 253 MB, acima do limite de 250 MB. Estas
     // versões têm as suas próprias rotas (/api/ebooks-traducoes), por isso saem daqui.
-    '/api/ebooks/[slug]': ['conteudo-privado/ebooks/*-en/**', 'conteudo-privado/ebooks/*-es/**', 'conteudo-privado/ebooks/*-fr/**'],
+    '/api/ebooks/[slug]': ['conteudo-privado/ebooks/*-en/**', 'conteudo-privado/ebooks/*-es/**', 'conteudo-privado/ebooks/*-fr/**', 'conteudo-privado/ebooks/*-de/**'],
     // A rota das traduções faz o mesmo ao contrário: o rastreio apanha os livros em PT.
     '/api/ebooks-traducoes/[slug]': LIVROS.map((s) => `conteudo-privado/ebooks/${s}/**`),
   },

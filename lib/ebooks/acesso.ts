@@ -31,6 +31,18 @@ export const EBOOKS = {
   'circlehub-trendshot-seguir-tendencia-en': { titulo: 'Trendshot: following the trend', autor: 'Circle Hub' },
   'circlehub-mente-e-risco-en': { titulo: 'Mind and risk', autor: 'Circle Hub' },
   'circlehub-desafios-prop-firm-en': { titulo: 'Prop firm challenges', autor: 'Circle Hub' },
+  'circlehub-forex-sem-misterio-fr': { titulo: 'Forex, sans mystère', autor: 'Circle Hub' },
+  'circlehub-ouro-xau-usd-fr': { titulo: "L'or (XAU/USD)", autor: 'Circle Hub' },
+  'circlehub-defy-volatilidade-medida-fr': { titulo: 'DEFY : mesurer la volatilité', autor: 'Circle Hub' },
+  'circlehub-trendshot-seguir-tendencia-fr': { titulo: 'Trendshot : suivre la tendance', autor: 'Circle Hub' },
+  'circlehub-mente-e-risco-fr': { titulo: 'Le mental du trader', autor: 'Circle Hub' },
+  'circlehub-desafios-prop-firm-fr': { titulo: 'Défis prop firm', autor: 'Circle Hub' },
+  'circlehub-forex-sem-misterio-de': { titulo: 'Forex ohne Geheimnisse', autor: 'Circle Hub' },
+  'circlehub-ouro-xau-usd-de': { titulo: 'Gold (XAU/USD)', autor: 'Circle Hub' },
+  'circlehub-defy-volatilidade-medida-de': { titulo: 'DEFY: Volatilität messen', autor: 'Circle Hub' },
+  'circlehub-trendshot-seguir-tendencia-de': { titulo: 'Trendshot: dem Trend folgen', autor: 'Circle Hub' },
+  'circlehub-mente-e-risco-de': { titulo: 'Der Geist des Traders', autor: 'Circle Hub' },
+  'circlehub-desafios-prop-firm-de': { titulo: 'Prop-Firm-Challenges', autor: 'Circle Hub' },
   // os três guias grátis (ímanes de leads, 23/11/2026): lib/freebies.ts
   'o-primeiro-passo': { titulo: 'O Primeiro Passo', autor: 'Ricardo Garcia' },
   'o-plano-de-3-passos': { titulo: 'O Plano de 3 Passos', autor: 'Ricardo Garcia' },
@@ -52,10 +64,10 @@ export const EBOOKS = {
   'guia-dos-scanners-en': { titulo: 'The MTM Scanners Guide', autor: 'Ricardo Garcia' },
   'guia-dos-scanners-es': { titulo: 'La Guía de los Scanners MTM', autor: 'Ricardo Garcia' },
 } as const
-export type LinguaEbook = 'pt' | 'en' | 'es' | 'fr'
+export type LinguaEbook = 'pt' | 'en' | 'es' | 'fr' | 'de'
 /** 'o-metodo-frio-en' → { base: 'o-metodo-frio', lingua: 'en' } */
 export function partesEbook(slug: string): { base: string; lingua: LinguaEbook } {
-  const m = slug.match(/^(.*)-(en|es|fr)$/)
+  const m = slug.match(/^(.*)-(en|es|fr|de)$/)
   return m ? { base: m[1], lingua: m[2] as LinguaEbook } : { base: slug, lingua: 'pt' }
 }
 export type SlugEbook = keyof typeof EBOOKS
