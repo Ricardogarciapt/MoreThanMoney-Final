@@ -56,6 +56,32 @@ const CATALOGO = {
     const texto = (await page.innerText('body').catch(() => '')).slice(0, 4000)
     return { titulo: await page.title(), url: page.url(), texto }
   },
+  async subir_imagem_pagina(page, params, passo) {
+    // Aprovado pelo Ricardo (02/12): SÓ foto de perfil e capa de Páginas. Nada de texto, posts ou anúncios.
+    const PAGINAS = { MTM: '1194330033767059', RG: '703646486337596', 'Circle Hub': '1425130680691115' }
+    const pid = PAGINAS[params.pagina] || (Object.values(PAGINAS).includes(String(params.pagina_id)) ? String(params.pagina_id) : null)
+    if (!pid) throw new Error('página fora da lista aprovada')
+    if (!['perfil', 'capa'].includes(params.tipo)) throw new Error('tipo tem de ser perfil ou capa')
+    const ficheiro = path.resolve(process.env.SWARM_REPO || '.', String(params.ficheiro || ''))
+    const raiz = path.resolve(process.env.SWARM_REPO || '.', 'public', 'social')
+    if (!ficheiro.startsWith(raiz + path.sep) || !fs.existsSync(ficheiro)) throw new Error('ficheiro fora de public/social ou inexistente')
+    passo('a abrir a página')
+    await page.goto(`https://www.facebook.com/profile.php?id=${pid}`, { waitUntil: 'domcontentloaded', timeout: 45000 })
+    if (/login|checkpoint/i.test(page.url())) throw new Error('sign in required: perfil sem sessão')
+    passo(`a carregar ${params.tipo}`)
+    const botao = params.tipo === 'capa'
+      ? page.getByRole('button', { name: /capa|cover photo|atualizar.*capa/i }).first()
+      : page.getByRole('button', { name: /foto de perfil|profile picture|atualizar.*foto/i }).first()
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), botao.click({ timeout: 15000 })])
+    await chooser.setFiles(ficheiro)
+    passo('a guardar')
+    await page.getByRole('button', { name: /guardar|save/i }).first().click({ timeout: 20000 }).catch(() => {})
+    await page.waitForTimeout(4000)
+    const captura = path.join(RAIZ, 'capturas', `${Date.now()}-${params.tipo}.png`)
+    fs.mkdirSync(path.dirname(captura), { recursive: true })
+    await page.screenshot({ path: captura }).catch(() => {})
+    return { pagina_id: pid, tipo: params.tipo, ficheiro: path.relative(process.env.SWARM_REPO || '.', ficheiro), captura }
+  },
 }
 
 async function executar(linha, browser, worker) {
