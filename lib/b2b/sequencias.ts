@@ -52,7 +52,7 @@ export const AGENTE_B2B = AG.PROSPECTOR
 
 const RAIZ = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.morethanmoney.pt').replace(/\/$/, '')
 
-/** Onde leva o 1.º toque de cada segmento (a oferta). Os toques 2 e 3 levam à agenda. */
+/** Onde leva o 1.º toque de cada segmento (a oferta). Os toques 2 e 3: ver `caminhoDoToque`. */
 export const PAGINA_DA_OFERTA: Record<Segmento, string> = {
   ib_afiliado: '/agendar', // parceria de IB e rotação de links (/abrir-conta) — conversa-se
   comunidade: '/mtmfunded', // MTM Funded para comunidades
@@ -60,7 +60,7 @@ export const PAGINA_DA_OFERTA: Record<Segmento, string> = {
   escola: '/mtmauto', // white-label/franchise do MTM Auto (+ licença do EA Sensei)
   prop_firm: '/sensei-ea', // licença do EA Sensei
   // Os três de 16/11 levam à agenda, ao assunto certo (o dono atende B2B às manhãs de terça e quinta).
-  negocio_local: '/agendar?t=negocios', // landing com domínio próprio + app para os clientes
+  negocio_local: '/solucoes', // catálogo: o prospeto escolhe a solução e simula-a (2.º toque: protótipo; 3.º: agenda)
   licenca_scanners: '/agendar?t=negocios', // pacote de 4 scanners em licença semestral
   parceria_redes: '/agendar?t=parcerias', // parcerias para as redes do @ricardogarciapt
 }
@@ -132,11 +132,11 @@ const NOVOS_PT: Record<'negocio_local' | 'licenca_scanners' | 'parceria_redes', 
   negocio_local: [
     (e, l) => ({
       assunto: `Uma página e uma app com a marca da ${e}`,
-      corpo: `Olá, equipa da ${e},\n\nSou o Ricardo, da More Than Money (MTM). Reparei que hoje quem vos procura chega a uma página de links genérica, e não a um sítio com a vossa marca.\n\nFazemos as duas coisas de uma vez: uma página no vosso próprio domínio, pensada para transformar visitas em pedidos, e uma pequena app para os vossos clientes marcarem e acompanharem o que fazem convosco. Preço fechado de criação e uma renovação anual pequena, sem mensalidades.\n\nQuerem ver um exemplo em 15 minutos? Marcam aqui: ${l}`,
+      corpo: `Olá, equipa da ${e},\n\nSou o Ricardo, da More Than Money (MTM). Reparei que hoje quem vos procura chega a uma página de links genérica, e não a um sítio com a vossa marca.\n\nFazemos as duas coisas de uma vez: uma página no vosso próprio domínio, pensada para transformar visitas em pedidos, e uma pequena app para os vossos clientes marcarem e acompanharem o que fazem convosco. Preço fechado de criação e uma renovação anual pequena, sem mensalidades.\n\nQuerem ver um exemplo? Escolham no catálogo a solução mais parecida com a vossa e simulem-na aqui: ${l}`,
     }),
     (e, l) => ({
       assunto: `Re: Uma página e uma app com a marca da ${e}`,
-      corpo: `Olá novamente,\n\nSó uma pergunta: hoje, quem chega à ${e} pelas redes consegue marcar ou pedir orçamento sem vos mandar mensagem? Se não consegue, é isso que a página e a app resolvem.\n\nSe fizer sentido, a agenda está aqui: ${l}`,
+      corpo: `Olá novamente,\n\nSó uma pergunta: hoje, quem chega à ${e} pelas redes consegue marcar ou pedir orçamento sem vos mandar mensagem? Se não consegue, é isso que a página e a app resolvem.\n\nSe quiserem ver a vossa versão antes de falarmos, peçam aqui o protótipo grátis: ${l}`,
     }),
     (e, l) => ({
       assunto: `Fecho por aqui`,
@@ -177,11 +177,11 @@ const NOVOS_BR: Record<'negocio_local' | 'licenca_scanners' | 'parceria_redes', 
   negocio_local: [
     (e, l) => ({
       assunto: `Uma página e um app com a marca da ${e}`,
-      corpo: `Oi, pessoal da ${e},\n\nSou o Ricardo, da More Than Money (MTM), de Portugal. Reparei que hoje quem procura vocês cai numa página de links genérica, e não num lugar com a marca de vocês.\n\nA gente faz as duas coisas de uma vez: uma página no domínio próprio de vocês, pensada para transformar visitas em pedidos, e um app simples para os clientes agendarem e acompanharem o que fazem com vocês. Valor fechado de criação e uma renovação anual pequena, sem mensalidade.\n\nQuerem ver um exemplo em 15 minutos? Agendem aqui: ${l}`,
+      corpo: `Oi, pessoal da ${e},\n\nSou o Ricardo, da More Than Money (MTM), de Portugal. Reparei que hoje quem procura vocês cai numa página de links genérica, e não num lugar com a marca de vocês.\n\nA gente faz as duas coisas de uma vez: uma página no domínio próprio de vocês, pensada para transformar visitas em pedidos, e um app simples para os clientes agendarem e acompanharem o que fazem com vocês. Valor fechado de criação e uma renovação anual pequena, sem mensalidade.\n\nQuerem ver um exemplo? Escolham no catálogo a solução mais parecida com a de vocês e simulem aqui: ${l}`,
     }),
     (e, l) => ({
       assunto: `Re: Uma página e um app com a marca da ${e}`,
-      corpo: `Oi de novo,\n\nSó uma pergunta: hoje, quem chega na ${e} pelas redes consegue agendar ou pedir orçamento sem mandar mensagem? Se não consegue, é isso que a página e o app resolvem.\n\nSe fizer sentido, a agenda está aqui: ${l}`,
+      corpo: `Oi de novo,\n\nSó uma pergunta: hoje, quem chega na ${e} pelas redes consegue agendar ou pedir orçamento sem mandar mensagem? Se não consegue, é isso que a página e o app resolvem.\n\nSe quiserem ver a versão de vocês antes de conversarmos, peçam aqui o protótipo grátis: ${l}`,
     }),
     (e, l) => ({
       assunto: `Encerrando por aqui`,
@@ -223,11 +223,11 @@ const INT: Partial<Record<Segmento, Tres>> = {
   negocio_local: [
     (e, l) => ({
       assunto: `A website and an app with ${e}'s own brand`,
-      corpo: `Hi ${e} team,\n\nI'm Ricardo, from More Than Money (MTM), in Portugal. I noticed that people looking for you today land on a generic link page, not on a place with your own brand.\n\nWe do both in one go: a page on your own domain, built to turn visits into requests, and a small app where your clients book and follow what they do with you. One fixed setup price and a small yearly renewal, no monthly fees.\n\nWant to see an example in 15 minutes? You can book here: ${l}`,
+      corpo: `Hi ${e} team,\n\nI'm Ricardo, from More Than Money (MTM), in Portugal. I noticed that people looking for you today land on a generic link page, not on a place with your own brand.\n\nWe do both in one go: a page on your own domain, built to turn visits into requests, and a small app where your clients book and follow what they do with you. One fixed setup price and a small yearly renewal, no monthly fees.\n\nWant to see an example? Pick the solution closest to yours in the catalogue and run a simulation here: ${l}`,
     }),
     (e, l) => ({
       assunto: `Re: A website and an app with ${e}'s own brand`,
-      corpo: `Hi again,\n\nOne quick question: today, can someone who finds ${e} on social media book or ask for a quote without messaging you? If not, that's exactly what the page and the app solve.\n\nIf it makes sense, you can book here: ${l}`,
+      corpo: `Hi again,\n\nOne quick question: today, can someone who finds ${e} on social media book or ask for a quote without messaging you? If not, that's exactly what the page and the app solve.\n\nIf you'd like to see your own version before we talk, request the free prototype here: ${l}`,
     }),
     (e, l) => ({
       assunto: `Closing the loop`,
@@ -269,11 +269,11 @@ const FR: Partial<Record<Segmento, Tres>> = {
   negocio_local: [
     (e, l) => ({
       assunto: `Un site et une application à l'image de ${e}`,
-      corpo: `Bonjour à l'équipe de ${e},\n\nJe suis Ricardo, de More Than Money (MTM), au Portugal. J'ai remarqué qu'aujourd'hui, les personnes qui vous cherchent arrivent sur une page de liens générique, et non sur un espace à votre image.\n\nNous faisons les deux en une fois : une page sur votre propre nom de domaine, pensée pour transformer les visites en demandes, et une petite application où vos clients réservent et suivent ce qu'ils font avec vous. Un prix de création fixe et un petit renouvellement annuel, sans abonnement mensuel.\n\nVoulez-vous voir un exemple en 15 minutes ? Vous pouvez réserver ici : ${l}`,
+      corpo: `Bonjour à l'équipe de ${e},\n\nJe suis Ricardo, de More Than Money (MTM), au Portugal. J'ai remarqué qu'aujourd'hui, les personnes qui vous cherchent arrivent sur une page de liens générique, et non sur un espace à votre image.\n\nNous faisons les deux en une fois : une page sur votre propre nom de domaine, pensée pour transformer les visites en demandes, et une petite application où vos clients réservent et suivent ce qu'ils font avec vous. Un prix de création fixe et un petit renouvellement annuel, sans abonnement mensuel.\n\nVoulez-vous voir un exemple ? Choisissez dans le catalogue la solution la plus proche de la vôtre et simulez-la ici : ${l}`,
     }),
     (e, l) => ({
       assunto: `Re: Un site et une application à l'image de ${e}`,
-      corpo: `Bonjour,\n\nUne seule question : aujourd'hui, quelqu'un qui découvre ${e} sur les réseaux peut-il réserver ou demander un devis sans vous écrire ? Si ce n'est pas le cas, c'est exactement ce que la page et l'application résolvent.\n\nSi cela vous parle, l'agenda est ici : ${l}`,
+      corpo: `Bonjour,\n\nUne seule question : aujourd'hui, quelqu'un qui découvre ${e} sur les réseaux peut-il réserver ou demander un devis sans vous écrire ? Si ce n'est pas le cas, c'est exactement ce que la page et l'application résolvent.\n\nSi vous voulez voir votre propre version avant d'en parler, demandez ici le prototype gratuit : ${l}`,
     }),
     (e, l) => ({
       assunto: `Je clôture ici`,
@@ -315,11 +315,11 @@ const DE: Partial<Record<Segmento, Tres>> = {
   negocio_local: [
     (e, l) => ({
       assunto: `Eine Website und eine App im Auftritt von ${e}`,
-      corpo: `Guten Tag, liebes Team von ${e},\n\nich bin Ricardo von More Than Money (MTM) aus Portugal. Mir ist aufgefallen, dass Menschen, die Sie suchen, heute auf einer allgemeinen Linkseite landen und nicht auf einer Seite mit Ihrer eigenen Marke.\n\nWir erledigen beides in einem Schritt: eine Seite unter Ihrer eigenen Domain, die Besuche in Anfragen verwandelt, und eine kleine App, in der Ihre Kunden Termine buchen und verfolgen. Ein fester Einrichtungspreis und eine kleine jährliche Verlängerung, ohne monatliche Gebühren.\n\nMöchten Sie in 15 Minuten ein Beispiel sehen? Hier können Sie einen Termin buchen: ${l}`,
+      corpo: `Guten Tag, liebes Team von ${e},\n\nich bin Ricardo von More Than Money (MTM) aus Portugal. Mir ist aufgefallen, dass Menschen, die Sie suchen, heute auf einer allgemeinen Linkseite landen und nicht auf einer Seite mit Ihrer eigenen Marke.\n\nWir erledigen beides in einem Schritt: eine Seite unter Ihrer eigenen Domain, die Besuche in Anfragen verwandelt, und eine kleine App, in der Ihre Kunden Termine buchen und verfolgen. Ein fester Einrichtungspreis und eine kleine jährliche Verlängerung, ohne monatliche Gebühren.\n\nMöchten Sie ein Beispiel sehen? Wählen Sie im Katalog die Lösung, die Ihrer am nächsten kommt, und simulieren Sie sie hier: ${l}`,
     }),
     (e, l) => ({
       assunto: `Re: Eine Website und eine App im Auftritt von ${e}`,
-      corpo: `Guten Tag,\n\nnur eine Frage: Kann jemand, der ${e} in den sozialen Netzwerken findet, heute einen Termin buchen oder ein Angebot anfragen, ohne Ihnen zu schreiben? Wenn nicht, genau das lösen die Seite und die App.\n\nWenn es passt, finden Sie den Kalender hier: ${l}`,
+      corpo: `Guten Tag,\n\nnur eine Frage: Kann jemand, der ${e} in den sozialen Netzwerken findet, heute einen Termin buchen oder ein Angebot anfragen, ohne Ihnen zu schreiben? Wenn nicht, genau das lösen die Seite und die App.\n\nWenn Sie Ihre eigene Version sehen möchten, bevor wir sprechen, fordern Sie hier den kostenlosen Prototyp an: ${l}`,
     }),
     (e, l) => ({
       assunto: `Ich schließe hier ab`,
@@ -361,11 +361,11 @@ const IT: Partial<Record<Segmento, Tres>> = {
   negocio_local: [
     (e, l) => ({
       assunto: `Un sito e un'app con il marchio di ${e}`,
-      corpo: `Buongiorno al team di ${e},\n\nsono Ricardo, di More Than Money (MTM), in Portogallo. Ho notato che oggi chi vi cerca arriva su una pagina di link generica, e non su uno spazio con il vostro marchio.\n\nFacciamo entrambe le cose in una volta: una pagina sul vostro dominio, pensata per trasformare le visite in richieste, e una piccola app dove i vostri clienti prenotano e seguono ciò che fanno con voi. Un prezzo di creazione fisso e un piccolo rinnovo annuale, senza canoni mensili.\n\nVolete vedere un esempio in 15 minuti? Potete prenotare qui: ${l}`,
+      corpo: `Buongiorno al team di ${e},\n\nsono Ricardo, di More Than Money (MTM), in Portogallo. Ho notato che oggi chi vi cerca arriva su una pagina di link generica, e non su uno spazio con il vostro marchio.\n\nFacciamo entrambe le cose in una volta: una pagina sul vostro dominio, pensata per trasformare le visite in richieste, e una piccola app dove i vostri clienti prenotano e seguono ciò che fanno con voi. Un prezzo di creazione fisso e un piccolo rinnovo annuale, senza canoni mensili.\n\nVolete vedere un esempio? Scegliete nel catalogo la soluzione più vicina alla vostra e simulatela qui: ${l}`,
     }),
     (e, l) => ({
       assunto: `Re: Un sito e un'app con il marchio di ${e}`,
-      corpo: `Buongiorno,\n\nsolo una domanda: oggi chi trova ${e} sui social può prenotare o chiedere un preventivo senza scrivervi? Se non può, è proprio questo che la pagina e l'app risolvono.\n\nSe vi interessa, l'agenda è qui: ${l}`,
+      corpo: `Buongiorno,\n\nsolo una domanda: oggi chi trova ${e} sui social può prenotare o chiedere un preventivo senza scrivervi? Se non può, è proprio questo che la pagina e l'app risolvono.\n\nSe volete vedere la vostra versione prima di parlarne, richiedete qui il prototipo gratuito: ${l}`,
     }),
     (e, l) => ({
       assunto: `Chiudo qui`,
@@ -556,6 +556,13 @@ const BR: Record<Segmento, [Escritor, Escritor, Escritor]> = {
   ],
 }
 
+/** Onde leva cada toque. Negócio local: catálogo → protótipo 24 h → agenda (pedido do Ricardo, 02/12). */
+export function caminhoDoToque(s: Segmento, toque: 1 | 2 | 3): string {
+  if (toque === 1) return PAGINA_DA_OFERTA[s]
+  if (toque === 2 && s === 'negocio_local') return '/solucoes/prototipo'
+  return paginaDoSeguimento(s)
+}
+
 export interface PedidoMensagem {
   segmento: Segmento
   pais: Pais
@@ -578,8 +585,7 @@ export interface Mensagem {
 
 export function montarMensagem(p: PedidoMensagem): Mensagem {
   const id = p.identificacao ?? identificacaoDoAmbiente()
-  const caminho = p.toque === 1 ? PAGINA_DA_OFERTA[p.segmento] : paginaDoSeguimento(p.segmento)
-  const linkOferta = linkAssinado(caminho, AGENTE_B2B)
+  const linkOferta = linkAssinado(caminhoDoToque(p.segmento, p.toque), AGENTE_B2B)
   const sair = linkSaida(p.email, p.segredo)
   const porLingua = { PT, BR, INT, FR, DE, IT } as Record<Pais, Partial<Record<Segmento, Tres>>>
   const textos = porLingua[p.pais][p.segmento]
