@@ -46,3 +46,29 @@ export async function GET(request: NextRequest) {
     personas: (personas ?? []).length,
   })
 }
+
+/**
+ * POST {acao:'correr', personas?: 100..200}: lê o histórico real da conta «Todos os sinais» (só
+ * leitura), corre o estudo com as regras reais do programa 10K · 2 fases e grava nas tabelas
+ * estudo_virtual_* . Nada escreve em contas, posições, extratos ou torneio.
+ */
+export async function POST(request: NextRequest) {
+  const negado = await requireAdmin(request)
+  if (negado) return negado
+  const corpo = (await request.json().catch(() => ({}))) as { acao?: string; personas?: number }
+  if (corpo.acao !== 'correr') return NextResponse.json({ ok: false, erro: 'acao desconhecida' }, { status: 400 })
+
+  const { carregarSinaisCasa } = await import('@/lib/estudo-virtual/sinais-casa')
+  const { gerarPersonas, correrEstudo } = await import('@/lib/estudo-virtual/motor')
+  const { gravarEstudo } = await import('@/lib/estudo-virtual/persistir')
+  const { FASES_ESTUDO } = await import('@/lib/estudo-virtual/correr-fases')
+  try {
+    const n = Number.isInteger(corpo.personas) ? (corpo.personas as number) : 150
+    const { contaId, sinais } = await carregarSinaisCasa()
+    const resultados = correrEstudo(gerarPersonas(n), sinais, FASES_ESTUDO)
+    const id = await gravarEstudo({ fonteSinais: `funded_positions conta ${contaId}`, sinaisN: sinais.length, fases: FASES_ESTUDO, resultados })
+    return NextResponse.json({ ok: true, aviso: AVISO, execucao_id: id, sinais: sinais.length, personas: n })
+  } catch (e) {
+    return NextResponse.json({ ok: false, erro: (e as Error).message }, { status: 500 })
+  }
+}

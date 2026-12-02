@@ -8,17 +8,23 @@
 import { readFileSync } from 'node:fs'
 import { gerarPersonas, correrEstudo, type FaseDef, type SinalHistorico } from './motor'
 import { resumirEstudo } from './resumo'
+import { FASES_ESTUDO } from './correr-fases'
 
-export const FASES_ESTUDO: FaseDef[] = [
-  { fase: 1, nome: 'Desafio 1', regras: { perda_diaria_pct: 5, perda_maxima_pct: 10, objetivo_pct: 10, dias_minimos: 4, dias_maximos: 30 } },
-  { fase: 2, nome: 'Desafio 2', regras: { perda_diaria_pct: 5, perda_maxima_pct: 10, objetivo_pct: 5, dias_minimos: 4, dias_maximos: 60 } },
-  { fase: 3, nome: 'Patrocínio', regras: { perda_diaria_pct: 5, perda_maxima_pct: 10 } },
-]
 
 async function main() {
   const [, , ficheiro, ...resto] = process.argv
-  if (!ficheiro) throw new Error('Uso: npx tsx lib/estudo-virtual/correr.ts <sinais.json> [--personas N] [--gravar]')
-  const sinais = JSON.parse(readFileSync(ficheiro, 'utf8')) as SinalHistorico[]
+  // Sem ficheiro: usa o histórico real da conta «Todos os sinais» (leitura).
+  let sinais: SinalHistorico[]
+  let fonte: string
+  if (ficheiro && ficheiro !== '--casa') {
+    sinais = JSON.parse(readFileSync(ficheiro, 'utf8')) as SinalHistorico[]
+    fonte = ficheiro
+  } else {
+    const { carregarSinaisCasa } = await import('./sinais-casa')
+    const c = await carregarSinaisCasa()
+    sinais = c.sinais
+    fonte = `funded_positions conta ${c.contaId}`
+  }
   const nIdx = resto.indexOf('--personas')
   const n = nIdx >= 0 ? Number(resto[nIdx + 1]) : 150
   const personas = gerarPersonas(n)
@@ -28,7 +34,7 @@ async function main() {
 
   if (resto.includes('--gravar')) {
     const { gravarEstudo } = await import('./persistir')
-    const id = await gravarEstudo({ fonteSinais: ficheiro, sinaisN: sinais.length, fases: FASES_ESTUDO, resultados })
+    const id = await gravarEstudo({ fonteSinais: fonte, sinaisN: sinais.length, fases: FASES_ESTUDO, resultados })
     console.log(`gravado: estudo_virtual_execucoes.id = ${id}`)
   }
 }
