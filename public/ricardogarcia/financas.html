@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Finanças · Ricardo</title>
+<style>
+:root{--ouro:#D2A63C;--ouro-claro:#E9C46A;--fundo:#0b0b0b;--cartao:#151515;--linha:#262626;--texto:#EDEDED;--suave:#9a9a9a;--alerta:#e5484d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:22px;color:var(--ouro);margin:0 0 4px}
+h2{font-size:15px;color:var(--ouro-claro);margin:0 0 12px;text-transform:uppercase;letter-spacing:.04em}
+p.sub{color:var(--suave);margin:0 0 20px;font-size:13px}
+.grelha{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:12px;padding:16px}
+.valor{font-size:22px;font-weight:600;color:var(--texto)}
+.rotulo{font-size:12px;color:var(--suave)}
+.aviso{background:#1d1708;border:1px solid #4a3a10;color:#e9d9a8;border-radius:10px;padding:10px 12px;font-size:13px;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top}
+th{color:var(--suave);font-weight:500}
+.quem{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#222;color:var(--suave)}
+.quem.ricardo{color:var(--ouro-claro);border:1px solid #4a3a10}
+.quem.contabilista{color:#9ec5ff;border:1px solid #1e3a5c}
+.confirmar{color:#e9d9a8;font-size:11px}
+.feito td{color:var(--suave);text-decoration:line-through}
+button,select{font:inherit;background:#1d1d1d;color:var(--texto);border:1px solid #3a3a3a;border-radius:8px;padding:6px 10px;cursor:pointer}
+button.primario{background:var(--ouro);color:#111;border-color:var(--ouro);font-weight:600}
+.faltam{font-weight:600}
+.perto{color:var(--ouro-claro)}
+.urgente{color:var(--alerta)}
+.erro{color:var(--alerta);font-size:13px}
+.secao{background:var(--cartao);border:1px solid var(--linha);border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}
+.linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+a{color:var(--ouro-claro)}
+.esconder{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Finanças</h1>
+  <p class="sub">Só para o Ricardo. Prepara e mostra; nada é submetido à AT nem pago a partir daqui. <a href="/ricardogarcia/painel">← Painel</a></p>
+
+  <div id="erro" class="erro esconder"></div>
+  <div id="conteudo" class="esconder">
+
+    <div class="secao">
+      <h2>Regime</h2>
+      <div class="linha">
+        <span id="regimeTexto" class="rotulo"></span>
+        <select id="regimeEntidade"><option value="eni">ENI (em nome individual)</option><option value="empresa">Empresa</option></select>
+        <select id="regimeIva"><option value="isento">IVA isento (art. 53.º)</option><option value="trimestral">IVA trimestral</option><option value="mensal">IVA mensal</option></select>
+        <button id="gravarRegime">Guardar regime</button>
+      </div>
+      <p class="rotulo" style="margin:8px 0 0">Com regime por confirmar, o calendário mostra as duas hipóteses. Os prazos marcados «confirmar» são validados pelo contabilista.</p>
+    </div>
+
+    <div class="grelha">
+      <div class="cartao"><div class="rotulo">Stripe este ano (EUR, bruto)</div><div class="valor" id="stripeAno"></div><div class="rotulo" id="stripeMeses"></div></div>
+      <div class="cartao"><div class="rotulo">Por faturar</div><div class="valor" id="pendentesN"></div><div class="rotulo" id="pendentesValor"></div></div>
+      <div class="cartao"><div class="rotulo">Faturas marcadas este ano</div><div class="valor" id="faturadasN"></div><div class="rotulo" id="faturadasValor"></div></div>
+      <div class="cartao"><div class="rotulo">Despesas MTM este ano</div><div class="valor" id="despesasTotal"></div><div class="rotulo" id="despesasIva"></div></div>
+      <div class="cartao"><div class="rotulo">Vendus</div><div class="rotulo" id="vendusNota"></div></div>
+    </div>
+
+    <div class="secao">
+      <h2>Próximos prazos (60 dias)</h2>
+      <table><thead><tr><th>Data</th><th>Falta</th><th>Obrigação</th><th>Quem trata</th><th>Feito</th></tr></thead><tbody id="prazos"></tbody></table>
+      <p id="semPrazos" class="rotulo esconder">Sem prazos nos próximos 60 dias.</p>
+    </div>
+
+    <div class="secao">
+      <h2>Pagamentos por faturar</h2>
+      <p class="rotulo">Recibo do Stripe não é fatura em Portugal. Emite a fatura-recibo no programa certificado ou no Portal das Finanças e marca aqui (ou no link do Telegram).</p>
+      <table><thead><tr><th>Data</th><th>Valor</th><th>Cliente</th><th>Produto</th></tr></thead><tbody id="pendentes"></tbody></table>
+      <p id="semPendentes" class="rotulo esconder">Nada por faturar.</p>
+    </div>
+
+    <div class="secao">
+      <h2>Estimativa de IRS e Segurança Social</h2>
+      <div class="aviso" id="estimativaAviso"></div>
+      <table>
+        <thead><tr><th></th><th>Faturação</th><th>Rendimento tributável</th><th>IRS</th><th>SS</th><th>Total estimado</th><th>Taxa média</th></tr></thead>
+        <tbody id="estimativa"></tbody>
+      </table>
+      <p class="rotulo" id="parametros" style="margin-top:10px"></p>
+    </div>
+
+    <div class="secao">
+      <h2>Fechos mensais</h2>
+      <table><thead><tr><th>Mês</th><th>Vendas</th><th>Despesas MTM</th><th>A rever</th><th>Gerado</th></tr></thead><tbody id="fechos"></tbody></table>
+      <p id="semFechos" class="rotulo esconder">Ainda sem fechos. O fecho corre no dia 2 de cada mês.</p>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  var E = function (id) { return document.getElementById(id) }
+  var eur = function (v) { return (Number(v) || 0).toFixed(2).replace('.', ',') + ' €' }
+  var pct = function (v) { return (Number(v) || 0).toFixed(2).replace('.', ',') + ' %' }
+  var txt = function (el, t) { el.textContent = t }
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) }
+  var ROTULO_QUEM = { ricardo: 'Ricardo', contabilista: 'Contabilista', mtm: 'MTM' }
+
+  function mostrarErro(msg) { var el = E('erro'); el.textContent = msg; el.classList.remove('esconder') }
+
+  function render(d) {
+    E('conteudo').classList.remove('esconder')
+    var r = d.regime
+    txt(E('regimeTexto'), r.definido ? 'Regime confirmado' : 'Regime por confirmar')
+    if (r.entidade) E('regimeEntidade').value = r.entidade
+    if (r.iva) E('regimeIva').value = r.iva
+
+    txt(E('stripeAno'), eur(d.faturacao.stripeEurosAno))
+    txt(E('stripeMeses'), d.faturacao.stripeErro ? 'Stripe indisponível: ' + d.faturacao.stripeErro : d.faturacao.stripeMeses.length + ' meses lidos')
+    txt(E('pendentesN'), String(d.faturacao.pendentes.length))
+    txt(E('pendentesValor'), eur(d.faturacao.pendentesTotal) + ' por faturar')
+    txt(E('faturadasN'), String(d.faturacao.faturadasAno))
+    txt(E('faturadasValor'), eur(d.faturacao.faturadasAnoValor))
+    txt(E('despesasTotal'), eur(d.despesasMtmAno.total))
+    txt(E('despesasIva'), d.despesasMtmAno.n + ' faturas · IVA ' + eur(d.despesasMtmAno.iva))
+    txt(E('vendusNota'), d.faturacao.vendus)
+
+    var pr = E('prazos'), html = ''
+    d.prazos.forEach(function (p) {
+      var cls = p.faltam <= 1 ? 'urgente' : p.faltam <= 7 ? 'perto' : ''
+      var quem = '<span class="quem ' + esc(p.quem) + '">' + esc(ROTULO_QUEM[p.quem] || p.quem) + '</span>'
+      var conf = p.confirmar ? ' <span class="confirmar">· confirmar</span>' : ''
+      html += '<tr class="' + (p.feito ? 'feito' : '') + '"><td>' + esc(p.data) + '</td><td class="faltam ' + cls + '">' + (p.faltam === 0 ? 'hoje' : p.faltam + ' d') + '</td><td>' + esc(p.titulo) + conf + '</td><td>' + quem + '</td><td><input type="checkbox" data-id="' + esc(p.id) + '"' + (p.feito ? ' checked' : '') + '></td></tr>'
+    })
+    pr.innerHTML = html
+    E('semPrazos').classList.toggle('esconder', d.prazos.length > 0)
+
+    var pe = E('pendentes'), h2 = ''
+    d.faturacao.pendentes.forEach(function (p) {
+      h2 += '<tr><td>' + esc(p.data) + '</td><td>' + eur(Number(p.valor) - Number(p.reembolsado)) + ' ' + esc(p.moeda) + '</td><td>' + esc(p.cliente_email || '—') + '</td><td>' + esc(p.produto || '—') + '</td></tr>'
+    })
+    pe.innerHTML = h2
+    E('semPendentes').classList.toggle('esconder', d.faturacao.pendentes.length > 0)
+
+    var est = d.estimativa
+    txt(E('estimativaAviso'), est.aviso)
+    var linhaEst = function (rot, e) {
+      return '<tr><td>' + rot + '</td><td>' + eur(e.faturacao) + '</td><td>' + eur(e.rendimentoTributavel) + '</td><td>' + eur(e.irs) + '</td><td>' + eur(e.contribuicoesSS) + '</td><td class="faltam">' + eur(e.totalEstimado) + '</td><td>' + pct(e.taxaMedia) + '</td></tr>'
+    }
+    E('estimativa').innerHTML = linhaEst('Até agora', est.ateAgora) + linhaEst('Projeção anual', est.projecaoAnual)
+    txt(E('parametros'), 'Base: ' + est.base + '. Por confirmar: ' + est.ateAgora.parametrosPorConfirmar.join(', ') + '.')
+
+    var fe = E('fechos'), hf = ''
+    d.fechos.forEach(function (f) {
+      var rs = f.resumo || {}
+      var vend = rs.vendas ? Object.keys(rs.vendas.porMoeda || {}).map(function (k) { return (rs.vendas.porMoeda[k]).toFixed(2).replace('.', ',') + ' ' + k }).join(' · ') : '—'
+      var desp = rs.despesas ? Object.keys(rs.despesas.porMoeda || {}).map(function (k) { return (rs.despesas.porMoeda[k]).toFixed(2).replace('.', ',') + ' ' + k }).join(' · ') : '—'
+      hf += '<tr><td>' + esc(f.mes) + '</td><td>' + esc(vend) + '</td><td>' + esc(desp) + '</td><td>' + ((rs.avisos || []).length) + '</td><td>' + esc(String(f.gerado_em || '').slice(0, 10)) + '</td></tr>'
+    })
+    fe.innerHTML = hf
+    E('semFechos').classList.toggle('esconder', d.fechos.length > 0)
+  }
+
+  function carregar() {
+    fetch('/api/ricardogarcia/financas', { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) {
+        if (r.status === 401 || r.status === 403) { location.href = '/login'; throw new Error('sem acesso') }
+        if (!r.ok) throw new Error('Não consegui carregar (' + r.status + ')')
+        return r.json()
+      })
+      .then(render)
+      .catch(function (e) { mostrarErro(e.message) })
+  }
+
+  function post(corpo) {
+    return fetch('/api/ricardogarcia/financas', {
+      method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo),
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Erro'); return j }) })
+  }
+
+  E('prazos').addEventListener('change', function (ev) {
+    var t = ev.target
+    if (!t.dataset.id) return
+    post({ acao: 'obrigacao', id: t.dataset.id, feita: t.checked })
+      .then(function () { t.closest('tr').classList.toggle('feito', t.checked) })
+      .catch(function (e) { t.checked = !t.checked; mostrarErro(e.message) })
+  })
+
+  E('gravarRegime').addEventListener('click', function () {
+    post({ acao: 'regime', entidade: E('regimeEntidade').value, iva: E('regimeIva').value })
+      .then(carregar)
+      .catch(function (e) { mostrarErro(e.message) })
+  })
+
+  carregar()
+})()
+</script>
+</body>
+</html>
