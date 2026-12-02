@@ -71,6 +71,8 @@ export const FORMATOS_VIRAIS = [
   { id: 'noticia-licao', nome: 'Notícia + lição', receita: 'cartão com o título de uma notícia do sector (mercados, IA, redes) e em 15 s a lição prática para quem vê; nunca expor a vida privada de pessoas' },
   { id: 'historia-pessoal', nome: 'História pessoal', receita: 'voz real do educador, sem gémeo nem avatar; vulnerabilidade + o que mudou + convite; conta-se uma vez por semana no máximo' },
   { id: 'frase-envio', nome: 'Frase para enviar a alguém', receita: 'slide ou ecrã de 4 a 7 s com uma frase que a pessoa quer mandar a um amigo; sem CTA de venda' },
+  { id: 'contraste-regra', nome: 'Faria / não faria', receita: 'duas colunas ou dois planos: o que não farias e o que farias no lugar, 3 a 5 pares curtos; acaba com «guarda para a próxima vez»' },
+  { id: 'lista-guardar', nome: 'Lista para guardar', receita: 'carrossel ou reel de 28 a 50 s com uma lista numerada útil (passos, erros, ferramentas), um ponto por plano ou diapositivo; é o que mais se guarda' },
 ] as const
 
 export function blocoFormatosVirais(): string {
