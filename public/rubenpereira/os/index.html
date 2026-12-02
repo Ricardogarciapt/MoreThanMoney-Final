@@ -309,7 +309,7 @@ const DISC="Conteúdo educativo, não é consultoria financeira.";
 const LINKS=[
  {id:"pag",n:"A tua página",u:PAGINA,c:"#2ED3B7",t:"RP",d:"Livro, programa, app e calendário de advento"},
  {id:"ebook",n:"E-book «A Primeira Chave» · 17 €",u:"https://www.morethanmoney.pt/ebooks/a-primeira-chave",c:"#F2B33D",t:"17€",d:"O primeiro passo para quem começa"},
- {id:"prog",n:"Programa completo «A Primeira Chave»",u:"https://www.morethanmoney.pt/marketplace/bootcamp-a-primeira-chave",c:"#2ED3B7",t:"P",d:"O método todo, passo a passo"},
+ {id:"prog",n:"Programa completo «A Primeira Chave» · 497 €",u:"https://www.morethanmoney.pt/marketplace/bootcamp-a-primeira-chave",c:"#2ED3B7",t:"497€",d:"O método todo, passo a passo"},
  {id:"adv",n:"Calendário de advento cripto",u:"https://www.morethanmoney.pt/rubenpereira/advento",c:"#F2B33D",t:"25",d:"Uma caixa por dia até 25 de dezembro"},
  {id:"mtm",n:"MoreThanMoney",u:"https://www.morethanmoney.pt",c:"#D2A63C",t:"MTM",d:"A casa onde o teu método vive"}
 ];
@@ -333,7 +333,7 @@ const VIEWS={
  dca:{t:"Flyer DCA",h:"Escolhe os ativos e gera. Os preços e os logótipos vêm sozinhos.",dock:"Flyer DCA",d:"Escreve «DCA de sexta-feira», escolhe BTC, ETH… e sai um flyer com a tua marca."},
  post:{t:"Criar post",h:"Dica, frase ou promoção do livro, com a tua marca.",dock:"Criar post",d:"Imagens para Instagram, Facebook e stories em segundos."},
  semana:{t:"A minha semana",h:"Um tipo de publicação por dia.",dock:"Semana",d:"O que publicar em cada dia e ganchos para os reels."},
- links:{t:"Os meus links",h:"Copiar e colar.",dock:"Links",d:"E-book de 17 €, programa, página e advento à mão."},
+ links:{t:"Os meus links",h:"Copiar e colar.",dock:"Links",d:"E-book de 17 €, programa de 497 €, página e advento à mão."},
  assistente:{t:"Assistente",h:"Pede legendas, ideias e explicações simples.",dock:"Assistente",d:"Escreve como se falasses com alguém da equipa. Ele responde com a tua voz."}
 };
 const ORDER=["inicio","dca","post","semana","links","assistente"];
@@ -487,7 +487,7 @@ const TIPOS={
  dica:{n:"Dica",tit:"Nunca partilhes a tua frase-semente",txt:"Quem tem as 12 palavras tem o teu dinheiro. Escreve-as em papel, guarda em dois sítios e nunca as fotografes.",eyebrow:"DICA DO DIA",lt:"Texto",cap:"Guarda este post para não te esqueceres. 🔐"},
  frase:{n:"Frase",tit:"",txt:"O mercado recompensa quem tem um plano e paciência para o seguir.",eyebrow:"",lt:"A tua frase",cap:"Concordas? Comenta «PLANO» se já tens o teu. 👇"},
  ebook:{n:"E-book 17 €",tit:"A Primeira Chave",txt:"O guia para dares o primeiro passo em cripto com método, segurança e um plano de 30 dias.",eyebrow:"E-BOOK · 17 €",lt:"Descrição",cap:"O e-book «A Primeira Chave» custa 17 € e está no link da bio. 🔑"},
- programa:{n:"Programa",tit:"Programa A Primeira Chave",txt:"15 módulos, cadernos de exercícios e acompanhamento para construíres o teu método do zero.",eyebrow:"PROGRAMA COMPLETO",lt:"Descrição",cap:"Inscrições no link da bio. Vagas por turma. 🎓"},
+ programa:{n:"Programa",tit:"Programa A Primeira Chave",txt:"15 módulos, cadernos de exercícios e acompanhamento para construíres o teu método do zero.",eyebrow:"PROGRAMA COMPLETO · 497 €",lt:"Descrição",cap:"O programa completo custa 497 €. Inscrições no link da bio. 🎓"},
  mito:{n:"Mito ou facto",tit:"«Cripto é só para quem percebe de tecnologia»",txt:"Mito. Precisas de um método simples, de segurança básica e de paciência. A tecnologia aprende-se pelo caminho.",eyebrow:"MITO OU FACTO?",lt:"Resposta",cap:"Que outro mito queres que eu desmonte? Comenta aqui. 👇"}
 };
 let tipo=ls.get("tipo","dica");
@@ -509,7 +509,7 @@ async function drawPost(){
     q.lines.forEach((l,i)=>{c.font=`800 ${q.size}px ${FD}`;c.fillText(l,64,startY+lh*(i+1))});
     c.fillStyle=T.teal;c.font=`700 32px ${FB}`;c.fillText("— Rúben Pereira",64,startY+blockH+70);
   }else{
-    if(t.eyebrow){c.font=`700 26px ${FB}`;const ew=c.measureText(t.eyebrow).width+40;c.fillStyle=tipo==="ebook"?T.amb:T.teal;rr(c,64,y-36,ew,50,25);c.fill();c.fillStyle=state.post.tema==="papel"?"#FFFFFF":"#0A1020";c.fillText(t.eyebrow,84,y-2);y+=46}
+    if(t.eyebrow){c.font=`700 26px ${FB}`;const ew=c.measureText(t.eyebrow).width+40;c.fillStyle=(tipo==="ebook"||tipo==="programa")?T.amb:T.teal;rr(c,64,y-36,ew,50,25);c.fill();c.fillStyle=state.post.tema==="papel"?"#FFFFFF":"#0A1020";c.fillText(t.eyebrow,84,y-2);y+=46}
     const tt=fitText(c,tit||" ",W-128,4,story?104:92,50,800,FD);c.fillStyle=T.fg;
     tt.lines.forEach((l,i)=>{c.font=`800 ${tt.size}px ${FD}`;c.fillText(l,64,y+tt.size*1.08*(i+1))});
     y+=tt.size*1.08*tt.lines.length+40;
@@ -580,7 +580,7 @@ $("#links").innerHTML=LINKS.map(l=>`<div class="lk"><span class="ic" style="back
 const QUICK=[["Legenda para o DCA","Escreve uma legenda curta para o meu flyer de DCA desta sexta-feira, com BTC, ETH e SOL."],["5 ganchos para reels","Dá-me 5 ganchos fortes para reels sobre segurança em cripto para iniciantes."],["Explicar DCA simples","Explica o DCA como se fosse para a minha mãe, em 5 frases, para um post."],["Responder a comentário","Alguém comentou «isso de cripto é tudo burla». Escreve-me uma resposta calma e educativa."],["Vender o e-book","Escreve uma story curta a convidar para o e-book «A Primeira Chave» de 17 €, sem pressão."],["Plano da semana","Dá-me ideias concretas para as 7 publicações desta semana, uma por dia."]];
 $("#quick").innerHTML=QUICK.map(([n,q])=>`<button class="chip" type="button" data-q="${esc(q)}">${esc(n)}</button>`).join("");
 $("#quick").onclick=e=>{const b=e.target.closest("[data-q]");if(b){$("#askBox").value=b.dataset.q;enviar()}};
-const REGRAS=`És o assistente de conteúdo do Rúben Pereira, educador de cripto da MoreThanMoney (marca «Império Cripto»). O Rúben tem pouca experiência com estas ferramentas: responde simples, curto e prático, em português de Portugal, a tratar por «tu», tom calmo e próximo, método antes de emoção, emojis com moderação. Ajudas com legendas, ganchos, guiões curtos de reels, ideias da semana, respostas a comentários e explicações simples (DCA, carteiras, chaves, risco). Produtos, só quando faz sentido: e-book «A Primeira Chave» 17 € (morethanmoney.pt/ebooks/a-primeira-chave), programa completo (morethanmoney.pt/marketplace/bootcamp-a-primeira-chave), página morethanmoney.pt/rubenpereira. Regras: nunca prometas retornos nem inventes números ou preços; nada de conselhos personalizados de comprar ou vender; textos para publicar que falem de dinheiro terminam com «${DISC}»; não te apresentes como inteligência artificial; nunca nomeies outras empresas de redes ou marketing multinível. Responde só com o texto pedido, pronto a usar.`;
+const REGRAS=`És o assistente de conteúdo do Rúben Pereira, educador de cripto da MoreThanMoney (marca «Império Cripto»). O Rúben tem pouca experiência com estas ferramentas: responde simples, curto e prático, em português de Portugal, a tratar por «tu», tom calmo e próximo, método antes de emoção, emojis com moderação. Ajudas com legendas, ganchos, guiões curtos de reels, ideias da semana, respostas a comentários e explicações simples (DCA, carteiras, chaves, risco). Produtos, só quando faz sentido: e-book «A Primeira Chave» 17 € (morethanmoney.pt/ebooks/a-primeira-chave), programa completo «A Primeira Chave» 497 € (morethanmoney.pt/marketplace/bootcamp-a-primeira-chave), página morethanmoney.pt/rubenpereira. Regras: nunca prometas retornos nem inventes números ou preços; nada de conselhos personalizados de comprar ou vender; textos para publicar que falem de dinheiro terminam com «${DISC}»; não te apresentes como inteligência artificial; nunca nomeies outras empresas de redes ou marketing multinível. Responde só com o texto pedido, pronto a usar.`;
 let conversa=ls.get("chat",[]).slice(-12),SAMPLE;
 function bolha(role,txt){const d=document.createElement("div");d.className="m "+(role==="user"?"u":"a");d.textContent=txt;if(role!=="user"&&txt){const b=document.createElement("button");b.className="btn sm cp";b.type="button";b.textContent="Copiar";b.dataset.copy="";b.dataset.txt=txt;d.appendChild(b)}$("#msgs").appendChild(d);$("#msgs").scrollTop=1e9;return d}
 function pintar(){$("#msgs").innerHTML="";if(!conversa.length)bolha("assistant","Olá Rúben 👋 Diz-me o que precisas: uma legenda, ideias para reels, uma resposta a um comentário… Ou toca num dos botões acima.");conversa.forEach(m=>bolha(m.role,m.content))}

@@ -125,7 +125,7 @@ PT-PT, trata por «tu», próximo e calmo. Método antes de emoção: «simplifi
 
 ── PRODUTOS (só quando faz sentido) ──
 · E-book «A Primeira Chave», 17 €: https://www.morethanmoney.pt/ebooks/a-primeira-chave
-· Programa completo: https://www.morethanmoney.pt/marketplace/bootcamp-a-primeira-chave
+· Programa completo «A Primeira Chave», 497 €: https://www.morethanmoney.pt/marketplace/bootcamp-a-primeira-chave
 · Página do Rúben: https://www.morethanmoney.pt/rubenpereira
 
 ── REGRAS FIXAS ──
