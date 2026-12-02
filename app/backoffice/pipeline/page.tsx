@@ -53,6 +53,7 @@ import { CanaisDoNegocio } from './canais'
 import { lerFoco, situacaoDoFoco } from './foco'
 import { estaSemDono } from '@/lib/backoffice-bolsa'
 import { Pegar } from './pegar'
+import { ProximoLead } from './proximo'
 import { accoesDeHojePorAgente, accoesDosAgentes, agentesDoPipeline, NOME_DA_ACCAO } from '@/lib/backoffice-agentes'
 
 export const dynamic = 'force-dynamic'
@@ -166,6 +167,8 @@ async function PipelineLista({ params }: { params: Params }) {
   }
 
   const vivos = ESTADOS_PIPELINE.filter((e) => !ehEstadoFechado(e))
+  // O próximo lead: o primeiro negócio aberto, pela ordem do funil (lead antes de contactado, etc.).
+  const proximo = vivos.map((e) => porEstado.get(e)![0]).find((n) => !!n) ?? null
   const fechados = ESTADOS_PIPELINE.filter(ehEstadoFechado)
   const emAberto = vivos.reduce((t, e) => t + porEstado.get(e)!.length, 0)
 
@@ -208,6 +211,9 @@ async function PipelineLista({ params }: { params: Params }) {
           )}
         </Aviso>
       )}
+
+      {/* O próximo lead: o primeiro da fila de trabalho, pela ordem do funil. Ricardo (1/12): «clico nele, decido». */}
+      {proximo && <ProximoLead negocio={proximo} base={BASE} />}
 
       {agentesVivos.length > 0 && (
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/30 p-4">
