@@ -37,11 +37,12 @@ function isValidLogoFile(filePath: string): boolean {
 
 /** Caminho absoluto do PNG oficial em `public/`. */
 export function resolveEmailLogoFilePath(): string {
-  const publicDir = path.join(process.cwd(), 'public')
+  // Caminhos literais de propósito: com uma pasta `public` dinâmica o rastreio da Vercel metia o
+  // public/ inteiro (~230 MB) em cada função que envia email e o webhook do Stripe passou os 250 MB.
   const candidates = [
-    path.join(publicDir, SITE_LOGO_PATH.replace(/^\//, '')),
-    path.join(publicDir, 'logo-mf-gold.png'),
-    path.join(publicDir, 'logo-new.png'),
+    path.join(process.cwd(), 'public', 'icon-512x512.png'),
+    path.join(process.cwd(), 'public', 'logo-mf-gold.png'),
+    path.join(process.cwd(), 'public', 'logo-new.png'),
   ]
   for (const candidate of candidates) {
     if (isValidLogoFile(candidate)) return candidate
