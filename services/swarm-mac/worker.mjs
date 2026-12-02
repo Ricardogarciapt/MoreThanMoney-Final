@@ -1,0 +1,106 @@
+// SWARM NO MAC MINI — um processo, N separadores em paralelo, uma fila na base de dados.
+//
+// Lê a tabela browser_tarefas (migração 294) pela função browser_tarefas_reservar, que reserva
+// a tarefa mais prioritária sem que dois workers apanhem a mesma (SKIP LOCKED). Cada «slot» tem
+// o seu perfil do Chromium em ~/.mtm-swarm/perfil-N (sessões próprias, já iniciadas à mão uma vez),
+// e cada tarefa abre um separador novo nesse perfil e fecha-o no fim.
+//
+// Cautelas (o Mac é também o computador de trabalho do Ricardo):
+//   · SWARM_SLOTS (omissão 3) é o máximo de separadores em simultâneo;
+//   · se a carga (loadavg 1 min) passar de SWARM_CARGA_MAX (omissão 3.5), o slot espera antes de pegar em nada;
+//   · só executa tipos do catálogo CATALOGO. Um tipo desconhecido vai para «falhou», nunca é adivinhado;
+//   · login ou verificação em ecrã → «aguarda_dono», para o Ricardo decidir. Nunca tenta contornar;
+//   · sem `ANTHROPIC`, sem envios, sem publicações nesta versão: só leitura até haver aprovação por tipo.
+//
+// Uso:  SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node worker.mjs
+//       node worker.mjs --entrar 1     (uma vez por perfil: abre o Chromium para iniciares sessão)
+import { createRequire } from 'node:module'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+const { chromium } = createRequire(import.meta.url)('playwright')
+
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://iwscxotvmtkphajmasof.supabase.co'
+const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
+const SLOTS = Math.max(1, Math.min(4, Number(process.env.SWARM_SLOTS || 3)))
+const CARGA_MAX = Number(process.env.SWARM_CARGA_MAX || 3.5)
+const RAIZ = path.join(os.homedir(), '.mtm-swarm')
+const espera = (ms) => new Promise((r) => setTimeout(r, ms))
+
+const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }
+const rest = (p, init = {}) => fetch(`${SUPABASE_URL}/rest/v1/${p}`, { ...init, headers: { ...headers, ...(init.headers || {}) } })
+
+async function reservar(worker) {
+  const r = await rest('rpc/browser_tarefas_reservar', { method: 'POST', body: JSON.stringify({ p_worker: worker }) })
+  if (!r.ok) throw new Error(`reservar: HTTP ${r.status}`)
+  const linhas = await r.json()
+  return linhas[0] || null
+}
+
+async function atualizar(id, campos) {
+  await rest(`browser_tarefas?id=eq.${id}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ ...campos, atualizado_em: new Date().toISOString() }),
+  })
+}
+
+// CATÁLOGO FECHADO. Cada tipo recebe (page, params, passo) e devolve um resultado JSON.
+// Só leitura. Acrescentar um tipo = código revisto + PR, nunca um pedido vindo da fila.
+const CATALOGO = {
+  async ler_pagina(page, params, passo) {
+    passo('a abrir a página')
+    await page.goto(params.url, { waitUntil: 'domcontentloaded', timeout: 45000 })
+    passo('a ler o texto')
+    const texto = (await page.innerText('body').catch(() => '')).slice(0, 4000)
+    return { titulo: await page.title(), url: page.url(), texto }
+  },
+}
+
+async function executar(linha, browser, worker) {
+  const passo = (p) => atualizar(linha.id, { passo: p })
+  const tarefa = CATALOGO[linha.tipo]
+  if (!tarefa) return { estado: 'falhou', erro: `tipo fora do catálogo: ${linha.tipo}` }
+  const contexto = await browser.newContext()
+  const page = await contexto.newPage()
+  try {
+    const resultado = await tarefa(page, linha.params || {}, passo)
+    return { estado: 'feita', resultado }
+  } catch (e) {
+    const texto = String(e?.message || e)
+    if (/sign in|login|iniciar sess|verify|verifica/i.test(texto)) return { estado: 'aguarda_dono', erro: texto.slice(0, 300) }
+    return { estado: 'falhou', erro: texto.slice(0, 300) }
+  } finally {
+    await contexto.close().catch(() => {})
+  }
+}
+
+async function slot(n) {
+  const worker = `mac-${n}`
+  const perfil = path.join(RAIZ, `perfil-${n}`)
+  fs.mkdirSync(perfil, { recursive: true })
+  const browser = await chromium.launchPersistentContext(perfil, { headless: false, args: ['--no-first-run'] })
+  console.log(`[${worker}] pronto`)
+  while (true) {
+    if (os.loadavg()[0] > CARGA_MAX) { await espera(30000); continue }
+    let linha
+    try { linha = await reservar(worker) } catch (e) { console.error(`[${worker}]`, e.message); await espera(20000); continue }
+    if (!linha) { await espera(15000); continue }
+    console.log(`[${worker}] ${linha.tipo} · ${linha.titulo}`)
+    const fim = await executar(linha, browser, worker)
+    await atualizar(linha.id, { ...fim, passo: null, concluido_em: new Date().toISOString() })
+  }
+}
+
+if (process.argv[2] === '--entrar') {
+  const n = process.argv[3] || '1'
+  const perfil = path.join(RAIZ, `perfil-${n}`)
+  fs.mkdirSync(perfil, { recursive: true })
+  const b = await chromium.launchPersistentContext(perfil, { headless: false })
+  await b.newPage().then((p) => p.goto(process.argv[4] || 'https://www.morethanmoney.pt/admin'))
+  console.log(`Perfil ${n} aberto em ${perfil}. Inicia sessão e fecha a janela.`)
+} else {
+  if (!KEY) { console.error('Falta SUPABASE_SERVICE_ROLE_KEY'); process.exit(1) }
+  for (let n = 1; n <= SLOTS; n++) slot(n).catch((e) => console.error(`[slot ${n}]`, e))
+}
