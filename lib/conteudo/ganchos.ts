@@ -57,6 +57,32 @@ export function blocoGanchos(): string {
   ].join('\n')
 }
 
+/**
+ * Formatos humanos que mais crescem no Instagram (estudo de 2/12/2026: 54 reels vistos frame a frame
+ * de uma criadora PT com ~289 mil seguidores + regras públicas do Instagram em 2026; ficheiros em
+ * /mnt/project-files/estudos/). Só formatos e mecânicas, nunca textos dela.
+ */
+export const FORMATOS_VIRAIS = [
+  { id: 'cara-legendas', nome: 'Cara a falar ao telemóvel', receita: 'selfie em casa ou no escritório, título curto no topo nos primeiros 2 s, legendas palavra a palavra em cor de destaque, 7 a 30 s, uma ideia só' },
+  { id: 'recurso-palavra', nome: 'Recurso grátis por palavra-chave', receita: 'promete um recurso concreto (guia, checklist, prompt, modelo) e pede UMA palavra nos comentários para o receber por DM; é o que gera mais comentários' },
+  { id: 'prompt-copiavel', nome: 'Copia este comando', receita: 'no vídeo mostra o resultado e diz «está na legenda»; a legenda traz o prompt completo, pronto a copiar; é o formato mais guardado e enviado' },
+  { id: 'alerta-util', nome: 'Alerta útil', receita: 'gancho de risco real («pode acontecer-te isto») + a acção em 1 passo + «guarda para não perderes»; nunca alarmismo falso' },
+  { id: 'tutorial-ecra', nome: 'Tutorial com print de ecrã', receita: 'cara no canto ou voz + prints do telemóvel/computador com o passo marcado; 20 a 50 s; acaba com a palavra-chave' },
+  { id: 'noticia-licao', nome: 'Notícia + lição', receita: 'cartão com o título de uma notícia do sector (mercados, IA, redes) e em 15 s a lição prática para quem vê; nunca expor a vida privada de pessoas' },
+  { id: 'historia-pessoal', nome: 'História pessoal', receita: 'voz real do educador, sem gémeo nem avatar; vulnerabilidade + o que mudou + convite; conta-se uma vez por semana no máximo' },
+  { id: 'frase-envio', nome: 'Frase para enviar a alguém', receita: 'slide ou ecrã de 4 a 7 s com uma frase que a pessoa quer mandar a um amigo; sem CTA de venda' },
+] as const
+
+export function blocoFormatosVirais(): string {
+  return [
+    'FORMATOS HUMANOS (escolhe um e diz qual em visual_brief):',
+    ...FORMATOS_VIRAIS.map((f) => `· ${f.nome}: ${f.receita}.`),
+    'MECÂNICA: o vídeo diz uma coisa útil sem pedir nada antes dos 3 s; o pedido vem em duas camadas, no fim do vídeo («comenta X e envio-te») e na legenda (palavra-chave em maiúsculas + «segue para mais»).',
+    'PENSA EM ENVIOS: cada peça tem de ser algo que alguém quer enviar a um amigo ou guardar (o Instagram mede envios por alcance). Escreve como se falasses com uma pessoa, frases curtas, nada de discurso de marca.',
+    'NUNCA: promessas de seguidores, de dinheiro ou de prazo («ÚLTIMOS DIAS» falso); excertos de filmes/séries de terceiros; logótipos de outras apps; truques para esconder coisas de alguém. Cena com pessoa gerada por IA leva o rótulo da Meta.',
+  ].join('\n')
+}
+
 /** Regras de legenda e de reel que valem em todo o lado. */
 export function blocoLegendaReel(): string {
   return [
