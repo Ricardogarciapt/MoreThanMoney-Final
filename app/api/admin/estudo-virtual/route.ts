@@ -17,9 +17,12 @@ export async function GET(request: NextRequest) {
   if (negado) return negado
 
   const db = getSupabaseAdmin()
-  const { data: exec } = await db
+  const forward = new URL(request.url).searchParams.get('tipo') === 'forward'
+  let q = db
     .from('estudo_virtual_execucoes')
     .select('id, criado_em, personas_n, sinais_n, fonte_sinais, regras')
+  q = forward ? q.like('fonte_sinais', 'forward%') : q.not('fonte_sinais', 'like', 'forward%')
+  const { data: exec } = await q
     .order('criado_em', { ascending: false })
     .limit(1)
     .maybeSingle()
@@ -48,17 +51,25 @@ export async function GET(request: NextRequest) {
 }
 
 /**
- * POST {acao:'correr', personas?: 100..200}: lê o histórico real da conta «Todos os sinais» (só
- * leitura), corre o estudo com as regras reais do programa 10K · 2 fases e grava nas tabelas
- * estudo_virtual_* . Nada escreve em contas, posições, extratos ou torneio.
+ * POST {acao:'correr'|'rotacao', personas?: 100..200}: lê o histórico real de DEFY, Trendshot e
+ * Premium (só leitura; decisão de 02/12/2026), corre o estudo com as regras reais do programa
+ * 10K · 2 fases e grava nas tabelas estudo_virtual_* . POST {acao:'forward'} recalcula o estudo em frente. Nada escreve em contas, posições, extratos ou torneio.
  */
 export async function POST(request: NextRequest) {
   const negado = await requireAdmin(request)
   if (negado) return negado
   const corpo = (await request.json().catch(() => ({}))) as { acao?: string; personas?: number }
+  if (corpo.acao === 'forward') {
+    try {
+      const { correrForward } = await import('@/lib/estudo-virtual/forward')
+      return NextResponse.json({ ok: true, aviso: AVISO, ...(await correrForward()) })
+    } catch (e) {
+      return NextResponse.json({ ok: false, erro: (e as Error).message }, { status: 500 })
+    }
+  }
   if (corpo.acao !== 'correr' && corpo.acao !== 'rotacao') return NextResponse.json({ ok: false, erro: 'acao desconhecida' }, { status: 400 })
 
-  const { carregarSinaisCasa } = await import('@/lib/estudo-virtual/sinais-casa')
+  const { carregarSinaisEstrategias } = await import('@/lib/estudo-virtual/sinais-casa')
   const { gerarPersonas, correrEstudo, rotacionar } = await import('@/lib/estudo-virtual/motor')
   const { gravarEstudo } = await import('@/lib/estudo-virtual/persistir')
   const { FASES_ESTUDO } = await import('@/lib/estudo-virtual/correr-fases')
@@ -76,9 +87,9 @@ export async function POST(request: NextRequest) {
       const sobreviventes = (ganhadores ?? []).map((g) => ({ id: g.persona_id as string, capital: Number(g.capital), risco_pct: Number(g.risco_pct), adesao: Number(g.adesao), custo_r: Number(g.custo_r) }))
       publico = rotacionar(sobreviventes, n, new Date().toISOString().slice(0, 7))
     }
-    const { contaId, sinais } = await carregarSinaisCasa()
+    const sinais = await carregarSinaisEstrategias()
     const resultados = correrEstudo(publico ?? gerarPersonas(n), sinais, FASES_ESTUDO, { arranqueEscalonado: true })
-    const id = await gravarEstudo({ fonteSinais: `funded_positions conta ${contaId}`, sinaisN: sinais.length, fases: FASES_ESTUDO, resultados })
+    const id = await gravarEstudo({ fonteSinais: corpo.acao === 'rotacao' ? 'rotação DEFY+Trendshot+Premium' : 'histórico DEFY+Trendshot+Premium', sinaisN: sinais.length, fases: FASES_ESTUDO, resultados })
     return NextResponse.json({ ok: true, aviso: AVISO, execucao_id: id, sinais: sinais.length, personas: resultados.length, acao: corpo.acao })
   } catch (e) {
     return NextResponse.json({ ok: false, erro: (e as Error).message }, { status: 500 })

@@ -4,7 +4,7 @@
  * fases, e que o código do estudo NUNCA toca em tabelas de produção nem em contas reais.
  */
 import { readFileSync } from 'node:fs'
-import { gerarPersonas, rotacionar, correrEstudo, correrFase, type SinalHistorico, type FaseDef } from './motor'
+import { gerarPersonas, rotacionar, correrEstudo, correrFase, type SinalHistorico, type FaseDef, type Persona } from './motor'
 import { resumirEstudo } from './resumo'
 
 let falhas = 0
@@ -64,6 +64,20 @@ for (const f of ['motor.ts', 'resumo.ts', 'persistir.ts']) {
   try { src = readFileSync(new URL(f, import.meta.url), 'utf8') } catch { continue }
   const codigo = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
   ok(!PROIBIDO.some((t) => codigo.includes(t)), `isolamento: ${f} não toca em tabelas de produção`)
+}
+
+// Variantes: máx. trades por dia, paragem diária e risco fixo.
+{
+  const p: Persona = { id: 'V', capital: 10000, risco_pct: 1, adesao: 1, custo_r: 0 }
+  const dia = (h: number, r: number, i: number): SinalHistorico => ({ id: `v${i}`, ts: `2026-01-05T${String(h).padStart(2, '0')}:00:00Z`, simbolo: 'X', lado: 'buy', r })
+  const sinais = [1, 2, 3, 4, 5].map((h, i) => dia(h, -1, i))
+  const fase: FaseDef = { fase: 1, nome: 'F1', regras: { perda_diaria_pct: 5, perda_maxima_pct: 10, objetivo_pct: 8 } }
+  const a = correrFase(p, sinais, fase, () => 0, { maxTradesDia: 3 })
+  ok(a.trades === 3, 'máx. 3 trades por dia')
+  const c = correrFase(p, sinais, fase, () => 0, { paragemDiariaPct: 2.5 })
+  ok(c.trades === 3 && c.estado === 'em_curso', 'paragem diária a −2,5 % evita quebrar a diária')
+  const d = correrFase(p, sinais, fase, () => 0, { riscoFixoPct: 0.25 })
+  ok(Math.abs(d.resultado_pct + 1.24) < 0.02, 'risco fixo 0,25 %')
 }
 
 console.log(falhas ? `\n${falhas} falha(s).` : '\nTudo ok.')

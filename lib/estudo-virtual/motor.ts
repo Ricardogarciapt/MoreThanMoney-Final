@@ -42,6 +42,16 @@ export interface FaseDef {
   regras: RegrasConta
 }
 
+/** Limites de disciplina opcionais (variantes do estudo). Sem limites = segue todos os sinais. */
+export interface Limites {
+  /** Máximo de trades por dia (a persona ignora os sinais seguintes nesse dia). */
+  maxTradesDia?: number
+  /** Paragem diária: com perda do dia ≥ este % do capital, não opera mais nesse dia. */
+  paragemDiariaPct?: number
+  /** Risco fixo por trade (% do equity) em vez do risco da persona. */
+  riscoFixoPct?: number
+}
+
 export type EstadoFase = 'passou' | 'falhou' | 'tempo_esgotado' | 'em_curso'
 
 export interface ResultadoFase {
@@ -122,6 +132,7 @@ export function correrFase(
   sinaisOrdenados: SinalHistorico[],
   def: FaseDef,
   rng: () => number,
+  limites: Limites = {},
 ): ResultadoFase {
   const inicio = sinaisOrdenados[0]?.ts ?? new Date(0).toISOString()
   const diaInicio = diaDe(inicio)
@@ -131,6 +142,7 @@ export function correrFase(
   let trades = 0
   let refDia = equity
   let diaAtual = ''
+  let tradesDia = 0
   const lucroPorDia: Record<string, number> = {}
   let fim: ResultadoFase | null = null
 
@@ -161,6 +173,7 @@ export function correrFase(
     if (dia !== diaAtual) {
       diaAtual = dia
       refDia = equity
+      tradesDia = 0
     }
 
     // Tempo esgotado antes de tocar neste sinal.
@@ -171,8 +184,11 @@ export function correrFase(
     }
 
     if (rng() > p.adesao) continue
+    if (limites.maxTradesDia && tradesDia >= limites.maxTradesDia) continue
+    if (limites.paragemDiariaPct && ((refDia - equity) / p.capital) * 100 >= limites.paragemDiariaPct) continue
 
-    const risco = equity * (p.risco_pct / 100)
+    const risco = equity * ((limites.riscoFixoPct ?? p.risco_pct) / 100)
+    tradesDia++
     const pnl = (s.r - p.custo_r) * risco
     equity += pnl
     trades++
@@ -202,7 +218,7 @@ export function correrEstudo(
   personas: Persona[],
   sinais: SinalHistorico[],
   fases: FaseDef[],
-  opts: { arranqueEscalonado?: boolean } = {},
+  opts: { arranqueEscalonado?: boolean; limites?: Limites } = {},
 ): ResultadoPersona[] {
   const ordenados = [...sinais].sort((a, b) => a.ts.localeCompare(b.ts))
   return personas.map((persona) => {
@@ -218,7 +234,7 @@ export function correrEstudo(
     for (const def of fases) {
       const serie = desde ? ordenados.filter((s) => s.ts > desde!) : ordenados
       const rng = semente(`${persona.id}|${def.fase}`)
-      const res = correrFase(persona, serie, def, rng)
+      const res = correrFase(persona, serie, def, rng, opts.limites)
       resultados.push(res)
       const ultima = def === fases[fases.length - 1]
       if (res.estado === 'falhou' || res.estado === 'tempo_esgotado') {
