@@ -12,6 +12,7 @@
  */
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { IG_BRAND_ID, tokenForAccount } from '@/lib/instagram/publish'
+import { tokenGuardadoDaPagina } from '@/lib/meta/paginas-tokens'
 
 export const PAGINA_CIRCLEHUB = '1425130680691115'
 export const ARROBA_CIRCLEHUB = 'circlehub.online'
@@ -21,6 +22,9 @@ const GRAPH = 'https://graph.facebook.com/v21.0'
 let cache: { id: string | null; em: number } | null = null
 
 async function tokenDaPaginaCircleHub(): Promise<string | undefined> {
+  // Token guardado pelo «Ligar com o Facebook» do /admin/social primeiro.
+  const guardado = await tokenGuardadoDaPagina(PAGINA_CIRCLEHUB)
+  if (guardado) return guardado
   const base = process.env.INSTAGRAM_TOKEN_CIRCLEHUB?.trim() || (await tokenForAccount(IG_BRAND_ID))
   if (!base) return undefined
   try {
