@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
       publico = rotacionar(sobreviventes, n, new Date().toISOString().slice(0, 7))
     }
     const { contaId, sinais } = await carregarSinaisCasa()
-    const resultados = correrEstudo(publico ?? gerarPersonas(n), sinais, FASES_ESTUDO)
+    const resultados = correrEstudo(publico ?? gerarPersonas(n), sinais, FASES_ESTUDO, { arranqueEscalonado: true })
     const id = await gravarEstudo({ fonteSinais: `funded_positions conta ${contaId}`, sinaisN: sinais.length, fases: FASES_ESTUDO, resultados })
     return NextResponse.json({ ok: true, aviso: AVISO, execucao_id: id, sinais: sinais.length, personas: resultados.length, acao: corpo.acao })
   } catch (e) {
