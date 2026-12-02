@@ -71,6 +71,8 @@ export const FORMATOS_VIRAIS = [
   { id: 'noticia-licao', nome: 'Notícia + lição', receita: 'cartão com o título de uma notícia do sector (mercados, IA, redes) e em 15 s a lição prática para quem vê; nunca expor a vida privada de pessoas' },
   { id: 'historia-pessoal', nome: 'História pessoal', receita: 'voz real do educador, sem gémeo nem avatar; vulnerabilidade + o que mudou + convite; conta-se uma vez por semana no máximo' },
   { id: 'frase-envio', nome: 'Frase para enviar a alguém', receita: 'slide ou ecrã de 4 a 7 s com uma frase que a pessoa quer mandar a um amigo; sem CTA de venda' },
+  { id: 'contraste-regra', nome: 'Faria / não faria', receita: 'duas colunas ou dois planos: o que não farias e o que farias no lugar, 3 a 5 pares curtos; acaba com «guarda para a próxima vez»' },
+  { id: 'lista-guardar', nome: 'Lista para guardar', receita: 'carrossel ou reel de 28 a 50 s com uma lista numerada útil (passos, erros, ferramentas), um ponto por plano ou diapositivo; é o que mais se guarda' },
 ] as const
 
 export function blocoFormatosVirais(): string {
@@ -80,6 +82,17 @@ export function blocoFormatosVirais(): string {
     'MECÂNICA: o vídeo diz uma coisa útil sem pedir nada antes dos 3 s; o pedido vem em duas camadas, no fim do vídeo («comenta X e envio-te») e na legenda (palavra-chave em maiúsculas + «segue para mais»).',
     'PENSA EM ENVIOS: cada peça tem de ser algo que alguém quer enviar a um amigo ou guardar (o Instagram mede envios por alcance). Escreve como se falasses com uma pessoa, frases curtas, nada de discurso de marca.',
     'NUNCA: promessas de seguidores, de dinheiro ou de prazo («ÚLTIMOS DIAS» falso); excertos de filmes/séries de terceiros; logótipos de outras apps; truques para esconder coisas de alguém. Cena com pessoa gerada por IA leva o rótulo da Meta.',
+  ].join('\n')
+}
+
+/** Formatos de carrossel que mais se guardam e enviam (mesmo estudo, 19 carrosséis vistos). */
+export function blocoFormatosCarrossel(): string {
+  return [
+    'FORMATO DO CARROSSEL (escolhe o que melhor serve o tema):',
+    '· Lista para guardar: passos, erros ou ferramentas numerados, um ponto por lâmina; é o que mais se guarda.',
+    '· Faria / não faria: cada lâmina do meio põe lado a lado o erro comum e o que farias no lugar.',
+    '· Antes de / checklist: o que verificar antes de uma decisão, uma verificação por lâmina.',
+    'A capa promete o que a lista entrega, em até 7 palavras. A última lâmina diz para guardar ou enviar a quem precisa. Sem promessas, sem números de resultados.',
   ].join('\n')
 }
 

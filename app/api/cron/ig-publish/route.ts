@@ -34,6 +34,7 @@ import { garantirCarrosselDoDia } from "@/lib/carrossel-diario/rede"
 import { publicarReelNoYoutube } from "@/lib/youtube/shorts-reel"
 import { garantirLinhasDoDia } from "@/lib/carrossel-diario/linhas"
 import { auditarInstagram, CHAVE_AUDITORIA } from "@/lib/instagram/auditoria"
+import { idInstagramMentora, mentoraDoMarcador, MENTORAS } from "@/lib/mentoras/instagram"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 300
@@ -126,6 +127,27 @@ export async function GET(request: NextRequest) {
   const semTeste = new Set<string>(Array.isArray(semTesteRow?.value) ? semTesteRow.value.map(String) : [])
 
   for (const row of due) {
+    // Íris e Ivy: a linha entra com «mentora:iris|ivy» porque o id Graph só existe depois de o
+    // Instagram ficar ligado à Página. Resolve-se agora; sem ligação, adia 30 min sem gastar tentativas.
+    const mentora = mentoraDoMarcador(row.ig_account_id)
+    if (mentora) {
+      const idReal = await idInstagramMentora(mentora).catch(() => null)
+      if (!idReal) {
+        await supabase
+          .from("social_scheduled_posts")
+          .update({
+            scheduled_at: new Date(Date.now() + 30 * 60_000).toISOString(),
+            error: `À espera de o @${MENTORAS[mentora].arroba} ficar ligado à Página ${MENTORAS[mentora].nome}.`,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", row.id)
+        results.push({ id: row.id, status: "approved", reason: `${mentora} sem ligação` })
+        continue
+      }
+      row.ig_account_id = idReal
+      row.ig_username = MENTORAS[mentora].arroba
+      await supabase.from("social_scheduled_posts").update({ ig_account_id: idReal, ig_username: row.ig_username }).eq("id", row.id)
+    }
     if (String(row.created_by || "").startsWith("agente:") && !autoAgentes.ligado) {
       await supabase
         .from("social_scheduled_posts")

@@ -169,6 +169,13 @@ export async function tokenForAccount(igAccountId: string): Promise<string | und
       const t = await ch.tokenCircleHub()
       if (t) return t
     }
+    // Íris e Ivy (lib/mentoras/instagram.ts): publicam com o token da Página de cada uma.
+    const mt = await import("@/lib/mentoras/instagram")
+    const m = await mt.mentoraDaConta(igAccountId)
+    if (m) {
+      const t = await mt.tokenMentora(m)
+      if (t) return t
+    }
   }
   const guardados = await tokensGuardados()
   const daBase = acc ? guardados[acc.tokenEnv]?.trim() : undefined

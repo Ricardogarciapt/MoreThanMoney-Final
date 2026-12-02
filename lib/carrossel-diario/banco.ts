@@ -52,6 +52,71 @@ const c = (id: string, perfil: Perfil, area: string, laminas: Lamina[], legenda:
 })
 
 export const BANCO_RICARDO: Carrossel[] = [
+  // 02/12/2026 — formatos do estudo de criadores (faria/não faria, checklist, lista, comando copiável).
+  c(
+    'r101-faria-nao-faria-risco',
+    'ricardo',
+    'gestão de risco',
+    [
+      { linha: 'Se começasse hoje', titulo: 'Não faria. Faria.' },
+      { linha: 'Não faria: entrar sem stop', titulo: 'Stop antes do clique', corpo: 'Faria: decidir onde saio se estiver errado antes de entrar. Sem isso não há plano, há esperança.' },
+      { linha: 'Não faria: lote a olho', titulo: 'Lote pelo risco', corpo: 'Faria: decidir quanto aceito perder e só depois calcular o lote. Nunca ao contrário.' },
+      { linha: 'Não faria: recuperar já', titulo: 'Fechar o dia', corpo: 'Faria: ter um limite de perdas por dia. Quando chega, desligo o ecrã e volto amanhã.' },
+      { linha: 'Não faria: mudar de método', titulo: 'Um método, muitas vezes', corpo: 'Faria: escolher um método e repeti-lo em conta demo até o conhecer de cor.' },
+      { linha: 'Não faria: confiar na memória', titulo: 'Escrever tudo', corpo: 'Faria: registar cada operação com o motivo de entrada e de saída. É assim que se veem os erros que repetes.' },
+      { linha: 'Guarda para a próxima vez', titulo: 'Menos impulso', corpo: 'Quase todos os erros acima nascem da pressa. As regras escritas com calma decidem melhor do que a vontade.' },
+    ],
+    legendaRicardo('Se começasse hoje no trading, havia cinco coisas que não voltava a fazer.', [
+      'Entrar sem stop definido',
+      'Escolher o lote a olho',
+      'Tentar recuperar no mesmo dia',
+      'Mudar de método todas as semanas',
+      'Confiar na memória em vez de um diário',
+    ]),
+  ),
+  c(
+    'r102-antes-de-abrir-o-grafico',
+    'ricardo',
+    'rotina',
+    [
+      { linha: 'A minha checklist de 5 minutos', titulo: 'Antes do gráfico' },
+      { linha: 'Verificação 1', titulo: 'Como estou hoje?', corpo: 'Cansado, irritado ou com pressa? Nesses dias opero menos ou não opero. O estado da cabeça conta.' },
+      { linha: 'Verificação 2', titulo: 'Há notícias?', corpo: 'Vejo o calendário económico. Perto de uma notícia forte o preço pode saltar o stop.' },
+      { linha: 'Verificação 3', titulo: 'Qual é a tendência?', corpo: 'Olho primeiro para o gráfico maior. Opero a favor dele ou fico de fora.' },
+      { linha: 'Verificação 4', titulo: 'Onde estou errado?', corpo: 'Marco o ponto onde a ideia deixa de fazer sentido. É aí que fica o stop.' },
+      { linha: 'Verificação 5', titulo: 'Quanto arrisco?', corpo: 'Defino o risco antes do lote. Pouco por operação, para aguentar uma série de perdas.' },
+      { linha: 'Verificação 6', titulo: 'Cumpro o limite?', corpo: 'Se já cheguei ao limite de perdas do dia, a melhor operação é nenhuma.' },
+      { linha: 'Guarda e usa amanhã', titulo: 'Cinco minutos chegam', corpo: 'Esta lista não te diz o que comprar. Diz-te se estás em condições de decidir.' },
+    ],
+    legendaRicardo('A checklist que faço antes de abrir o gráfico. Demora cinco minutos.', [
+      'Como estou hoje',
+      'Há notícias fortes',
+      'Qual é a tendência maior',
+      'Onde estou errado',
+      'Quanto arrisco',
+      'Já cheguei ao limite do dia',
+    ]),
+  ),
+  c(
+    'r103-comando-diario-ia',
+    'ricardo',
+    'inteligência artificial',
+    [
+      { linha: 'Copia e usa hoje', titulo: 'O teu diário com IA' },
+      { linha: 'O problema', titulo: 'Ninguém revê', corpo: 'Quase todos os traders registam operações. Quase nenhum as revê. A IA faz a parte chata em segundos.' },
+      { linha: 'Passo 1', titulo: 'Junta as operações', corpo: 'Copia as operações da semana: par, direção, entrada, stop, saída e o motivo que escreveste.' },
+      { linha: 'Passo 2', titulo: 'Cola o comando', corpo: '«Revê estas operações. Diz-me que regras quebrei, que erro repeti mais e uma única coisa a mudar na próxima semana.»' },
+      { linha: 'Passo 3', titulo: 'Pede só uma mudança', corpo: 'Uma mudança por semana é aplicável. Dez mudanças ficam no papel.' },
+      { linha: 'O cuidado', titulo: 'A IA não decide', corpo: 'Ela aponta padrões no que escreveste. A decisão e o risco continuam a ser teus.' },
+      { linha: 'Guarda o comando', titulo: 'Usa ao domingo', corpo: 'Dez minutos ao domingo com este comando valem mais do que uma semana de operações sem revisão.' },
+    ],
+    legendaRicardo('Copia este comando e põe a IA a rever o teu diário de trading.', [
+      'Junta as operações da semana',
+      'Cola o comando que está no carrossel',
+      'Pede uma única mudança',
+      'A decisão continua a ser tua',
+    ]),
+  ),
   c(
     'r001-protege-a-conta',
     'ricardo',
@@ -206,6 +271,77 @@ export const BANCO_RICARDO: Carrossel[] = [
 ]
 
 export const BANCO_MTM: Carrossel[] = [
+  // 02/12/2026 — formatos do estudo de criadores (lista para guardar, faria/não faria, checklist).
+  c(
+    'm101-sinais-para-nao-entrar',
+    'mtm',
+    'disciplina',
+    [
+      { linha: 'Guarda para o próximo dia mau', titulo: '6 sinais para não entrar' },
+      { linha: 'Sinal 1', titulo: 'Queres recuperar', corpo: 'Se a vontade é ganhar de volta o que perdeste, a decisão já não é tua. É da perda.' },
+      { linha: 'Sinal 2', titulo: 'Não sabes o stop', corpo: 'Se não consegues dizer onde sais quando estás errado, ainda não tens operação.' },
+      { linha: 'Sinal 3', titulo: 'Notícia a chegar', corpo: 'Minutos antes de uma notícia forte o preço pode saltar o stop. Espera que passe.' },
+      { linha: 'Sinal 4', titulo: 'Lote maior que o costume', corpo: 'Aumentar o lote para «compensar» é a forma mais rápida de estragar uma semana.' },
+      { linha: 'Sinal 5', titulo: 'Fora do teu plano', corpo: 'Se a entrada não está nas regras que escreveste, é palpite. Palpites não se repetem.' },
+      { linha: 'Sinal 6', titulo: 'Estás cansado', corpo: 'Sono, pressa e irritação pioram as decisões. Nesses dias o melhor é observar.' },
+      { linha: 'Envia a quem precisa', titulo: 'Ficar de fora conta', corpo: 'Não operar também é uma decisão. Muitas vezes é a melhor do dia.' },
+    ],
+    legendaMtm('Seis sinais de que é melhor não abrires aquela operação. Guarda para o próximo dia mau.', [
+      'Queres recuperar uma perda',
+      'Não sabes onde fica o stop',
+      'Há notícia forte a chegar',
+      'O lote está maior do que o costume',
+      'A entrada não está no teu plano',
+      'Estás cansado ou com pressa',
+    ], 'DISCIPLINA', 'o link para começares grátis'),
+    'DISCIPLINA',
+  ),
+  c(
+    'm102-faria-nao-faria-estrategia',
+    'mtm',
+    'estratégias',
+    [
+      { linha: 'Antes de usares uma estratégia', titulo: 'Não faria. Faria.' },
+      { linha: 'Não faria: usar já em real', titulo: 'Primeiro em demo', corpo: 'Faria: repetir a estratégia em conta demo até saber de cor quando entra e quando sai.' },
+      { linha: 'Não faria: copiar sem perceber', titulo: 'Ler o porquê', corpo: 'Faria: ler o guia da estratégia e conseguir explicar a regra por palavras minhas.' },
+      { linha: 'Não faria: misturar três', titulo: 'Uma de cada vez', corpo: 'Faria: escolher uma estratégia e ficar com ela tempo suficiente para a avaliar.' },
+      { linha: 'Não faria: mudar o stop', titulo: 'O stop não se mexe', corpo: 'Faria: aceitar o stop que a regra define. Afastá-lo a meio é trocar plano por esperança.' },
+      { linha: 'Não faria: julgar por 3 dias', titulo: 'Medir com tempo', corpo: 'Faria: registar dezenas de operações antes de decidir se a estratégia serve para mim.' },
+      { linha: 'Guarda e partilha', titulo: 'Método antes de pressa', corpo: 'Uma estratégia só é útil se a conseguires cumprir nos dias bons e nos dias maus.' },
+    ],
+    legendaMtm('Antes de usares uma estratégia nova, há cinco coisas que não deves fazer.', [
+      'Usar logo em conta real',
+      'Copiar sem perceber a regra',
+      'Misturar várias ao mesmo tempo',
+      'Mexer no stop a meio',
+      'Julgar pelos primeiros dias',
+    ], 'GUIA', 'as estratégias da casa, cada uma com o guia em PDF'),
+    'GUIA',
+  ),
+  c(
+    'm103-checklist-corretora',
+    'mtm',
+    'corretora',
+    [
+      { linha: 'Antes de abrires conta', titulo: 'Verifica isto' },
+      { linha: 'Verificação 1', titulo: 'É regulada?', corpo: 'Procura o número de registo do regulador no site e confirma-o no site do próprio regulador.' },
+      { linha: 'Verificação 2', titulo: 'Proteção de saldo', corpo: 'Confirma se a conta tem proteção contra saldo negativo. Assim não ficas a dever mais do que depositaste.' },
+      { linha: 'Verificação 3', titulo: 'Custos claros', corpo: 'Spread, comissão e custos por manter a posição de um dia para o outro. Se não estão escritos, pergunta.' },
+      { linha: 'Verificação 4', titulo: 'Levantar é simples?', corpo: 'Lê como se levanta o dinheiro e quanto demora antes de depositar. Desconfia de regras confusas.' },
+      { linha: 'Verificação 5', titulo: 'Conta demo', corpo: 'Uma boa corretora deixa-te treinar em demo antes de arriscar dinheiro real.' },
+      { linha: 'Verificação 6', titulo: 'Ninguém te pressiona', corpo: 'Promessas de ganhos e pressa para depositar são sinais para sair dali.' },
+      { linha: 'Guarda e envia a um amigo', titulo: 'Cinco minutos poupam', corpo: 'Verificar antes custa cinco minutos. Resolver um problema depois pode custar muito mais.' },
+    ],
+    legendaMtm('Antes de abrires conta numa corretora, faz esta verificação. Guarda para quando precisares.', [
+      'Regulada e com registo confirmado',
+      'Proteção contra saldo negativo',
+      'Custos escritos e claros',
+      'Levantamentos simples',
+      'Conta demo para treinar',
+      'Ninguém te pressiona a depositar',
+    ], 'QUERO', 'o link para começares grátis'),
+    'QUERO',
+  ),
   c(
     'm001-ler-um-sinal',
     'mtm',

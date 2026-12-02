@@ -68,6 +68,12 @@ export async function espelharNoFacebook(post: Post, legenda: string, tokenIg: s
     const ch = await import("@/lib/circlehub/instagram")
     if (await ch.eContaCircleHub(post.ig_account_id)) alvo = { pagina: ch.PAGINA_CIRCLEHUB, nome: "Circle Hub" }
   }
+  if (!alvo) {
+    // @iris.creatoros / @ivy.creatoros → a Página de cada mentora.
+    const mt = await import("@/lib/mentoras/instagram")
+    const m = await mt.mentoraDaConta(post.ig_account_id)
+    if (m) alvo = { pagina: mt.MENTORAS[m].pagina, nome: mt.MENTORAS[m].nome }
+  }
   if (!alvo || !tokenIg) return null
   if (post.media_type === "STORIES") return null
   const urls = (post.media_urls || []).filter(Boolean)
