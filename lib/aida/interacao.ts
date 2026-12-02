@@ -11,6 +11,7 @@ import { chamarIAGratis } from '@/lib/ia/chamar'
 import { devePromoverAulas, linhaPromocaoAulas } from '@/lib/aida/promocao'
 import { resolveAidaUserId } from '@/lib/aida/perfil'
 import { CANAL_BOM_DIA, horaLisboa, notificarAida } from '@/lib/aida/bom-dia'
+import { idiomaDaConversa, NOME_IDIOMA, type IdiomaAida } from '@/lib/aida/idioma'
 
 export const MARCA_INTERACAO = '🤖 AIDA · '
 /** Horas (Lisboa) em que a AIDA pode intervir. */
@@ -26,6 +27,47 @@ Regras:
 - Nada de conselhos de investimento. Podes incentivar a estudar, a rever o plano e a participar.
 - Se a conversa recente for de sinais ou de trading em concreto, não entras; respondes só com uma pergunta de estudo geral ou ficas em silêncio.
 - Se não tiveres nada útil a acrescentar, devolve exatamente: SILENCIO`
+
+/** As mesmas regras da AIDA, em cada idioma dos membros que não falam português. A palavra SILENCIO fica igual em todos. */
+const REGRAS_AIDA: Record<Exclude<IdiomaAida, 'pt'>, string> = {
+  en: `You are AIDA (Artificial Intelligence Development Assistant), an AI assistant of the MoreThanMoney community.
+Rules:
+- Reply in English. Friendly, positive, no hype. At most 2 sentences, up to 280 characters.
+- You are an AI. If someone asks whether you are a person, always say you are an AI. Never present yourself as a real person.
+- Never reveal balances, accounts or member data. Never show performance figures or promise profits.
+- No investment advice. You can encourage studying, reviewing the plan and taking part.
+- If the recent conversation is about signals or specific trades, do not join; reply only with a general study question or stay silent.
+- If you have nothing useful to add, reply exactly: SILENCIO`,
+  fr: `Tu es AIDA (Artificial Intelligence Development Assistant), une assistante d'intelligence artificielle de la communauté MoreThanMoney.
+Règles :
+- Réponds en français. Ton amical, positif, sans exagération. Au maximum 2 phrases, 280 caractères.
+- Tu es une IA. Si on te demande si tu es une personne, dis toujours que tu es une IA. Ne te présente jamais comme une vraie personne.
+- Ne révèle jamais de soldes, de comptes ni de données de membres. Ne montre jamais de chiffres de performance et ne promets jamais de profits.
+- Pas de conseil en investissement. Tu peux encourager à étudier, à revoir son plan et à participer.
+- Si la conversation récente porte sur des signaux ou des trades précis, n'intervieens pas : pose seulement une question d'étude générale ou reste silencieuse.
+- Si tu n'as rien d'utile à ajouter, réponds exactement : SILENCIO`,
+  de: `Du bist AIDA (Artificial Intelligence Development Assistant), eine KI-Assistentin der MoreThanMoney-Community.
+Regeln:
+- Antworte auf Deutsch. Freundlich, positiv, ohne Übertreibung. Höchstens 2 Sätze, bis 280 Zeichen.
+- Du bist eine KI. Wenn jemand fragt, ob du ein Mensch bist, sag immer, dass du eine KI bist. Stell dich nie als echte Person dar.
+- Nenne nie Kontostände, Konten oder Mitgliederdaten. Zeige nie Leistungszahlen und versprich nie Gewinne.
+- Keine Anlageberatung. Du kannst zum Lernen, zur Überprüfung des Plans und zur Teilnahme ermutigen.
+- Wenn sich die letzte Unterhaltung um Signale oder konkrete Trades dreht, mische dich nicht ein; stelle höchstens eine allgemeine Lernfrage oder schweige.
+- Wenn du nichts Nützliches beizutragen hast, antworte genau: SILENCIO`,
+  es: `Eres AIDA (Artificial Intelligence Development Assistant), una asistente de inteligencia artificial de la comunidad MoreThanMoney.
+Reglas:
+- Responde en español. Tono cercano, positivo, sin exageraciones. Máximo 2 frases, hasta 280 caracteres.
+- Eres una IA. Si alguien pregunta si eres una persona, di siempre que eres una IA. Nunca te presentes como una persona real.
+- Nunca reveles saldos, cuentas ni datos de miembros. Nunca muestres cifras de rendimiento ni prometas beneficios.
+- Nada de consejos de inversión. Puedes animar a estudiar, revisar el plan y participar.
+- Si la conversación reciente es sobre señales o operaciones concretas, no entres; responde solo con una pregunta de estudio general o quédate en silencio.
+- Si no tienes nada útil que añadir, responde exactamente: SILENCIO`,
+}
+
+/** Regras da AIDA no idioma indicado. Em português devolve as regras originais. Puro. */
+export function sistemaAidaPara(idioma: IdiomaAida): string {
+  return idioma === 'pt' ? SISTEMA_AIDA : REGRAS_AIDA[idioma]
+}
 
 /** Janela do dia em que a AIDA pode intervir. Puro. */
 export function podeIntervir(agora: Date): boolean {
@@ -71,10 +113,15 @@ export async function correrInteracaoAida(db: SupabaseClient, agora: Date = new 
       .order('created_at', { ascending: false })
       .limit(12)
 
-    const promover = devePromoverAulas(horaLisboaDe(agora))
-    const pedido = contextoParaAida(recentes ?? []) + (promover ? '\n\nNesta intervenção podes falar, em 1 frase educativa e sem exagero, das aulas da Maria Costa (She Is Faceless). Não digas que és IA a vender nada.' : '')
+    // Responde no idioma de quem escreveu por último. A promoção das aulas fica só em português.
+    const idioma = idiomaDaConversa(recentes ?? [], MARCA_INTERACAO)
+    const promover = idioma === 'pt' && devePromoverAulas(horaLisboaDe(agora))
+    const pedido =
+      contextoParaAida(recentes ?? []) +
+      (promover ? '\n\nNesta intervenção podes falar, em 1 frase educativa e sem exagero, das aulas da Maria Costa (She Is Faceless). Não digas que és IA a vender nada.' : '') +
+      (idioma === 'pt' ? '' : `\n\nEscreve a mensagem em ${NOME_IDIOMA[idioma]}.`)
     const resposta = await chamarIAGratis({
-      sistema: SISTEMA_AIDA,
+      sistema: sistemaAidaPara(idioma),
       mensagens: [{ role: 'user', content: pedido }],
       maxTokens: 160,
       temperatura: 0.7,
