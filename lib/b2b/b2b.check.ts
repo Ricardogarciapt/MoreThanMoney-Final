@@ -133,7 +133,9 @@ teste('robots: Disallow vazio permite', robotsPermite('User-agent: *\nDisallow:'
 // ── 16/11: segmentos novos, páginas de links, prova de pessoa colectiva, candidatos ─────────
 teste('INT sem textos (escola) não sai', decidirEnvioB2B(pros('info@school.co.uk', { pais: 'INT', segmento: 'escola' }), { cfg, enviadosHoje: 0, exclusao: [], segredo: SEG }).decisao === 'bloqueado')
 teste('INT licenca_scanners sai', decidirEnvioB2B(pros('info@academy.co.uk', { pais: 'INT', segmento: 'licenca_scanners' }), { cfg, enviadosHoje: 0, exclusao: [], segredo: SEG }).decisao === 'sai')
-teste('negocio_local leva à agenda de negócios', /\/agendar\?t=negocios/.test(montarMensagem({ segmento: 'negocio_local', pais: 'PT', toque: 1, empresa: 'Estúdio X', email: 'geral@estudiox.pt', segredo: SEG }).texto))
+teste('negocio_local 1.º toque leva ao catálogo /solucoes', /\/solucoes\?ag=|\/solucoes\?.*&ag=|\/solucoes\b/.test(montarMensagem({ segmento: 'negocio_local', pais: 'PT', toque: 1, empresa: 'Estúdio X', email: 'geral@estudiox.pt', segredo: SEG }).texto))
+teste('negocio_local 2.º toque leva ao protótipo', /\/solucoes\/prototipo/.test(montarMensagem({ segmento: 'negocio_local', pais: 'PT', toque: 2, empresa: 'Estúdio X', email: 'geral@estudiox.pt', segredo: SEG }).texto))
+teste('negocio_local 3.º toque leva à agenda de negócios', /\/agendar\?t=negocios/.test(montarMensagem({ segmento: 'negocio_local', pais: 'PT', toque: 3, empresa: 'Estúdio X', email: 'geral@estudiox.pt', segredo: SEG }).texto))
 teste('parceria_redes T2 leva às parcerias', /\/agendar\?t=parcerias/.test(montarMensagem({ segmento: 'parceria_redes', pais: 'PT', toque: 2, empresa: 'Marca Y', email: 'geral@marcay.pt', segredo: SEG }).texto))
 teste('lerPais', lerPais('br') === 'BR' && lerPais('en') === 'INT' && lerPais(undefined) === 'PT')
 teste('linktr.ee é página de links', ePaginaDeLinks('linktr.ee') && ePaginaDeLinks('beacons.ai') && !ePaginaDeLinks('exemplo.pt'))
