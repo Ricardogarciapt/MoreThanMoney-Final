@@ -54,6 +54,7 @@ import { lerFoco, situacaoDoFoco } from './foco'
 import { estaSemDono } from '@/lib/backoffice-bolsa'
 import { Pegar } from './pegar'
 import { ProximoLead } from './proximo'
+import { taxaDeBloqueios } from '@/lib/whatsapp/entrega'
 import { accoesDeHojePorAgente, accoesDosAgentes, agentesDoPipeline, NOME_DA_ACCAO } from '@/lib/backoffice-agentes'
 
 export const dynamic = 'force-dynamic'
@@ -214,6 +215,9 @@ async function PipelineLista({ params }: { params: Params }) {
 
       {/* O próximo lead: o primeiro da fila de trabalho, pela ordem do funil. Ricardo (1/12): «clico nele, decido». */}
       {proximo && <ProximoLead negocio={proximo} base={BASE} />}
+
+      {/* A entrega do WhatsApp, 30 dias. Sem estados guardados, diz-se que não há dados: zero seria mentira. */}
+      <BloqueiosWA />
 
       {agentesVivos.length > 0 && (
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/30 p-4">
@@ -488,4 +492,13 @@ function papeisQuePodeOcupar(negocio: NegocioLinha, papeis: Papel[], ehDono: boo
 /** Os papéis que ela ocupa neste negócio — os que pode largar sem pedir a ninguém. */
 function papeisQueOcupa(negocio: NegocioLinha, pessoaId: string): Papel[] {
   return PAPEIS.filter((p) => negocio[COLUNA_DO_PAPEL[p]] === pessoaId)
+}
+
+async function BloqueiosWA() {
+  const t = await taxaDeBloqueios(getSupabaseAdmin(), 30).catch(() => null)
+  const linha =
+    !t || t.taxa == null
+      ? 'Entrega do WhatsApp, últimos 30 dias: sem dados ainda.'
+      : `Entrega do WhatsApp, últimos 30 dias: ${(t.taxa * 100).toFixed(1).replace('.', ',')} % bloqueadas (${t.falhadas} de ${t.enviadas}).`
+  return <p className="text-xs text-zinc-500">{linha}</p>
 }

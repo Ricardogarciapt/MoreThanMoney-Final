@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { enviarWhatsApp, lerEstadoDoContacto, registarEntrada } from '@/lib/whatsapp-mensageiro'
 import { talvezAudioWhatsApp } from '@/lib/whatsapp/audio'
 import { linkAgendar } from '@/lib/agenda/link'
+import { registarEstadoEntrega, type EstadoEntregaWA } from '@/lib/whatsapp/entrega'
 
 /**
  * Webhook do WhatsApp (Meta Cloud API) — funil de vendas MTM no WhatsApp, reutilizando o MESMO
@@ -133,6 +134,14 @@ export async function POST(req: NextRequest) {
     for (const ch of changes) {
       const value = ch?.value ?? {}
       const contactName = value?.contacts?.[0]?.profile?.name ?? null
+      // Estados de entrega (sent, delivered, read, failed): guardados para a taxa de bloqueios.
+      for (const s of (value?.statuses ?? []) as EstadoEntregaWA[]) {
+        try {
+          await registarEstadoEntrega(getSupabaseAdmin(), s)
+        } catch (e) {
+          console.error('[whatsapp] estado de entrega falhou:', e instanceof Error ? e.message : e)
+        }
+      }
       for (const m of (value?.messages ?? []) as WAMessage[]) {
         const from = m.from
         const { texto: text, botao } = lerEntrada(m)
