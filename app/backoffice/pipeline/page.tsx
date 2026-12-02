@@ -54,6 +54,7 @@ import { lerFoco, situacaoDoFoco } from './foco'
 import { estaSemDono } from '@/lib/backoffice-bolsa'
 import { Pegar } from './pegar'
 import { ProximoLead } from './proximo'
+import PaginaChamadas from '../chamadas/page'
 import { taxaDeBloqueios } from '@/lib/whatsapp/entrega'
 import { accoesDeHojePorAgente, accoesDosAgentes, agentesDoPipeline, NOME_DA_ACCAO } from '@/lib/backoffice-agentes'
 
@@ -78,6 +79,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
   }
   if (vista === 'whatsapp') return <VistaCentral atual="whatsapp"><WhatsappCrm /></VistaCentral>
   if (vista === 'telegram') return <VistaCentral atual="telegram"><TelegramCrm /></VistaCentral>
+  if (vista === 'chamadas') return <VistaCentral atual="chamadas"><PaginaChamadas /></VistaCentral>
   return <VistaCentral atual="lista"><PipelineLista params={params} /></VistaCentral>
 }
 

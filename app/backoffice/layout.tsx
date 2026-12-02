@@ -28,7 +28,7 @@ const TRABALHO: Array<{ href: string; label: string; exige: Capacidade }> = [
   { href: '/backoffice', label: 'Hoje', exige: 'bo.entrar' },
   { href: '/backoffice/pipeline', label: 'Pipeline', exige: 'bo.pipeline_proprio' },
   { href: '/backoffice/tarefas', label: 'Tarefas', exige: 'bo.tarefas_proprias' },
-  { href: '/backoffice/chamadas', label: 'Chamadas', exige: 'bo.pipeline_proprio' },
+  // As chamadas moraram no pipeline (vista «Chamadas»); o endereço antigo continua a funcionar.
   { href: '/backoffice/extracto', label: 'O meu extracto', exige: 'bo.extracto_proprio' },
   { href: '/backoffice/equipa', label: 'A minha equipa', exige: 'bo.equipa_ver' },
   { href: '/backoffice/material', label: 'Materiais', exige: 'bo.material' },
@@ -51,6 +51,11 @@ export default async function BackofficeLayout({ children }: { children: React.R
       : Promise.resolve({ data: null }),
   ])
   const ehIb = ctx ? Boolean(ibRes.data) || ctx.admin : false
+  // Tarefas só aparecem a quem tem alguma aberta. Quem não tem, vê um menu sem a entrada vazia.
+  const temTarefas =
+    ctx && userId
+      ? (await getSupabaseAdmin().from('vendas_tarefas').select('id', { count: 'exact', head: true }).eq('responsavel_id', userId).eq('estado', 'aberta')).count ?? 0
+      : 0
 
   /**
    * O layout NÃO reencaminha. É de propósito: a entrada (`/backoffice`) é justamente a página que
@@ -62,7 +67,9 @@ export default async function BackofficeLayout({ children }: { children: React.R
    */
   const capacidades = ctx?.capacidades ?? new Set<Capacidade>()
   const entra = pode(capacidades, 'bo.entrar')
-  const trabalho = entra ? TRABALHO.filter((m) => pode(capacidades, m.exige)).map(({ href, label }) => ({ href, label })) : []
+  const trabalho = entra
+    ? TRABALHO.filter((m) => pode(capacidades, m.exige) && (m.href !== '/backoffice/tarefas' || temTarefas > 0)).map(({ href, label }) => ({ href, label }))
+    : []
   if (ehIb && entra) trabalho.push({ href: '/backoffice/ib', label: 'Rede de IBs' })
 
   // A Gestão no mesmo menu, agrupada como na sua entrada: um sítio só para chegar a cada módulo.

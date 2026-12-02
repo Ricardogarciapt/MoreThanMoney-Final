@@ -9,6 +9,7 @@ const VISTAS: Array<{ id: string; rotulo: string }> = [
   { id: 'fila', rotulo: 'Fila de WhatsApp' },
   { id: 'whatsapp', rotulo: 'Conversas WhatsApp' },
   { id: 'telegram', rotulo: 'Conversas Telegram' },
+  { id: 'chamadas', rotulo: 'Chamadas' },
 ]
 
 export function VistaCentral({ atual, children }: { atual: string; children: React.ReactNode }) {
