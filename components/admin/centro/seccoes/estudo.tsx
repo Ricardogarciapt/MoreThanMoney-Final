@@ -25,7 +25,7 @@ export default function SeccaoEstudo() {
     setOcupado(true); setAviso(null)
     try {
       const r = await pedirCentro<{ ok: boolean; erro?: string }>("/api/admin/estudo-virtual", { method: "POST", body: { acao } })
-      setAviso(r.ok ? "Estudo gravado. Simulação: não se publica." : `Não correu: ${r.erro ?? "erro"}`)
+      setAviso(r.data?.ok ? "Estudo gravado. Simulação: não se publica." : `Não correu: ${r.data?.erro ?? r.error ?? "erro"}`)
       recarregar()
     } catch (e) {
       setAviso(`Não correu: ${(e as Error).message}`)
