@@ -8,6 +8,8 @@ teste('formulário com telefone: WhatsApp', canalDaPrimeira(base) === 'whatsapp'
 teste('formulário só com email: email', canalDaPrimeira({ ...base, telefone: null }) === 'email')
 teste('pedido de contacto já respondido: nada', canalDaPrimeira({ ...base, etiquetas: ['pedido-contacto'] }) === null)
 teste('Telegram/Instagram têm bot próprio: nada', canalDaPrimeira({ ...base, origem: 'telegram' }) === null && canalDaPrimeira({ ...base, origem: 'instagram' }) === null)
+teste('corretora com telefone: WhatsApp (1/12)', canalDaPrimeira({ ...base, origem: 'corretora', telefone: '912345678' }) === 'whatsapp')
+teste('corretora sem telefone: nada', canalDaPrimeira({ ...base, origem: 'corretora', telefone: null, email: 'a@b.pt' }) === null)
 teste('já contactado: nada', canalDaPrimeira({ ...base, estado: 'contactado' }) === null)
 
 const r1 = accaoDeReciclar({ ...base, origem: 'telegram', telegram_id: '123' })

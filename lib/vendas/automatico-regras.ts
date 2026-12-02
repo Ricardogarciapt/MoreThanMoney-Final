@@ -29,12 +29,24 @@ export interface LeadAuto {
 export type Canal = 'whatsapp' | 'email' | 'telegram'
 
 /** Primeira mensagem automática: só formulários, e só se o pedido de contacto ainda não a mandou. */
+/**
+ * Origens que entram com telefone e nunca tiveram conversa connosco: recebem a primeira mensagem
+ * pelo WhatsApp da casa (1/12: «se entrarem leads novos, acrescentas e respondes»). O consentimento
+ * continua a decidir em `decidirEnvio`: quem não o deu é recusado e fica na lista de falhas.
+ * Telegram e Instagram ficam de fora: têm bot próprio e a decisão antiga mantém-se.
+ */
+const ORIGENS_NOVAS_WHATSAPP = new Set(['corretora', 'skool', 'meta_lead_ads', 'agenda'])
+
 export function canalDaPrimeira(l: LeadAuto): Canal | null {
-  if (l.estado !== 'lead' || l.origem !== 'formulario') return null
+  if (l.estado !== 'lead') return null
   const et = l.etiquetas ?? []
   if (et.includes('pedido-contacto') || et.some((e) => e.endsWith('_1a_enviada'))) return null
-  if (l.telefone?.trim()) return 'whatsapp'
-  if (l.email?.trim()) return 'email'
+  if (l.origem === 'formulario') {
+    if (l.telefone?.trim()) return 'whatsapp'
+    if (l.email?.trim()) return 'email'
+    return null
+  }
+  if (l.origem && ORIGENS_NOVAS_WHATSAPP.has(l.origem) && l.telefone?.trim()) return 'whatsapp'
   return null
 }
 
