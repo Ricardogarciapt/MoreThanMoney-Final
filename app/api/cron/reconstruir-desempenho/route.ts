@@ -23,12 +23,21 @@ export async function GET(request: NextRequest) {
   try {
     const r = await reconstruirDesempenho({ dias: 120 })
     await guardarReconstrucao(r)
+    // Estudo virtual em frente (simulação interna, tabelas estudo_virtual_*): uma vez por dia.
+    let estudo: unknown = null
+    try {
+      const { correrForward, correrHistorico } = await import('@/lib/estudo-virtual/forward')
+      estudo = { historico: await correrHistorico(), forward: await correrForward() }
+    } catch (e) {
+      estudo = { erro: e instanceof Error ? e.message : 'erro' }
+    }
     return NextResponse.json({
       success: true,
       trades: r.trades.length,
       fontes: r.porFonte.length,
       simbolosSemVelas: r.simbolosSemVelas,
       timestamp: r.asOf,
+      estudo,
     })
   } catch (e) {
     console.error('[CRON reconstruir-desempenho] erro:', e)
