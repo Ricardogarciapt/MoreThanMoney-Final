@@ -10,6 +10,7 @@ import { runIgFunnel } from "@/lib/instagram/funnel"
 import { reenviarDmsPorSair } from "@/lib/instagram/setter"
 import { runFbFunil } from "@/lib/facebook/funil-paginas"
 import { runFunilCircleHub } from "@/lib/circlehub/funil-instagram"
+import { runFunilMentoras } from "@/lib/mentoras/funil-instagram"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 120
@@ -29,8 +30,11 @@ export async function GET(request: NextRequest) {
   // O @circlehub.online, em inglês e com links do Circle Hub (lib/circlehub/funil-instagram.ts).
   let circlehub: Awaited<ReturnType<typeof runFunilCircleHub>> | null = null
   try { circlehub = await runFunilCircleHub() } catch (e) { console.error("[ig-funnel] circlehub:", e) }
+  // Íris e Ivy: os 3 guiões do portefólio UGC por DM a quem comenta a palavra (lib/mentoras/funil-instagram.ts).
+  let mentoras: Awaited<ReturnType<typeof runFunilMentoras>> = []
+  try { mentoras = await runFunilMentoras() } catch (e) { console.error("[ig-funnel] mentoras:", e) }
   const dms = result.accounts.reduce((s, a) => s + a.dmsSent, 0)
   const leads = result.accounts.reduce((s, a) => s + a.leads, 0)
-  console.log(`[ig-funnel] leads=${leads} dms=${dms} ::`, JSON.stringify(result.accounts), "facebook:", JSON.stringify(facebook), "circlehub:", JSON.stringify(circlehub))
-  return NextResponse.json({ leads, dms, reenvio, facebook, circlehub, ...result })
+  console.log(`[ig-funnel] leads=${leads} dms=${dms} ::`, JSON.stringify(result.accounts), "facebook:", JSON.stringify(facebook), "circlehub:", JSON.stringify(circlehub), "mentoras:", JSON.stringify(mentoras))
+  return NextResponse.json({ leads, dms, reenvio, facebook, circlehub, mentoras, ...result })
 }
