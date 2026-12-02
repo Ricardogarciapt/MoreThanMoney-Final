@@ -168,9 +168,10 @@ export async function reciclarParados(db: SupabaseClient, agora: Date = new Date
       else {
         // Falhou: marca e não mexe na data, para não voltar à bolsa a cada corrida.
         out.falhas.push(`${n.id}: ${r.porque}`)
-        const marcas = [...new Set([...(n.etiquetas ?? []), 'envio_recusado'])]
+        // Contacto automático que não chegou: sem novas tentativas automáticas, e livre para o setter pegar.
+        const marcas = [...new Set([...(n.etiquetas ?? []), 'envio_recusado', 'sem_seguimento_auto'])]
         await db.from('vendas_negocios').update({ etiquetas: marcas }).eq('id', n.id)
-        await db.from('vendas_negocio_eventos').insert({ negocio_id: n.id, de: n.estado, para: n.estado, por: null, nota: `Última mensagem recusada (${r.porque}). Fica parado até decisão humana.` })
+        await db.from('vendas_negocio_eventos').insert({ negocio_id: n.id, de: n.estado, para: n.estado, por: null, nota: `Contactado automaticamente (${r.porque}), mas não deu seguimento: sem novas tentativas automáticas. O setter pode pegar neste lead.` })
         continue
       }
     } else out.semCanal++
