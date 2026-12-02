@@ -6,7 +6,7 @@
  *
  * Travões, por esta ordem:
  *  1. interruptor `site_settings.whatsapp_reencontro` (desligado por omissão);
- *  2. tecto diário (omissão 40) e horário de Lisboa (10h–20h) — a qualidade do número depende de ir
+ *  2. tecto diário (omissão 150, decisão do Ricardo a 02/12/2026) e horário de Lisboa (9h–21h) — a qualidade do número depende de ir
  *     devagar (pesquisa 19/11: 250 conversas/dia no TIER_250, subir aos poucos);
  *  3. `enviarWhatsApp` com finalidade `campanha`: sem linha no livro do consentimento NÃO sai — a
  *     menos que o dono tenha dado licença (`licenca_dono`, decisão do Ricardo a 23/11/2026 para os
@@ -39,7 +39,7 @@ interface Config {
   template?: string
 }
 
-const OMISSAO: Config = { ligado: false, por_dia: 40, hora_ini: 10, hora_fim: 20, origens: ['whatsapp_import'] }
+const OMISSAO: Config = { ligado: false, por_dia: 150, hora_ini: 9, hora_fim: 21, origens: ['whatsapp_import'] }
 
 export interface ResultadoReencontro {
   ligado: boolean
