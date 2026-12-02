@@ -28,7 +28,7 @@ async function main() {
   const nIdx = resto.indexOf('--personas')
   const n = nIdx >= 0 ? Number(resto[nIdx + 1]) : 150
   const personas = gerarPersonas(n)
-  const resultados = correrEstudo(personas, sinais, FASES_ESTUDO)
+  const resultados = correrEstudo(personas, sinais, FASES_ESTUDO, { arranqueEscalonado: true })
   const resumo = resumirEstudo(resultados)
   console.log(JSON.stringify({ aviso: 'SIMULAÇÃO com público virtual. Não se publica.', sinais: sinais.length, ...resumo }, null, 2))
 

@@ -90,7 +90,7 @@ export function gerarLote(n: number, seed: string, prefixo = 'P'): Persona[] {
     out.push({
       id: `${prefixo}-${String(i + 1).padStart(3, '0')}`,
       capital: Math.round((500 + r() * 9500) / 100) * 100,
-      risco_pct: arred2(0.25 + r() * 1.75),
+      risco_pct: arred2(0.25 + r() * 1.25), // até 1,5 % = risco_max_pct do programa
       adesao: arred2(0.35 + r() * 0.6),
       custo_r: arred2(0.03 + r() * 0.07),
     })
@@ -198,11 +198,22 @@ export function correrFase(
  * Corre o estudo inteiro: fase 1, depois fase 2 a partir do fecho da fase 1, e assim por diante.
  * Quem não passa uma fase não avança. A fase final (patrocínio) não tem objetivo.
  */
-export function correrEstudo(personas: Persona[], sinais: SinalHistorico[], fases: FaseDef[]): ResultadoPersona[] {
+export function correrEstudo(
+  personas: Persona[],
+  sinais: SinalHistorico[],
+  fases: FaseDef[],
+  opts: { arranqueEscalonado?: boolean } = {},
+): ResultadoPersona[] {
   const ordenados = [...sinais].sort((a, b) => a.ts.localeCompare(b.ts))
   return personas.map((persona) => {
     const resultados: ResultadoFase[] = []
+    // Arranque escalonado: cada persona entra num dia diferente dos primeiros 70 % do histórico,
+    // como membros reais que entram em datas diferentes. Determinístico por persona.
     let desde: string | null = null
+    if (opts.arranqueEscalonado && ordenados.length) {
+      const i = Math.floor(semente(`${persona.id}|inicio`)() * ordenados.length * 0.7)
+      desde = i > 0 ? ordenados[i - 1].ts : null
+    }
     let chegou = true
     for (const def of fases) {
       const serie = desde ? ordenados.filter((s) => s.ts > desde!) : ordenados
