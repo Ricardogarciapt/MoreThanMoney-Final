@@ -37,6 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   if (!ehEbook(slug)) return {}
   const v = VENDAS[slug]
+  if (!v) return {}
   const img = `https://www.morethanmoney.pt/marketplace/ebooks/${slug}-3d.png`
   return {
     title: `${v.titulo} ${v.titulo2} · ${TX[partesEbook(slug).lingua].meta(v.autor)} | MoreThanMoney`,
@@ -58,6 +59,7 @@ export default async function PaginaEbook({ params, searchParams }: { params: Pr
   const publicado = soGratis || (p?.estado === 'publicado' && p.activo)
   if (!publicado && sp.previa !== '1') notFound()
   const v = VENDAS[slug]
+  if (!v) notFound()
   const { base, lingua } = partesEbook(slug)
   const t = TX[lingua]
   const versoes = (['pt', 'en', 'es', 'fr'] as LinguaEbook[]).map((l) => ({ l, slug: l === 'pt' ? base : `${base}-${l}` })).filter((x) => ehEbook(x.slug))
