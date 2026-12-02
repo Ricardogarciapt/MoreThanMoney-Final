@@ -85,6 +85,17 @@ export function blocoFormatosVirais(): string {
   ].join('\n')
 }
 
+/** Formatos de carrossel que mais se guardam e enviam (mesmo estudo, 19 carrosséis vistos). */
+export function blocoFormatosCarrossel(): string {
+  return [
+    'FORMATO DO CARROSSEL (escolhe o que melhor serve o tema):',
+    '· Lista para guardar: passos, erros ou ferramentas numerados, um ponto por lâmina; é o que mais se guarda.',
+    '· Faria / não faria: cada lâmina do meio põe lado a lado o erro comum e o que farias no lugar.',
+    '· Antes de / checklist: o que verificar antes de uma decisão, uma verificação por lâmina.',
+    'A capa promete o que a lista entrega, em até 7 palavras. A última lâmina diz para guardar ou enviar a quem precisa. Sem promessas, sem números de resultados.',
+  ].join('\n')
+}
+
 /** Regras de legenda e de reel que valem em todo o lado. */
 export function blocoLegendaReel(): string {
   return [
