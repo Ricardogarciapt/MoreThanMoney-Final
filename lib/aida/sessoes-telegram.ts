@@ -38,7 +38,7 @@ function comEducador(educador: string | null): string {
 
 /** Pura: mensagem quando a sala entra em direto. */
 export function textoSessaoAberta(p: { titulo: string; educador: string | null; streamId: string; gratis: boolean }): string {
-  const gratis = p.gratis ? '\n🎁 Sessão grátis, aberta a todos.' : ''
+  const gratis = p.gratis ? `\n🎁 Sessão grátis, aberta a todos.\nVer todas as sessões grátis: ${SITE}/FreeSession` : ''
   return `🔴 Sessão ao vivo agora: «${p.titulo}»${comEducador(p.educador)}.${gratis}\n\nEntra já: ${linkDaSala(p.streamId)}\n\n${AVISO_LEGAL}`
 }
 

@@ -17,7 +17,7 @@ const PALAVRAS_ACTIVAS = new Set(
 )
 
 const ids = new Set<string>()
-for (const perfil of ['ricardo', 'mtm'] as const) {
+for (const perfil of ['ricardo', 'mtm', 'circlehub'] as const) {
   for (const c of BANCO[perfil]) {
     assert.equal(c.perfil, perfil, `${c.id}: perfil errado`)
     assert.ok(!ids.has(c.id), `${c.id}: id repetido`)
@@ -58,6 +58,23 @@ assert.equal(ok.carrossel!.laminas[0].corpo, '')
 assert.ok(ok.carrossel!.legenda.includes(`«${tema.palavraChave}»`))
 assert.ok(ok.carrossel!.legenda.includes('Conteúdo educativo'))
 
+// Circle Hub: inglês, aviso EN + linha PT do Ricardo, nunca a casa-mãe; a IA que a mencione é recusada.
+for (const c of BANCO.circlehub) {
+  assert.ok(c.legenda.includes('Not financial advice'), `${c.id}: sem aviso EN`)
+  assert.ok(!/more\s*than\s*money|morethanmoney|\bmtm\b/i.test(JSON.stringify(c)), `${c.id}: menciona a MTM`)
+}
+assert.equal(new Set(TEMAS.circlehub.map((t) => t.slug)).size, TEMAS.circlehub.length)
+const ch = (texto: string) =>
+  normalizar(
+    { gancho: 'Hook.', resumo: ['one', 'two', 'three'], laminas: Array.from({ length: 7 }, (_, i) => ({ linha: `Line ${i}`, titulo: `Title ${i}`, corpo: i === 3 ? texto : `Text ${i}.` })) },
+    'circlehub',
+    TEMAS.circlehub[0],
+    'ia-ch-teste',
+  )
+assert.ok(ch('Plain text.').carrossel?.legenda.includes('Follow @circlehub.online'))
+assert.ok(ch('Learn it at More Than Money.').motivo)
+assert.ok(ch('The MTM way.').motivo)
+
 // A conta pessoal: só o carrossel diário do Ricardo passa; tudo o resto continua bloqueado.
 assert.ok(isAutoPublishBlocked(IG_PERSONAL_ID))
 assert.ok(autorizadoNaPessoal({ created_by: 'carrossel-diario:ricardo', media_type: 'CAROUSEL' }))
@@ -68,4 +85,4 @@ assert.ok(autorizadoNaPessoal({ created_by: 'reels-ricardo:ricardo', media_type:
 assert.ok(!autorizadoNaPessoal({ created_by: 'reels-ricardo:ricardo', media_type: 'CAROUSEL' }))
 assert.ok(!autorizadoNaPessoal({ created_by: 'agente:AG-SOCIAL', media_type: 'REELS' }))
 
-console.log(`carrossel-diario: OK (${BANCO.ricardo.length} Ricardo + ${BANCO.mtm.length} MTM no banco, ${TEMAS.ricardo.length + TEMAS.mtm.length} temas)`)
+console.log(`carrossel-diario: OK (${BANCO.ricardo.length} Ricardo + ${BANCO.mtm.length} MTM + ${BANCO.circlehub.length} Circle Hub no banco, ${TEMAS.ricardo.length + TEMAS.mtm.length + TEMAS.circlehub.length} temas)`)

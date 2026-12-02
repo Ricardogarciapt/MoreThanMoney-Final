@@ -47,7 +47,7 @@ async function graph(caminho: string, params: Record<string, string>, metodo: "G
  * O token guardado pode já ser o da Página ou ser de um utilizador de sistema com acesso a ela.
  * No segundo caso pede-se o token da Página; no primeiro a Meta recusa o campo e usa-se o mesmo.
  */
-async function tokenDaPagina(pagina: string, token: string): Promise<string> {
+export async function tokenDaPagina(pagina: string, token: string): Promise<string> {
   try {
     const j = await graph(pagina, { fields: "access_token", access_token: token }, "GET")
     if (typeof j?.access_token === "string" && j.access_token) return j.access_token
@@ -61,7 +61,13 @@ const eVideo = (u: string) => /\.(mp4|mov)(\?|$)/i.test(u)
 
 export async function espelharNoFacebook(post: Post, legenda: string, tokenIg: string | undefined): Promise<EspelhoFb> {
   if (!espelhoLigado()) return null
-  const alvo = PAGINA_DA_CONTA[String(post.ig_account_id)]
+  let alvo = PAGINA_DA_CONTA[String(post.ig_account_id)]
+  if (!alvo) {
+    // @circlehub.online → Página Circle Hub. Fica fora de PAGINA_DA_CONTA porque essa lista também
+    // alimenta o funil de comentários da MTM (em português, com links da MTM).
+    const ch = await import("@/lib/circlehub/instagram")
+    if (await ch.eContaCircleHub(post.ig_account_id)) alvo = { pagina: ch.PAGINA_CIRCLEHUB, nome: "Circle Hub" }
+  }
   if (!alvo || !tokenIg) return null
   if (post.media_type === "STORIES") return null
   const urls = (post.media_urls || []).filter(Boolean)
