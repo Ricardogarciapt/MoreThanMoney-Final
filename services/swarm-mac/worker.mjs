@@ -82,6 +82,12 @@ const CATALOGO = {
     await page.screenshot({ path: captura }).catch(() => {})
     return { pagina_id: pid, tipo: params.tipo, ficheiro: path.relative(process.env.SWARM_REPO || '.', ficheiro), captura }
   },
+  // Aprovados pelo Ricardo a 02/12 («aprovo que os swarms façam tudo»). Ainda não testados no Mac:
+  // ficam bloqueados (falhou com aviso) até cada um ser testado com uma tarefa real e marcado aqui.
+  async metricool_agendar(page, params) { throw new Error('metricool_agendar: por testar no Mac; desativado até teste') },
+  async canva_exportar(page, params) { throw new Error('canva_exportar: por testar no Mac; desativado até teste') },
+  async vercel_deploy(page, params) { throw new Error('vercel_deploy: por testar no Mac; desativado até teste') },
+  async baixar_url_interna(page, params) { throw new Error('baixar_url_interna: por testar no Mac; desativado até teste') },
 }
 
 async function executar(linha, browser, worker) {
