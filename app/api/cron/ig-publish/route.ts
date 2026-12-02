@@ -117,7 +117,7 @@ export async function GET(request: NextRequest) {
   // ligado. O dono pausa tudo desligando-o: o que estava aprovado volta a rascunho, nada sai.
   const { data: autoRow } = await supabase.from("site_settings").select("value").eq("key", CHAVE_AUTO_PUBLICAR).maybeSingle()
   const autoAgentes = lerAutoPublicar(autoRow?.value)
-  let carrosselLigado: Record<"ricardo" | "mtm", boolean> | undefined
+  let carrosselLigado: Record<"ricardo" | "mtm" | "circlehub", boolean> | undefined
   let reelsRicardo: EstadoReelsRicardo | undefined
   // Contas cuja app não tem permissão para reels de TESTE (24–27/11: os 17 reels do motor no
   // @morethanmoney.pt falharam todos com «Application does not have permission»). Nelas o reel sai
@@ -136,9 +136,9 @@ export async function GET(request: NextRequest) {
     }
     // Carrossel diário (lib/carrossel-diario): o interruptor do perfil manda até ao último
     // momento. Desligado, o que estava na fila volta a rascunho e nada sai.
-    const perfilCarrossel = String(row.created_by || "").match(/^carrossel-diario:(ricardo|mtm)$/)?.[1] as "ricardo" | "mtm" | undefined
+    const perfilCarrossel = String(row.created_by || "").match(/^carrossel-diario:(ricardo|mtm|circlehub)$/)?.[1] as "ricardo" | "mtm" | "circlehub" | undefined
     if (perfilCarrossel) {
-      carrosselLigado ??= await lerInterruptor().catch(() => ({ ricardo: false, mtm: false }))
+      carrosselLigado ??= await lerInterruptor().catch(() => ({ ricardo: false, mtm: false, circlehub: false }))
       if (!carrosselLigado[perfilCarrossel]) {
         await supabase
           .from("social_scheduled_posts")

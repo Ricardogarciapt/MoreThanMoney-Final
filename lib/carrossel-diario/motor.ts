@@ -16,7 +16,8 @@ import { ImageResponse } from 'next/og'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { uploadBufferToBucket } from '@/lib/instagram/publish'
 import { carregarFontes } from '@/lib/conteudo-magnetico/desenho'
-import { DISCLAIMER_PT, verificarObjecto } from '@/lib/conteudo-magnetico/regras'
+import { DISCLAIMER_EN, DISCLAIMER_PT, verificarObjecto } from '@/lib/conteudo-magnetico/regras'
+import { idInstagramCircleHub } from '@/lib/circlehub/instagram'
 import { BANCO } from './banco'
 import { TEMAS, type Tema } from './temas'
 import { gerarCarrossel } from './gerar'
@@ -27,7 +28,7 @@ import { visuaisDoCarrossel } from './visuais'
 import { FOTOS_IA, FOTOS_LOCAIS } from './fotos'
 
 /** Hora de publicação (UTC). Lisboa está em UTC+0 no inverno e UTC+1 no verão. */
-const HORA: Record<Perfil, { h: number; m: number }> = { ricardo: { h: 19, m: 0 }, mtm: { h: 12, m: 30 } }
+const HORA: Record<Perfil, { h: number; m: number }> = { ricardo: { h: 19, m: 0 }, mtm: { h: 12, m: 30 }, circlehub: { h: 15, m: 0 } }
 
 /**
  * Fotografias do Ricardo para a capa e o fecho (a cores ou a preto e branco, alterna por dia).
@@ -42,6 +43,13 @@ const FOTO_EDUCADOR: Record<Educador, string> = {
   maria: 'reels/educadores/fotos/maria-costa.jpg',
 }
 const LOGO = 'logo-mtm-transparent.png'
+/** Logótipo Circle Hub (o mesmo da Página e do Instagram): dois anéis, verde-lima e branco. */
+const LOGO_CIRCLEHUB =
+  'data:image/svg+xml;base64,' +
+  Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080"><circle cx="540" cy="540" r="261" fill="none" stroke="#c8f169" stroke-width="38"/>' +
+      '<circle cx="540" cy="278" r="42" fill="#c8f169"/><circle cx="540" cy="540" r="131" fill="none" stroke="#eceef3" stroke-width="38"/></svg>',
+  ).toString('base64')
 
 function local(rel: string): string | null {
   try {
@@ -97,7 +105,7 @@ export async function desenharCarrossel(c: Carrossel, dia: number): Promise<Buff
   // A fotografia redonda das lâminas do meio também roda pelas reais (antes era sempre a mesma).
   const avatar = local(FOTOS_LOCAIS[((dia % FOTOS_LOCAIS.length) + FOTOS_LOCAIS.length) % FOTOS_LOCAIS.length]) ?? local(AVATAR)
   // 15/11 Ricardo: «não tens necessariamente de usar preto e branco» — um dia a cores, outro a P&B.
-  const img: Imagens = { avatar, logo: local(LOGO), cor: dia % 2 === 1 }
+  const img: Imagens = { avatar, logo: c.perfil === 'circlehub' ? LOGO_CIRCLEHUB : local(LOGO), cor: dia % 2 === 1 }
   const fotoEdu = c.perfil === 'mtm' && c.educador ? local(FOTO_EDUCADOR[c.educador]) : null
   // Capa e fecho a meia volta de distância: nunca a mesma foto no mesmo carrossel.
   const meiaVolta = Math.max(1, Math.floor(listaDeFotos().length / 2))
@@ -115,7 +123,7 @@ export async function desenharCarrossel(c: Carrossel, dia: number): Promise<Buff
       total,
       palavraChave: c.palavraChave,
       img: { ...img, foto: i === 0 ? fotoCapa : fotoFecho },
-      aviso: DISCLAIMER_PT,
+      aviso: c.perfil === 'circlehub' ? DISCLAIMER_EN : DISCLAIMER_PT,
       visual: visuais[i],
       assinatura,
     })
@@ -191,6 +199,10 @@ export async function agendarDia(perfil: Perfil, opts: { forcar?: boolean; agora
     if (hoje && hoje.length) return { perfil, estado: 'ja_havia', id: String(hoje[0].pillar) }
   }
 
+  // Circle Hub: sem Instagram ligado à Página não há onde publicar, por isso nem se gasta IA.
+  const igId = perfil === 'circlehub' ? await idInstagramCircleHub() : IG_ID[perfil]
+  if (!igId) return { perfil, estado: 'falhou', motivo: 'Instagram do Circle Hub ainda não está ligado à Página Circle Hub.' }
+
   const escolha = await escolherCarrossel(perfil, agora)
   if (!escolha.carrossel) return { perfil, estado: 'falhou', origem: escolha.origem, motivo: escolha.motivo }
   const c = escolha.carrossel
@@ -207,7 +219,7 @@ export async function agendarDia(perfil: Perfil, opts: { forcar?: boolean; agora
   const quando = horaDePublicar(perfil, agora)
   const { error } = await db.from('social_scheduled_posts').insert({
     channel: 'instagram',
-    ig_account_id: IG_ID[perfil],
+    ig_account_id: igId,
     ig_username: ARROBA[perfil].slice(1),
     pillar: `carrossel:${c.id}`,
     media_type: 'CAROUSEL',

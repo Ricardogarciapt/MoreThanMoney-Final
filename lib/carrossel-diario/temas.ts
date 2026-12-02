@@ -70,4 +70,27 @@ export const TEMAS_MTM: Tema[] = [
   { slug: 'primeiro-passo', tema: 'O primeiro passo na MTM: da curiosidade à primeira operação com risco controlado', area: 'começar', palavraChave: 'COMEÇAR', oQue: 'o plano para começar' },
 ]
 
-export const TEMAS: Record<Perfil, Tema[]> = { ricardo: TEMAS_RICARDO, mtm: TEMAS_MTM }
+/**
+ * Circle Hub (@circlehub.online, 02/12/2026): em INGLÊS, educação de trading neutra de marca.
+ * Nunca menciona a MoreThanMoney nem produtos da casa. CTA: seguir e o guia grátis do link na bio.
+ */
+export const TEMAS_CIRCLEHUB: Tema[] = [
+  { slug: 'position-sizing', tema: 'Position sizing: how to work out lot size from the stop distance and a fixed % risk', area: 'risk management' },
+  { slug: 'stop-loss-placement', tema: 'Where a stop loss actually belongs (structure, not a round number)', area: 'risk management' },
+  { slug: 'gold-sessions', tema: 'How gold (XAU/USD) behaves across the Asian, London and New York sessions', area: 'markets' },
+  { slug: 'trading-journal', tema: 'A simple trading journal: the 6 things worth writing down after every trade', area: 'process' },
+  { slug: 'overtrading', tema: 'Overtrading: the warning signs and the rules that stop it', area: 'psychology' },
+  { slug: 'r-multiples', tema: 'Thinking in R multiples instead of money', area: 'risk management' },
+  { slug: 'news-events', tema: 'High-impact news (NFP, CPI, rate decisions): what changes and how to plan around it', area: 'markets' },
+  { slug: 'drawdown', tema: 'Drawdown maths: why losing 50% needs a 100% gain to recover', area: 'risk management' },
+  { slug: 'demo-to-live', tema: 'Moving from demo to a live account without changing your behaviour', area: 'process' },
+  { slug: 'copy-trading-risks', tema: 'Copy trading: the questions to ask before following anyone', area: 'education' },
+  { slug: 'trend-vs-range', tema: 'Trend or range? A quick checklist before every entry', area: 'technical analysis' },
+  { slug: 'revenge-trading', tema: 'Revenge trading after a loss and a 3-step reset routine', area: 'psychology' },
+  { slug: 'spread-swap-costs', tema: 'Spreads, commissions and swaps: the hidden costs that shape results', area: 'education' },
+  { slug: 'trading-plan', tema: 'A one-page trading plan: market, setup, risk, schedule, review', area: 'process' },
+  { slug: 'leverage', tema: 'Leverage explained without the hype: margin, exposure and why it cuts both ways', area: 'education' },
+  { slug: 'regulated-broker', tema: 'How to check a broker is regulated before depositing', area: 'education' },
+]
+
+export const TEMAS: Record<Perfil, Tema[]> = { ricardo: TEMAS_RICARDO, mtm: TEMAS_MTM, circlehub: TEMAS_CIRCLEHUB }

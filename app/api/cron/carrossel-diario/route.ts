@@ -5,7 +5,7 @@
  * @morethanmoney.pt (12:30) — e avisa o Ricardo por Telegram com a capa. Quem publica é o
  * cron ig-publish. Lógica em lib/carrossel-diario/motor.ts.
  *
- * ?perfil=ricardo|mtm só um perfil · ?forcar=1 agenda mesmo que já haja um hoje.
+ * ?perfil=ricardo|mtm|circlehub só um perfil · ?forcar=1 agenda mesmo que já haja um hoje.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { isCronAuthorized } from '@/lib/cron-auth'
@@ -61,7 +61,8 @@ export async function GET(request: NextRequest) {
   const p = request.nextUrl.searchParams.get('perfil')
   // 21/11/2026: na MTM a publicação do dia é a linha que roda (linhas.ts, 1 por dia). O carrossel de
   // valor só sai na MTM se for pedido à mão (?perfil=mtm).
-  const perfis: Perfil[] = p === 'ricardo' || p === 'mtm' ? [p] : ['ricardo']
+  // 02/12/2026: o Circle Hub (@circlehub.online, em inglês) também sai todos os dias.
+  const perfis: Perfil[] = p === 'ricardo' || p === 'mtm' || p === 'circlehub' ? [p] : ['ricardo', 'circlehub']
   const forcar = request.nextUrl.searchParams.get('forcar') === '1'
   const resultados: Resultado[] = []
   for (const perfil of perfis) {

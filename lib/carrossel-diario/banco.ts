@@ -7,7 +7,7 @@
  * Regras (do dono): sem promessas de lucro, sem taxas de acerto, sem números de desempenho
  * inventados, nunca nomes de empresas concorrentes, aviso educativo na legenda.
  */
-import { DISCLAIMER_PT } from '@/lib/conteudo-magnetico/regras'
+import { DISCLAIMER_EN, DISCLAIMER_PT } from '@/lib/conteudo-magnetico/regras'
 import type { Carrossel, Lamina, Perfil } from './tipos'
 
 const HASH_RICARDO = '#trading #disciplina #educacaofinanceira #liberdadefinanceira #gestaoderisco #mindset #ricardogarcia'
@@ -356,4 +356,70 @@ export const BANCO_MTM: Carrossel[] = [
   ),
 ]
 
-export const BANCO: Record<Perfil, Carrossel[]> = { ricardo: BANCO_RICARDO, mtm: BANCO_MTM }
+export const HASH_CIRCLEHUB = '#trading #riskmanagement #forex #gold #tradingeducation'
+/** Linha pedida pelo Ricardo para o Circle Hub (02/12/2026), além do aviso em inglês. */
+export const AVISO_CIRCLEHUB_PT = 'Conteúdo educativo, não é consultoria financeira.'
+
+export function legendaCircleHub(gancho: string, resumo: string[]): string {
+  return [
+    gancho,
+    '',
+    ...resumo.map((r) => `▪️ ${r}`),
+    '',
+    'Save this post for your next session and share it with a trader who needs it.',
+    'Follow @circlehub.online · free guide in the link in bio.',
+    '',
+    `⚠️ ${DISCLAIMER_EN}`,
+    AVISO_CIRCLEHUB_PT,
+    '',
+    HASH_CIRCLEHUB,
+  ].join('\n')
+}
+
+/** Circle Hub: em inglês, sem MTM. Saem primeiro; depois a IA segue TEMAS_CIRCLEHUB. */
+export const BANCO_CIRCLEHUB: Carrossel[] = [
+  c(
+    'ch001-the-1-percent-rule',
+    'circlehub',
+    'risk management',
+    [
+      { linha: 'Before you think about profit', titulo: 'The 1% rule' },
+      { linha: 'What it means', titulo: 'Risk, not size', corpo: 'You decide how much of the account you can lose on one trade before you look at the lot size. 1% of a 1,000 account is 10. That is the budget for this idea.' },
+      { linha: 'Why it works', titulo: 'You survive', corpo: 'Ten losses in a row at 1% leave you with roughly 90% of the account. At 10% per trade, the same streak leaves you with about a third.' },
+      { linha: 'The stop comes first', titulo: 'Structure decides', corpo: 'Put the stop where the idea is proven wrong. Then size the position so that distance equals your 1%. Never move the stop to fit a bigger lot.' },
+      { linha: 'The quick maths', titulo: 'Size = risk / stop', corpo: 'Lot size = money at risk divided by (stop distance × value per pip). Write it in your plan so you never calculate it under pressure.' },
+      { linha: 'Common mistake', titulo: 'Adding to losers', corpo: 'Averaging down turns one 1% idea into a 3% problem. One idea, one risk budget.' },
+      { linha: 'Take this with you', titulo: 'Protect the account', corpo: 'The goal of the first year is to still be trading in the second. The 1% rule is how you buy that time.' },
+    ],
+    legendaCircleHub('The 1% rule is the most boring idea in trading. It is also the one that keeps accounts alive.', [
+      'Decide the risk before the lot size',
+      'The stop goes where the idea is wrong',
+      'Lot size = risk / (stop × pip value)',
+      'Never average down a losing trade',
+      'Survive first, improve second',
+    ]),
+  ),
+  c(
+    'ch002-gold-sessions',
+    'circlehub',
+    'markets',
+    [
+      { linha: 'Same chart, three personalities', titulo: 'Gold sessions' },
+      { linha: 'Asia', titulo: 'Quiet ranges', corpo: 'Gold often builds a range overnight. Many traders simply mark its high and low and wait.' },
+      { linha: 'London open', titulo: 'The first push', corpo: 'Liquidity arrives and the Asian range is often tested. False breaks are common, so a plan beats a reaction.' },
+      { linha: 'New York', titulo: 'Data and volume', corpo: 'US data releases can move gold sharply. Check the economic calendar before the session, not after the spike.' },
+      { linha: 'The overlap', titulo: 'Most movement', corpo: 'When London and New York overlap, volume is usually highest. It is also when spreads and slippage matter most.' },
+      { linha: 'Pick your window', titulo: 'One session', corpo: 'You do not need to watch all three. Choose the window that fits your life and learn how gold behaves in it.' },
+      { linha: 'Take this with you', titulo: 'Time is an edge', corpo: 'Knowing when you trade is as important as knowing what you trade. Write your session into your plan.' },
+    ],
+    legendaCircleHub('Gold does not behave the same way at 3am and at 3pm. Here is how the sessions differ.', [
+      'Asia often builds the range',
+      'London tests it, with false breaks',
+      'New York brings data and volume',
+      'The overlap moves the most',
+      'Pick one session and learn it',
+    ]),
+  ),
+]
+
+export const BANCO: Record<Perfil, Carrossel[]> = { ricardo: BANCO_RICARDO, mtm: BANCO_MTM, circlehub: BANCO_CIRCLEHUB }

@@ -11,5 +11,5 @@ export const CHAVE_INTERRUPTOR = 'carrossel_diario'
 export async function lerInterruptor(): Promise<Record<Perfil, boolean>> {
   const { data } = await getSupabaseAdmin().from('site_settings').select('value').eq('key', CHAVE_INTERRUPTOR).maybeSingle()
   const v = (data?.value && typeof data.value === 'object' ? data.value : {}) as Record<string, unknown>
-  return { ricardo: v.ricardo !== false, mtm: v.mtm !== false }
+  return { ricardo: v.ricardo !== false, mtm: v.mtm !== false, circlehub: v.circlehub !== false }
 }
