@@ -4,7 +4,7 @@
  * fases, e que o código do estudo NUNCA toca em tabelas de produção nem em contas reais.
  */
 import { readFileSync } from 'node:fs'
-import { gerarPersonas, correrEstudo, correrFase, type SinalHistorico, type FaseDef } from './motor'
+import { gerarPersonas, rotacionar, correrEstudo, correrFase, type SinalHistorico, type FaseDef } from './motor'
 import { resumirEstudo } from './resumo'
 
 let falhas = 0
@@ -52,6 +52,8 @@ ok(pers[0].fases.length === 3 && pers[0].chegou_funded, 'cadeia fase 1 → 2 →
 const pers2 = correrEstudo([p], perdas, fases)
 ok(pers2[0].fases.length === 1 && !pers2[0].chegou_funded, 'quem falha a fase 1 não avança')
 
+const rot = rotacionar(gerarPersonas(100).slice(0, 30), 120, '2026-12')
+ok(rot.length === 120 && rot.slice(0, 30).every((p, i) => p.id === gerarPersonas(100)[i].id) && rot[119].id.startsWith('N-2026-12'), 'rotação mantém até metade e completa com personas novas')
 const resumo = resumirEstudo([...pers, ...pers2])
 ok(resumo.personas === 2 && resumo.porFase[0].entraram === 2, 'resumo conta personas por fase')
 

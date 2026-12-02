@@ -56,18 +56,30 @@ export async function POST(request: NextRequest) {
   const negado = await requireAdmin(request)
   if (negado) return negado
   const corpo = (await request.json().catch(() => ({}))) as { acao?: string; personas?: number }
-  if (corpo.acao !== 'correr') return NextResponse.json({ ok: false, erro: 'acao desconhecida' }, { status: 400 })
+  if (corpo.acao !== 'correr' && corpo.acao !== 'rotacao') return NextResponse.json({ ok: false, erro: 'acao desconhecida' }, { status: 400 })
 
   const { carregarSinaisCasa } = await import('@/lib/estudo-virtual/sinais-casa')
-  const { gerarPersonas, correrEstudo } = await import('@/lib/estudo-virtual/motor')
+  const { gerarPersonas, correrEstudo, rotacionar } = await import('@/lib/estudo-virtual/motor')
   const { gravarEstudo } = await import('@/lib/estudo-virtual/persistir')
   const { FASES_ESTUDO } = await import('@/lib/estudo-virtual/correr-fases')
   try {
-    const n = Number.isInteger(corpo.personas) ? (corpo.personas as number) : 150
+    let n = Number.isInteger(corpo.personas) ? (corpo.personas as number) : 150
+    let publico = null as ReturnType<typeof gerarPersonas> | null
+    if (corpo.acao === 'rotacao') {
+      // Quem chegou ao patrocínio na última execução fica (até metade); o resto entra novo.
+      const db = getSupabaseAdmin()
+      const { data: ult } = await db.from('estudo_virtual_execucoes').select('id, personas_n').order('criado_em', { ascending: false }).limit(1).maybeSingle()
+      if (!ult) return NextResponse.json({ ok: false, erro: 'Ainda não há estudo para rodar.' }, { status: 400 })
+      n = Number(ult.personas_n)
+      const { data: ganhadores } = await db.from('estudo_virtual_personas')
+        .select('persona_id, capital, risco_pct, adesao, custo_r').eq('execucao_id', ult.id).eq('chegou_funded', true)
+      const sobreviventes = (ganhadores ?? []).map((g) => ({ id: g.persona_id as string, capital: Number(g.capital), risco_pct: Number(g.risco_pct), adesao: Number(g.adesao), custo_r: Number(g.custo_r) }))
+      publico = rotacionar(sobreviventes, n, new Date().toISOString().slice(0, 7))
+    }
     const { contaId, sinais } = await carregarSinaisCasa()
-    const resultados = correrEstudo(gerarPersonas(n), sinais, FASES_ESTUDO)
+    const resultados = correrEstudo(publico ?? gerarPersonas(n), sinais, FASES_ESTUDO)
     const id = await gravarEstudo({ fonteSinais: `funded_positions conta ${contaId}`, sinaisN: sinais.length, fases: FASES_ESTUDO, resultados })
-    return NextResponse.json({ ok: true, aviso: AVISO, execucao_id: id, sinais: sinais.length, personas: n })
+    return NextResponse.json({ ok: true, aviso: AVISO, execucao_id: id, sinais: sinais.length, personas: resultados.length, acao: corpo.acao })
   } catch (e) {
     return NextResponse.json({ ok: false, erro: (e as Error).message }, { status: 500 })
   }

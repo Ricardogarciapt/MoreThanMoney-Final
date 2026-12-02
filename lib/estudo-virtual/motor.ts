@@ -82,14 +82,13 @@ const diaDe = (ts: string) => ts.slice(0, 10)
 const diasEntre = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000)
 const arred2 = (n: number) => Math.round(n * 100) / 100
 
-/** Gera personas determinísticas. O estudo pede 100 a 200. */
-export function gerarPersonas(n: number, seed = 'estudo-virtual-v1'): Persona[] {
-  if (!Number.isInteger(n) || n < 100 || n > 200) throw new Error('O estudo usa entre 100 e 200 personas.')
+/** Gera um lote de personas determinísticas (sem limites; quem chama valida). */
+export function gerarLote(n: number, seed: string, prefixo = 'P'): Persona[] {
   const r = semente(seed)
   const out: Persona[] = []
   for (let i = 0; i < n; i++) {
     out.push({
-      id: `P-${String(i + 1).padStart(3, '0')}`,
+      id: `${prefixo}-${String(i + 1).padStart(3, '0')}`,
       capital: Math.round((500 + r() * 9500) / 100) * 100,
       risco_pct: arred2(0.25 + r() * 1.75),
       adesao: arred2(0.35 + r() * 0.6),
@@ -97,6 +96,24 @@ export function gerarPersonas(n: number, seed = 'estudo-virtual-v1'): Persona[] 
     })
   }
   return out
+}
+
+/** Gera o público do estudo. O estudo pede 100 a 200 personas. */
+export function gerarPersonas(n: number, seed = 'estudo-virtual-v1'): Persona[] {
+  if (!Number.isInteger(n) || n < 100 || n > 200) throw new Error('O estudo usa entre 100 e 200 personas.')
+  return gerarLote(n, seed)
+}
+
+/**
+ * Rotação mensal por seleção natural: mantém até metade das personas que chegaram ao patrocínio
+ * (as que deram lucro) e completa o público com personas novas, geradas com a semente do mês.
+ * Os novos códigos levam o mês (N-2026-12-001) para se ver de onde vieram.
+ */
+export function rotacionar(sobreviventes: Persona[], n: number, mes: string): Persona[] {
+  if (!Number.isInteger(n) || n < 100 || n > 200) throw new Error('O estudo usa entre 100 e 200 personas.')
+  const mantidos = sobreviventes.slice(0, Math.floor(n / 2))
+  const novos = gerarLote(n - mantidos.length, `estudo-virtual-rotacao-${mes}`, `N-${mes}`)
+  return [...mantidos, ...novos]
 }
 
 /** Corre UMA fase para UMA persona sobre o histórico de sinais (ordenado por ts). */

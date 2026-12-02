@@ -127,7 +127,7 @@ export interface Alerta {
   acoes: { rotulo: string; acao: AcaoRunbook; confirmar?: string }[]
 }
 
-export type SeccaoCentro = 'cockpit' | 'rotas' | 'sinais' | 'estrategias' | 'contas' | 'copia' | 'utilizadores'
+export type SeccaoCentro = 'cockpit' | 'rotas' | 'sinais' | 'estrategias' | 'contas' | 'copia' | 'utilizadores' | 'estudo'
 
 export const SECCOES: { id: SeccaoCentro; nome: string; atalho: string }[] = [
   { id: 'cockpit', nome: 'Cockpit', atalho: '1' },
@@ -138,6 +138,7 @@ export const SECCOES: { id: SeccaoCentro; nome: string; atalho: string }[] = [
   { id: 'contas', nome: 'Contas', atalho: '5' },
   { id: 'copia', nome: 'Cópia (avançado)', atalho: '6' },
   { id: 'utilizadores', nome: 'Utilizadores', atalho: '7' },
+  { id: 'estudo', nome: 'Estudo virtual', atalho: '8' },
 ]
 
 /**
