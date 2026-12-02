@@ -94,8 +94,8 @@ async function executar(linha, browser, worker) {
   const passo = (p) => atualizar(linha.id, { passo: p })
   const tarefa = CATALOGO[linha.tipo]
   if (!tarefa) return { estado: 'falhou', erro: `tipo fora do catálogo: ${linha.tipo}` }
-  const contexto = await browser.newContext()
-  const page = await contexto.newPage()
+  // O contexto persistente já é o perfil do slot: abre-se um separador (page) por tarefa.
+  const page = await browser.newPage()
   try {
     const resultado = await tarefa(page, linha.params || {}, passo)
     return { estado: 'feita', resultado }
@@ -104,7 +104,7 @@ async function executar(linha, browser, worker) {
     if (/sign in|login|iniciar sess|verify|verifica/i.test(texto)) return { estado: 'aguarda_dono', erro: texto.slice(0, 300) }
     return { estado: 'falhou', erro: texto.slice(0, 300) }
   } finally {
-    await contexto.close().catch(() => {})
+    await page.close().catch(() => {})
   }
 }
 
@@ -120,7 +120,8 @@ async function slot(n) {
     try { linha = await reservar(worker) } catch (e) { console.error(`[${worker}]`, e.message); await espera(20000); continue }
     if (!linha) { await espera(15000); continue }
     console.log(`[${worker}] ${linha.tipo} · ${linha.titulo}`)
-    const fim = await executar(linha, browser, worker)
+    // Um erro numa tarefa nunca pode deixar o slot parado nem a tarefa presa em «a_correr».
+    const fim = await executar(linha, browser, worker).catch((e) => ({ estado: 'falhou', erro: String(e?.message || e).slice(0, 300) }))
     await atualizar(linha.id, { ...fim, passo: null, concluido_em: new Date().toISOString() })
   }
 }
