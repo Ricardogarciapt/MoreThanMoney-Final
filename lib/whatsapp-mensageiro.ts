@@ -320,6 +320,8 @@ export interface PedidoDeEnvio {
   agente?: { funil?: string; codigoExplicito?: unknown }
   /** Ver `Pedido.licencaDono` em `lib/whatsapp-envio.ts` — só para o template de pedido de licença. */
   licencaDono?: string | null
+  /** Contacto manual da equipa pelo backoffice — ver `Pedido.contactoDaEquipa` em `lib/whatsapp-envio.ts`. */
+  contactoDaEquipa?: boolean
 }
 
 export interface ResultadoEnvio {
@@ -370,7 +372,7 @@ export async function enviarWhatsApp(p: PedidoDeEnvio): Promise<ResultadoEnvio> 
   const estado = p.estado ?? (e164 ? await lerEstadoDoContacto(e164) : { baseLegal: null, retirou: false, canal: null, ultimaEntradaIso: null })
 
   const decisao = decidirEnvio(
-    { para: p.para, tipo, templateNome: p.template?.nome ?? null, finalidade: p.finalidade, licencaDono: p.licencaDono ?? null },
+    { para: p.para, tipo, templateNome: p.template?.nome ?? null, finalidade: p.finalidade, licencaDono: p.licencaDono ?? null, contactoDaEquipa: p.contactoDaEquipa ?? false },
     estado,
     agoraMs,
   )

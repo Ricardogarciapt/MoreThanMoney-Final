@@ -320,4 +320,37 @@ assert.equal(
   false,
 )
 
+// CONTACTO DA EQUIPA PELO BACKOFFICE (01/12/2026): lead da lista fora da janela, sem livro, sai com o
+// template aprovado; o «SAIR» continua a bloquear; a automação não ganha a excepção.
+const semLivro = estado({ ultimaEntradaIso: hDias(60), baseLegal: null, canal: null })
+const equipa = decidirEnvio(
+  pedido({ tipo: 'template', templateNome: 'mtm_prospeto', finalidade: 'servico', contactoDaEquipa: true }),
+  semLivro,
+  AGORA,
+)
+assert.equal(equipa.pode, true, 'a equipa pode retomar um lead da lista com o template aprovado')
+assert.equal(
+  decidirEnvio(pedido({ tipo: 'template', templateNome: 'mtm_prospeto', finalidade: 'servico' }), semLivro, AGORA).pode,
+  false,
+  'sem a marca da equipa (automação), o mesmo envio continua recusado',
+)
+assert.equal(
+  decidirEnvio(
+    pedido({ tipo: 'template', templateNome: 'mtm_prospeto', finalidade: 'servico', contactoDaEquipa: true }),
+    estado({ retirou: true, ultimaEntradaIso: hDias(60) }),
+    AGORA,
+  ).codigo,
+  'retirou',
+  'quem pediu SAIR nunca volta a receber, nem pela equipa',
+)
+assert.equal(
+  decidirEnvio(
+    pedido({ tipo: 'template', templateNome: 'mtm_aviso_sessao', finalidade: 'servico', contactoDaEquipa: true }),
+    semLivro,
+    AGORA,
+  ).pode,
+  false,
+  'a marca só vale para o template de contacto da equipa',
+)
+
 console.log('whatsapp-envio.check: ok')

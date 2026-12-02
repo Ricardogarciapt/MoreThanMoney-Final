@@ -66,8 +66,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (!n.telefone) return NextResponse.json({ error: 'Este negócio não tem telefone.' }, { status: 422 })
       const r = await enviarTextoOuTemplate({
         para: String(n.telefone),
-        // Um contacto frio é «serviço» e não campanha: sem consentimento, a regra recusa o que for campanha.
+        // Um contacto frio é «serviço» e não campanha. A equipa pode retomar qualquer lead da lista
+        // (decisão do dono, 01/12/2026): fora da janela sai o template aprovado; o «SAIR» continua a bloquear.
         finalidade: 'servico',
+        contactoDaEquipa: true,
         texto,
         template: { nome: 'mtm_prospeto', idioma: 'pt_PT', parametros: [primeiroNomeVisivel(n) || 'amigo'] },
       })

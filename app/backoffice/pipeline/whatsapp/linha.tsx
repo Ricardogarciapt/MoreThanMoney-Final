@@ -1,14 +1,22 @@
 'use client'
 
 import { useState } from 'react'
-import { FUNIS_MENSAGEM, linkWhatsApp, mensagemDoFunil, type IdFunilMensagem, type NegocioParaMensagem } from '@/lib/whatsapp/primeira-mensagem'
-import { MarcarEnviada } from './marcar'
+import { useRouter } from 'next/navigation'
+import { FUNIS_MENSAGEM, mensagemDoFunil, type IdFunilMensagem, type NegocioParaMensagem } from '@/lib/whatsapp/primeira-mensagem'
+import { ModalContactar } from '@/components/backoffice-contactar-modal'
 
-/** Uma linha da fila: escolhe o funil no dropdown, o texto muda, um toque abre o WhatsApp. */
+/**
+ * Uma linha da fila: escolhe o funil no dropdown, o texto muda, e «Enviar pelo WhatsApp da casa»
+ * abre o modal de envio DENTRO do backoffice — sai pela conta MoreThanMoney (Cloud API), nunca pelo
+ * WhatsApp de quem está a trabalhar a fila (ditado do Ricardo, 01/12/2026). O texto editado aqui
+ * entra no modal como rascunho, por isso não se perde nada do que se escreveu.
+ */
 export function LinhaFila({ id, telefone, negocio }: { id: string; telefone: string; negocio: NegocioParaMensagem }) {
+  const router = useRouter()
   const [funil, setFunil] = useState<IdFunilMensagem>('auto')
   const [tema, setTema] = useState('')
   const [texto, setTexto] = useState(() => mensagemDoFunil('auto', negocio))
+  const [modal, setModal] = useState(false)
   const def = FUNIS_MENSAGEM.find((f) => f.id === funil)
 
   function escolher(novo: IdFunilMensagem, novoTema = tema) {
@@ -16,7 +24,6 @@ export function LinhaFila({ id, telefone, negocio }: { id: string; telefone: str
     setTexto(mensagemDoFunil(novo, negocio, novoTema))
   }
 
-  const href = linkWhatsApp(telefone, texto)
   return (
     <>
       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -45,15 +52,28 @@ export function LinhaFila({ id, telefone, negocio }: { id: string; telefone: str
         className="mt-2 w-full rounded-md border border-gray-800 bg-black/40 p-2 text-[13px] text-gray-300"
       />
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        {href ? (
-          <a href={href} target="_blank" rel="noreferrer" className="rounded-md bg-[#D2A63C] px-3 py-1.5 text-sm font-semibold text-black hover:bg-[#E9C46A]">
-            Abrir WhatsApp
-          </a>
+        {telefone.trim() ? (
+          <button
+            type="button"
+            onClick={() => setModal(true)}
+            className="rounded-md bg-[#D2A63C] px-3 py-1.5 text-sm font-semibold text-black hover:bg-[#E9C46A]"
+          >
+            Enviar pelo WhatsApp da casa
+          </button>
         ) : (
-          <span className="text-xs text-amber-400">Número não utilizável</span>
+          <span className="text-xs text-amber-400">Sem telefone</span>
         )}
-        <MarcarEnviada id={id} />
       </div>
+      {modal && (
+        <ModalContactar
+          negocioId={id}
+          canal="whatsapp"
+          pessoa={{ nome: negocio.nome, telefone, origem: negocio.origem, interesse: negocio.interesse }}
+          rascunho={texto}
+          onFechar={() => setModal(false)}
+          onEnviado={() => { setModal(false); router.refresh() }}
+        />
+      )}
     </>
   )
 }
