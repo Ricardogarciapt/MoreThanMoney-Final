@@ -78,19 +78,40 @@ export async function espelharNoFacebook(post: Post, legenda: string, tokenIg: s
   if (post.media_type === "STORIES") return null
   const urls = (post.media_urls || []).filter(Boolean)
   if (!urls.length) return null
+  if (post.media_type === "REELS" ? !eVideo(urls[0]) : !urls.some((u) => !eVideo(u))) return null
 
   try {
     const token = await tokenDaPagina(alvo.pagina, tokenIg)
+    return await publicarNumaPagina(alvo, post, legenda, token)
+  } catch (e) {
+    return { ok: false, erro: e instanceof Error ? e.message : String(e), pagina: alvo.nome }
+  }
+}
+
+/**
+ * Publica um post (foto, várias fotos ou vídeo) directamente numa Página, com o token da Página.
+ * Usado pelo espelho e pelo Circle Hub enquanto o Instagram dele não está ligado à Página.
+ * Lança em caso de erro.
+ */
+export async function publicarNumaPagina(
+  alvo: { pagina: string; nome: string },
+  post: Post,
+  legenda: string,
+  token: string,
+): Promise<Exclude<EspelhoFb, null>> {
+  const urls = (post.media_urls || []).filter(Boolean)
+  if (!urls.length) throw new Error("post sem media")
+  {
     const p = alvo.pagina
 
     if (post.media_type === "REELS") {
-      if (!eVideo(urls[0])) return null
+      if (!eVideo(urls[0])) throw new Error("reel sem vídeo")
       const j = await graph(`${p}/videos`, { file_url: urls[0], description: legenda, access_token: token })
       return { ok: true, id: String(j.id), pagina: alvo.nome }
     }
 
     const fotos = urls.filter((u) => !eVideo(u))
-    if (!fotos.length) return null
+    if (!fotos.length) throw new Error("post sem fotos")
 
     if (post.media_type === "CAROUSEL" && fotos.length > 1) {
       const ids: string[] = []
@@ -106,7 +127,5 @@ export async function espelharNoFacebook(post: Post, legenda: string, tokenIg: s
 
     const j = await graph(`${p}/photos`, { url: fotos[0], caption: legenda, access_token: token })
     return { ok: true, id: String(j.post_id || j.id), pagina: alvo.nome }
-  } catch (e) {
-    return { ok: false, erro: e instanceof Error ? e.message : String(e), pagina: alvo.nome }
   }
 }

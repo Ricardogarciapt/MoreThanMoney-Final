@@ -182,7 +182,14 @@ function horaDePublicar(perfil: Perfil, agora: Date): Date {
   return d.getTime() > agora.getTime() ? d : new Date(agora.getTime() + 10 * 60_000)
 }
 
-export async function agendarDia(perfil: Perfil, opts: { forcar?: boolean; agora?: Date } = {}): Promise<Resultado> {
+/**
+ * Marcador do Circle Hub enquanto o @circlehub.online não está ligado à Página: o carrossel sai só
+ * na Página do Facebook (app/api/cron/ig-publish). Quando a ligação existir, o ig-publish troca-o
+ * pelo id do Instagram e o espelho leva-o também à Página.
+ */
+export const FB_CIRCLEHUB = 'fb:circlehub'
+
+export async function agendarDia(perfil: Perfil, opts: { forcar?: boolean; agora?: Date; quando?: Date } = {}): Promise<Resultado> {
   const agora = opts.agora ?? new Date()
   const db = getSupabaseAdmin()
   const ligado = await lerInterruptor()
@@ -199,9 +206,9 @@ export async function agendarDia(perfil: Perfil, opts: { forcar?: boolean; agora
     if (hoje && hoje.length) return { perfil, estado: 'ja_havia', id: String(hoje[0].pillar) }
   }
 
-  // Circle Hub: sem Instagram ligado à Página não há onde publicar, por isso nem se gasta IA.
-  const igId = perfil === 'circlehub' ? await idInstagramCircleHub() : IG_ID[perfil]
-  if (!igId) return { perfil, estado: 'falhou', motivo: 'Instagram do Circle Hub ainda não está ligado à Página Circle Hub.' }
+  // Circle Hub: sem Instagram ligado à Página, sai só na Página do Facebook (marcador FB_CIRCLEHUB).
+  const igId = perfil === 'circlehub' ? ((await idInstagramCircleHub()) ?? FB_CIRCLEHUB) : IG_ID[perfil]
+  if (!igId) return { perfil, estado: 'falhou', motivo: 'Conta sem id de Instagram.' }
 
   const escolha = await escolherCarrossel(perfil, agora)
   if (!escolha.carrossel) return { perfil, estado: 'falhou', origem: escolha.origem, motivo: escolha.motivo }
@@ -216,7 +223,7 @@ export async function agendarDia(perfil: Perfil, opts: { forcar?: boolean; agora
   const urls: string[] = []
   for (const png of pngs) urls.push(await uploadBufferToBucket(png, 'image/png', `carrossel-diario/${perfil}`))
 
-  const quando = horaDePublicar(perfil, agora)
+  const quando = opts.quando ?? horaDePublicar(perfil, agora)
   const { error } = await db.from('social_scheduled_posts').insert({
     channel: 'instagram',
     ig_account_id: igId,
