@@ -35,10 +35,11 @@ teste('avisar não perde a campanha', readActivation(avisado).campaign === 'test
 teste('sem bloqueio não há falta', avisoEmFalta({ profile_data: {} }) === null)
 teste('perfil vazio não rebenta', avisoEmFalta(null) === null)
 
-// E existe alguém a gritar: sem o vigia, a falta fica registada e ninguém a lê.
+// O vigia conta a falta. Desde 2026-12-02 NÃO grita no Telegram: o dono pediu para não receber
+// avisos sobre membros bloqueados. A contagem continua na resposta JSON.
 const vigia = readFileSync('app/api/cron/activacao-vigia/route.ts', 'utf8')
 teste('o vigia usa a detecção', /avisoEmFalta/.test(vigia))
-teste('o vigia avisa o admin', /sendTelegramChannelMessage/.test(vigia))
+teste('o vigia não avisa o admin no Telegram', !/sendTelegramChannelMessage/.test(vigia))
 // O vigia NUNCA pode escrever: nem desbloquear, nem marcar como avisado, nem mandar emails. Só
 // contar e gritar — a decisão de escrever a alguém, e o que escrever, é de quem manda.
 teste('o vigia não escreve na base', !/\.update\(|\.upsert\(|\.delete\(|\.insert\(/.test(vigia))

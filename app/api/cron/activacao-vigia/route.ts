@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { isCronAuthorized } from '@/lib/cron-auth'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
-import { sendTelegramChannelMessage } from '@/lib/mtmcopy/telegram-bot'
 import { avisoEmFalta } from '@/lib/member-activation'
 
 export const runtime = 'nodejs'
@@ -19,10 +18,11 @@ export const dynamic = 'force-dynamic'
  * indistinguível de um bug — e passaram cinco semanas até alguém reparar, por acaso, porque um
  * deles voltou a tentar entrar.
  *
- * Este cron torna isso impossível: conta quem está bloqueado sem aviso e avisa o admin. Não toca
- * em ninguém nem envia nada aos membros — a decisão de escrever, e o que escrever, é de quem manda.
+ * Este cron conta quem está bloqueado sem aviso. Não toca em ninguém nem envia nada aos membros.
+ *
+ * 2026-12-02: o dono deixou de querer estas mensagens no Telegram. O cron continua a contar e a
+ * devolver o número na resposta JSON (quem quiser ver, vê no painel), mas NÃO avisa o admin.
  */
-const ADMIN_CHAT = () => process.env.TELEGRAM_ADMIN_CHAT_ID?.trim() || '1446687230'
 /** Abaixo disto ainda pode ser uma campanha a meio de ser enviada. */
 const HORAS_TOLERADAS = 24
 
@@ -46,15 +46,6 @@ export async function GET(request: NextRequest) {
     if (!semAviso.length) return NextResponse.json({ ok: true, semAviso: 0 })
 
     const dias = (h: number) => Math.round(h / 24)
-    const amostra = semAviso.slice(0, 10).map((x) => `· ${x.email} (há ${dias(x.horas)} d)`).join('\n')
-    await sendTelegramChannelMessage(
-      ADMIN_CHAT(),
-      `⚠️ Activação: ${semAviso.length} membro(s) BLOQUEADO(S) sem nunca terem sido avisados.\n` +
-        `O mais antigo está assim há ${dias(semAviso[0].horas)} dias.\n\n${amostra}` +
-        (semAviso.length > 10 ? `\n… e mais ${semAviso.length - 10}.` : '') +
-        `\n\nBloquear é uma decisão; bloquear em silêncio é uma pessoa a bater à porta sem resposta.`,
-    ).catch(() => undefined)
-
     return NextResponse.json({ ok: true, semAviso: semAviso.length, maisAntigoDias: dias(semAviso[0].horas) })
   } catch (err) {
     return NextResponse.json({ ok: false, error: err instanceof Error ? err.message : 'erro' }, { status: 500 })
