@@ -22,8 +22,14 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://www.morethanmoney.pt'
-const FONTES_QUENTES = ['telegram', 'instagram', 'formulario', 'agenda']
+const FONTES_QUENTES = ['telegram', 'instagram', 'formulario', 'agenda', 'corretora', 'skool', 'meta_lead_ads']
 const JANELA_MIN = 30
+/**
+ * A primeira mensagem não olha só para a janela de 30 min: um lead que entra às 23h tem de ser
+ * tratado às 9h, quando a casa envia. Com 24 h, o `primeira-auto:<id>` impede repetições.
+ */
+const JANELA_PRIMEIRA_H = 24
+const ORIGENS_PRIMEIRA = ['formulario', 'agenda', 'corretora', 'skool', 'meta_lead_ads']
 
 export async function GET(request: NextRequest) {
   if (!isCronAuthorized(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -46,11 +52,22 @@ export async function GET(request: NextRequest) {
   if (error) return NextResponse.json({ ok: false, ingestao, seguimentoSite, error: error.message }, { status: 500 })
 
   const leads = (data ?? []) as LeadNovo[]
-  if (!leads.length) return NextResponse.json({ ok: true, ingestao, seguimentoSite, avisados: 0 })
 
-  // 30/11: quem entra fica já com o setter de turno e, se veio de um formulário, recebe a 1.ª mensagem.
+  // 30/11: quem entra fica já com o setter de turno e recebe a 1.ª mensagem (com telefone).
+  // 1/12: a janela é de 24 h para a 1.ª mensagem, para os leads da noite saírem às 9h.
   const { responderAosNovos } = await import('@/lib/vendas/automatico-leads')
-  const automatico = await responderAosNovos(db, leads.map((l) => l.id)).catch((e) => ({ erro: e instanceof Error ? e.message : String(e) }))
+  const desdePrimeira = new Date(Date.now() - JANELA_PRIMEIRA_H * 3600000).toISOString()
+  const { data: primeira } = await db
+    .from('vendas_negocios')
+    .select('id')
+    .in('origem', ORIGENS_PRIMEIRA)
+    .eq('estado', 'lead')
+    .gte('criado_em', desdePrimeira)
+    .order('criado_em', { ascending: true })
+    .limit(50)
+  const automatico = await responderAosNovos(db, (primeira ?? []).map((r) => String(r.id))).catch((e) => ({ erro: e instanceof Error ? e.message : String(e) }))
+
+  if (!leads.length) return NextResponse.json({ ok: true, ingestao, seguimentoSite, avisados: 0, automatico })
 
   const chaves = leads.map((l) => `lead-instantaneo:${l.id}`)
   const { data: ja } = await db.from('bot_avisos_enviados').select('chave').in('chave', chaves)
