@@ -21,6 +21,12 @@ const nextConfig = {
     '*': ['public/videos/**', 'public/**/*.mp4', 'public/**/*.mov'],
     // O formulário grátis só assina links: não precisa dos livros nem do public/ (passava os 250 MB).
     '/api/ebooks/[slug]/gratis': ['conteudo-privado/**', 'public/**'],
+    // A rota PT lê o ficheiro com um caminho dinâmico (`ebooks/<slug>/…`), e o rastreio apanhava
+    // TODAS as versões (-en, -es, -fr) em cada função: 253 MB, acima do limite de 250 MB. Estas
+    // versões têm as suas próprias rotas (/api/ebooks-traducoes), por isso saem daqui.
+    '/api/ebooks/[slug]': ['conteudo-privado/ebooks/*-en/**', 'conteudo-privado/ebooks/*-es/**', 'conteudo-privado/ebooks/*-fr/**'],
+    // A rota das traduções faz o mesmo ao contrário: o rastreio apanha os livros em PT.
+    '/api/ebooks-traducoes/[slug]': LIVROS.map((s) => `conteudo-privado/ebooks/${s}/**`),
   },
   eslint: {
     ignoreDuringBuilds: true,
@@ -53,6 +59,8 @@ const nextConfig = {
         // Painel pessoal do Ricardo (só admin; a API é que guarda o acesso).
         { source: '/ricardogarcia/painel', destination: '/ricardogarcia/painel.html' },
         { source: '/ricardogarcia/app', destination: '/ricardogarcia/app.html' },
+        // Finanças do Ricardo (só super admin; os dados vêm da API protegida).
+        { source: '/ricardogarcia/financas', destination: '/ricardogarcia/financas.html' },
         // Landing do Ruben Pereira (PT/FR/EN, seletor na página) e o calendário de advento cripto.
         { source: '/rubenpereira', destination: '/rubenpereira/index.html' },
         { source: '/rubenpereira/', destination: '/rubenpereira/index.html' },

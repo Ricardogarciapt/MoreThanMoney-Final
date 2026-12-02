@@ -34,7 +34,7 @@ export const VISUAIS = [
 export type VisualId = (typeof VISUAIS)[number]
 
 /** Lâminas (índice a partir de 0) que levam elemento visual, por perfil. */
-export const LAMINAS_COM_VISUAL: Record<Perfil, number[]> = { mtm: [1, 2, 3, 4], ricardo: [2, 5] }
+export const LAMINAS_COM_VISUAL: Record<Perfil, number[]> = { mtm: [1, 2, 3, 4], ricardo: [2, 5], circlehub: [1, 3, 5] }
 
 /** Palavras → visual. A ordem conta: a primeira regra que bate ganha. */
 const REGRAS: [RegExp, VisualId][] = [

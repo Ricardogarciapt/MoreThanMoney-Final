@@ -8,7 +8,13 @@
  *
  * A primeira lâmina é a capa e a última o fecho. As do meio entregam UMA ideia cada.
  */
-export type Perfil = 'ricardo' | 'mtm'
+export type Perfil = 'ricardo' | 'mtm' | 'circlehub'
+
+/**
+ * circlehub — @circlehub.online (02/12/2026): marca à parte, EM INGLÊS, verde-lima sobre preto,
+ * nunca menciona a MoreThanMoney. O id do Instagram resolve-se em runtime (lib/circlehub/instagram.ts).
+ */
+export const LINGUA: Record<Perfil, 'pt' | 'en'> = { ricardo: 'pt', mtm: 'pt', circlehub: 'en' }
 
 /** Educadores da casa que aparecem (com a fotografia deles) nos carrosséis MTM da área das academias. */
 export type Educador = 'ricardo' | 'ruben' | 'maria'
@@ -39,6 +45,7 @@ export type Carrossel = {
   educador?: Educador
 }
 
-export const ARROBA: Record<Perfil, string> = { ricardo: '@ricardogarciapt', mtm: '@morethanmoney.pt' }
-export const IG_ID: Record<Perfil, string> = { ricardo: '17841405656956716', mtm: '17841474872672009' }
-export const CRIADO_POR: Record<Perfil, string> = { ricardo: 'carrossel-diario:ricardo', mtm: 'carrossel-diario:mtm' }
+export const ARROBA: Record<Perfil, string> = { ricardo: '@ricardogarciapt', mtm: '@morethanmoney.pt', circlehub: '@circlehub.online' }
+/** circlehub fica vazio: o id vem de idInstagramCircleHub() quando a conta está ligada à Página. */
+export const IG_ID: Record<Perfil, string> = { ricardo: '17841405656956716', mtm: '17841474872672009', circlehub: '' }
+export const CRIADO_POR: Record<Perfil, string> = { ricardo: 'carrossel-diario:ricardo', mtm: 'carrossel-diario:mtm', circlehub: 'carrossel-diario:circlehub' }

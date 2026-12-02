@@ -259,7 +259,7 @@ const VENDAS_PT: Record<SlugBase | 'a-decisao-que-adias', PaginaVenda> = {
 
 // Versões EN/ES: mesmas cores, fontes e foto; textos de vendas-traducoes.ts.
 const traduzida = (base: SlugBase, l: 'en' | 'es' | 'fr'): PaginaVenda => ({ ...VENDAS_PT[base], ...(VENDAS_TRADUCOES[base][l] as TextosVenda), slug: `${base}-${l}` as SlugEbook })
-export const VENDAS: Record<SlugEbook, PaginaVenda> = {
+export const VENDAS: Partial<Record<SlugEbook, PaginaVenda>> = {
   ...VENDAS_PT,
   'destrui-tudo-e-ainda-bem-en': traduzida('destrui-tudo-e-ainda-bem', 'en'),
   'destrui-tudo-e-ainda-bem-es': traduzida('destrui-tudo-e-ainda-bem', 'es'),

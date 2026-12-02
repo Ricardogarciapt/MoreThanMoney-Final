@@ -11,7 +11,8 @@ import { blocoFramework } from '@/lib/framework-mtm'
 import { blocoGanchos } from '@/lib/conteudo/ganchos'
 import { corrigirObjectoPtPt, regrasPtPtParaPrompt } from '@/lib/pt-pt'
 import { DISCLAIMER_PT, regrasParaPrompt, verificarObjecto } from '@/lib/conteudo-magnetico/regras'
-import { BANCO } from './banco'
+import { BANCO, legendaCircleHub } from './banco'
+import { LINGUA } from './tipos'
 import type { Carrossel, Lamina, Perfil } from './tipos'
 import type { Tema } from './temas'
 
@@ -22,7 +23,14 @@ const VOZ: Record<Perfil, string> = {
   mtm:
     'Perfil da marca More Than Money (@morethanmoney.pt): educação financeira e trading com método, tom científico e transparente, anti-pirâmide. ' +
     'Fala com «tu». A penúltima ou última lâmina liga o tema à ferramenta da MTM de forma honesta, sem prometer resultados.',
+  circlehub:
+    'Brand: Circle Hub (@circlehub.online), an independent trading-education brand for an international audience. ' +
+    'Neutral, clear, practical, evidence-minded. Speak to "you". Never mention MoreThanMoney, MTM, any company, broker, ' +
+    'signal service or person by name, and never sell. No hype, no lifestyle promises.',
 }
+
+/** Circle Hub nunca menciona a casa-mãe nem produtos dela (ordem do Ricardo, 02/12/2026). */
+const PROIBIDO_CIRCLEHUB = /more\s*than\s*money|morethanmoney|\bmtm\b|ricardo garcia|scanner goldkiller/i
 
 const limpa = (v: unknown, max: number) =>
   String(typeof v === 'string' ? v : '')
@@ -56,6 +64,12 @@ export function normalizar(bruto: unknown, perfil: Perfil, tema: Tema, id: strin
   const resumo = (Array.isArray(o.resumo) ? o.resumo : []).map((r) => limpa(r, 70)).filter(Boolean).slice(0, 7)
   const gancho = limpa(o.gancho, 180)
   if (!gancho || resumo.length < 3) return { motivo: 'legenda incompleta' }
+  if (perfil === 'circlehub') {
+    const tudo = JSON.stringify({ laminas, gancho, resumo })
+    const m = tudo.match(PROIBIDO_CIRCLEHUB)
+    if (m) return { motivo: `menciona «${m[0]}»` }
+    return { carrossel: { id, perfil, area: tema.area, laminas, legenda: legendaCircleHub(gancho, resumo.slice(0, 6)) } }
+  }
   const base = BANCO[perfil][0].legenda
   const hashtags = base.split('\n').pop() || ''
   const cta =
@@ -69,7 +83,17 @@ export function normalizar(bruto: unknown, perfil: Perfil, tema: Tema, id: strin
 
 export async function gerarCarrossel(perfil: Perfil, tema: Tema, id: string): Promise<{ carrossel?: Carrossel; motivo?: string; fornecedor?: string }> {
   const exemplo = BANCO[perfil][0]
-  const sistema = [
+  const en = LINGUA[perfil] === 'en'
+  const sistema = en
+    ? [
+        'You write value-first Instagram carousels about trading education (risk management, process, psychology, markets).',
+        VOZ[perfil],
+        'Write in clear international English. Short sentences. No emojis inside the slides.',
+        'No performance numbers, win rates, profit percentages, income claims or promises. Risk examples (e.g. risking 1% per trade) are fine.',
+        'Educational only: never tell the reader to buy or sell anything specific now.',
+        'Reply ONLY with valid JSON.',
+      ].join('\n\n')
+    : [
     'És copywriter de carrosséis de Instagram de entrega de valor (educação financeira e trading).',
     blocoFramework('conteudo'),
     VOZ[perfil],
@@ -80,7 +104,16 @@ export async function gerarCarrossel(perfil: Perfil, tema: Tema, id: string): Pr
     'Nada de números de resultados, percentagens de ganho, taxas de acerto ou promessas. Exemplos de risco (ex.: arriscar 1% por operação) são permitidos.',
     'Responde APENAS com JSON válido.',
   ].join('\n\n')
-  const utilizador = [
+  const utilizador = en
+    ? [
+        `TOPIC: ${tema.tema}`,
+        'Format: 7 or 8 slides. Slide 1 = cover (a hook that stops the scroll, no body). Middle slides = ONE practical idea each. Last = closing takeaway.',
+        'Each slide: "linha" (short line, up to 40 characters, shown in colour), "titulo" (2 to 4 STRONG words, up to 30 characters), "corpo" (1 or 2 sentences, up to 220 characters).',
+        '"gancho" = first sentence of the caption. "resumo" = 4 to 6 short bullet points with the carousel ideas.',
+        `EXAMPLE of the expected level (do not copy the topic):\n${JSON.stringify({ laminas: exemplo.laminas.slice(0, 4) })}`,
+        'JSON: {"gancho":"...","resumo":["..."],"laminas":[{"linha":"...","titulo":"...","corpo":"..."}]}',
+      ].join('\n\n')
+    : [
     `TEMA: ${tema.tema}`,
     ...(tema.objetivo ? [`OBJETIVO DESTE POST: ${tema.objetivo}`] : []),
     ...(tema.educador
@@ -104,22 +137,22 @@ export async function gerarCarrossel(perfil: Perfil, tema: Tema, id: string): Pr
     }
     let bruto: unknown
     try {
-      bruto = corrigirObjectoPtPt(parse(r.texto)).valor
+      bruto = en ? parse(r.texto) : corrigirObjectoPtPt(parse(r.texto)).valor
     } catch (e) {
       ultimoMotivo = 'JSON inválido'
-      mensagens.push({ role: 'assistant', content: r.texto }, { role: 'user', content: 'Isso não é JSON válido. Devolve só o JSON.' })
+      mensagens.push({ role: 'assistant', content: r.texto }, { role: 'user', content: en ? 'That is not valid JSON. Return only the JSON.' : 'Isso não é JSON válido. Devolve só o JSON.' })
       continue
     }
     const n = normalizar(bruto, perfil, tema, id)
     if (!n.carrossel) {
       ultimoMotivo = n.motivo || 'formato'
-      mensagens.push({ role: 'assistant', content: r.texto }, { role: 'user', content: `Falhou o formato: ${ultimoMotivo}. Reescreve o JSON completo.` })
+      mensagens.push({ role: 'assistant', content: r.texto }, { role: 'user', content: en ? `Format failed: ${ultimoMotivo}. Rewrite the full JSON.` : `Falhou o formato: ${ultimoMotivo}. Reescreve o JSON completo.` })
       continue
     }
     const avisos = verificarObjecto(n.carrossel)
     if (avisos.length === 0) return { carrossel: n.carrossel, fornecedor: `${r.fornecedor}/${r.modelo}` }
     ultimoMotivo = avisos.map((a) => `«${a.trecho}» (${a.tipo})`).join('; ')
-    mensagens.push({ role: 'assistant', content: r.texto }, { role: 'user', content: `O texto falhou as regras: ${ultimoMotivo}. Reescreve o JSON inteiro sem isso.` })
+    mensagens.push({ role: 'assistant', content: r.texto }, { role: 'user', content: en ? `The text broke the rules: ${ultimoMotivo}. Rewrite the whole JSON without it.` : `O texto falhou as regras: ${ultimoMotivo}. Reescreve o JSON inteiro sem isso.` })
   }
   return { motivo: ultimoMotivo }
 }

@@ -162,6 +162,14 @@ export function esquecerTokensIG(): void {
 
 export async function tokenForAccount(igAccountId: string): Promise<string | undefined> {
   const acc = IG_ACCOUNTS.find((a) => a.id === igAccountId)
+  if (!acc && igAccountId) {
+    // @circlehub.online vive fora de IG_ACCOUNTS (lib/circlehub/instagram.ts): publica com o token da Página dele.
+    const ch = await import("@/lib/circlehub/instagram")
+    if (await ch.eContaCircleHub(igAccountId)) {
+      const t = await ch.tokenCircleHub()
+      if (t) return t
+    }
+  }
   const guardados = await tokensGuardados()
   const daBase = acc ? guardados[acc.tokenEnv]?.trim() : undefined
   if (daBase) return daBase
