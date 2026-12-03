@@ -724,8 +724,13 @@ function EstadoDoSinalChat({ aoVivo }: { aoVivo: AoVivo }) {
   const tps = aoVivo.tps ?? []
   const proximo = !terminado && tps[feitas] != null ? { n: feitas + 1, preco: tps[feitas] } : null
   const rotulo = terminado ? `Terminado · ${aoVivo.desfecho}` : emCurso ? "Em curso" : "Pendente"
+  // Cor pelo resultado em pips, não pelo texto do desfecho: «Parciais + break-even» é um ganho e
+  // não começa por «+», por isso aparecia a vermelho.
+  const ganhou = aoVivo.resultadoPips != null
+    ? aoVivo.resultadoPips >= 0
+    : (aoVivo.desfecho ?? "").startsWith("+")
   const cor = terminado
-    ? (aoVivo.desfecho ?? "").startsWith("+") ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+    ? ganhou ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
     : emCurso ? "bg-amber-500/15 text-amber-300" : "bg-white/10 text-gray-300"
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
