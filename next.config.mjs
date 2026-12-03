@@ -6,6 +6,11 @@ const LIVROS = ['destrui-tudo-e-ainda-bem', 'a-primeira-chave', 'so-as-maos', 'o
   'circlehub-forex-sem-misterio', 'circlehub-ouro-xau-usd', 'circlehub-defy-volatilidade-medida', 'circlehub-trendshot-seguir-tendencia', 'circlehub-mente-e-risco', 'circlehub-desafios-prop-firm']
 const servidos = (slugs) => slugs.flatMap((s) => [`./conteudo-privado/ebooks/${s}/${s}.html`, `./conteudo-privado/ebooks/${s}/${s}.pdf`])
 
+// Pastas do public/ que só se servem estáticas. Rotas que leem o public/ com caminho dinâmico
+// (carrossel diário → publicoComoDataUri) levavam-nas todas para a função; ficam lá só capas, reels,
+// fonts e certificados, que são os que se leem do disco.
+const PUBLIC_PESADO = ['public/skool/**', 'public/scanners/**', 'public/studio/**', 'public/rubenpereira/**', 'public/livros-gratis/**', 'public/marketplace/**', 'public/ricardogarcia/**', 'public/educador/**', 'public/educadores/**', 'public/testimonials/**', 'public/canais/**', 'public/youtube/**']
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Os vídeos de public/ são servidos estáticos pela CDN; nenhuma função os lê. Sem isto o
@@ -22,7 +27,7 @@ const nextConfig = {
   outputFileTracingExcludes: {
     // public/social (imagens das redes, servidas pelo raw/estático) e public/downloads (APKs) nunca se leem
     // do disco numa função: no rastreio levavam o webhook do Telegram e o assistente de marketing acima dos 250 MB (3/12).
-    '*': ['public/videos/**', 'public/livros/**', 'public/social/**', 'public/downloads/**', 'public/**/*.mp4', 'public/**/*.mov'],
+    '*': ['public/videos/**', 'public/livros/**', 'public/social/**', 'public/downloads/**', 'public/**/*.mp4', 'public/**/*.mov', ...PUBLIC_PESADO],
     // O formulário grátis só assina links: não precisa dos livros nem do public/ (passava os 250 MB).
     '/api/ebooks/[slug]/gratis': ['conteudo-privado/**', 'public/**'],
     // A rota PT lê o ficheiro com um caminho dinâmico (`ebooks/<slug>/…`), e o rastreio apanhava
@@ -31,10 +36,6 @@ const nextConfig = {
     '/api/ebooks/[slug]': ['conteudo-privado/ebooks/*-en/**', 'conteudo-privado/ebooks/*-es/**', 'conteudo-privado/ebooks/*-fr/**', 'conteudo-privado/ebooks/*-de/**'],
     // A rota das traduções faz o mesmo ao contrário: o rastreio apanha os livros em PT.
     '/api/ebooks-traducoes/[slug]': LIVROS.map((s) => `conteudo-privado/ebooks/${s}/**`),
-    // O webhook do Telegram chega ao carrossel diário, que lê public/ com caminho dinâmico
-    // (publicoComoDataUri): o rastreio metia o public/ inteiro e passou os 250 MB (3/12). Só precisa
-    // de public/capas, public/reels e public/fonts; o resto é servido estático e sai da função.
-    '/api/telegram/webhook': ['public/social/**', 'public/downloads/**', 'public/skool/**', 'public/scanners/**', 'public/studio/**', 'public/rubenpereira/**', 'public/livros-gratis/**', 'public/marketplace/**', 'public/ricardogarcia/**', 'public/educador/**'],
   },
   eslint: {
     ignoreDuringBuilds: true,
