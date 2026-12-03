@@ -20,7 +20,9 @@ const nextConfig = {
     '/api/cursos/a-primeira-chave/material': ['./conteudo-privado/cursos/a-primeira-chave/**/*.pdf'],
   },
   outputFileTracingExcludes: {
-    '*': ['public/videos/**', 'public/livros/**', 'public/**/*.mp4', 'public/**/*.mov'],
+    // public/social (imagens das redes, servidas pelo raw/estático) e public/downloads (APKs) nunca se leem
+    // do disco numa função: no rastreio levavam o webhook do Telegram e o assistente de marketing acima dos 250 MB (3/12).
+    '*': ['public/videos/**', 'public/livros/**', 'public/social/**', 'public/downloads/**', 'public/**/*.mp4', 'public/**/*.mov'],
     // O formulário grátis só assina links: não precisa dos livros nem do public/ (passava os 250 MB).
     '/api/ebooks/[slug]/gratis': ['conteudo-privado/**', 'public/**'],
     // A rota PT lê o ficheiro com um caminho dinâmico (`ebooks/<slug>/…`), e o rastreio apanhava
