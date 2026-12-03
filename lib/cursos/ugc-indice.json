@@ -1,0 +1,1850 @@
+{
+ "pt": [
+  {
+   "id": "essencial",
+   "nome": "Essencial",
+   "aulas": [
+    {
+     "id": "essencial-01",
+     "titulo": "Os 2 primeiros segundos",
+     "blocos": [
+      {
+       "t": "Aula 1 · Os 2 primeiros segundos",
+       "f": "Olá. Eu sou a tua mentora neste curso, e sou uma apresentadora criada com inteligência artificial. O que te vou ensinar foi estudado em dezenas de vídeos reais."
+      },
+      {
+       "t": "Quem vê decide em 2 segundos",
+       "f": "Quando alguém faz scroll, decide em dois segundos se fica ou se passa à frente. Por isso, a primeira frase do teu vídeo é a mais importante de todas."
+      },
+      {
+       "t": "Diz e escreve",
+       "f": "A regra é simples. Dizes a frase em voz alta e escreves a mesma ideia no ecrã, logo no início. Muita gente vê sem som, e o texto segura essas pessoas."
+      },
+      {
+       "t": "Promete uma coisa concreta",
+       "f": "A frase promete uma coisa concreta que o resto do vídeo entrega. Por exemplo: três erros que fazes ao gravar com o telemóvel. Quem ouve sabe logo o que vai ganhar."
+      },
+      {
+       "t": "Nunca uma saudação",
+       "f": "Evita começar com olá, bem-vindos ou hoje vou falar de. São segundos gastos sem dar nada. Começa logo pela promessa."
+      },
+      {
+       "t": "Até 12 palavras",
+       "f": "Mantém a frase curta, até doze palavras. Se precisas de mais, ainda não sabes bem o que queres dizer."
+      },
+      {
+       "t": "4 começos que funcionam",
+       "f": "Há quatro começos que funcionam bem. Uma negação: não precisas de uma câmara cara para isto. Um número concreto: três coisas que eu faria. Uma pergunta: sabes porque é que ninguém vê os teus vídeos? E o contrário do que todos dizem: pára de publicar todos os dias."
+      },
+      {
+       "t": "Sem promessas falsas",
+       "f": "Uma coisa importante. A promessa tem de ser verdadeira. Nada de vais ficar famoso ou vais ganhar dinheiro. Quem promete demais perde a confiança de quem vê."
+      },
+      {
+       "t": "Tarefa: 5 frases de abertura",
+       "f": "Agora é contigo. Escreve cinco frases de abertura sobre o teu tema, cada uma com até doze palavras. Usa pelo menos dois dos quatro começos. Na próxima aula escolhemos a melhor."
+      }
+     ]
+    },
+    {
+     "id": "essencial-02",
+     "titulo": "Uma ideia por vídeo",
+     "blocos": [
+      {
+       "t": "Aula 2 · Uma ideia por vídeo",
+       "f": "Nesta aula vês porque é que um vídeo com uma só ideia funciona melhor. Quem vê tem de perceber logo o que ganha, e isso não cabe em três assuntos ao mesmo tempo."
+      },
+      {
+       "t": "Uma frase, uma ideia",
+       "f": "Antes de gravar, confirma que o vídeo tem uma só ideia. Se a frase de abertura faz duas promessas, parte o vídeo em dois."
+      },
+      {
+       "t": "Corta o que não serve",
+       "f": "Tudo o que não ajuda essa ideia sai. Uma volta à história do tema, um agradecimento no fim, uma piada que não leva a lado nenhum: tudo isso sai."
+      },
+      {
+       "t": "Entre 15 e 30 segundos",
+       "f": "Para a maioria dos vídeos, quinze a trinta segundos chegam. Só vale a pena ir mais longe quando a ideia pede passos, como num tutorial."
+      },
+      {
+       "t": "Seis linhas antes de gravar",
+       "f": "Escreve o vídeo em seis linhas: uma para a frase de abertura, quatro para o meio e uma para o fim. Se não cabe em seis, a ideia é grande demais."
+      },
+      {
+       "t": "O erro de querer dizer tudo",
+       "f": "O erro mais comum é querer dizer tudo numa só gravação. Quem tenta cobrir dez dicas acaba sem explicar bem nenhuma."
+      },
+      {
+       "t": "Escolhe a melhor das cinco",
+       "f": "Pega numa das cinco frases da aula anterior, a que te dá mais vontade de continuar. É essa que vai ser o teu vídeo."
+      },
+      {
+       "t": "Tarefa: o vídeo em seis linhas",
+       "f": "Agora é contigo. Escolhe uma das cinco frases e escreve o vídeo em seis linhas. Na próxima aula vemos como fechar o vídeo."
+      }
+     ]
+    },
+    {
+     "id": "essencial-03",
+     "titulo": "Um pedido no fim",
+     "blocos": [
+      {
+       "t": "Aula 3 · Um pedido no fim",
+       "f": "Um bom vídeo acaba com um pedido. Só um. Quem chega ao fim precisa de saber o que fazer a seguir."
+      },
+      {
+       "t": "Pede só uma coisa",
+       "f": "Escolhe uma ação: comentar uma palavra, guardar o vídeo ou enviar a alguém. Se pedes as três, ninguém faz nenhuma."
+      },
+      {
+       "t": "Pede uma palavra para comentar",
+       "f": "Quando queres comentários, pede uma palavra-chave curta. Quem a comenta recebe depois o recurso que anunciaste, por isso tens de o ter pronto antes."
+      },
+      {
+       "t": "Guardar ou enviar",
+       "f": "Se o vídeo é útil, pede que o guardem para mais tarde. Se é uma frase que serve a outra pessoa, pede que a enviem a essa pessoa."
+      },
+      {
+       "t": "O pedido vai na última frase",
+       "f": "Diz o pedido na última frase, em voz alta e, se conseguires, escrito no ecrã. Não o escondas no meio do vídeo."
+      },
+      {
+       "t": "Evita pedir três coisas",
+       "f": "Não peças gostos, seguidores e partilhas ao mesmo tempo. Os gostos são bons, mas não dizem o que fazer a seguir."
+      },
+      {
+       "t": "Escreve o teu fim",
+       "f": "Agora escreve o fim do teu vídeo. Uma frase de pedido, com uma palavra ou uma ação, nunca duas."
+      },
+      {
+       "t": "Tarefa: o fim do teu vídeo",
+       "f": "Agora é contigo. Escreve o fim do teu vídeo com um único pedido. Na próxima aula tratamos da luz."
+      }
+     ]
+    },
+    {
+     "id": "essencial-04",
+     "titulo": "Luz da janela",
+     "blocos": [
+      {
+       "t": "Aula 4 · Luz da janela",
+       "f": "Antes da câmara, trata da luz. Uma boa luz deixa o rosto nítido, mesmo com um telemóvel simples."
+      },
+      {
+       "t": "De frente para a janela",
+       "f": "Põe-te de frente para a janela, com a luz a cair na cara. Nunca de costas, porque o rosto fica escuro e o fundo fica a brilhar."
+      },
+      {
+       "t": "Luz natural, de dia",
+       "f": "A melhor luz é a do dia, com a janela aberta e sem sol direto na cara. Se o sol bater forte, põe um pano fino a suavizar a luz."
+      },
+      {
+       "t": "Nada de luz por cima",
+       "f": "Evita os candeeiros do teto, por cima da cabeça. Criam sombras nos olhos. Um candeeiro de secretária ao lado ajuda."
+      },
+      {
+       "t": "Três posições para testar",
+       "f": "Faz a prova em três posições: de frente para a janela, de lado e de costas. Repara em qual fica mais nítida."
+      },
+      {
+       "t": "Foto antes do vídeo",
+       "f": "Tira uma foto em cada posição e vê-as no ecrã. Não precisas de equipamento, só de olhar com atenção."
+      },
+      {
+       "t": "Tarefa: foto em três posições",
+       "f": "Agora é contigo. Tira uma foto de teste em três posições e escolhe a que fica melhor. Na próxima aula tratamos do som."
+      }
+     ]
+    },
+    {
+     "id": "essencial-05",
+     "titulo": "Som limpo",
+     "blocos": [
+      {
+       "t": "Aula 5 · Som limpo",
+       "f": "Um vídeo com som mau perde gente em poucos segundos. Muitas vezes o problema não está na imagem, está no som."
+      },
+      {
+       "t": "Telemóvel perto da boca",
+       "f": "Mantém o telemóvel a vinte ou trinta centímetros da boca. Mais longe, entram o eco e o ruído da sala."
+      },
+      {
+       "t": "Um quarto sem eco",
+       "f": "Grava num quarto com roupa, almofadas, tapetes ou cortinas. Paredes nuas e chão duro devolvem o som e deixam-no metálico."
+      },
+      {
+       "t": "Tira o ruído de fundo",
+       "f": "Fecha as janelas e desliga ventoinhas e frigoríficos ao pé de ti. Quanto menos ruído, mais clara fica a tua voz."
+      },
+      {
+       "t": "Um microfone de lapela barato",
+       "f": "Se a voz continuar fraca, um microfone de lapela barato resolve bem. Prende-o na roupa, perto da boca."
+      },
+      {
+       "t": "Ouve antes de gravar a sério",
+       "f": "Antes do vídeo a sério, grava vinte segundos. Põe auscultadores e ouve com atenção."
+      },
+      {
+       "t": "Só avanças com som limpo",
+       "f": "Se ouves eco, ruído ou uma voz abafada, muda de sítio ou de microfone. Só continuas quando a voz estiver limpa."
+      },
+      {
+       "t": "Tarefa: gravar vinte segundos e ouvir",
+       "f": "Agora é contigo. Grava vinte segundos, ouve com auscultadores e confirma que a voz se percebe bem. Na próxima aula vemos o enquadramento."
+      }
+     ]
+    },
+    {
+     "id": "essencial-06",
+     "titulo": "Enquadramento",
+     "blocos": [
+      {
+       "t": "Aula 6 · Enquadramento",
+       "f": "Mesmo com boa luz e bom som, o vídeo falha se o enquadramento for mau. Esta aula mostra como pôr o telemóvel e onde ficar."
+      },
+      {
+       "t": "Vertical, sempre",
+       "f": "Grava na vertical, com o telemóvel em pé. É o formato que ocupa o ecrã inteiro de quem vê no telemóvel."
+      },
+      {
+       "t": "Olhos no terço de cima",
+       "f": "Põe os olhos no terço de cima da imagem, não no centro. Deixa um pouco de espaço por cima da cabeça."
+      },
+      {
+       "t": "Telemóvel bem apoiado",
+       "f": "Apoia o telemóvel num suporte, numa estante ou numa pilha de livros. Uma imagem a tremer cansa quem vê."
+      },
+      {
+       "t": "Lente à altura dos olhos",
+       "f": "Põe a lente à altura dos olhos, ou ligeiramente acima. Uma câmara por baixo do queixo dá uma imagem pouco favorável."
+      },
+      {
+       "t": "Distância certa",
+       "f": "Fica a um braço de distância do telemóvel, com o tronco à vista. Assim as mãos e os gestos também entram no quadro."
+      },
+      {
+       "t": "Usa tudo o que já aprendeste",
+       "f": "Antes de gravar, junta o que já sabes: luz de frente para a janela, som limpo e a frase de abertura com o pedido no fim."
+      },
+      {
+       "t": "Tarefa: o vídeo do passo um",
+       "f": "Agora é contigo. Grava o vídeo do passo um, na vertical, com os olhos no terço de cima. Na próxima aula cortamos os silêncios."
+      }
+     ]
+    },
+    {
+     "id": "essencial-07",
+     "titulo": "Cortar silêncios",
+     "blocos": [
+      {
+       "t": "Aula 7 · Cortar silêncios",
+       "f": "Editar não tem de ser complicado. O primeiro passo é tirar as pausas e as repetições, que são o que mais afasta quem vê."
+      },
+      {
+       "t": "Pausas custam atenção",
+       "f": "Um silêncio de dois segundos parece uma eternidade num vídeo curto. Quem vê passa à frente antes de chegares à ideia."
+      },
+      {
+       "t": "Abre uma app de edição grátis",
+       "f": "Usa uma app de edição grátis no telemóvel. Quase todas permitem cortar de forma simples: arrastar e separar partes do vídeo."
+      },
+      {
+       "t": "Tira as pausas",
+       "f": "Percorre o vídeo e corta os silêncios entre as frases. Deixa uma pausa curta só quando marca uma ideia importante."
+      },
+      {
+       "t": "As repetições saem",
+       "f": "Se disseste a mesma coisa duas vezes, fica com a melhor versão. Quase sempre é a segunda, a mais segura."
+      },
+      {
+       "t": "Não cortes demais",
+       "f": "Não queres um vídeo que pareça um robô. Mantém a respiração natural, sem cortes secos em cada palavra."
+      },
+      {
+       "t": "Confere o início e o fim",
+       "f": "Vê se o vídeo começa logo na frase de abertura e acaba no pedido. Tira o que sobrar no princípio e no fim."
+      },
+      {
+       "t": "Tarefa: o vídeo cortado",
+       "f": "Agora é contigo. Corta as pausas e as repetições do teu vídeo, e confirma que começa na frase de abertura. Na próxima aula vemos as legendas."
+      }
+     ]
+    },
+    {
+     "id": "essencial-08",
+     "titulo": "Legendas palavra a palavra",
+     "blocos": [
+      {
+       "t": "Aula 8 · Legendas palavra a palavra",
+       "f": "Muita gente vê sem som. As legendas seguram essas pessoas e ajudam também quem vê com som."
+      },
+      {
+       "t": "Gera legendas automáticas",
+       "f": "A maior parte das apps de edição grátis gera legendas sozinha. Usa essa opção primeiro, para não começares do zero."
+      },
+      {
+       "t": "Corrige uma a uma",
+       "f": "A máquina erra nomes, siglas e palavras parecidas. Ouve o vídeo e corrige cada legenda, uma a uma."
+      },
+      {
+       "t": "Destaque palavra a palavra",
+       "f": "Uma legenda de cada vez, com a palavra que estás a dizer em destaque. Isto prende o olhar e acompanha o ritmo da fala."
+      },
+      {
+       "t": "Uma cor que se lê",
+       "f": "Escolhe uma cor que se lê bem sobre o fundo, como o dourado ou o amarelo. Evita o branco sobre um fundo claro."
+      },
+      {
+       "t": "Tamanho e posição",
+       "f": "Põe as legendas no meio ou em baixo, sem tapar a cara. Se taparem os olhos, muda-as de sítio."
+      },
+      {
+       "t": "Tarefa: o vídeo com legendas",
+       "f": "Agora é contigo. Gera as legendas automáticas, corrige-as uma a uma e escolhe uma cor que se lê. Na próxima aula pomos a frase no topo."
+      }
+     ]
+    },
+    {
+     "id": "essencial-09",
+     "titulo": "A frase no topo",
+     "blocos": [
+      {
+       "t": "Aula 9 · A frase no topo",
+       "f": "O último passo antes de publicar é o título. Nos primeiros dois segundos, a frase de abertura aparece escrita no ecrã."
+      },
+      {
+       "t": "Curta e à vista",
+       "f": "Escreve a frase no topo, em letras grandes e curtas. Até doze palavras, como na primeira aula."
+      },
+      {
+       "t": "Nos primeiros dois segundos",
+       "f": "O texto aparece logo no início e fica uns dois segundos, tempo para ler. Não o deixes para mais tarde."
+      },
+      {
+       "t": "A mesma ideia da fala",
+       "f": "O texto no ecrã repete a ideia que dizes em voz alta. Não tem de ser igual palavra a palavra, mas tem de ser a mesma promessa."
+      },
+      {
+       "t": "Sem enfeites",
+       "f": "Usa uma letra simples e um fundo que contraste com o texto. Menos enfeites, mais leitura."
+      },
+      {
+       "t": "Revê antes de publicar",
+       "f": "Vê o vídeo sem som e confirma que a frase se lê bem. Depois vê com som e confirma que bate com a fala."
+      },
+      {
+       "t": "Tarefa: vídeo pronto a publicar",
+       "f": "Agora é contigo. Põe a frase no topo, vê o vídeo sem som e confirma que está pronto a publicar. Na próxima aula tratamos da legenda."
+      }
+     ]
+    },
+    {
+     "id": "essencial-10",
+     "titulo": "A legenda",
+     "blocos": [
+      {
+       "t": "Aula 10 · A legenda",
+       "f": "A legenda é o texto que acompanha o vídeo quando o publicas. Muita gente lê-a antes de decidir ver."
+      },
+      {
+       "t": "A primeira linha é o gancho",
+       "f": "A primeira linha da legenda é o gancho. É o que aparece antes de a pessoa carregar em mais, por isso é a que mais conta."
+      },
+      {
+       "t": "Uma palavra-chave em maiúsculas",
+       "f": "Escolhe uma palavra-chave e escreve-a em maiúsculas na legenda. Quem a comentar recebe depois o recurso que anunciaste."
+      },
+      {
+       "t": "Pede a palavra com recurso pronto",
+       "f": "Só pedes a palavra quando o recurso já existe e funciona. Pedir uma palavra sem nada para entregar desilude quem comenta."
+      },
+      {
+       "t": "Até cinco hashtags",
+       "f": "Usa no máximo cinco hashtags, no fim da legenda e ligadas ao tema. Mais do que isso só faz ruído."
+      },
+      {
+       "t": "Curta ou longa",
+       "f": "Uma legenda curta chega para um vídeo simples. Uma mais longa serve quando há um passo a passo ou um texto para copiar."
+      },
+      {
+       "t": "Tarefa: publicar o vídeo",
+       "f": "Agora é contigo. Escreve a legenda com o gancho, uma palavra-chave em maiúsculas e até cinco hashtags, e publica o vídeo."
+      }
+     ]
+    },
+    {
+     "id": "essencial-11",
+     "titulo": "Três formatos que circulam",
+     "blocos": [
+      {
+       "t": "Aula 11 · Três formatos que circulam",
+       "f": "Há três formatos que circulam muito, e vale a pena conhecê-los antes do próximo vídeo. São simples de gravar com o que já tens."
+      },
+      {
+       "t": "Cara a falar, com legendas",
+       "f": "O primeiro é uma cara a falar para a câmara, com legendas palavra a palavra. É o formato base e o mais fácil de repetir."
+      },
+      {
+       "t": "Frase para enviar a alguém",
+       "f": "O segundo é uma frase curta que dá vontade de mandar a alguém. Uma frase que serve outra pessoa é um vídeo que se envia."
+      },
+      {
+       "t": "Tutorial de ecrã",
+       "f": "O terceiro é um tutorial com o ecrã do telemóvel ou do computador. Mostra um passo de cada vez, com a voz a explicar."
+      },
+      {
+       "t": "Escolhe dois formatos novos",
+       "f": "Dos três, deixa de fora o que já usaste e fica com dois. Assim vês o que funciona para ti."
+      },
+      {
+       "t": "Um vídeo de cada",
+       "f": "Faz um vídeo em cada um dos dois formatos novos. Mantém o mesmo tema, para os comparares melhor."
+      },
+      {
+       "t": "Tarefa: dois vídeos novos",
+       "f": "Agora é contigo. Grava dois vídeos, um de cada formato novo, com o mesmo tema. Na última aula vemos que números ler."
+      }
+     ]
+    },
+    {
+     "id": "essencial-12",
+     "titulo": "Ler os números certos",
+     "blocos": [
+      {
+       "t": "Aula 12 · Ler os números certos",
+       "f": "Na última aula o foco é perceber o que resultou. Nem todos os números contam da mesma maneira."
+      },
+      {
+       "t": "Os gostos pesam menos",
+       "f": "Um gosto é um gesto rápido, quase de passagem. Sozinho, diz pouco sobre o que o vídeo acrescentou."
+      },
+      {
+       "t": "Os envios contam mais",
+       "f": "Quando alguém envia o vídeo a outra pessoa, está a recomendá-lo. Os envios são das medidas que mais pesam."
+      },
+      {
+       "t": "Os guardados mostram utilidade",
+       "f": "Quando alguém guarda o vídeo, é porque lhe vai servir mais tarde. Os guardados são sinal de utilidade."
+      },
+      {
+       "t": "Olha também para o alcance",
+       "f": "O alcance mostra quantas pessoas viram o vídeo. Compara os três vídeos entre si, com estes números lado a lado."
+      },
+      {
+       "t": "Não tires conclusões de um só",
+       "f": "Um vídeo isolado diz pouco. Compara os três e só depois decide o que repetir."
+      },
+      {
+       "t": "Tarefa: anotar envios, guardados e alcance",
+       "f": "Agora é contigo. Anota os envios, os guardados e o alcance dos três vídeos, e compara-os entre si. É assim que sabes o que repetir."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pro-a",
+   "nome": "Pro · A · Formatos que crescem",
+   "aulas": [
+    {
+     "id": "pro-a1",
+     "titulo": "Recurso por palavra-chave",
+     "blocos": [
+      {
+       "t": "Aula A1 · Recurso por palavra-chave",
+       "f": "Nesta aula vês como um recurso grátis pode ser a porta de entrada para quem te segue. Alguém comenta uma palavra, e tu envias o material por mensagem privada. Parece simples, e é, desde que o recurso seja real e útil."
+      },
+      {
+       "t": "Um recurso que mereça o comentário",
+       "f": "Um bom recurso resolve um problema concreto em poucos minutos. Pode ser um guia de uma página, uma checklist ou um modelo que a pessoa usa logo. Se for só um resumo do que já está no teu perfil, ninguém comenta."
+      },
+      {
+       "t": "Escolhe uma palavra curta",
+       "f": "A palavra-chave deve ser curta, fácil de escrever e ligada ao tema. Uma palavra só funciona melhor. Evita palavras genéricas, porque apanham comentários que não têm nada a ver."
+      },
+      {
+       "t": "Anuncia o recurso sem exagerar",
+       "f": "No vídeo ou na legenda, diz o que a pessoa recebe e como o recebe. Não prometas resultados nem transformações. Basta dizer o que o material contém e a palavra que deve escrever."
+      },
+      {
+       "t": "Entrega por mensagem, com calma",
+       "f": "Quando alguém comenta, a resposta pública pode ser curta, e a mensagem privada traz o recurso. Escreve essa mensagem com o nome da pessoa e um link direto. Lê-a em voz alta antes de a guardares como modelo."
+      },
+      {
+       "t": "Só a quem comentou",
+       "f": "Envia a mensagem apenas a quem comentou a palavra. Nunca copies contactos nem envies a mesma mensagem a listas de pessoas que não pediram nada. Isso é spam, e perdes a confiança de quem já te segue."
+      },
+      {
+       "t": "Repara no que pedem",
+       "f": "Repara nas perguntas que chegam nas mensagens. Se muita gente pede o mesmo, esse é o próximo recurso a criar. As perguntas dizem-te o que falta no teu conteúdo melhor do que qualquer palpite."
+      },
+      {
+       "t": "Tarefa: cria o recurso antes",
+       "f": "Agora é contigo. Escolhe um problema que resolves bem e cria o recurso antes de o anunciar. Não publiques nenhum post de palavra-chave até o teres pronto e testado. Na próxima aula vemos como um comando pode ser o teu conteúdo."
+      }
+     ]
+    },
+    {
+     "id": "pro-a2",
+     "titulo": "«Copia este comando»",
+     "blocos": [
+      {
+       "t": "Aula A2 · «Copia este comando»",
+       "f": "Nesta aula vês como um comando pronto a copiar pode ser um conteúdo que as pessoas guardam. O vídeo mostra o resultado, e a legenda leva o texto completo. Quem quer usar copia, sem ter de adivinhar nada."
+      },
+      {
+       "t": "Mostra o resultado primeiro",
+       "f": "Abre o vídeo com aquilo que o comando produz. Pode ser um texto, uma lista ou uma imagem. Em poucos segundos, quem vê percebe se vale a pena parar."
+      },
+      {
+       "t": "O texto inteiro na legenda",
+       "f": "O comando completo vai na legenda, sem cortes e sem partes escondidas. Se a pessoa tiver de te pedir o texto por mensagem, perde-se o motivo para copiar. Acrescenta uma frase a dizer para que serve."
+      },
+      {
+       "t": "Testa antes de publicar",
+       "f": "Corre o comando pelo menos três vezes numa ferramenta de IA. Vê se o resultado é sempre útil ou se muda demasiado. Só partilhas o que já funcionou nas tuas mãos."
+      },
+      {
+       "t": "Marca os sítios a trocar",
+       "f": "Deixa entre parênteses retos as partes que a pessoa muda, como [TEMA] ou [PÚBLICO]. Assim fica claro o que é fixo e o que é de quem usa. Um comando com espaços bem marcados é mais fácil de aplicar."
+      },
+      {
+       "t": "Nada de dados pessoais",
+       "f": "Não metas nomes reais, contas, moradas ou dados de clientes no comando. Também não incluas informação confidencial de uma marca. Se precisares de exemplos, inventa-os."
+      },
+      {
+       "t": "Diz o que não faz",
+       "f": "Acrescenta uma linha com os limites do comando. Por exemplo, que não substitui revisão nem aconselhamento profissional. Isso protege quem copia e dá credibilidade a quem publica."
+      },
+      {
+       "t": "Tarefa: um vídeo com comando testado",
+       "f": "Agora é contigo. Escolhe um comando que já testaste e faz um vídeo curto com o resultado e a legenda completa. Na próxima aula vemos a notícia que liga o teu tema ao dia a dia."
+      }
+     ]
+    },
+    {
+     "id": "pro-a3",
+     "titulo": "Notícia e história",
+     "blocos": [
+      {
+       "t": "Aula A3 · Notícia e história",
+       "f": "Nesta aula vês como uma notícia do dia pode ganhar uma lição para quem te segue. Também vês como contar uma história tua sem a exagerar. As duas coisas pedem factos e limites claros."
+      },
+      {
+       "t": "Lê a notícia até ao fim",
+       "f": "Antes de falares de uma notícia, lê o artigo inteiro e não só o título. Confirma a fonte e a data. Se não conseguires confirmar, não a uses."
+      },
+      {
+       "t": "Liga a notícia ao teu tema",
+       "f": "Pergunta-te o que essa notícia muda na vida de quem te segue. A ligação pode ser simples, como um hábito, uma despesa ou uma escolha. Sem ela, o vídeo limita-se a repetir o jornal."
+      },
+      {
+       "t": "A lição numa frase",
+       "f": "Depois, escreve a lição numa frase curta e concreta. Por exemplo, «quando os preços sobem, vale a pena rever o orçamento». Essa frase é o centro do vídeo, e o resto serve para a sustentar."
+      },
+      {
+       "t": "Uma história tua, verdadeira",
+       "f": "Escolhe uma situação que realmente viveste, com início, dificuldade e o que aprendeste. Não inventes detalhes para ficar mais bonita. Quem vê percebe quando a história está a ser forçada."
+      },
+      {
+       "t": "Os limites da tua história",
+       "f": "Antes de gravar, decide o que não vais contar: valores de conta, dados de família, nomes de terceiros. Uma história pessoal não precisa de números para ser útil. Nunca a uses para sugerir ganhos."
+      },
+      {
+       "t": "Nada de promessas de dinheiro",
+       "f": "Se a história tocar em dinheiro ou investimentos, não sugiras lucros nem resultados futuros. Diz que é a tua experiência, num contexto concreto. Indica sempre que é conteúdo educativo, sem recomendações de investimento."
+      },
+      {
+       "t": "Tarefa: uma notícia e uma história",
+       "f": "Agora é contigo. Faz um vídeo com uma notícia ligada ao teu tema e outro com uma história tua, dentro dos teus limites. Na próxima aula vemos como montar um carrossel que as pessoas guardam."
+      }
+     ]
+    },
+    {
+     "id": "pro-a4",
+     "titulo": "Carrossel para guardar",
+     "blocos": [
+      {
+       "t": "Aula A4 · Carrossel para guardar",
+       "f": "Nesta aula vês como montar um carrossel que as pessoas guardam para voltar a ele. A regra base são seis diapositivos, com um ponto em cada um. Guarda-se o que serve depois, e não só no momento."
+      },
+      {
+       "t": "Seis diapositivos, não mais",
+       "f": "Um bom carrossel tem seis diapositivos. O primeiro diz o que a pessoa vai encontrar. Os quatro do meio têm um ponto cada, e o último fecha com uma ação simples."
+      },
+      {
+       "t": "Um ponto por diapositivo",
+       "f": "Cada diapositivo tem uma ideia só, com pouco texto e um título claro. Se a pessoa tiver de ler duas vezes, parte-o em dois. Quem passa depressa tem de perceber tudo sem esforço."
+      },
+      {
+       "t": "Lista ou passos, à escolha",
+       "f": "Listas e passos são os formatos que mais se guardam. Pensa numa checklist, num método de três ou quatro etapas, ou num erro comum com a correção. Escolhe só um, e mantém-no do início ao fim."
+      },
+      {
+       "t": "O primeiro diapositivo convida",
+       "f": "O primeiro diapositivo tem de dizer o que a pessoa leva consigo. Usa um título direto e uma linha de apoio curta. Não precisas de truques, basta clareza."
+      },
+      {
+       "t": "O último pede uma ação",
+       "f": "No último diapositivo, resume numa linha e sugere uma ação. Pode ser experimentar uma etapa esta semana ou guardar o carrossel para mais tarde. Pedir para guardar só faz sentido quando o conteúdo o merece."
+      },
+      {
+       "t": "Fontes e cuidado",
+       "f": "Se usas números, indica a fonte e a data no próprio diapositivo. Não metas estatísticas que não consegues confirmar. Um carrossel com dados errados perde a confiança de quem o guardou."
+      },
+      {
+       "t": "Tarefa: um carrossel de seis",
+       "f": "Agora é contigo. Escolhe um tema com lista ou passos e faz um carrossel de seis diapositivos, com um ponto em cada um. Na próxima aula vemos como a IA pode ajudar a fazer rascunhos de guiões sem tirar a tua voz."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pro-b",
+   "nome": "Pro · B · Sistema",
+   "aulas": [
+    {
+     "id": "pro-b1",
+     "titulo": "Guiões com IA",
+     "blocos": [
+      {
+       "t": "Aula B1 · Guiões com IA",
+       "f": "Nesta aula vês como usar uma ferramenta de IA para ganhar tempo na estrutura de um guião. A IA dá o esqueleto, mas a voz e as escolhas finais são tuas. Um rascunho é um ponto de partida, nunca o produto final."
+      },
+      {
+       "t": "Pede a estrutura, não o texto",
+       "f": "Pede à IA a ordem do vídeo: gancho, problema, passos e fecho. Diz-lhe o tema, quem te segue e a duração. Com a estrutura na mão, escreves tu as frases."
+      },
+      {
+       "t": "Reescreve com a tua voz",
+       "f": "Lê o rascunho em voz alta e risca tudo o que não soaria a ti. Troca as frases feitas por palavras que usas numa conversa normal. Se não dirias aquilo a um amigo, reescreve."
+      },
+      {
+       "t": "Tira as promessas",
+       "f": "Procura no rascunho palavras como garantido, fácil ou em poucos dias. Tira também frases sobre dinheiro, ganhos ou resultados. Um guião educativo não promete nada que não possas provar."
+      },
+      {
+       "t": "Tira os números sem origem",
+       "f": "Qualquer número que a IA escreva tem de ser verificado ou retirado. Se não conseguires dizer de onde vem, sai do guião. Os números inventados são o erro mais caro de um rascunho."
+      },
+      {
+       "t": "Guarda só as versões revistas",
+       "f": "Mantém uma pasta só com guiões revistos. Quando um guião já foi lido e corrigido, é esse que usas. Assim não voltas a publicar o rascunho por engano."
+      },
+      {
+       "t": "Acrescenta o aviso certo",
+       "f": "Se o guião fala de finanças, trading ou saúde, acrescenta o aviso educativo adequado. A IA raramente o põe sozinha. Confirma sempre que o aviso está no vídeo e na legenda."
+      },
+      {
+       "t": "Tarefa: cinco guiões revistos",
+       "f": "Agora é contigo. Escolhe cinco temas e pede à IA a estrutura de cada um. Reescreve-os com a tua voz, tira promessas e números sem origem. Na próxima aula vemos como responder automaticamente à palavra-chave."
+      }
+     ]
+    },
+    {
+     "id": "pro-b2",
+     "titulo": "Resposta à palavra-chave",
+     "blocos": [
+      {
+       "t": "Aula B2 · Resposta à palavra-chave",
+       "f": "Nesta aula vês como montar um fluxo simples. Alguém comenta a palavra, recebe uma resposta pública e depois uma mensagem privada com o recurso. Tudo com calma, e sempre com a opção de sair."
+      },
+      {
+       "t": "Três passos, nem mais",
+       "f": "O fluxo tem três passos: o comentário, a resposta pública curta e a mensagem privada. Não acrescentes passos a seguir, porque cada um aumenta o risco de incomodar. Mais simples é quase sempre melhor."
+      },
+      {
+       "t": "A resposta pública é curta",
+       "f": "A resposta no comentário diz só que a pessoa vai receber uma mensagem. Por exemplo, «Enviei-te agora uma mensagem privada». Não metas o link na resposta pública."
+      },
+      {
+       "t": "A mensagem privada explica tudo",
+       "f": "Na mensagem privada, diz quem és, o que estás a enviar e porquê. Inclui o link ou o ficheiro e uma linha com a opção de sair. São poucas linhas, e é tudo o que a pessoa precisa."
+      },
+      {
+       "t": "Sempre a opção de sair",
+       "f": "A mensagem tem de dizer como deixar de receber mensagens, por exemplo respondendo SAIR. Quando a pessoa responde, tens de parar de lhe escrever, sem exceções. Guarda o registo dessa paragem no teu fluxo."
+      },
+      {
+       "t": "Só a quem comentou",
+       "f": "O fluxo responde apenas a quem comentou a palavra. Nunca envies mensagens a listas de contactos, a seguidores em geral ou a pessoas que não pediram nada. Envios em massa são spam, e prejudicam a tua conta. Segue também as regras da Meta para mensagens."
+      },
+      {
+       "t": "Testa com uma conta de teste",
+       "f": "Antes de ligar o fluxo ao público, testa-o com uma conta secundária. Vê se a resposta aparece, se a mensagem chega e se a opção de sair funciona. Só depois deixas o fluxo ativo."
+      },
+      {
+       "t": "Tarefa: fluxo escrito e testado",
+       "f": "Agora é contigo. Escreve os três passos do teu fluxo, com a resposta pública, a mensagem privada e a opção de sair. Testa-o com uma conta de teste. Na próxima aula vemos como testar dois começos do mesmo vídeo."
+      }
+     ]
+    },
+    {
+     "id": "pro-b3",
+     "titulo": "Envios por alcance",
+     "blocos": [
+      {
+       "t": "Aula B3 · Envios por alcance",
+       "f": "Nesta aula vês como testar dois começos do mesmo vídeo com pessoas que ainda não te seguem. Depois comparas os envios com o alcance. É um teste simples, e mostra mais do que a intuição."
+      },
+      {
+       "t": "Muda só o começo",
+       "f": "Grava o mesmo vídeo com dois inícios diferentes. O resto fica igual, do meio ao fim. Assim, se houver diferença, sabes que veio do começo e não de outra coisa."
+      },
+      {
+       "t": "Trial Reels, se estiver disponível",
+       "f": "Se a funcionalidade de Trial Reels estiver disponível na tua conta, podes mostrar cada versão primeiro a quem não te segue. Verifica no ecrã de criação se a opção aparece. Se não aparecer, não forces: adia o teste até teres a opção."
+      },
+      {
+       "t": "Envios por alcance",
+       "f": "Envios por alcance é o número de envios dividido pelo alcance do vídeo. Serve para comparar duas versões, mesmo que o alcance de cada uma seja diferente. Assim, um alcance maior não engana a leitura."
+      },
+      {
+       "t": "Regista tudo numa tabela",
+       "f": "Cria uma tabela com as duas versões, o alcance, os envios e o resultado da divisão. Anota também a data e a hora da publicação. Um teste só vale se ficar escrito."
+      },
+      {
+       "t": "Uma comparação não chega",
+       "f": "Uma só comparação pode ser sorte. Repete o teste com outros vídeos antes de mudares a forma de fazer os teus começos. Quantos mais testes fizeres, menos depende do acaso."
+      },
+      {
+       "t": "Não tires conclusões grandes",
+       "f": "Não uses estes testes para prometer nada a ninguém. Um começo que funciona hoje pode deixar de funcionar amanhã. O objetivo é aprender com os teus próprios dados, sem fórmulas mágicas."
+      },
+      {
+       "t": "Tarefa: teste A/B registado",
+       "f": "Agora é contigo. Grava dois começos para o mesmo vídeo, testa-os e regista o alcance, os envios e o resultado da divisão. Depois de dois testes, vemos como juntar tudo no projeto final."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pro-c",
+   "nome": "Pro · C · UGC: vender o teu trabalho",
+   "aulas": [
+    {
+     "id": "pro-c1",
+     "titulo": "Portefólio sem clientes",
+     "blocos": [
+      {
+       "t": "Aula C1 · Portefólio sem clientes",
+       "f": "Nesta aula vês como montar um portefólio mesmo sem nenhum cliente pago. Precisas de três peças fortes, e cada uma tem de mostrar algo concreto que sabes fazer bem."
+      },
+      {
+       "t": "Só produtos autorizados",
+       "f": "Só podes usar produtos que sejam teus ou que o dono te tenha autorizado a usar. Sem essa autorização, não publiques, mesmo que o vídeo esteja bonito."
+      },
+      {
+       "t": "Começa com o que já tens",
+       "f": "Podes começar com produtos que já tens em casa, desde que sejam teus. Um frasco de creme, um café, um livro ou um acessório chegam para treinar o olhar e o ritmo."
+      },
+      {
+       "t": "Três peças, três ângulos",
+       "f": "Faz três peças diferentes: uma com o produto na mão, uma a mostrar o uso e uma a abrir a embalagem. Assim quem vê percebe que sabes trabalhar planos e ritmos diferentes."
+      },
+      {
+       "t": "Pede autorização por escrito",
+       "f": "Se o produto é de uma marca, pede autorização por escrito antes de gravar, mesmo que seja uma mensagem curta. Guarda essa mensagem, porque podes precisar dela mais tarde."
+      },
+      {
+       "t": "Uma página, sem ruído",
+       "f": "Põe as três peças numa única página, com o teu nome, uma frase sobre quem és e uma forma de contacto. Sem menus cheios nem dez links, porque quem chega tem de ver o teu trabalho em poucos segundos."
+      },
+      {
+       "t": "Confirma no telemóvel",
+       "f": "Abre a página no telemóvel antes de a partilhares. Se as peças não se veem bem no ecrã pequeno, ajusta-as antes de enviar a alguém."
+      },
+      {
+       "t": "Tarefa: portefólio numa página",
+       "f": "Agora é contigo. Escolhe os teus três produtos autorizados, grava as peças e junta-as numa única página. Na próxima aula vemos como escrever a mensagem para a primeira marca."
+      }
+     ]
+    },
+    {
+     "id": "pro-c2",
+     "titulo": "Mensagem à marca",
+     "blocos": [
+      {
+       "t": "Aula C2 · Mensagem à marca",
+       "f": "Nesta aula vês como escrever a primeira mensagem a uma marca. A mensagem não serve para pedir trabalho à força. Serve para mostrar que percebeste o produto e que tens uma ideia concreta para ele."
+      },
+      {
+       "t": "Um email curto, com uma ideia",
+       "f": "Um bom email para uma marca tem entre oitenta e cento e vinte palavras. Cabe no ecrã sem obrigar a deslizar, e a pessoa lê-o em menos de um minuto."
+      },
+      {
+       "t": "Abre com algo do produto",
+       "f": "Começa por uma frase específica sobre o produto, algo que tenhas reparado de verdade. Uma frase genérica, do tipo «adoro a vossa marca», vai logo para o esquecimento."
+      },
+      {
+       "t": "Mostra uma ideia de vídeo",
+       "f": "Descreve em duas ou três frases um vídeo que farias para eles. Por exemplo, um vídeo de trinta segundos a mostrar o produto numa manhã de treino."
+      },
+      {
+       "t": "Inclui o link do portefólio",
+       "f": "Inclui o link da tua página com as três peças, sem anexos pesados. Quem abre o email deve chegar ao teu trabalho com um clique."
+      },
+      {
+       "t": "Termina com um pedido claro",
+       "f": "Acaba com um pedido simples, como perguntar se podes enviar uma proposta ou marcar uma conversa. Evita terminar sem dizer o que queres que a pessoa faça."
+      },
+      {
+       "t": "Um exemplo completo",
+       "f": "Imagina uma marca de cremes para o cabelo. O email cumprimenta pelo nome, fala de um pormenor do produto, sugere o vídeo e deixa o link. Tudo isto cabe em pouco mais de cem palavras."
+      },
+      {
+       "t": "Tarefa: enviar a cinco marcas",
+       "f": "Agora é contigo. Escolhe cinco marcas que uses ou que conheças bem, escreve a mensagem e envia-a a cada uma. Na próxima aula falamos de preço e de direitos de uso."
+      }
+     ]
+    },
+    {
+     "id": "pro-c3",
+     "titulo": "Preço e direitos",
+     "blocos": [
+      {
+       "t": "Aula C3 · Preço e direitos",
+       "f": "Nesta aula vês como montar a tua tabela de preços de UGC. Não há um número certo para todos, mas há uma estrutura que te ajuda a decidir sem improvisar."
+      },
+      {
+       "t": "A peça base",
+       "f": "O ponto de partida é o preço de uma peça entregue, ou seja, o vídeo final com a gravação e a edição. Calcula esse valor com calma, a pensar no tempo que gastas do início ao fim."
+      },
+      {
+       "t": "Mais pelo tempo de uso",
+       "f": "Se a marca quer usar o vídeo durante mais tempo, o preço sobe. Define alguns períodos, por exemplo algumas semanas ou alguns meses, e acrescenta um valor a cada um."
+      },
+      {
+       "t": "Os canais onde aparece",
+       "f": "Usar o vídeo só no teu Instagram é diferente de o usar em anúncios pagos da Meta. Cada canal extra é uma linha na tabela, porque a marca usa o mesmo material em mais sítios."
+      },
+      {
+       "t": "Exclusividade custa mais",
+       "f": "Se a marca pede que não trabalhes com concorrentes durante um tempo, isso vale mais e tem de ser pago. Escreve essa regra à parte, com o período e o setor, para não haver dúvidas."
+      },
+      {
+       "t": "Contratos e faturação: com calma",
+       "f": "Contratos, direitos de uso e faturação são temas para ler com calma, mais do que uma vez. Faz uma ficha de leitura com as cláusulas que não percebes e as perguntas que queres fazer."
+      },
+      {
+       "t": "Fala com um profissional",
+       "f": "Antes de assinares e de emitires uma fatura, fala com um profissional, como um contabilista ou um advogado. Não é um detalhe, e uma conversa curta pode poupar-te problemas."
+      },
+      {
+       "t": "Tarefa: a tua tabela de preços",
+       "f": "Agora é contigo. Monta a tua tabela com a peça base, o acréscimo por tempo, os canais e a exclusividade, sem copiar valores de outros criadores. Guarda-a num sítio à mão e revê-a antes de cada proposta."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pro-d",
+   "nome": "Pro · D · IA, avatares e regras",
+   "aulas": [
+    {
+     "id": "pro-d1",
+     "titulo": "Quando rotular IA",
+     "blocos": [
+      {
+       "t": "Aula D1 · Quando rotular IA",
+       "f": "Nesta aula vês quando deves indicar que um conteúdo foi feito com IA. A regra é simples, mas tem exceções que convém conhecer antes de publicares."
+      },
+      {
+       "t": "O que a Meta pede",
+       "f": "Se o vídeo mostra uma pessoa gerada por IA, a Meta pede que o rotules. Tens de usar a opção de rótulo que a própria plataforma disponibiliza ao publicar."
+      },
+      {
+       "t": "Pessoa gerada, rótulo",
+       "f": "Uma pessoa que não existe, criada por um gerador, é o caso típico. Mesmo que a cara pareça real, o rótulo continua a ser necessário."
+      },
+      {
+       "t": "Avatar de pessoa real",
+       "f": "Um avatar que imita uma pessoa real só pode ser usado com o consentimento dessa pessoa. Sem esse consentimento por escrito, não o uses, nem para um teste."
+      },
+      {
+       "t": "Pequenas edições com IA",
+       "f": "Quando a mudança é pequena, a fronteira é menos clara, por exemplo só a luz ou a cor. Na dúvida, rotula, porque é mais fácil explicar um rótulo a mais do que um em falta."
+      },
+      {
+       "t": "A tua conta, a tua regra",
+       "f": "Escreve uma regra para a tua conta, para não teres de decidir do zero em cada vídeo. Diz quando rotulas, quando pedes consentimento e quem decide nos casos duvidosos."
+      },
+      {
+       "t": "Dizer a verdade protege-te",
+       "f": "Quem vê um vídeo tem o direito de saber como foi feito. Rotular de forma honesta protege a tua conta e a confiança de quem te segue."
+      },
+      {
+       "t": "Tarefa: nota de rotulagem",
+       "f": "Agora é contigo. Escreve uma nota de rotulagem para a tua conta, com as tuas regras e os teus casos. Na próxima aula vemos como rever a originalidade dos teus posts."
+      }
+     ]
+    },
+    {
+     "id": "pro-d2",
+     "titulo": "Originalidade",
+     "blocos": [
+      {
+       "t": "Aula D2 · Originalidade",
+       "f": "Nesta aula vês porque é que repostar sem uma edição a sério não chega. Vamos olhar para o que torna um conteúdo teu, e não só um vídeo que apareceu no teu feed."
+      },
+      {
+       "t": "Repostar não é criar",
+       "f": "Repostar o vídeo de outra pessoa, sem uma edição com a tua marca, não mostra nada teu. Quem vê não recebe nada de novo, e isso costuma pesar no alcance."
+      },
+      {
+       "t": "Crédito não chega",
+       "f": "Pôr o nome do autor na legenda é boa prática, mas não transforma o vídeo em teu. O crédito mostra de quem é o vídeo, mas não lhe acrescenta nada teu."
+      },
+      {
+       "t": "Edição a sério",
+       "f": "Uma edição a sério muda a estrutura: um começo novo, a tua voz, um exemplo teu. Cortar só o início ou pôr uma legenda não basta."
+      },
+      {
+       "t": "O teu ponto de vista",
+       "f": "O que é teu é a forma como explicas o assunto. Diz o que pensas, mostra o que testaste e conta o que aprendeste com isso."
+      },
+      {
+       "t": "Olha para os teus últimos posts",
+       "f": "Pega nos teus últimos nove posts e pergunta a cada um: isto tem algo meu? Se a resposta for não, marca-o para rever ou substituir."
+      },
+      {
+       "t": "Inspirar-te não é copiar",
+       "f": "Podes inspirar-te em formatos, mas com a tua voz, os teus exemplos e a tua experiência. A ideia pode parecer-se com outra, mas o resultado tem de ser teu."
+      },
+      {
+       "t": "Tarefa: rever os últimos 9 posts",
+       "f": "Agora é contigo. Revê os teus últimos nove posts e marca os que são só repostados ou pouco editados. Escolhe um deles e refaz-o com a tua edição e a tua voz."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "en": [
+  {
+   "id": "essencial",
+   "nome": "Essentials",
+   "aulas": [
+    {
+     "id": "essencial-01",
+     "titulo": "The first 2 seconds",
+     "blocos": [
+      {
+       "t": "Lesson 1 · The first 2 seconds",
+       "f": "Hi. I'm your mentor in this course, and I'm a presenter created with artificial intelligence. What I'm going to teach you comes from studying dozens of real videos."
+      },
+      {
+       "t": "Viewers decide in 2 seconds",
+       "f": "When someone is scrolling, they decide in two seconds whether to stay or move on. That's why the first sentence of your video matters more than any other."
+      },
+      {
+       "t": "Say it and show it",
+       "f": "The rule is simple. Say the sentence out loud and put the same idea on screen, right at the start. Many people watch without sound, and the text keeps them watching."
+      },
+      {
+       "t": "Promise one concrete thing",
+       "f": "The sentence promises one concrete thing that the rest of the video delivers. For example: three mistakes you make when filming with your phone. The viewer knows straight away what they will get."
+      },
+      {
+       "t": "Never a greeting",
+       "f": "Avoid starting with hi, welcome, or today I'm going to talk about. Those are seconds spent giving nothing. Start with the promise."
+      },
+      {
+       "t": "Up to 12 words",
+       "f": "Keep the sentence short, up to twelve words. If you need more, you don't yet know exactly what you want to say."
+      },
+      {
+       "t": "4 openings that work",
+       "f": "There are four openings that work well. A negation: you don't need an expensive camera for this. A concrete number: three things I would do. A question: do you know why nobody watches your videos? And the opposite of what everyone says: stop posting every day."
+      },
+      {
+       "t": "No false promises",
+       "f": "One important thing. The promise has to be true. No you'll become famous or you'll make money. Promising too much loses the viewer's trust."
+      },
+      {
+       "t": "Task: 5 opening lines",
+       "f": "Now it's your turn. Write five opening lines about your topic, each up to twelve words. Use at least two of the four openings. In the next lesson we'll pick the best one."
+      }
+     ]
+    },
+    {
+     "id": "essencial-02",
+     "titulo": "One idea per video",
+     "blocos": [
+      {
+       "t": "Lesson 2 · One idea per video",
+       "f": "In this lesson you'll see why a video with one idea works better. Viewers need to know straight away what they gain, and that doesn't fit three topics at once."
+      },
+      {
+       "t": "One sentence, one idea",
+       "f": "Before you film, check the video has only one idea. If the opening line makes two promises, split the video in two."
+      },
+      {
+       "t": "Cut what doesn't serve it",
+       "f": "Anything that doesn't help that idea goes. A history of the topic, a thank-you at the end, a joke that goes nowhere: all of it goes."
+      },
+      {
+       "t": "Fifteen to thirty seconds",
+       "f": "For most videos, fifteen to thirty seconds is enough. Longer videos only make sense when the idea needs steps, like a tutorial."
+      },
+      {
+       "t": "Six lines before filming",
+       "f": "Write the video in six lines: one for the opening sentence, four for the middle and one for the close. If it doesn't fit in six, the idea is too big."
+      },
+      {
+       "t": "The trap of saying everything",
+       "f": "The most common mistake is trying to say everything in one recording. Someone who covers ten tips ends up explaining none of them well."
+      },
+      {
+       "t": "Pick the best of the five",
+       "f": "Take one of the five sentences from the last lesson, the one that makes you most want to keep going. That's the one your video will use."
+      },
+      {
+       "t": "Task: the video in six lines",
+       "f": "Now it's your turn. Pick one of the five sentences and write the video in six lines. Next lesson, we'll look at how to close it."
+      }
+     ]
+    },
+    {
+     "id": "essencial-03",
+     "titulo": "Ending with one ask",
+     "blocos": [
+      {
+       "t": "Lesson 3 · Ending with one ask",
+       "f": "A good video ends with a request. Just one. Whoever reaches the end needs to know what to do next."
+      },
+      {
+       "t": "Ask for only one thing",
+       "f": "Pick one action: comment a word, save the video, or send it to someone. If you ask for all three, nobody does any of them."
+      },
+      {
+       "t": "Ask for a word in comments",
+       "f": "When you want comments, ask for a short keyword. Whoever comments it gets the resource you announced, so have it ready before you ask."
+      },
+      {
+       "t": "Save it or send it",
+       "f": "If the video is useful, ask people to save it for later. If it's a sentence that fits someone else, ask them to send it to that person."
+      },
+      {
+       "t": "Request goes in the last line",
+       "f": "Say the request in the last sentence, out loud and, if you can, written on screen. Don't hide it in the middle of the video."
+      },
+      {
+       "t": "Avoid asking for three things",
+       "f": "Don't ask for likes, follows and shares all at once. Likes are nice, but they don't tell people what to do next."
+      },
+      {
+       "t": "Write your ending",
+       "f": "Now write the ending of your video. One request, with one word or one action, never two."
+      },
+      {
+       "t": "Task: your video's ending",
+       "f": "Now it's your turn. Write the ending of your video with a single request. Next lesson, we'll talk about light."
+      }
+     ]
+    },
+    {
+     "id": "essencial-04",
+     "titulo": "Window light",
+     "blocos": [
+      {
+       "t": "Lesson 4 · Window light",
+       "f": "Before the camera, deal with the light. Good light keeps your face sharp, even with a basic phone."
+      },
+      {
+       "t": "Face the window",
+       "f": "Stand facing the window, with the light falling on your face. Never with your back to it, or your face goes dark and the background glares."
+      },
+      {
+       "t": "Natural light, in daytime",
+       "f": "The best light is daylight, with the window open and no direct sun on your face. If the sun is strong, hang a thin cloth to soften it."
+      },
+      {
+       "t": "No light from above",
+       "f": "Avoid ceiling lights above your head. They cast shadows over your eyes. A desk lamp beside you also helps."
+      },
+      {
+       "t": "Three positions to test",
+       "f": "Run the test in three positions: facing the window, side on, and back to the window. Notice which one looks sharpest."
+      },
+      {
+       "t": "A photo before the video",
+       "f": "Take a photo in each position and check it on screen. You don't need any equipment, just a careful look."
+      },
+      {
+       "t": "Task: photo in three positions",
+       "f": "Now it's your turn. Take a test photo in three positions and choose the best one. Next lesson, we'll deal with sound."
+      }
+     ]
+    },
+    {
+     "id": "essencial-05",
+     "titulo": "Clean sound",
+     "blocos": [
+      {
+       "t": "Lesson 5 · Clean sound",
+       "f": "A video with bad sound loses people within seconds. Often the problem isn't the picture, it's the sound."
+      },
+      {
+       "t": "Phone close to your mouth",
+       "f": "Keep the phone twenty to thirty centimeters from your mouth. Further away, echo and room noise creep in."
+      },
+      {
+       "t": "A room without echo",
+       "f": "Record in a room with clothes, cushions, rugs or curtains. Bare walls and hard floors bounce the sound back and make it tinny."
+      },
+      {
+       "t": "Cut the background noise",
+       "f": "Close the windows and switch off fans and fridges nearby. The less noise, the clearer your voice."
+      },
+      {
+       "t": "A cheap lapel microphone",
+       "f": "If your voice is still weak, a cheap lapel microphone solves it well. Clip it to your clothes, close to your mouth."
+      },
+      {
+       "t": "Listen before the real take",
+       "f": "Before the real video, record twenty seconds. Put on headphones and listen carefully."
+      },
+      {
+       "t": "Keep only clear sound",
+       "f": "If you hear echo, noise or a muffled voice, move or change the microphone. Only carry on when your voice is clear."
+      },
+      {
+       "t": "Task: record and listen twenty seconds",
+       "f": "Now it's your turn. Record twenty seconds, listen on headphones and check your voice comes through clearly. Next lesson, we'll look at framing."
+      }
+     ]
+    },
+    {
+     "id": "essencial-06",
+     "titulo": "Framing",
+     "blocos": [
+      {
+       "t": "Lesson 6 · Framing",
+       "f": "Even with good light and sound, a video fails with bad framing. This lesson shows how to set up the phone and where to stand."
+      },
+      {
+       "t": "Vertical, always",
+       "f": "Film vertically, with the phone upright. It fills the whole screen of someone watching on a phone."
+      },
+      {
+       "t": "Eyes in the top third",
+       "f": "Put your eyes in the top third of the frame, not the middle. Leave a little space above your head."
+      },
+      {
+       "t": "Phone well supported",
+       "f": "Prop the phone on a stand, a shelf or a stack of books. Shaky footage tires the viewer."
+      },
+      {
+       "t": "Lens at eye height",
+       "f": "Set the lens at eye height, or slightly above. A camera below your chin gives an unflattering picture."
+      },
+      {
+       "t": "The right distance",
+       "f": "Stand about an arm's length from the phone, with your torso in shot. That way your hands and gestures stay in frame."
+      },
+      {
+       "t": "Use everything you know",
+       "f": "Before filming, bring together what you already know: light facing the window, clean sound and the opening sentence with the request at the end."
+      },
+      {
+       "t": "Task: film the step one video",
+       "f": "Now it's your turn. Film the step one video, vertically, with your eyes in the top third. Next lesson, we'll cut the silences."
+      }
+     ]
+    },
+    {
+     "id": "essencial-07",
+     "titulo": "Cut the silences",
+     "blocos": [
+      {
+       "t": "Lesson 7 · Cut the silences",
+       "f": "Editing doesn't have to be complicated. The first step is removing the pauses and repeats, which drive viewers away most."
+      },
+      {
+       "t": "Pauses cost attention",
+       "f": "A two-second silence feels endless in a short video. Viewers scroll on before you reach the point."
+      },
+      {
+       "t": "Open a free editing app",
+       "f": "Use a free editing app on your phone. Almost all of them let you trim simply by dragging and splitting parts of the video."
+      },
+      {
+       "t": "Remove the pauses",
+       "f": "Scroll through the video and cut the silences between sentences. Keep a short pause only when it marks an important idea."
+      },
+      {
+       "t": "Repeats go",
+       "f": "If you said the same thing twice, keep the better version. Usually it's the second one, the more confident."
+      },
+      {
+       "t": "Don't cut too much",
+       "f": "You don't want a video that sounds like a robot. Keep natural breathing, without harsh cuts on every word."
+      },
+      {
+       "t": "Check the start and the end",
+       "f": "Check that the video starts on the opening sentence and ends on the request. Trim whatever is left at the start and the end."
+      },
+      {
+       "t": "Task: the trimmed video",
+       "f": "Now it's your turn. Cut the pauses and repeats in your video, and check it starts on the opening sentence. Next lesson, we'll look at captions."
+      }
+     ]
+    },
+    {
+     "id": "essencial-08",
+     "titulo": "Word-by-word captions",
+     "blocos": [
+      {
+       "t": "Lesson 8 · Word-by-word captions",
+       "f": "Many people watch without sound. Captions keep those viewers and help people watching with sound too."
+      },
+      {
+       "t": "Generate automatic captions",
+       "f": "Most free editing apps can generate automatic captions. Use that option first, so you don't start from scratch."
+      },
+      {
+       "t": "Correct them one by one",
+       "f": "The machine gets names, acronyms and similar-sounding words wrong. Listen to the video and fix each caption, one by one."
+      },
+      {
+       "t": "Word by word, highlighted",
+       "f": "One caption at a time, with the word you're saying highlighted. This holds the eye and keeps pace with your speech."
+      },
+      {
+       "t": "A color you can read",
+       "f": "Pick a color that reads well on the background, such as gold or yellow. Avoid white on a light background."
+      },
+      {
+       "t": "Size and position",
+       "f": "Place the captions in the middle or lower part, without covering your face. If they hide your eyes, move them."
+      },
+      {
+       "t": "Task: the captioned video",
+       "f": "Now it's your turn. Generate the automatic captions, fix them one by one and pick a readable color. Next lesson, we'll put the opening line on screen."
+      }
+     ]
+    },
+    {
+     "id": "essencial-09",
+     "titulo": "Line at the top",
+     "blocos": [
+      {
+       "t": "Lesson 9 · Line at the top",
+       "f": "The last step before publishing is the title. In the first two seconds, the opening sentence appears written on screen."
+      },
+      {
+       "t": "Short and easy to see",
+       "f": "Write the sentence at the top, in large, short letters. Up to twelve words, as in lesson one."
+      },
+      {
+       "t": "In the first two seconds",
+       "f": "The text appears right at the start and stays for about two seconds, long enough to read. Don't leave it for later."
+      },
+      {
+       "t": "Same idea as the speech",
+       "f": "The on-screen text repeats the idea you say out loud. It doesn't have to match word for word, but it must be the same promise."
+      },
+      {
+       "t": "No frills",
+       "f": "Use a simple font and a background that contrasts with the text. Fewer frills, easier reading."
+      },
+      {
+       "t": "Check before you publish",
+       "f": "Watch the video with the sound off and check the sentence reads clearly. Then watch with sound and check it matches the speech."
+      },
+      {
+       "t": "Task: video ready to publish",
+       "f": "Now it's your turn. Add the line at the top, watch with the sound off and confirm the video is ready to publish. Next lesson, we'll deal with the caption."
+      }
+     ]
+    },
+    {
+     "id": "essencial-10",
+     "titulo": "The caption",
+     "blocos": [
+      {
+       "t": "Lesson 10 · The caption",
+       "f": "The caption is the text that goes with the video when you publish. Many people read it before deciding to watch."
+      },
+      {
+       "t": "The first line is the hook",
+       "f": "The first line of the caption is the hook. It shows before someone taps to read more, so it matters most."
+      },
+      {
+       "t": "One keyword in capitals",
+       "f": "Choose one keyword and write it in capitals in the caption. Whoever comments it gets the resource you announced."
+      },
+      {
+       "t": "Only ask once it's ready",
+       "f": "Only ask for the word once the resource exists and works. Asking for a word with nothing to deliver disappoints people who comment."
+      },
+      {
+       "t": "Five hashtags at most",
+       "f": "Use at most five hashtags, at the end of the caption and linked to the topic. Any more just adds noise."
+      },
+      {
+       "t": "Short or long caption",
+       "f": "A short caption is enough for a simple video. A longer one works when there's a step-by-step or text to copy."
+      },
+      {
+       "t": "Task: publish the video",
+       "f": "Now it's your turn. Write the caption with the hook, one keyword in capitals and up to five hashtags, and publish the video."
+      }
+     ]
+    },
+    {
+     "id": "essencial-11",
+     "titulo": "Three formats that circulate",
+     "blocos": [
+      {
+       "t": "Lesson 11 · Three formats that circulate",
+       "f": "Three formats circulate a lot, and it's worth knowing them before your next video. They're simple to film with what you already have."
+      },
+      {
+       "t": "Face to camera, with captions",
+       "f": "The first is a face talking to the camera, with word-by-word captions. It's the base format, and the easiest to repeat."
+      },
+      {
+       "t": "A sentence to send someone",
+       "f": "The second is a short sentence that makes you want to send it to someone. A sentence that serves another person is a video people pass on."
+      },
+      {
+       "t": "Screen tutorial",
+       "f": "The third is a tutorial showing your phone or computer screen. Show one step at a time, with your voice explaining."
+      },
+      {
+       "t": "Pick two new formats",
+       "f": "Of the three, leave out the one you've already used and keep two. That way you see what works for you."
+      },
+      {
+       "t": "One video of each",
+       "f": "Make one video in each of the two new formats. Keep the same topic so you can compare them better."
+      },
+      {
+       "t": "Task: two new videos",
+       "f": "Now it's your turn. Film two videos, one in each new format, on the same topic. Next lesson, we'll learn which numbers to read."
+      }
+     ]
+    },
+    {
+     "id": "essencial-12",
+     "titulo": "Reading the right numbers",
+     "blocos": [
+      {
+       "t": "Lesson 12 · Reading the right numbers",
+       "f": "In this last lesson, the focus is working out what worked. Not all numbers count the same way."
+      },
+      {
+       "t": "Likes matter least",
+       "f": "A like is a quick gesture, almost in passing. On its own, it says little about what the video added."
+      },
+      {
+       "t": "Sends count for more",
+       "f": "When someone sends the video to another person, they're recommending it. Sends are one of the measures that weigh most."
+      },
+      {
+       "t": "Saves show usefulness",
+       "f": "When someone saves the video, it's because it will be useful later. Saves are a sign of usefulness."
+      },
+      {
+       "t": "Reach and the rest",
+       "f": "Look at reach too, meaning how many people saw the video. Compare the three videos with each other."
+      },
+      {
+       "t": "Don't judge from one",
+       "f": "A single video says little. Compare all three, and only then decide what to repeat."
+      },
+      {
+       "t": "Task: note sends, saves, reach",
+       "f": "Now it's your turn. Note the sends, saves and reach of your three videos, and compare them. That's how you know what to repeat."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pro-a",
+   "nome": "Pro · A · Formats that grow",
+   "aulas": [
+    {
+     "id": "pro-a1",
+     "titulo": "Free keyword resource",
+     "blocos": [
+      {
+       "t": "Lesson A1 · Free keyword resource",
+       "f": "In this lesson you'll see how a free resource can be the way in for people who follow you. Someone comments a word, and you send the material in a private message (DM). It sounds simple, and it is, as long as the resource is real and useful."
+      },
+      {
+       "t": "A resource worth a comment",
+       "f": "A good resource solves one concrete problem in a few minutes. It can be a one-page guide, a checklist or a template someone uses straight away. If it's just a summary of what's already on your profile, nobody will comment."
+      },
+      {
+       "t": "Pick a short keyword",
+       "f": "The keyword should be short, easy to type and linked to your topic. A single word works best. Avoid generic words, because they catch comments that have nothing to do with your topic."
+      },
+      {
+       "t": "Announce the resource without overselling",
+       "f": "In the video or caption, say what the person gets and how they get it. Don't promise results or transformations. Just say what the material contains and the word they should write."
+      },
+      {
+       "t": "Deliver by message, calmly",
+       "f": "When someone comments, the public reply can be short, and the private message carries the resource. Write that message with the person's name and a direct link. Read it out loud before you save it as a template."
+      },
+      {
+       "t": "Only to people who commented",
+       "f": "Send the message only to people who commented the word. Never copy contacts or send the same message to lists of people who didn't ask for anything. That's spam, and you lose the trust of the people who already follow you."
+      },
+      {
+       "t": "Notice what people ask",
+       "f": "Pay attention to the questions that arrive in your messages. If lots of people ask for the same thing, that's the next resource to create. Their questions tell you what your content is missing better than any guess."
+      },
+      {
+       "t": "Task: create the resource first",
+       "f": "Now it's your turn. Choose a problem you solve well and create the resource before you announce it. Don't publish any keyword post until it's ready and tested. Next lesson, we'll see how a command can become your content."
+      }
+     ]
+    },
+    {
+     "id": "pro-a2",
+     "titulo": "Copy this prompt",
+     "blocos": [
+      {
+       "t": "Lesson A2 · Copy this prompt",
+       "f": "In this lesson you'll see how a ready-to-copy prompt can become content people save. The video shows the result, and the caption carries the full text. Whoever wants to use it copies it without having to guess anything."
+      },
+      {
+       "t": "Show the result first",
+       "f": "Open the video with what the prompt produces. It can be a text, a list or an image. Within a few seconds, the viewer knows whether it's worth stopping."
+      },
+      {
+       "t": "The full text in the caption",
+       "f": "The complete prompt goes in the caption, with no cuts and no hidden parts. If people have to ask you for the text by message, the reason to copy it is lost. Add a line saying what it's for."
+      },
+      {
+       "t": "Test it before you post",
+       "f": "Run the prompt at least three times in an AI tool. Check whether the result is always useful or changes too much. Only share what has already worked in your hands."
+      },
+      {
+       "t": "Mark the parts to swap",
+       "f": "Put the parts the person changes in square brackets, like [TOPIC] or [AUDIENCE]. That makes clear what's fixed and what belongs to whoever uses it. A prompt with clearly marked gaps is easier to apply."
+      },
+      {
+       "t": "No personal data",
+       "f": "Don't put real names, accounts, addresses or client details in the prompt. Don't include confidential information from a brand either. If you need examples, make them up."
+      },
+      {
+       "t": "Say what it doesn't do",
+       "f": "Add a line with the prompt's limits. For example, that it doesn't replace review or professional advice. That protects whoever copies it and gives credibility to whoever posts it."
+      },
+      {
+       "t": "Task: a tested prompt video",
+       "f": "Now it's your turn. Choose a prompt you've already tested and make a short video with the result and the full caption. Next lesson, we'll look at the news that links your topic to everyday life."
+      }
+     ]
+    },
+    {
+     "id": "pro-a3",
+     "titulo": "News and story",
+     "blocos": [
+      {
+       "t": "Lesson A3 · News and story",
+       "f": "In this lesson you'll see how a news item from the day can carry a lesson for your followers. You'll also see how to tell a story from your own life without overdoing it. Both need facts and clear limits."
+      },
+      {
+       "t": "Read the whole article",
+       "f": "Before you talk about a news item, read the whole article, not just the headline. Check the source and the date. If you can't confirm it, don't use it."
+      },
+      {
+       "t": "Link the news to your topic",
+       "f": "Ask yourself what that news changes in the life of the people who follow you. The link can be simple, like a habit, a cost or a choice. Without it, the video just repeats the headline."
+      },
+      {
+       "t": "The lesson in one sentence",
+       "f": "Then write the lesson in one short, concrete sentence. For example, «when prices rise, it's worth reviewing your budget». That sentence is the heart of the video, and everything else supports it."
+      },
+      {
+       "t": "A true story from your life",
+       "f": "Choose a situation you really lived through, with a beginning, a difficulty and what you learned. Don't invent details to make it more striking. Viewers notice when a story is being forced."
+      },
+      {
+       "t": "The limits of your story",
+       "f": "Before filming, decide what you won't share: account figures, family details, names of other people. A personal story doesn't need numbers to be useful. Never use it to suggest earnings."
+      },
+      {
+       "t": "No money promises",
+       "f": "If the story touches on money or investing, don't suggest profits or future results. Say it's your experience, in a specific context. Always state that it's educational content, not investment advice."
+      },
+      {
+       "t": "Task: one news video, one story",
+       "f": "Now it's your turn. Make one video with a news item linked to your topic and another with a story from your life, within your limits. Next lesson, we'll see how to make a carousel that people save."
+      }
+     ]
+    },
+    {
+     "id": "pro-a4",
+     "titulo": "Carousel people save",
+     "blocos": [
+      {
+       "t": "Lesson A4 · Carousel people save",
+       "f": "In this lesson you'll see how to build a carousel that people save to come back to. The basic rule is six slides, with one point on each. People save what's useful later, not just in the moment."
+      },
+      {
+       "t": "Six slides, no more",
+       "f": "A good carousel has six slides. The first says what the person will find. The four in the middle each carry one point, and the last one closes with a simple action."
+      },
+      {
+       "t": "One point per slide",
+       "f": "Each slide holds one idea only, with little text and a clear title. If someone has to read it twice, split it in two. Someone scrolling fast has to understand everything without effort."
+      },
+      {
+       "t": "List or steps, your choice",
+       "f": "Lists and steps are the formats people save most. Think of a checklist, a method with three or four stages, or a common mistake and its fix. Pick just one, and keep it from start to finish."
+      },
+      {
+       "t": "The first slide invites",
+       "f": "The first slide has to say what the person will take away. Use a direct title and a short supporting line. You don't need tricks, just clarity."
+      },
+      {
+       "t": "The last one asks for action",
+       "f": "On the last slide, sum it up in one line and suggest an action. It can be trying one step this week or saving the carousel for later. Asking people to save only makes sense when the content deserves it."
+      },
+      {
+       "t": "Sources and care",
+       "f": "If you use numbers, cite the source and the date on the slide itself. Don't include statistics you can't confirm. A carousel with wrong data loses the trust of the people who saved it."
+      },
+      {
+       "t": "Task: a six-slide carousel",
+       "f": "Now it's your turn. Choose a topic with a list or steps and make a six-slide carousel, one point on each. Next lesson, we'll see how AI can help draft scripts without taking away your voice."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pro-b",
+   "nome": "Pro · B · System",
+   "aulas": [
+    {
+     "id": "pro-b1",
+     "titulo": "AI script drafts",
+     "blocos": [
+      {
+       "t": "Lesson B1 · AI script drafts",
+       "f": "In this lesson you'll see how to use an AI tool to save time on the structure of a script. The AI gives you the skeleton, but the voice and the final choices are yours. A draft is a starting point, never the finished product."
+      },
+      {
+       "t": "Ask for structure, not text",
+       "f": "Ask the AI for the order of the video: hook, problem, steps and close. Tell it the topic, who follows you and the length. Once you have the structure, you write the sentences yourself."
+      },
+      {
+       "t": "Rewrite it in your voice",
+       "f": "Read the draft out loud and cross out anything that doesn't sound like you. Swap stock phrases for words you use in everyday conversation. If you wouldn't say it to a friend, rewrite it."
+      },
+      {
+       "t": "Remove the promises",
+       "f": "Look in the draft for words like guaranteed, easy or in a few days. Remove sentences about money, earnings or results too. An educational script doesn't promise anything you can't prove."
+      },
+      {
+       "t": "Remove numbers with no source",
+       "f": "Any number the AI writes must be checked or removed. If you can't say where it comes from, it leaves the script. Invented numbers are the most costly mistake a draft can make."
+      },
+      {
+       "t": "Keep only the revised versions",
+       "f": "Keep a folder with revised scripts only. When a script has been read and corrected, that's the one you use. That way you won't post the draft by mistake."
+      },
+      {
+       "t": "Add the right disclaimer",
+       "f": "If the script covers finance, trading or health, add the right educational disclaimer. AI rarely adds it on its own. Always check that the disclaimer is in the video and the caption."
+      },
+      {
+       "t": "Task: five revised scripts",
+       "f": "Now it's your turn. Choose five topics and ask the AI for the structure of each one. Rewrite them in your voice and remove promises and numbers with no source. Next lesson, we'll see how to reply automatically to a keyword."
+      }
+     ]
+    },
+    {
+     "id": "pro-b2",
+     "titulo": "Keyword auto-reply",
+     "blocos": [
+      {
+       "t": "Lesson B2 · Keyword auto-reply",
+       "f": "In this lesson you'll see how to set up a simple flow. Someone comments the word, gets a short public reply, and then a private message with the resource. Everything calmly, and always with an option to opt out."
+      },
+      {
+       "t": "Three steps, no more",
+       "f": "The flow has three steps: the comment, a short public reply and the private message. Don't add extra steps, because each one raises the risk of annoying someone. Simpler is almost always better."
+      },
+      {
+       "t": "The public reply is short",
+       "f": "The public reply only says the person will receive a message. For example, «I've just sent you a private message». Don't put the link in the public reply."
+      },
+      {
+       "t": "The private message explains everything",
+       "f": "In the private message, say who you are, what you're sending and why. Include the link or file and one line with the opt-out option. That's a few lines, and it's all the person needs."
+      },
+      {
+       "t": "Always an opt-out option",
+       "f": "The message must say how to stop getting messages, for example by replying STOP. When someone replies, you must stop writing to them, without exceptions. Keep a record of that stop in your flow."
+      },
+      {
+       "t": "Only to people who commented",
+       "f": "The flow only replies to people who commented the word. Never send messages to contact lists, to followers in general or to people who didn't ask for anything. Mass sends are spam, and they harm your account. Follow Meta's messaging rules too."
+      },
+      {
+       "t": "Test with a test account",
+       "f": "Before you switch the flow on for everyone, test it with a secondary account. Check that the reply appears, that the message arrives and that the opt-out works. Only then leave the flow active."
+      },
+      {
+       "t": "Task: a written, tested flow",
+       "f": "Now it's your turn. Write the three steps of your flow, with the public reply, the private message and the opt-out. Test it with a test account. Next lesson, we'll see how to test two openings of the same video."
+      }
+     ]
+    },
+    {
+     "id": "pro-b3",
+     "titulo": "Reach and shares",
+     "blocos": [
+      {
+       "t": "Lesson B3 · Reach and shares",
+       "f": "In this lesson you'll see how to test two openings of the same video with people who don't follow you yet. Then you compare shares against reach. It's a simple test, and it shows more than gut feeling does."
+      },
+      {
+       "t": "Change only the opening",
+       "f": "Film the same video with two different openings. The rest stays the same, from the middle to the end. That way, if there's a difference, you know it came from the opening and not from something else."
+      },
+      {
+       "t": "Trial Reels, if available",
+       "f": "If the Trial Reels feature is available on your account, you can show each version to non-followers first. Check the creation screen to see whether the option appears. If it doesn't, don't force it: wait until you have the option."
+      },
+      {
+       "t": "Shares per reach",
+       "f": "Shares per reach is the number of shares divided by the video's reach. It lets you compare two versions even when their reach is different. That way, a higher reach doesn't distort your reading."
+      },
+      {
+       "t": "Write everything in a table",
+       "f": "Make a table with both versions, the reach, the shares and the result of the division. Note the date and time of posting too. A test only counts if it's written down."
+      },
+      {
+       "t": "One comparison isn't enough",
+       "f": "One comparison can be luck. Repeat the test with other videos before you change how you write your openings. The more tests you run, the less it depends on chance."
+      },
+      {
+       "t": "Don't draw big conclusions",
+       "f": "Don't use these tests to promise anything to anyone. An opening that works today may stop working tomorrow. The goal is to learn from your own data, not from magic formulas."
+      },
+      {
+       "t": "Task: a logged A/B test",
+       "f": "Now it's your turn. Record two openings for the same video, test them and log the reach, the shares and the division result. After two tests, we'll see how to bring everything together in the final project."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pro-c",
+   "nome": "Pro · C · UGC: selling your work",
+   "aulas": [
+    {
+     "id": "pro-c1",
+     "titulo": "Portfolio without clients",
+     "blocos": [
+      {
+       "t": "Lesson C1 · Portfolio without clients",
+       "f": "In this lesson you'll see how to build a portfolio even without paying clients. You need three strong pieces, and each one has to show something concrete you do well."
+      },
+      {
+       "t": "Only products you're allowed to use",
+       "f": "You can only use products that are yours or that the owner has permitted you to use. Without that permission, don't post it, even if the video looks great."
+      },
+      {
+       "t": "Start with what you already have",
+       "f": "You can start with products you already own, as long as they're yours. A jar of cream, a coffee, a book or an accessory is enough to train your eye and your pacing."
+      },
+      {
+       "t": "Three pieces, three angles",
+       "f": "Make three different pieces: one with the product in hand, one showing how it's used, and one opening the packaging. That way, viewers see you can work with different structures and rhythms."
+      },
+      {
+       "t": "Ask for permission in writing",
+       "f": "If the product belongs to a brand, ask for permission in writing before you film, even if it's a short message. Keep that message, because you may need it later."
+      },
+      {
+       "t": "One page, no clutter",
+       "f": "Put the three pieces on one page, with your name, a line about who you are and a way to get in touch. No crowded menus or ten links: whoever arrives must see your work in a few seconds."
+      },
+      {
+       "t": "Check it on your phone",
+       "f": "Open the page on your phone before you share it. If the pieces don't look good on a small screen, adjust them before sending the page to anyone."
+      },
+      {
+       "t": "Task: one-page portfolio",
+       "f": "Now it's your turn. Pick your three permitted products, film the pieces and put them together on one page. Next lesson, we'll look at how to write the message to your first brand."
+      }
+     ]
+    },
+    {
+     "id": "pro-c2",
+     "titulo": "Message to a brand",
+     "blocos": [
+      {
+       "t": "Lesson C2 · Message to a brand",
+       "f": "In this lesson you'll see how to write your first message to a brand. The message isn't there to beg for work. It's there to show you understood the product and have a concrete idea for it."
+      },
+      {
+       "t": "A short email, one idea",
+       "f": "A good email to a brand has between eighty and a hundred and twenty words. It fits on the screen without making them scroll, and the person can read it in under a minute."
+      },
+      {
+       "t": "Open with something about the product",
+       "f": "Start with a specific line about the product, something you've really noticed. A generic line like 'I love your brand' goes straight to the bin."
+      },
+      {
+       "t": "Show a video idea",
+       "f": "Describe in two or three sentences a video you would make for them. For example, a thirty-second video showing the product during a morning workout."
+      },
+      {
+       "t": "Include your portfolio link",
+       "f": "Add the link to your page with the three pieces, without heavy attachments. Whoever opens the email should reach your work in one click."
+      },
+      {
+       "t": "End with a clear ask",
+       "f": "Finish with a simple request, such as asking if you can send a proposal or book a call. Avoid ending without saying what you'd like the person to do."
+      },
+      {
+       "t": "A full example",
+       "f": "Imagine a brand of hair creams. The email greets the person by name, mentions one detail of the product, suggests the video and leaves the link. All of it fits in just over a hundred words."
+      },
+      {
+       "t": "Task: send to five brands",
+       "f": "Now it's your turn. Choose five brands you use or know well, write the message and send it to each one. Next lesson, we'll talk about price and usage rights."
+      }
+     ]
+    },
+    {
+     "id": "pro-c3",
+     "titulo": "Price and usage rights",
+     "blocos": [
+      {
+       "t": "Lesson C3 · Price and usage rights",
+       "f": "In this lesson you'll see how to build your UGC price table. There's no single right number for everyone, but there's a structure that helps you decide without guessing."
+      },
+      {
+       "t": "The base price per piece",
+       "f": "Your starting point is the price of one delivered piece, meaning the final video with your filming and editing. Work out that number calmly, based on the time you spend from start to finish."
+      },
+      {
+       "t": "More for longer usage",
+       "f": "If the brand wants to use the video for longer, the price goes up. Set a few periods, such as a few weeks or a few months, and add an amount to each one."
+      },
+      {
+       "t": "The channels where it appears",
+       "f": "Using the video only on your own Instagram is different from using it in paid Meta ads. Each extra channel is a line in the table, because the brand uses the same material in more places."
+      },
+      {
+       "t": "Exclusivity costs more",
+       "f": "If the brand asks you not to work with competitors for a while, that is worth more and should be paid for. Write that rule separately, with the period and the sector, so there's no doubt."
+      },
+      {
+       "t": "Contracts and invoicing: read calmly",
+       "f": "Contracts, usage rights and invoicing are things to read calmly, more than once. Make a reading sheet with the clauses you don't understand and the questions you want to ask."
+      },
+      {
+       "t": "Talk to a professional",
+       "f": "Before you sign and before you issue an invoice, talk to a professional, such as an accountant or a lawyer. It isn't a small detail, and a short conversation can save you problems."
+      },
+      {
+       "t": "Task: your own price table",
+       "f": "Now it's your turn. Build your table with the base price, the extra for time, the channels and the exclusivity, without copying other creators' figures. Keep it somewhere handy and review it before each proposal."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pro-d",
+   "nome": "Pro · D · AI, avatars and rules",
+   "aulas": [
+    {
+     "id": "pro-d1",
+     "titulo": "When to label AI",
+     "blocos": [
+      {
+       "t": "Lesson D1 · When to label AI",
+       "f": "In this lesson you'll see when to say that content was made with AI. The rule is simple, but it has exceptions worth knowing before you post."
+      },
+      {
+       "t": "What Meta asks for",
+       "f": "If the video shows a person generated by AI, Meta asks you to label it. Use the label option the platform offers when you publish."
+      },
+      {
+       "t": "Generated person, label",
+       "f": "A person who doesn't exist, created by a generator, is the typical case. Even if the face looks real, the label is still needed."
+      },
+      {
+       "t": "Avatar of a real person",
+       "f": "An avatar that imitates a real person can only be used with that person's consent. Without written consent, don't use it, not even for a test."
+      },
+      {
+       "t": "Small edits with AI",
+       "f": "When the change is small, the line is less clear, for example only the light or the colour. When in doubt, label it, because it's easier to explain an extra label than a missing one."
+      },
+      {
+       "t": "Your account, your rule",
+       "f": "Write a rule for your account, so you don't have to decide from scratch on every video. Say when you label, when you ask for consent and who decides in unclear cases."
+      },
+      {
+       "t": "Honesty protects you",
+       "f": "Someone watching a video has a right to know how it was made. Labelling honestly protects your account and the trust of the people who follow you."
+      },
+      {
+       "t": "Task: your labelling note",
+       "f": "Now it's your turn. Write a labelling note for your account, with your rules and your cases. Next lesson, we'll look at how to review the originality of your posts."
+      }
+     ]
+    },
+    {
+     "id": "pro-d2",
+     "titulo": "Originality",
+     "blocos": [
+      {
+       "t": "Lesson D2 · Originality",
+       "f": "In this lesson you'll see why reposting without real editing isn't enough. We'll look at what makes content yours, not just a video that showed up in your feed."
+      },
+      {
+       "t": "Reposting isn't creating",
+       "f": "Reposting someone else's video, without editing it with your own touch, shows nothing of yours. Viewers get nothing new, and that tends to weigh on reach."
+      },
+      {
+       "t": "Credit isn't enough",
+       "f": "Putting the creator's name in the caption is good practice, but it doesn't make the video yours. Credit shows whose video it is, but adds nothing of yours to it."
+      },
+      {
+       "t": "Real editing",
+       "f": "Real editing changes the structure: a new opening, your voice, an example from your life. Cutting only the start or adding a caption isn't enough."
+      },
+      {
+       "t": "Your point of view",
+       "f": "What's yours is the way you explain the topic. Say what you think, show what you tested and tell what you learned from it."
+      },
+      {
+       "t": "Look at your latest posts",
+       "f": "Take your last nine posts and ask each one: does this have something of mine? If the answer is no, mark it to rework or replace."
+      },
+      {
+       "t": "Being inspired isn't copying",
+       "f": "You can be inspired by formats, but use your own voice, your examples and your experience. The idea may look similar to another, but the result has to be yours."
+      },
+      {
+       "t": "Task: review your last 9 posts",
+       "f": "Now it's your turn. Review your last nine posts and mark the ones that are only reposts or lightly edited. Pick one of them and remake it with your own editing and your voice."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
