@@ -38,6 +38,14 @@ const BROKERS: Record<string, Broker> = {
     blurb: "Spreads competitivos, execução rápida, MT4/MT5 e depósitos flexíveis. Suporte em português.",
     tags: ["MT4 / MT5", "Execução rápida", "Suporte PT", "Spreads baixos"],
   },
+  tradequo: {
+    key: "tradequo",
+    name: "TradeQuo",
+    // Também pelo /abrir-conta, com ?corretora=tradequo: o link de IB fica num só sítio.
+    referral: "https://www.morethanmoney.pt/abrir-conta?corretora=tradequo",
+    blurb: "Corretora internacional com MT5, conta a partir de valores baixos e registo rápido. Confirma no site se aceita o teu país.",
+    tags: ["MT5", "Registo rápido", "Global"],
+  },
   vtmarkets: {
     key: "vtmarkets",
     name: "VT Markets",
@@ -47,8 +55,17 @@ const BROKERS: Record<string, Broker> = {
   },
 }
 
-/** Corretora de registo em todas as plataformas: PU Prime (site, Android, PWA e app iOS). */
+/**
+ * Duas corretoras parceiras em pé de igualdade (decisão do Ricardo, 3/12/2026): o membro escolhe.
+ * Sem escolha, ou com ?corretora=…, abre a pedida; por omissão PU Prime (o funil do Telegram é PU Prime).
+ */
+const ESCOLHAS: Broker[] = [BROKERS.puprime, BROKERS.tradequo]
+
 function pickBroker(): Broker {
+  if (typeof window !== "undefined") {
+    const q = new URLSearchParams(window.location.search).get("corretora")
+    if (q && BROKERS[q] && ESCOLHAS.includes(BROKERS[q])) return BROKERS[q]
+  }
   return BROKERS.puprime
 }
 
@@ -66,7 +83,7 @@ function makeSteps(b: string) {
     { id: 2, icon: User, title: "Cria o teu perfil", description: "Nome completo, email, telemóvel e país de residência.", detail: `Usa dados reais: a ${b} é uma corretora regulada e vai confirmar a tua identidade.`, action: null },
     { id: 3, icon: FileText, title: "Verifica a identidade", description: "Envia o Cartão de Cidadão ou o passaporte e um comprovativo de morada recente (fatura ou extrato).", detail: "Demora entre uns minutos e 24 horas. Sem a verificação concluída não consegues depositar.", action: null },
     { id: 4, icon: Shield, title: "Abre uma conta real (Live)", description: "No painel, escolhe abrir conta Live: tipo Standard, plataforma MT5, moeda USD.", detail: `A ${b} envia-te por email o número da conta, a palavra-passe e o servidor. Guarda esse email: vais precisar dele para ligar a conta à MTM.`, action: null },
-    { id: 5, icon: CreditCard, title: "Faz o primeiro depósito", description: `A partir de ${MIN_DEPOSIT} $ ficas com o bónus da ${b} e direito ao Premium MTM sem mensalidade (valida o UID no nosso bot do Telegram), enquanto mantiveres esse saldo.`, detail: "Podes depositar por transferência, cartão ou carteiras digitais. Deposita só dinheiro de que não precisas.", action: null },
+    { id: 5, icon: CreditCard, title: "Faz o primeiro depósito", description: b === "PU Prime" ? `A partir de ${MIN_DEPOSIT} $ ficas com o bónus da ${b} e direito ao Premium MTM sem mensalidade (valida o UID no nosso bot do Telegram), enquanto mantiveres esse saldo.` : `Deposita o valor mínimo que a ${b} indicar no painel. Recomendamos começar com ${MIN_DEPOSIT} $ para teres margem nos lotes mínimos.`, detail: "Podes depositar por transferência, cartão ou carteiras digitais. Deposita só dinheiro de que não precisas.", action: null },
     { id: 6, icon: Smartphone, title: "Instala o MetaTrader 5", description: "Descarrega o MT5 na App Store, na Play Store ou no site da corretora, e entra com os dados do email.", detail: "Se usares o MTM Auto, a ligação faz-se lá dentro com esses mesmos dados.", action: null },
     { id: ID_UID, icon: TrendingUp, title: "Guarda o teu UID na MTM", description: `Copia o número da tua conta ${b} (UID) e guarda-o aqui.`, detail: `O UID é o número da tua conta na ${b} (ex: 12345678), no painel da ${b} depois de entrares. Este passo desbloqueia as salas exclusivas de Trade Ideas.`, action: "save_uid" as const },
   ]
@@ -262,6 +279,32 @@ export default function AccountOpenPage() {
       </div>
 
       <div className="px-4 py-5 space-y-5 pb-10">
+
+        {/* Escolha da corretora: as duas parceiras lado a lado */}
+        <div className="bg-gray-900 rounded-xl border border-gray-800 p-4">
+          <p className="text-sm font-medium text-white mb-3">Escolhe a corretora</p>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Corretora">
+            {ESCOLHAS.map(b => (
+              <button
+                key={b.key}
+                role="radio"
+                aria-checked={broker.key === b.key}
+                onClick={() => { setBroker(b); setLinkOpened(false) }}
+                className={`rounded-lg px-3 py-2.5 text-sm font-semibold border transition-colors ${
+                  broker.key === b.key
+                    ? "bg-[#D2A63C]/15 border-[#D2A63C] text-[#E9C46A]"
+                    : "bg-gray-800 border-gray-700 text-gray-300 hover:border-gray-500"
+                }`}
+              >
+                {b.name}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-gray-500 mt-3 leading-relaxed">
+            A MoreThanMoney recebe uma comissão de referência de ambas as corretoras, sem custo extra para ti.
+            O trading envolve risco de perda de capital. Conteúdo educativo, não é consultoria financeira.
+          </p>
+        </div>
 
         {/* Hero banner */}
         <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-gray-900 to-gray-800 border border-[#D2A63C]/20">
