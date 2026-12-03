@@ -11,7 +11,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { chamarIAGratis } from '@/lib/ia/chamar'
 import { resolveAidaUserId } from '@/lib/aida/perfil'
 import { CANAL_BOM_DIA, notificarAida } from '@/lib/aida/bom-dia'
-import { MARCA_INTERACAO, SISTEMA_AIDA } from '@/lib/aida/interacao'
+import { MARCA_INTERACAO, sistemaAidaPara } from '@/lib/aida/interacao'
+import { idiomaDaMensagem, NOME_IDIOMA, type IdiomaAida } from '@/lib/aida/idioma'
 import { respostaDeAnalise } from '@/lib/aida/analise'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 
@@ -25,9 +26,17 @@ export function canalOuvidoPelaAida(channelSlug: string): boolean {
   return !!channelSlug && !channelSlug.toLowerCase().startsWith('sinais')
 }
 
+const RECURSO_AIDA: Record<IdiomaAida, (nome: string) => string> = {
+  pt: (nome) => `Estou aqui, ${nome}. Diz-me o que precisas e tento ajudar-te.`,
+  en: (nome) => `I'm here, ${nome}. Tell me what you need and I'll try to help.`,
+  fr: (nome) => `Je suis là, ${nome}. Dis-moi ce dont tu as besoin et j'essaierai de t'aider.`,
+  de: (nome) => `Ich bin da, ${nome}. Sag mir, was du brauchst, und ich versuche dir zu helfen.`,
+  es: (nome) => `Aquí estoy, ${nome}. Dime qué necesitas y intentaré ayudarte.`,
+}
+
 /** Resposta de recurso quando a IA não tem nada a acrescentar: a AIDA nunca fica calada perante uma menção. Puro. */
-export function respostaDeRecurso(nome: string): string {
-  return `Estou aqui, ${nome}. Diz-me o que precisas e tento ajudar-te.`
+export function respostaDeRecurso(nome: string, idioma: IdiomaAida = 'pt'): string {
+  return RECURSO_AIDA[idioma](nome)
 }
 
 /** Verdadeiro se a mensagem menciona @aida. Puro. */
@@ -36,13 +45,17 @@ export function mencionaAida(texto: string | null | undefined): boolean {
 }
 
 /** Pergunta que a AIDA recebe: a mensagem do membro, com o contexto recente. Puro. */
-export function pedidoDeMencao(nome: string, texto: string, recentes: { content: string | null }[]): string {
+export function pedidoDeMencao(nome: string, texto: string, recentes: { content: string | null }[], idioma: IdiomaAida = 'pt'): string {
   const contexto = recentes
     .slice()
     .reverse()
     .map((m) => `- ${String(m.content ?? '').slice(0, 200)}`)
     .join('\n')
-  return `Contexto recente do canal geral:\n${contexto || '(sem mensagens recentes)'}\n\n${nome} escreveu-te diretamente:\n"${texto.slice(0, 800)}"\n\nResponde a ${nome} em 2 frases no máximo. Não fiques em silêncio: esta pergunta é para ti.`
+  const base = `Contexto recente do canal geral:\n${contexto || '(sem mensagens recentes)'}\n\n${nome} escreveu-te diretamente:\n"${texto.slice(0, 800)}"`
+  if (idioma !== 'pt') {
+    return `${base}\n\nReply to ${nome} in ${NOME_IDIOMA[idioma]}, at most 2 sentences. Do not stay silent: this question is for you.`
+  }
+  return `${base}\n\nResponde a ${nome} em 2 frases no máximo. Não fiques em silêncio: esta pergunta é para ti.`
 }
 
 /**
@@ -95,9 +108,10 @@ async function responderMencaoAidaInterno(
       return { estado: 'analise' }
     }
 
+    const idioma = idiomaDaMensagem(p.texto)
     const resposta = await chamarIAGratis({
-      sistema: SISTEMA_AIDA,
-      mensagens: [{ role: 'user', content: pedidoDeMencao(p.nome, p.texto, recentes ?? []) }],
+      sistema: sistemaAidaPara(idioma),
+      mensagens: [{ role: 'user', content: pedidoDeMencao(p.nome, p.texto, recentes ?? [], idioma) }],
       maxTokens: 160,
       temperatura: 0.7,
       tarefa: 'aida-mencao',
@@ -106,7 +120,7 @@ async function responderMencaoAidaInterno(
 
     // Uma menção nunca fica sem resposta: se a IA devolver silêncio ou vazio, responde o recurso.
     const gerado = resposta.texto.trim()
-    const texto = !gerado || gerado === 'SILENCIO' ? respostaDeRecurso(p.nome) : gerado
+    const texto = !gerado || gerado === 'SILENCIO' ? respostaDeRecurso(p.nome, idioma) : gerado
 
     const aidaId = await resolveAidaUserId(escrita)
     const { data: msg, error } = await escrita.from('chat_messages').insert({
@@ -135,18 +149,19 @@ export async function gerarRespostaMencaoAidaTelegram(nome: string, texto: strin
   try {
     const analise = await respostaDeAnalise(texto, nome)
     if (analise) return analise.slice(0, 1200)
+    const idioma = idiomaDaMensagem(texto)
     const resposta = await chamarIAGratis({
-      sistema: SISTEMA_AIDA,
-      mensagens: [{ role: 'user', content: pedidoDeMencao(nome, texto, []) }],
+      sistema: sistemaAidaPara(idioma),
+      mensagens: [{ role: 'user', content: pedidoDeMencao(nome, texto, [], idioma) }],
       maxTokens: 160,
       temperatura: 0.7,
       tarefa: 'aida-mencao-telegram',
       preferencia: 'rapido',
     })
     const gerado = resposta.texto.trim()
-    return !gerado || gerado === 'SILENCIO' ? respostaDeRecurso(nome) : gerado.slice(0, 600)
+    return !gerado || gerado === 'SILENCIO' ? respostaDeRecurso(nome, idioma) : gerado.slice(0, 600)
   } catch {
-    return respostaDeRecurso(nome)
+    return respostaDeRecurso(nome, idiomaDaMensagem(texto))
   }
 }
 
