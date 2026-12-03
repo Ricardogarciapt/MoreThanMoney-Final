@@ -25,7 +25,7 @@ const TEXTO: Record<Lang, {
       ['3 · Get started', 'We walk you through the first steps.'],
     ],
     cta: 'Open account with TradeQuo',
-    aviso: 'Trading involves risk of capital loss. Educational content, not financial advice. Check on the broker site whether it accepts your country of residence before opening an account.',
+    aviso: 'Trading involves risk of capital loss. Educational content, not financial advice. Check on the broker site whether it accepts your country of residence before opening an account. MoreThanMoney receives a referral commission from TradeQuo, at no extra cost to you.',
     trocar: 'Deutsch · Português',
   },
   de: {
@@ -37,7 +37,7 @@ const TEXTO: Record<Lang, {
       ['3 · Loslegen', 'Wir begleiten dich durch die ersten Schritte.'],
     ],
     cta: 'Konto bei TradeQuo eröffnen',
-    aviso: 'Trading ist mit dem Risiko eines Kapitalverlusts verbunden. Bildungsinhalte, keine Finanzberatung. Prüfe auf der Website des Brokers, ob er dein Wohnsitzland akzeptiert, bevor du ein Konto eröffnest.',
+    aviso: 'Trading ist mit dem Risiko eines Kapitalverlusts verbunden. Bildungsinhalte, keine Finanzberatung. Prüfe auf der Website des Brokers, ob er dein Wohnsitzland akzeptiert, bevor du ein Konto eröffnest. MoreThanMoney erhält von TradeQuo eine Vermittlungsprovision, ohne Mehrkosten für dich.',
     trocar: 'English · Português',
   },
   pt: {
@@ -49,7 +49,7 @@ const TEXTO: Record<Lang, {
       ['3 · Começa', 'Acompanhamos-te nos primeiros passos.'],
     ],
     cta: 'Abrir conta na TradeQuo',
-    aviso: 'O trading envolve risco de perda de capital. Conteúdo educativo, não é consultoria financeira. Confirma no site da corretora se aceita o teu país de residência antes de abrires conta.',
+    aviso: 'O trading envolve risco de perda de capital. Conteúdo educativo, não é consultoria financeira. Confirma no site da corretora se aceita o teu país de residência antes de abrires conta. A MoreThanMoney recebe uma comissão de referência da TradeQuo, sem custo extra para ti.',
     trocar: 'English · Deutsch',
   },
 }
