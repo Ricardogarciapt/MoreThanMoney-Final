@@ -16,6 +16,9 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
  */
 export const LINK_DA_CASA = 'https://www.puprime.com/campaign?cs=morethanmoney'
 
+/** TradeQuo: link de IB do Ricardo (fixo, não entra na rotação PU Prime). */
+export const LINK_TRADEQUO = 'https://my.tradequo.com/register?referral=01a2382d-7c5e-7683-89fe-ede7f243472a'
+
 export interface LinkCorretora {
   id: string
   etiqueta: string

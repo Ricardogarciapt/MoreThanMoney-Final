@@ -74,6 +74,7 @@ export type Textos = {
     enganosTitulo: string
     enganos: string[]
     ctaAbrir: string
+    ctaAbrirTradeQuo: string
     ctaUid: string
     ctaTelegram: string
   }
@@ -190,6 +191,7 @@ const pt: Textos = {
       "Deixar a verificação a meio e não conseguir depositar.",
     ],
     ctaAbrir: "Abrir conta na PU Prime",
+    ctaAbrirTradeQuo: "Abrir conta na TradeQuo",
     ctaUid: "Guardar o meu UID",
     ctaTelegram: "Validar no Telegram",
   },
@@ -337,6 +339,7 @@ const en: Textos = {
       "Leaving verification half done and then being unable to deposit.",
     ],
     ctaAbrir: "Open a PU Prime account",
+    ctaAbrirTradeQuo: "Open a TradeQuo account",
     ctaUid: "Save my UID",
     ctaTelegram: "Verify on Telegram",
   },
@@ -485,6 +488,7 @@ const fr: Textos = {
       "Laisser la vérification à moitié et ne plus pouvoir déposer.",
     ],
     ctaAbrir: "Ouvrir un compte PU Prime",
+    ctaAbrirTradeQuo: "Ouvrir un compte TradeQuo",
     ctaUid: "Enregistrer mon UID",
     ctaTelegram: "Valider sur Telegram",
   },
@@ -634,6 +638,7 @@ const de: Textos = {
       "Die Prüfung halb fertig lassen und dann nicht einzahlen können.",
     ],
     ctaAbrir: "PU-Prime-Konto eröffnen",
+    ctaAbrirTradeQuo: "TradeQuo-Konto eröffnen",
     ctaUid: "Meine UID speichern",
     ctaTelegram: "Auf Telegram bestätigen",
   },
@@ -781,6 +786,7 @@ const it: Textos = {
       "Lasciare la verifica a metà e non riuscire a depositare.",
     ],
     ctaAbrir: "Apri un conto PU Prime",
+    ctaAbrirTradeQuo: "Apri un conto TradeQuo",
     ctaUid: "Salva il mio UID",
     ctaTelegram: "Verifica su Telegram",
   },
@@ -928,6 +934,7 @@ const es: Textos = {
       "Dejar la verificación a medias y no poder depositar.",
     ],
     ctaAbrir: "Abrir cuenta en PU Prime",
+    ctaAbrirTradeQuo: "Abrir cuenta en TradeQuo",
     ctaUid: "Guardar mi UID",
     ctaTelegram: "Validar en Telegram",
   },

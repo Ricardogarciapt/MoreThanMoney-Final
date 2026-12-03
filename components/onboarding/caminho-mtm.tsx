@@ -434,6 +434,9 @@ function PassoCorretora({
         <Botao href="/abrir-conta" externo>
           {t.p3.ctaAbrir}
         </Botao>
+        <Botao href="/abrir-conta?corretora=tradequo" externo>
+          {t.p3.ctaAbrirTradeQuo}
+        </Botao>
         <Botao href="/app-mobile/accountopen" secundario>
           {t.p3.ctaUid}
         </Botao>

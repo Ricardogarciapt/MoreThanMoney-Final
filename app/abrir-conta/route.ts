@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { linkDoDia, contarClique } from '@/lib/broker-links'
+import { linkDoDia, contarClique, LINK_TRADEQUO } from '@/lib/broker-links'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +10,11 @@ export const dynamic = 'force-dynamic'
  * acrescentar um, ou corrigir um link partido é uma edição no painel — e não uma caça a links
  * espalhados por vinte sítios, alguns deles já impressos em imagens.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  // ?corretora=tradequo leva ao link fixo da TradeQuo; sem parâmetro segue a rotação PU Prime.
+  if (new URL(req.url).searchParams.get('corretora') === 'tradequo') {
+    return NextResponse.redirect(LINK_TRADEQUO, { status: 302 })
+  }
   const { url, id } = await linkDoDia()
   await contarClique(id)
   return NextResponse.redirect(url, { status: 302 })
