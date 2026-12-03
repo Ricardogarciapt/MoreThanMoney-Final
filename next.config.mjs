@@ -20,7 +20,7 @@ const nextConfig = {
     '/api/cursos/a-primeira-chave/material': ['./conteudo-privado/cursos/a-primeira-chave/**/*.pdf'],
   },
   outputFileTracingExcludes: {
-    '*': ['public/videos/**', 'public/**/*.mp4', 'public/**/*.mov'],
+    '*': ['public/videos/**', 'public/livros/**', 'public/**/*.mp4', 'public/**/*.mov'],
     // O formulário grátis só assina links: não precisa dos livros nem do public/ (passava os 250 MB).
     '/api/ebooks/[slug]/gratis': ['conteudo-privado/**', 'public/**'],
     // A rota PT lê o ficheiro com um caminho dinâmico (`ebooks/<slug>/…`), e o rastreio apanhava
