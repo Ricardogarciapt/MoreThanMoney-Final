@@ -22,6 +22,7 @@ import {
   autorizadoNaPessoal,
   CRIADOR_REELS_PESSOAL,
   CRIADOR_REELS_CLONE,
+  CRIADOR_REELS_FUNIL,
   tokenForAccount,
   publicCaption,
   type ScheduledPost,
@@ -230,6 +231,16 @@ export async function GET(request: NextRequest) {
       results.push({ id: row.id, status: "cancelled", reason: "conta pessoal" })
       continue
     }
+    // Reels do funil (excepção de 03/12): só saem como reel de teste. Se a conta perdeu os reels de
+    // teste, ficam em rascunho em vez de saírem para os seguidores.
+    if (row.created_by === CRIADOR_REELS_FUNIL && semTeste.has(String(row.ig_account_id))) {
+      await supabase
+        .from("social_scheduled_posts")
+        .update({ status: "draft", error: "Reels do funil só saem como reel de teste, e esta conta está sem teste.", updated_at: new Date().toISOString() })
+        .eq("id", row.id)
+      results.push({ id: row.id, status: "draft", reason: "funil sem reel de teste" })
+      continue
+    }
 
     const attempts = (row.attempts ?? 0) + 1
 
@@ -258,6 +269,7 @@ export async function GET(request: NextRequest) {
       // guardam uma reserva; a reserva (reserva_de) é a cópia que sai normal, para os seguidores, se o teste viralizar.
       trial: row.media_type === "REELS" && !row.reserva_de && !semTeste.has(String(row.ig_account_id)) && (row.ig_account_id === IG_ID.ricardo
         || row.created_by === CRIADOR_REELS_CLONE
+        || row.created_by === CRIADOR_REELS_FUNIL
         || (row.created_by === CRIADOR_REELS_PESSOAL && reelsRicardo?.teste)) ? "MANUAL" : null,
     }
 
