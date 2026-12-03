@@ -29,6 +29,10 @@ const nextConfig = {
     '/api/ebooks/[slug]': ['conteudo-privado/ebooks/*-en/**', 'conteudo-privado/ebooks/*-es/**', 'conteudo-privado/ebooks/*-fr/**', 'conteudo-privado/ebooks/*-de/**'],
     // A rota das traduções faz o mesmo ao contrário: o rastreio apanha os livros em PT.
     '/api/ebooks-traducoes/[slug]': LIVROS.map((s) => `conteudo-privado/ebooks/${s}/**`),
+    // O webhook do Telegram chega ao carrossel diário, que lê public/ com caminho dinâmico
+    // (publicoComoDataUri): o rastreio metia o public/ inteiro e passou os 250 MB (3/12). Só precisa
+    // de public/capas, public/reels e public/fonts; o resto é servido estático e sai da função.
+    '/api/telegram/webhook': ['public/social/**', 'public/downloads/**', 'public/skool/**', 'public/scanners/**', 'public/studio/**', 'public/rubenpereira/**', 'public/livros-gratis/**', 'public/marketplace/**', 'public/ricardogarcia/**', 'public/educador/**'],
   },
   eslint: {
     ignoreDuringBuilds: true,
