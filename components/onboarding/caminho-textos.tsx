@@ -74,6 +74,8 @@ export type Textos = {
     enganosTitulo: string
     enganos: string[]
     ctaAbrir: string
+    ctaAbrirTradeQuo: string
+    escolha: string
     ctaUid: string
     ctaTelegram: string
   }
@@ -142,8 +144,8 @@ const pt: Textos = {
     intro: (
       <>
         O <b>ganha enquanto aprendes</b> precisa de uma conta tua. É nela que os sinais e o MTM Auto trabalham
-        enquanto tu estudas. O dinheiro fica em teu nome na PU Prime, a nossa corretora parceira, e a MTM nunca
-        lhe toca.
+        enquanto tu estudas. O dinheiro fica em teu nome na corretora que escolheres, PU Prime ou TradeQuo, e a MTM
+        nunca lhe toca.
       </>
     ),
     notaVideo: null,
@@ -190,6 +192,8 @@ const pt: Textos = {
       "Deixar a verificação a meio e não conseguir depositar.",
     ],
     ctaAbrir: "Abrir conta na PU Prime",
+    ctaAbrirTradeQuo: "Abrir conta na TradeQuo",
+    escolha: "Podes abrir conta em qualquer uma das duas corretoras parceiras. Os passos acima seguem a PU Prime; na TradeQuo são parecidos. Por agora, o Premium sem mensalidade só se valida com conta PU Prime. A MoreThanMoney recebe uma comissão de referência das duas, sem custo extra para ti.",
     ctaUid: "Guardar o meu UID",
     ctaTelegram: "Validar no Telegram",
   },
@@ -289,7 +293,7 @@ const en: Textos = {
     intro: (
       <>
         <b>Earn while you learn</b> needs an account of your own. That's where the signals and MTM Auto work while
-        you study. The money stays in your name at PU Prime, our partner broker, and MTM never touches it.
+        you study. The money stays in your name at the broker you choose, PU Prime or TradeQuo, and MTM never touches it.
       </>
     ),
     notaVideo: null,
@@ -337,6 +341,8 @@ const en: Textos = {
       "Leaving verification half done and then being unable to deposit.",
     ],
     ctaAbrir: "Open a PU Prime account",
+    ctaAbrirTradeQuo: "Open a TradeQuo account",
+    escolha: "You can open an account with either of our two partner brokers. The steps above follow PU Prime; TradeQuo's are similar. For now, Premium with no monthly fee can only be validated with a PU Prime account. MoreThanMoney receives a referral commission from both, at no extra cost to you.",
     ctaUid: "Save my UID",
     ctaTelegram: "Verify on Telegram",
   },
@@ -436,8 +442,8 @@ const fr: Textos = {
     intro: (
       <>
         <b>Gagner pendant que tu apprends</b> demande un compte à ton nom. C'est là que les signaux et MTM Auto
-        travaillent pendant que tu étudies. L'argent reste à ton nom chez PU Prime, notre courtier partenaire, et
-        MTM n'y touche jamais.
+        travaillent pendant que tu étudies. L'argent reste à ton nom chez le courtier que tu choisis, PU Prime ou
+        TradeQuo, et MTM n'y touche jamais.
       </>
     ),
     notaVideo: "La vidéo est en anglais. Les étapes ci-dessous disent la même chose, en français.",
@@ -485,6 +491,8 @@ const fr: Textos = {
       "Laisser la vérification à moitié et ne plus pouvoir déposer.",
     ],
     ctaAbrir: "Ouvrir un compte PU Prime",
+    ctaAbrirTradeQuo: "Ouvrir un compte TradeQuo",
+    escolha: "Tu peux ouvrir un compte chez l'un ou l'autre de nos deux courtiers partenaires. Les étapes ci-dessus suivent PU Prime ; chez TradeQuo elles sont semblables. Pour l'instant, le Premium sans abonnement ne se valide qu'avec un compte PU Prime. MoreThanMoney reçoit une commission d'apport des deux, sans coût supplémentaire pour toi.",
     ctaUid: "Enregistrer mon UID",
     ctaTelegram: "Valider sur Telegram",
   },
@@ -585,8 +593,8 @@ const de: Textos = {
     intro: (
       <>
         <b>Verdienen, während du lernst</b> braucht ein eigenes Konto. Dort arbeiten die Signale und MTM Auto,
-        während du lernst. Das Geld bleibt auf deinen Namen bei PU Prime, unserem Partnerbroker, und MTM rührt es
-        nie an.
+        während du lernst. Das Geld bleibt auf deinen Namen bei dem Broker, den du wählst, PU Prime oder TradeQuo,
+        und MTM rührt es nie an.
       </>
     ),
     notaVideo: "Das Video ist auf Englisch. Die Schritte unten sagen dasselbe, auf Deutsch.",
@@ -634,6 +642,8 @@ const de: Textos = {
       "Die Prüfung halb fertig lassen und dann nicht einzahlen können.",
     ],
     ctaAbrir: "PU-Prime-Konto eröffnen",
+    ctaAbrirTradeQuo: "TradeQuo-Konto eröffnen",
+    escolha: "Du kannst bei einem unserer beiden Partnerbroker ein Konto eröffnen. Die Schritte oben folgen PU Prime; bei TradeQuo sind sie ähnlich. Premium ohne Monatsgebühr lässt sich derzeit nur mit einem PU-Prime-Konto bestätigen. MoreThanMoney erhält von beiden eine Vermittlungsprovision, ohne Mehrkosten für dich.",
     ctaUid: "Meine UID speichern",
     ctaTelegram: "Auf Telegram bestätigen",
   },
@@ -733,7 +743,7 @@ const it: Textos = {
     intro: (
       <>
         <b>Guadagnare mentre impari</b> richiede un conto tuo. È lì che i segnali e MTM Auto lavorano mentre tu
-        studi. Il denaro resta a tuo nome presso PU Prime, il nostro broker partner, e MTM non lo tocca mai.
+        studi. Il denaro resta a tuo nome presso il broker che scegli, PU Prime o TradeQuo, e MTM non lo tocca mai.
       </>
     ),
     notaVideo: "Il video è in inglese. I passi qui sotto dicono la stessa cosa, in italiano.",
@@ -781,6 +791,8 @@ const it: Textos = {
       "Lasciare la verifica a metà e non riuscire a depositare.",
     ],
     ctaAbrir: "Apri un conto PU Prime",
+    ctaAbrirTradeQuo: "Apri un conto TradeQuo",
+    escolha: "Puoi aprire un conto presso uno dei nostri due broker partner. I passi sopra seguono PU Prime; su TradeQuo sono simili. Per ora, il Premium senza canone si convalida solo con un conto PU Prime. MoreThanMoney riceve una commissione di segnalazione da entrambi, senza costi extra per te.",
     ctaUid: "Salva il mio UID",
     ctaTelegram: "Verifica su Telegram",
   },
@@ -880,7 +892,7 @@ const es: Textos = {
     intro: (
       <>
         <b>Ganar mientras aprendes</b> necesita una cuenta tuya. Es en ella donde las señales y MTM Auto trabajan
-        mientras tú estudias. El dinero está a tu nombre en PU Prime, nuestro bróker colaborador, y MTM nunca lo toca.
+        mientras tú estudias. El dinero está a tu nombre en el bróker que elijas, PU Prime o TradeQuo, y MTM nunca lo toca.
       </>
     ),
     notaVideo: "El vídeo está en inglés. Los pasos de abajo dicen lo mismo, en español.",
@@ -928,6 +940,8 @@ const es: Textos = {
       "Dejar la verificación a medias y no poder depositar.",
     ],
     ctaAbrir: "Abrir cuenta en PU Prime",
+    ctaAbrirTradeQuo: "Abrir cuenta en TradeQuo",
+    escolha: "Puedes abrir cuenta en cualquiera de nuestros dos brókers colaboradores. Los pasos de arriba siguen PU Prime; en TradeQuo son parecidos. Por ahora, el Premium sin cuota solo se valida con una cuenta PU Prime. MoreThanMoney recibe una comisión de referencia de los dos, sin coste extra para ti.",
     ctaUid: "Guardar mi UID",
     ctaTelegram: "Validar en Telegram",
   },
