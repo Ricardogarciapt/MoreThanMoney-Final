@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { fetchLinkPreview } from '@/lib/link-preview-fetch'
 import { backfillLinkPreviews } from '@/lib/social/link-preview'
 import { correrCicloSkool } from '@/lib/skool/ciclo'
+import { renovarSeNecessario } from '@/lib/skool/login'
 import { correrCanaisYoutube } from '@/lib/social/canais-youtube'
 import { correrBomDiaAida, bomDiaSkool } from '@/lib/aida/bom-dia'
 import { correrInteracaoAida } from '@/lib/aida/interacao'
@@ -27,6 +28,7 @@ export async function GET(request: NextRequest) {
       maximo: 20,
     })
     // Ciclo do Skool encadeado aqui (vercel.json no tecto de 100 crons). Nunca deixa cair o backfill.
+    await renovarSeNecessario().catch(() => null)
     const skool = await correrCicloSkool().catch((e) => ({ ok: false, erro: e instanceof Error ? e.message : String(e) }))
     // Canais de YouTube curados → feed da app (24/11). Erro nunca derruba o backfill nem o Skool.
     const canaisYoutube = await correrCanaisYoutube(getSupabaseAdmin()).catch((e) => [{ erro: e instanceof Error ? e.message : String(e) }])
