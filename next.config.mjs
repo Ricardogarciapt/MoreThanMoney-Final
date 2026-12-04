@@ -77,6 +77,8 @@ const nextConfig = {
         { source: '/rubenpereira/advento/', destination: '/rubenpereira/advento/index.html' },
         { source: '/rubenpereira/admin', destination: '/rubenpereira/admin/index.html' },
         { source: '/rubenpereira/admin/', destination: '/rubenpereira/admin/index.html' },
+        { source: '/rubenpereira/os', destination: '/rubenpereira/os/index.html' },
+        { source: '/rubenpereira/os/', destination: '/rubenpereira/os/index.html' },
         // Site próprio da app «Missão»; a app em si vive em /ricardogarcia/app.
         { source: '/missao', destination: '/missao/index.html' },
         { source: '/missao/', destination: '/missao/index.html' },
