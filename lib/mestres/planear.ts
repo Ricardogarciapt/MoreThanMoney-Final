@@ -142,8 +142,9 @@ export interface RotaDesejada {
 export function flagsDaContaAuto(c: Pick<ContaAutoSeguidora, 'espelhar_saidas' | 'be_ativo' | 'trailing_ativo' | 'sair_com_mestre'>): { copiar_parciais: boolean; copiar_modificacoes: boolean; fechar_com_origem: boolean } {
   if (c.sair_com_mestre === true) return { copiar_parciais: true, copiar_modificacoes: false, fechar_com_origem: true }
   const espelha = c.espelhar_saidas === true
-  const gereStop = c.be_ativo !== false || c.trailing_ativo !== false
-  return { copiar_parciais: espelha, copiar_modificacoes: espelha || !gereStop, fechar_com_origem: true }
+  // Pedido do Ricardo (04/12): todos os trailing stops da mestre são refletidos nas contas subscritoras,
+  // também quando a conta tem BE/trailing próprio ligado.
+  return { copiar_parciais: espelha, copiar_modificacoes: true, fechar_com_origem: true }
 }
 
 const FLAGS_SITE = { copiar_parciais: true, copiar_modificacoes: true, fechar_com_origem: true }

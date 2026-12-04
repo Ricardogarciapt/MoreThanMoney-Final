@@ -15,12 +15,13 @@
  */
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { IG_BRAND_ID, tokenForAccount } from '@/lib/instagram/publish'
+import { tokenGuardadoDaPagina } from '@/lib/meta/paginas-tokens'
 
 export type Mentora = 'iris' | 'ivy'
 
 export const MENTORAS: Record<Mentora, { pagina: string; arroba: string; nome: string }> = {
-  iris: { pagina: '61597203388272', arroba: 'iris.creatoros', nome: 'Íris · Creator OS' },
-  ivy: { pagina: '61597183169252', arroba: 'ivy.creatoros', nome: 'Ivy · Creator OS' },
+  iris: { pagina: '1468253676373736', arroba: 'iris.creatoros', nome: 'Íris · Creator OS' },
+  ivy: { pagina: '1502666206260029', arroba: 'ivy.creatoros', nome: 'Ivy · Creator OS' },
 }
 
 const GRAPH = 'https://graph.facebook.com/v21.0'
@@ -34,6 +35,10 @@ export function mentoraDoMarcador(igAccountId: string | null | undefined): Mento
 }
 
 async function tokenDaPagina(m: Mentora): Promise<string | undefined> {
+  // Ids Graph das Páginas (os 615… dos perfis novos dão erro no Graph). O token guardado pelo
+  // «Ligar com o Facebook» do /admin/social vem primeiro: o da Página MTM não tira tokens de outras.
+  const guardado = await tokenGuardadoDaPagina(MENTORAS[m].pagina)
+  if (guardado) return guardado
   const base = process.env.INSTAGRAM_TOKEN_MENTORAS?.trim() || (await tokenForAccount(IG_BRAND_ID))
   if (!base) return undefined
   try {

@@ -174,16 +174,17 @@ export async function entregarCompraDoMarketplace(session: Stripe.Checkout.Sessi
       if (ehEbook(base)) {
         const quem = session.customer_details.email
         const tok = assinarEbook(base, 365, quem)
-        const lk = (l: 'pt' | 'en' | 'es' | 'fr') => {
-          const s = l === 'pt' ? base : `${base}-${l}`
-          return ehEbook(s) ? linkEbook(s, tok) : linkEbook(base, tok)
+        // Só as línguas que o livro tem: um botão «Leer en español» que abre o PT engana o comprador.
+        const lk = (l: 'en' | 'es' | 'fr' | 'de') => {
+          const s = `${base}-${l}`
+          return ehEbook(s) ? { [l]: linkEbook(s, tok) } : {}
         }
         await sendEbookPurchaseEmail({
           to: quem,
           nome: session.customer_details.name ?? null,
           titulo: EBOOKS[base].titulo,
           linkBiblioteca: `${getSiteUrl()}/marketplace/biblioteca`,
-          links: { pt: lk('pt'), en: lk('en'), es: lk('es'), ...(ehEbook(`${base}-fr`) ? { fr: lk('fr') } : {}) },
+          links: { pt: linkEbook(base, tok), ...lk('en'), ...lk('es'), ...lk('fr'), ...lk('de') },
         }).catch((e) => console.warn('[marketplace] email do e-book não saiu:', session.id, e))
       }
     }

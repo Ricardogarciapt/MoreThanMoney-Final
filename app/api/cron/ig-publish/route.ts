@@ -22,11 +22,13 @@ import {
   autorizadoNaPessoal,
   CRIADOR_REELS_PESSOAL,
   CRIADOR_REELS_CLONE,
+  CRIADOR_REELS_FUNIL,
   tokenForAccount,
   publicCaption,
   type ScheduledPost,
 } from "@/lib/instagram/publish"
-import { espelharNoFacebook } from "@/lib/facebook/espelho"
+import { espelharNoFacebook, publicarNumaPagina } from "@/lib/facebook/espelho"
+import { FB_CIRCLEHUB } from "@/lib/carrossel-diario/motor"
 import { CHAVE_AUTO_PUBLICAR, lerAutoPublicar } from "@/lib/agentes/social-agente"
 import { lerInterruptor } from "@/lib/carrossel-diario/interruptor"
 import { lerInterruptorReels, type EstadoReelsRicardo } from "@/lib/reels-ricardo/interruptor"
@@ -148,6 +150,38 @@ export async function GET(request: NextRequest) {
       row.ig_username = MENTORAS[mentora].arroba
       await supabase.from("social_scheduled_posts").update({ ig_account_id: idReal, ig_username: row.ig_username }).eq("id", row.id)
     }
+    // Circle Hub sem Instagram ligado à Página: sai só na Página do Facebook. Com a ligação feita,
+    // passa a ser um post normal do @circlehub.online (e o espelho leva-o à Página).
+    if (row.ig_account_id === FB_CIRCLEHUB) {
+      const ch = await import("@/lib/circlehub/instagram")
+      const idIg = await ch.idInstagramCircleHub().catch(() => null)
+      if (idIg) {
+        row.ig_account_id = idIg
+        row.ig_username = ch.ARROBA_CIRCLEHUB
+        await supabase.from("social_scheduled_posts").update({ ig_account_id: idIg, ig_username: row.ig_username }).eq("id", row.id)
+      } else {
+        const tentativas = (row.attempts ?? 0) + 1
+        try {
+          const token = await ch.tokenCircleHub()
+          if (!token) throw new Error("sem token da Página Circle Hub")
+          const fb = await publicarNumaPagina({ pagina: ch.PAGINA_CIRCLEHUB, nome: "Circle Hub" }, row, String(row.caption ?? "").replace(/free guide in the link in bio\.?/i, "free guide: https://circlhub.online/en/guia/"), token)
+          if (!fb.ok) throw new Error(fb.erro)
+          await supabase
+            .from("social_scheduled_posts")
+            .update({ status: "published", published_media_id: fb.id, permalink: `https://www.facebook.com/${fb.id}`, attempts: tentativas, error: null, updated_at: new Date().toISOString() })
+            .eq("id", row.id)
+          results.push({ id: row.id, account: "facebook:circlehub", status: "published", facebook: fb.id })
+        } catch (e: any) {
+          const falhou = tentativas >= MAX_ATTEMPTS
+          await supabase
+            .from("social_scheduled_posts")
+            .update({ status: falhou ? "failed" : "approved", attempts: tentativas, error: `Página Circle Hub: ${String(e?.message || e).slice(0, 400)}`, updated_at: new Date().toISOString() })
+            .eq("id", row.id)
+          results.push({ id: row.id, status: falhou ? "failed" : "retry", error: String(e?.message || e) })
+        }
+        continue
+      }
+    }
     if (String(row.created_by || "").startsWith("agente:") && !autoAgentes.ligado) {
       await supabase
         .from("social_scheduled_posts")
@@ -197,6 +231,16 @@ export async function GET(request: NextRequest) {
       results.push({ id: row.id, status: "cancelled", reason: "conta pessoal" })
       continue
     }
+    // Reels do funil (excepção de 03/12): só saem como reel de teste. Se a conta perdeu os reels de
+    // teste, ficam em rascunho em vez de saírem para os seguidores.
+    if (row.created_by === CRIADOR_REELS_FUNIL && semTeste.has(String(row.ig_account_id))) {
+      await supabase
+        .from("social_scheduled_posts")
+        .update({ status: "draft", error: "Reels do funil só saem como reel de teste, e esta conta está sem teste.", updated_at: new Date().toISOString() })
+        .eq("id", row.id)
+      results.push({ id: row.id, status: "draft", reason: "funil sem reel de teste" })
+      continue
+    }
 
     const attempts = (row.attempts ?? 0) + 1
 
@@ -225,6 +269,7 @@ export async function GET(request: NextRequest) {
       // guardam uma reserva; a reserva (reserva_de) é a cópia que sai normal, para os seguidores, se o teste viralizar.
       trial: row.media_type === "REELS" && !row.reserva_de && !semTeste.has(String(row.ig_account_id)) && (row.ig_account_id === IG_ID.ricardo
         || row.created_by === CRIADOR_REELS_CLONE
+        || row.created_by === CRIADOR_REELS_FUNIL
         || (row.created_by === CRIADOR_REELS_PESSOAL && reelsRicardo?.teste)) ? "MANUAL" : null,
     }
 

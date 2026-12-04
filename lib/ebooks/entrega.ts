@@ -12,7 +12,7 @@ import fs from 'node:fs/promises'
 import { createReadStream } from 'node:fs'
 import { Readable } from 'node:stream'
 import path from 'node:path'
-import { ehEbook, partesEbook, verificarEbook } from '@/lib/ebooks/acesso'
+import { EBOOKS, ehEbook, partesEbook, verificarEbook } from '@/lib/ebooks/acesso'
 import { temAcessoAoProduto } from '@/lib/marketplace/regras'
 import { comprasDoMembro } from '@/lib/marketplace/servidor'
 import { sessaoDoMembro } from '@/lib/marketplace/sessao'
@@ -45,7 +45,8 @@ const NOMES: Record<string, string> = {
   'guia-dos-scanners-es': 'La Guia de los Scanners MTM - Ricardo Garcia',
 }
 const disposicao = (slug: string) => {
-  const nome = NOMES[slug] ?? slug
+  const livro = ehEbook(slug) ? EBOOKS[slug] : null
+  const nome = NOMES[slug] ?? (livro ? `${livro.titulo} - ${livro.autor}` : slug)
   const ascii = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w .-]/g, '').replace(/\s+/g, ' ').trim()
   return `attachment; filename="${ascii}.pdf"; filename*=UTF-8''${encodeURIComponent(nome)}.pdf`
 }
@@ -57,10 +58,13 @@ async function podeAbrir(req: NextRequest, slug: string): Promise<boolean> {
   if (verificarEbook(t, slug) || verificarEbook(t, base)) return true
   const sessao = await sessaoDoMembro(req)
   if (!sessao) return false
-  const { data: produto } = await getSupabaseAdmin().from('marketplace_produtos').select('id').eq('slug', base).maybeSingle()
-  if (!produto) return false
+  // Há livros vendidos como produto único (a ficha PT abre todas as línguas) e livros em que cada
+  // língua é uma variante com ficha própria (Circle Hub: PT e EN no mesmo grupo). Vale qualquer das duas.
+  const { data: produtos } = await getSupabaseAdmin().from('marketplace_produtos').select('id').in('slug', [...new Set([slug, base])])
+  if (!produtos?.length) return false
   const compras = await comprasDoMembro(sessao.userId)
-  return temAcessoAoProduto(compras, produto.id as string, new Date().toISOString(), sessao.perfil)
+  const agora = new Date().toISOString()
+  return produtos.some((p) => temAcessoAoProduto(compras, p.id as string, agora, sessao.perfil))
 }
 
 export async function entregarEbook(req: NextRequest, slug: string, rota: string) {
@@ -71,8 +75,11 @@ export async function entregarEbook(req: NextRequest, slug: string, rota: string
     return NextResponse.redirect(new URL(`/marketplace/${partesEbook(slug).base}?ebook=sem-acesso&next=${volta}`, req.url))
   }
 
-  const pdf = req.nextUrl.searchParams.get('f') === 'pdf'
-  const ficheiro = path.join(process.cwd(), 'conteudo-privado', 'ebooks', slug, `${slug}.${pdf ? 'pdf' : 'html'}`)
+  const pasta = path.join(process.cwd(), 'conteudo-privado', 'ebooks', slug)
+  let pdf = req.nextUrl.searchParams.get('f') === 'pdf'
+  // Livros que só existem em PDF (Circle Hub): o link sem ?f=pdf abre o PDF em vez de dar erro.
+  if (!pdf) pdf = !(await fs.stat(path.join(pasta, `${slug}.html`)).then(() => true, () => false))
+  const ficheiro = path.join(pasta, `${slug}.${pdf ? 'pdf' : 'html'}`)
   try {
     // em stream: os PDFs ilustrados passam os 4,5 MB de resposta de uma função quando vão de uma só vez
     const { size } = await fs.stat(ficheiro)

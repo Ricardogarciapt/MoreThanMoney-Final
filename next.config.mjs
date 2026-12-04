@@ -1,8 +1,15 @@
 import { withOpinlyConfig } from '@opinly/next'
 
 // E-books entregues por /api/ebooks (PT) e /api/ebooks-traducoes (EN/ES). Livro novo: acrescentar aqui.
-const LIVROS = ['destrui-tudo-e-ainda-bem', 'a-primeira-chave', 'so-as-maos', 'o-metodo-frio', 'a-decisao-que-adias', 'o-primeiro-passo', 'o-plano-de-3-passos', 'guia-dos-scanners']
+const LIVROS = ['destrui-tudo-e-ainda-bem', 'a-primeira-chave', 'so-as-maos', 'o-metodo-frio', 'a-decisao-que-adias', 'o-primeiro-passo', 'o-plano-de-3-passos', 'guia-dos-scanners',
+  // Circle Hub (só PDF, PT + EN)
+  'circlehub-forex-sem-misterio', 'circlehub-ouro-xau-usd', 'circlehub-defy-volatilidade-medida', 'circlehub-trendshot-seguir-tendencia', 'circlehub-mente-e-risco', 'circlehub-desafios-prop-firm']
 const servidos = (slugs) => slugs.flatMap((s) => [`./conteudo-privado/ebooks/${s}/${s}.html`, `./conteudo-privado/ebooks/${s}/${s}.pdf`])
+
+// Pastas do public/ que só se servem estáticas. Rotas que leem o public/ com caminho dinâmico
+// (carrossel diário → publicoComoDataUri) levavam-nas todas para a função; ficam lá só capas, reels,
+// fonts e certificados, que são os que se leem do disco.
+const PUBLIC_PESADO = ['public/skool/**', 'public/scanners/**', 'public/studio/**', 'public/rubenpereira/**', 'public/livros-gratis/**', 'public/marketplace/**', 'public/ricardogarcia/**', 'public/educador/**', 'public/educadores/**', 'public/testimonials/**', 'public/canais/**', 'public/youtube/**']
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -13,18 +20,20 @@ const nextConfig = {
   // separadas: tudo junto dava 360 MB e a Vercel recusa funções acima de 250 MB.
   outputFileTracingIncludes: {
     '/api/ebooks/[slug]': servidos(LIVROS),
-    '/api/ebooks-traducoes/[slug]': servidos([...LIVROS.flatMap((l) => [`${l}-en`, `${l}-es`]), 'a-primeira-chave-fr']),
+    '/api/ebooks-traducoes/[slug]': servidos(LIVROS.flatMap((l) => [`${l}-en`, `${l}-es`, `${l}-fr`, `${l}-de`])),
     // material do curso do Ruben (slides, caderno e guia nas 4 línguas, ~31 MB): só sai pela rota com acesso
     '/api/cursos/a-primeira-chave/material': ['./conteudo-privado/cursos/a-primeira-chave/**/*.pdf'],
   },
   outputFileTracingExcludes: {
-    '*': ['public/videos/**', 'public/**/*.mp4', 'public/**/*.mov'],
+    // public/social (imagens das redes, servidas pelo raw/estático) e public/downloads (APKs) nunca se leem
+    // do disco numa função: no rastreio levavam o webhook do Telegram e o assistente de marketing acima dos 250 MB (3/12).
+    '*': ['public/videos/**', 'public/livros/**', 'public/social/**', 'public/downloads/**', 'public/**/*.mp4', 'public/**/*.mov', ...PUBLIC_PESADO],
     // O formulário grátis só assina links: não precisa dos livros nem do public/ (passava os 250 MB).
     '/api/ebooks/[slug]/gratis': ['conteudo-privado/**', 'public/**'],
     // A rota PT lê o ficheiro com um caminho dinâmico (`ebooks/<slug>/…`), e o rastreio apanhava
     // TODAS as versões (-en, -es, -fr) em cada função: 253 MB, acima do limite de 250 MB. Estas
     // versões têm as suas próprias rotas (/api/ebooks-traducoes), por isso saem daqui.
-    '/api/ebooks/[slug]': ['conteudo-privado/ebooks/*-en/**', 'conteudo-privado/ebooks/*-es/**', 'conteudo-privado/ebooks/*-fr/**'],
+    '/api/ebooks/[slug]': ['conteudo-privado/ebooks/*-en/**', 'conteudo-privado/ebooks/*-es/**', 'conteudo-privado/ebooks/*-fr/**', 'conteudo-privado/ebooks/*-de/**'],
     // A rota das traduções faz o mesmo ao contrário: o rastreio apanha os livros em PT.
     '/api/ebooks-traducoes/[slug]': LIVROS.map((s) => `conteudo-privado/ebooks/${s}/**`),
   },

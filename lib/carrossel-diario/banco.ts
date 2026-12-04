@@ -556,6 +556,27 @@ export const BANCO_CIRCLEHUB: Carrossel[] = [
       'Pick one session and learn it',
     ]),
   ),
+  c(
+    'ch003-where-the-stop-goes',
+    'circlehub',
+    'risk management',
+    [
+      { linha: 'Most stops are in the wrong place', titulo: 'Where the stop goes' },
+      { linha: 'The question', titulo: 'When am I wrong?', corpo: 'A stop is not a number you can afford to lose. It is the price where the reason for the trade no longer exists.' },
+      { linha: 'Use structure', titulo: 'Beyond the level', corpo: 'Put it beyond the swing high or low that defines the idea, not exactly on it. Obvious levels get tested.' },
+      { linha: 'Leave room', titulo: 'Spread and noise', corpo: 'Add a small buffer for the spread and normal movement. On gold, a few dollars of noise is ordinary.' },
+      { linha: 'Then size it', titulo: 'Distance sets the lot', corpo: 'A wider stop means a smaller lot for the same risk. The stop decides the size, never the other way round.' },
+      { linha: 'Never widen it', titulo: 'No second chances', corpo: 'Moving the stop further away after entry turns a planned loss into an unplanned one.' },
+      { linha: 'Take this with you', titulo: 'Plan, then click', corpo: 'Write entry, stop and target before you open the trade. If you cannot say where you are wrong, there is no trade.' },
+    ],
+    legendaCircleHub('A stop-loss is not about how much you can lose. It is about where your idea stops making sense.', [
+      'The stop marks where the idea is wrong',
+      'Place it beyond structure, not on it',
+      'Leave room for spread and noise',
+      'Stop distance decides the lot size',
+      'Never widen a stop after entry',
+    ]),
+  ),
 ]
 
 export const BANCO: Record<Perfil, Carrossel[]> = { ricardo: BANCO_RICARDO, mtm: BANCO_MTM, circlehub: BANCO_CIRCLEHUB }

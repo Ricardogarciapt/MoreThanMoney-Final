@@ -430,9 +430,14 @@ function PassoCorretora({
         </ul>
       </div>
 
+      <p className="mt-4 text-[13px] leading-relaxed text-[#d9cfb6]">{t.p3.escolha}</p>
+
       <div className="mt-4 flex flex-wrap gap-2">
         <Botao href="/abrir-conta" externo>
           {t.p3.ctaAbrir}
+        </Botao>
+        <Botao href="/abrir-conta?corretora=tradequo" externo>
+          {t.p3.ctaAbrirTradeQuo}
         </Botao>
         <Botao href="/app-mobile/accountopen" secundario>
           {t.p3.ctaUid}

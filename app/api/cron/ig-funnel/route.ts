@@ -9,6 +9,8 @@ import { isCronAuthorized } from "@/lib/cron-auth"
 import { runIgFunnel } from "@/lib/instagram/funnel"
 import { reenviarDmsPorSair } from "@/lib/instagram/setter"
 import { runFbFunil } from "@/lib/facebook/funil-paginas"
+import { runFunilCircleHub } from "@/lib/circlehub/funil-instagram"
+import { runFunilMentoras } from "@/lib/mentoras/funil-instagram"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 120
@@ -25,8 +27,14 @@ export async function GET(request: NextRequest) {
   // As Páginas do Facebook (MTM e Ricardo Garcia) com as mesmas palavras-chave (lib/facebook/funil-paginas.ts).
   let facebook: Awaited<ReturnType<typeof runFbFunil>> = []
   try { facebook = await runFbFunil() } catch (e) { console.error("[ig-funnel] facebook:", e) }
+  // O @circlehub.online, em inglês e com links do Circle Hub (lib/circlehub/funil-instagram.ts).
+  let circlehub: Awaited<ReturnType<typeof runFunilCircleHub>> | null = null
+  try { circlehub = await runFunilCircleHub() } catch (e) { console.error("[ig-funnel] circlehub:", e) }
+  // Íris e Ivy: os 3 guiões do portefólio UGC por DM a quem comenta a palavra (lib/mentoras/funil-instagram.ts).
+  let mentoras: Awaited<ReturnType<typeof runFunilMentoras>> = []
+  try { mentoras = await runFunilMentoras() } catch (e) { console.error("[ig-funnel] mentoras:", e) }
   const dms = result.accounts.reduce((s, a) => s + a.dmsSent, 0)
   const leads = result.accounts.reduce((s, a) => s + a.leads, 0)
-  console.log(`[ig-funnel] leads=${leads} dms=${dms} ::`, JSON.stringify(result.accounts), "facebook:", JSON.stringify(facebook))
-  return NextResponse.json({ leads, dms, reenvio, facebook, ...result })
+  console.log(`[ig-funnel] leads=${leads} dms=${dms} ::`, JSON.stringify(result.accounts), "facebook:", JSON.stringify(facebook), "circlehub:", JSON.stringify(circlehub), "mentoras:", JSON.stringify(mentoras))
+  return NextResponse.json({ leads, dms, reenvio, facebook, circlehub, mentoras, ...result })
 }

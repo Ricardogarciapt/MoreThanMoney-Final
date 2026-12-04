@@ -86,6 +86,19 @@ export function TokensInstagram() {
 
       {erro && <p className="mb-2 text-xs text-red-400">{erro}</p>}
 
+      <div className="mb-3 rounded-lg border bg-white/[0.03] p-3 text-xs text-zinc-300">
+        <p className="mb-2">
+          Páginas com Instagram próprio (Circle Hub, Íris, Ivy): um clique liga-as todas ao motor. Entras com a
+          tua conta do Facebook e o site guarda o token de cada Página que geres.
+        </p>
+        <a
+          href="/api/admin/meta/ligar"
+          className="inline-block rounded-lg bg-[#1877F2] px-3 py-1.5 font-medium text-white hover:opacity-90"
+        >
+          Ligar com o Facebook
+        </a>
+      </div>
+
       <div className="space-y-3">
         {contas.map((c) => {
           const faltam = c.permissoes?.length ? PERMISSOES_PRECISAS.filter((p) => !c.permissoes?.includes(p)) : []

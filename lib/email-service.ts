@@ -183,7 +183,7 @@ export async function sendEbookPurchaseEmail(p: {
   nome?: string | null
   titulo: string
   linkBiblioteca: string
-  links: { pt: string; en: string; es: string; fr?: string }
+  links: { pt: string; en?: string; es?: string; fr?: string; de?: string }
 }) {
   const ouro = '#D2A63C'
   const btn = (href: string, txt: string) =>
@@ -194,11 +194,12 @@ export async function sendEbookPurchaseEmail(p: {
   const html = `<div style="font-family:Arial,sans-serif;background:#0b0b0d;color:#eee;padding:28px;border-radius:14px;max-width:600px">
 <h1 style="color:#E9C46A;font-size:22px;margin:0 0 6px">«${p.titulo}»</h1>
 ${bloco(`Obrigado${ola}!`, 'O teu livro está pronto. Abre-o já no link abaixo (válido por um ano) ou, quando quiseres, na tua Biblioteca, com a conta com que compraste.', 'Ler em português', p.links.pt, 'A minha Biblioteca')}
-${bloco('English', 'Your book is ready. Open it with the link below (valid for one year) or anytime in your Library.', 'Read in English', p.links.en, 'My Library')}
-${bloco('Español', 'Tu libro está listo. Ábrelo con el enlace de abajo (válido un año) o cuando quieras en tu Biblioteca.', 'Leer en español', p.links.es, 'Mi Biblioteca')}
+${p.links.en ? bloco('English', 'Your book is ready. Open it with the link below (valid for one year) or anytime in your Library.', 'Read in English', p.links.en, 'My Library') : ''}
+${p.links.es ? bloco('Español', 'Tu libro está listo. Ábrelo con el enlace de abajo (válido un año) o cuando quieras en tu Biblioteca.', 'Leer en español', p.links.es, 'Mi Biblioteca') : ''}
 ${p.links.fr ? bloco('Français', 'Ton livre est prêt. Ouvre-le avec le lien ci-dessous (valable un an) ou quand tu veux dans ta Bibliothèque.', 'Lire en français', p.links.fr, 'Ma Bibliothèque') : ''}
+${p.links.de ? bloco('Deutsch', 'Dein Buch ist fertig. Öffne es über den Link unten (ein Jahr gültig) oder jederzeit in deiner Bibliothek.', 'Auf Deutsch lesen', p.links.de, 'Meine Bibliothek') : ''}
 <p style="margin:28px 0 0;font-size:12px;color:#999">Conteúdo educativo, não constitui consultoria financeira. · MoreThanMoney.pt</p></div>`
-  await sendHtmlMail(p.to, `O teu livro: «${p.titulo}» · Your book · Tu libro`, html)
+  await sendHtmlMail(p.to, `O teu livro: «${p.titulo}» · Your book${p.links.es ? ' · Tu libro' : ''}`, html)
 }
 
 /**
