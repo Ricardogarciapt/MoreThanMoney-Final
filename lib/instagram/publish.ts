@@ -81,10 +81,18 @@ export const CRIADOR_REELS_CLONE = "estudio-clone:ricardo"
  * (/mnt/project-files/destaques-instagram), metidas na fila uma a uma, pela ordem dos destaques.
  */
 export const CRIADOR_DESTAQUES_PESSOAL = "destaques:ricardo"
+/**
+ * Quinta excepção, escolhida pelo Ricardo a 03/12/2026 22:55 no cartão «Deixo os reels do funil
+ * publicarem sozinhos no teu @ricardogarciapt?» → «Sim, abre exceção de teste». Só REELS do funil
+ * diário (fotos do álbum «Reels para Funil» + narração), e saem SEMPRE como reel de teste (trial
+ * MANUAL, só a não seguidores): a passagem aos seguidores é decisão dele na app.
+ */
+export const CRIADOR_REELS_FUNIL = "reels-funil:ricardo"
 export function autorizadoNaPessoal(row: { created_by?: string | null; media_type?: string | null }): boolean {
   if (row.created_by === CRIADOR_AUTORIZADO_PESSOAL && row.media_type === "CAROUSEL") return true
   if (row.created_by === CRIADOR_DESTAQUES_PESSOAL && row.media_type === "STORIES") return true
   if (row.created_by === CRIADOR_REELS_CLONE && row.media_type === "REELS") return true
+  if (row.created_by === CRIADOR_REELS_FUNIL && row.media_type === "REELS") return true
   return row.created_by === CRIADOR_REELS_PESSOAL && row.media_type === "REELS"
 }
 
