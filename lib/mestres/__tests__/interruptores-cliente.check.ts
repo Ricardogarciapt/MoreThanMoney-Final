@@ -44,7 +44,7 @@ async function main() {
     const plano = planoDeEscrita(semEspelho.rotas, [existente])
     assert.equal(plano.actualizar.length, 1)
     assert.equal(plano.actualizar[0].patch.copiar_parciais, false)
-    assert.equal(plano.actualizar[0].patch.copiar_modificacoes, false)
+    assert.equal(plano.actualizar[0].patch.copiar_modificacoes, undefined, 'modificações já true → não se reescreve')
     assert.equal(planoDeEscrita(comEspelho.rotas, [existente]).actualizar.length, 0, 'igual → nada a escrever')
   })
   // o motor obedece: parcial da mestre com copiar_parciais=false → saltado; true → fecha a proporção
@@ -72,7 +72,8 @@ async function main() {
     const modificar: EventoCopia = { ...parcial, id: 2, tipo: 'modify', payload: { symbol: 'XAUUSD', direcao: 'buy', volume: 1, preco: 2000, sl: 2000, tp: 2010 }, chave: chaveEvento(rotaBase.id, 'M1', 'modify', 2) }
     log.length = 0
     const beProprio = await processarEventoCopia(modificar, { ...rotaBase, ...flagsDaContaAuto({ espelhar_saidas: false, be_ativo: true }) }, loja(copiaAberta()), escritor, op)
-    assert.equal(beProprio.resultado, 'saltado'); assert.equal(log.length, 0, 'BE próprio ligado: o SL da mestre não se copia (duas mãos no mesmo stop)')
+    assert.equal(beProprio.resultado, 'ok'); assert.equal(log.length, 1, 'BE próprio ligado: o SL da mestre copia-se mesmo assim (pedido 04/12)')
+    log.length = 0
     const semBe = await processarEventoCopia(modificar, { ...rotaBase, ...flagsDaContaAuto({ espelhar_saidas: false, be_ativo: false, trailing_ativo: false }) }, loja(copiaAberta()), escritor, op)
     assert.equal(semBe.resultado, 'ok'); assert.equal(log.length, 1)
   })
