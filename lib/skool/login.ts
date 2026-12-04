@@ -15,7 +15,14 @@ import { guardarSessao, lerSessao } from './cliente'
  */
 
 const WWW = 'https://www.skool.com'
-const ENDPOINT_LOGIN = `${WWW}/api/auth/login` // NÃO VERIFICADO — confirmar no primeiro teste
+// NÃO VERIFICADOS: o `/api/auth/login` deu 404 no primeiro teste. Experimentam-se por ordem e
+// ignora-se o 404; o primeiro que não seja 404 é o que se usa, e fica registado no erro se falhar.
+const ENDPOINTS_LOGIN = [
+  'https://api2.skool.com/login',
+  'https://api2.skool.com/auth/login',
+  'https://api2.skool.com/api/auth/login',
+  `${WWW}/api/auth/login`,
+]
 const CHAVE_LOGIN = 'skool_login'
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -50,19 +57,25 @@ async function lerCredenciaisSkool(): Promise<CredenciaisSkool | null> {
 
 /** Faz o login e devolve o cabeçalho Cookie (auth_token, client_id, aws-waf-token). */
 export async function entrarNoSkool(c: CredenciaisSkool): Promise<string> {
-  const res = await fetch(ENDPOINT_LOGIN, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'user-agent': UA, origin: WWW, referer: `${WWW}/login` },
-    body: JSON.stringify({ email: c.email, password: c.password }),
-    redirect: 'manual',
-    signal: AbortSignal.timeout(20_000),
-  })
-  if (res.status === 403) throw new Error('O Skool recusou o login por HTTP (WAF). Precisa de renovação pelo browser.')
-  if (!res.ok) throw new Error(`Login no Skool falhou (HTTP ${res.status}).`)
-  const pares = (res.headers.getSetCookie?.() ?? []).map((s) => s.split(';')[0].trim())
-  const uteis = pares.filter((p) => /^(auth_token|client_id|aws-waf-token)=/.test(p))
-  if (!uteis.some((p) => p.startsWith('auth_token='))) throw new Error('O Skool não devolveu auth_token no login.')
-  return uteis.join('; ')
+  const tentados: string[] = []
+  for (const url of ENDPOINTS_LOGIN) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': UA, origin: WWW, referer: `${WWW}/login` },
+      body: JSON.stringify({ email: c.email, password: c.password }),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(20_000),
+    })
+    tentados.push(`${url.replace(/^https:\/\//, '')} → ${res.status}`)
+    if (res.status === 404) continue
+    if (res.status === 403) throw new Error(`O Skool recusou o login por HTTP (WAF). Tentados: ${tentados.join('; ')}`)
+    if (!res.ok) throw new Error(`Login no Skool falhou. Tentados: ${tentados.join('; ')}`)
+    const pares = (res.headers.getSetCookie?.() ?? []).map((s) => s.split(';')[0].trim())
+    const uteis = pares.filter((p) => /^(auth_token|client_id|aws-waf-token)=/.test(p))
+    if (!uteis.some((p) => p.startsWith('auth_token='))) throw new Error(`O Skool respondeu sem auth_token. Tentados: ${tentados.join('; ')}`)
+    return uteis.join('; ')
+  }
+  throw new Error(`Nenhum endereço de login do Skool existe (todos 404). Tentados: ${tentados.join('; ')}`)
 }
 
 /** Renova a sessão com as credenciais guardadas e grava o cookie novo. */
