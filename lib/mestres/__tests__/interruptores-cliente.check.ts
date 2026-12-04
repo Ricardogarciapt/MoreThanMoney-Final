@@ -26,10 +26,10 @@ const sub = { id: 's1', user_id: 'u1', provider_id: EST.providerId, ativo: true,
 
 async function main() {
   await ok(() => {
-    assert.deepEqual(flagsDaContaAuto({ espelhar_saidas: false, be_ativo: true, trailing_ativo: true }), { copiar_parciais: false, copiar_modificacoes: false, fechar_com_origem: true })
+    assert.deepEqual(flagsDaContaAuto({ espelhar_saidas: false, be_ativo: true, trailing_ativo: true }), { copiar_parciais: false, copiar_modificacoes: true, fechar_com_origem: true }, 'trailing da mestre sempre refletido (pedido 04/12)')
     assert.deepEqual(flagsDaContaAuto({ espelhar_saidas: true, be_ativo: true, trailing_ativo: true }), { copiar_parciais: true, copiar_modificacoes: true, fechar_com_origem: true })
     assert.deepEqual(flagsDaContaAuto({ espelhar_saidas: false, be_ativo: false, trailing_ativo: false }), { copiar_parciais: false, copiar_modificacoes: true, fechar_com_origem: true })
-    assert.deepEqual(flagsDaContaAuto({}), { copiar_parciais: false, copiar_modificacoes: false, fechar_com_origem: true }, 'por omissão: copiar a estratégia, BE/trailing ligados')
+    assert.deepEqual(flagsDaContaAuto({}), { copiar_parciais: false, copiar_modificacoes: true, fechar_com_origem: true }, 'por omissão: copiar a estratégia, modificações da mestre sempre copiadas')
     assert.deepEqual(flagsDaContaAuto({ espelhar_saidas: true, be_ativo: true, trailing_ativo: true, sair_com_mestre: true }), { copiar_parciais: true, copiar_modificacoes: false, fechar_com_origem: true }, 'sair com a mestre: parciais e fecho sim, trailing não')
   })
   // planeamento: a rota auto: nasce com as flags do cliente
