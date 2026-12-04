@@ -48,10 +48,25 @@ export async function GET(request: NextRequest) {
 
   const documentos = await pedir('/documents/?per_page=1')
   const registos = await pedir('/registers/')
+  // Ids e nomes (sem dados de clientes) para preencher VENDUS_REGISTER_ID e VENDUS_PAYMENT_METHOD_ID.
+  const listar = async (caminho: string) => {
+    try {
+      const r = await fetch(`${BASE}${caminho}`, { headers: { Authorization: auth, Accept: 'application/json' }, cache: 'no-store' })
+      const j = await r.json().catch(() => null)
+      if (!Array.isArray(j)) return { status: r.status, itens: [] as Array<{ id: string; nome: string }> }
+      return { status: r.status, itens: j.slice(0, 50).map((x: any) => ({ id: String(x?.id ?? ''), nome: String(x?.name ?? x?.title ?? x?.description ?? '') })) }
+    } catch {
+      return { status: 0, itens: [] as Array<{ id: string; nome: string }> }
+    }
+  }
+  const meiosPagamento = await listar('/paymentmethods/')
+  const registosIds = await listar('/registers/')
   return NextResponse.json({
     ok: documentos.status === 200,
     documentos,
     registos,
+    registos_ids: registosIds,
+    meios_pagamento: meiosPagamento,
     nota: 'Só leitura. Nenhum documento foi criado.',
   })
 }

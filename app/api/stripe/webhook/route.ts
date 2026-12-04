@@ -1,7 +1,8 @@
 // /api/stripe/webhook/route.ts
 // Handles all Stripe webhook events — subscriptions, payments, cancellations
 
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
+import { chargeDoEvento, emissaoAtiva, emitirFaturaDoPagamento } from '@/lib/vendus/emitir'
 import { registarUsoCupao } from '@/lib/cupoes-usos'
 import Stripe from 'stripe'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
@@ -208,6 +209,15 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error(`Error processing ${event.type}:`, err)
     return NextResponse.json({ error: 'Processing failed' }, { status: 500 })
+  }
+
+  // Fatura-recibo no Vendus: depois da resposta ao Stripe, e só com VENDUS_EMISSAO_ATIVA=1.
+  if (emissaoAtiva() && (event.type === 'invoice.payment_succeeded' || event.type === 'checkout.session.completed')) {
+    after(async () => {
+      const stripeCliente = getStripeClient()
+      const charge = await chargeDoEvento(stripeCliente, event)
+      if (charge) await emitirFaturaDoPagamento(stripeCliente, getSupabaseAdmin(), charge)
+    })
   }
 
   return NextResponse.json({ received: true })
