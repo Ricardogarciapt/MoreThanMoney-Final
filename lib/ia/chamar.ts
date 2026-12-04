@@ -27,7 +27,7 @@
  * que a guarda `chamar.check.ts` prova com fornecedores falsos.
  */
 import { anthropic } from './fornecedores/anthropic'
-import { cerebras, mistral, openrouter } from './fornecedores/compativel'
+import { cerebras, openrouter } from './fornecedores/compativel'
 import { gemini } from './fornecedores/gemini'
 import { groq } from './fornecedores/groq'
 import { ollama } from './fornecedores/ollama'
@@ -48,8 +48,9 @@ export { ErroIA, ErroFornecedor } from './tipos'
  *  · fundo (crons/lotes): os de quota LARGA primeiro e o Groq/Gemini no fim, para os crons nunca
  *    esgotarem o que os clientes usam.
  */
-export const CADEIA_GRATIS: Fornecedor[] = [groq, cerebras, gemini, openrouter, mistral, ollama]
-export const CADEIA_GRATIS_FUNDO: Fornecedor[] = [cerebras, openrouter, mistral, gemini, groq, ollama]
+// Mistral fora das cadeias grátis (03/12/2026): com chave sem subscrição devolve 402 e não é grátis.
+export const CADEIA_GRATIS: Fornecedor[] = [groq, cerebras, gemini, openrouter, ollama]
+export const CADEIA_GRATIS_FUNDO: Fornecedor[] = [cerebras, openrouter, gemini, groq, ollama]
 
 /** A ordem oficial. Mudar a ordem é mudar aqui — e explicar no cabeçalho. */
 export const CADEIA: Fornecedor[] = [...CADEIA_GRATIS, openai, anthropic]

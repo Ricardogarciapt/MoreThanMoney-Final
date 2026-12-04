@@ -22,6 +22,9 @@ export default function LigarSkool() {
   const [cookie, setCookie] = useState("")
   const [aGravar, setAGravar] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [email, setEmail] = useState("")
+  const [palavraPasse, setPalavraPasse] = useState("")
+  const [aEntrar, setAEntrar] = useState(false)
 
   const ler = async () => {
     const r = await fetch("/api/admin/skool/sessao", { cache: "no-store" })
@@ -47,6 +50,23 @@ export default function LigarSkool() {
     }
   }
 
+  const entrar = async () => {
+    setAEntrar(true)
+    setAviso(null)
+    try {
+      const r = await fetch("/api/admin/skool/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password: palavraPasse }) })
+      const j = await r.json()
+      setPalavraPasse("")
+      if (!r.ok || !j.ok) setAviso(j.erro ?? "Não consegui entrar no Skool.")
+      else {
+        setAviso("Guardei as credenciais cifradas e a sessão renovou-se. A AIDA volta a trabalhar sozinha.")
+        void ler()
+      }
+    } finally {
+      setAEntrar(false)
+    }
+  }
+
   const s = estado?.sessao
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-6 text-white">
@@ -66,7 +86,22 @@ export default function LigarSkool() {
         ) : <b className="text-amber-400">Ainda sem sessão guardada.</b>}
       </div>
 
-      <ol className="list-decimal space-y-2 pl-5 text-sm text-gray-300">
+      <div className="space-y-3 rounded-xl border border-[#D2A63C]/40 bg-black/40 p-4">
+        <div className="text-sm font-semibold text-[#E9C46A]">Renovação automática (recomendado)</div>
+        <p className="text-xs text-gray-400">Guarda o email e a palavra-passe da conta de dono do Skool, cifrados. A sessão renova-se sozinha quando expira.</p>
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email da conta de dono" autoComplete="username"
+          className="w-full rounded-lg border border-gray-700 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-[#D2A63C]" />
+        <input type="password" value={palavraPasse} onChange={(e) => setPalavraPasse(e.target.value)} placeholder="palavra-passe" autoComplete="current-password"
+          className="w-full rounded-lg border border-gray-700 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-[#D2A63C]" />
+        <button onClick={entrar} disabled={aEntrar || !email.includes("@") || palavraPasse.length < 4}
+          className="rounded-lg bg-[#D2A63C] px-5 py-2 font-semibold text-black disabled:opacity-40">
+          {aEntrar ? "A entrar…" : "Guardar e entrar"}
+        </button>
+      </div>
+
+      <details className="text-sm text-gray-400">
+        <summary className="cursor-pointer">Alternativa: colar o cookie à mão</summary>
+      <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-gray-300">
         <li>No Chrome, abre <a className="text-[#E9C46A] underline" href="https://www.skool.com/morethanmoney-1132" target="_blank" rel="noreferrer">a comunidade no Skool</a> com a tua conta de dono.</li>
         <li>Carrega em <b>Cmd + Option + I</b>, separador <b>Network</b>, e recarrega a página.</li>
         <li>Clica no primeiro pedido (morethanmoney-1132), procura <b>Request Headers → cookie</b> e copia o valor todo.</li>
@@ -79,6 +114,7 @@ export default function LigarSkool() {
         className="rounded-lg bg-[#D2A63C] px-5 py-2 font-semibold text-black disabled:opacity-40">
         {aGravar ? "A gravar…" : "Gravar e testar"}
       </button>
+      </details>
       {aviso && <p className="text-sm text-[#E9C46A]">{aviso}</p>}
     </div>
   )
