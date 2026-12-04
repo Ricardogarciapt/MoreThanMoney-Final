@@ -1,0 +1,67 @@
+{
+  "_leia": "Especificação dos cursos EN do Skool (morethanmoney-1132), pedido do Ricardo 4/12/2026. Cada curso PT ganha um gémeo EN com o MESMO acesso e preço (privacy, min_tier, amount copiados do PT). Ordem no classroom: PT, EN, PT, EN... Capas EN em public/skool/capas/en/<capa>.jpg (servidas em morethanmoney.pt/skool/capas/en/). Descrições até 500 caracteres. Nunca usar Quantum, Jifu, Golden Era, Trendwave nem KillShot.",
+  "regras_aulas": {
+    "video_en": "Usar o vídeo EN equivalente quando existir: playlist «MTM Strategies · X» é a gémea da playlist PT da mesma estratégia (mesma ordem); A Primeira Chave · EN (PLP9sl4Ro0-SE, 20 vídeos) é a gémea das 20 aulas PT; MTM WebTrader Bootcamp (PLAXa8zbBvqFM, 6 vídeos) para aulas de WebTrader.",
+    "sem_video_en": "Sem vídeo EN: a aula EN fica com título e texto em inglês e o vídeo PT, com a nota «Video in Portuguese: turn on YouTube auto-translated English subtitles (CC → Settings → Auto-translate → English).» Registar a aula em docs/skool/cursos-en-falta-video.json.",
+    "recursos": "Copiar os recursos (guias, PDFs). Onde houver versão -en do ficheiro, usar a -en.",
+    "nunca": "Não copiar aulas de teste («Set teste», «Aula teste», «teste final»)."
+  },
+  "cursos": [
+    {
+      "pt_id": "f416fb727c6f40eb87335f36a7555f52", "pt": "Começa já Aqui", "capa": "comeca-ja-aqui",
+      "en": "Start Here",
+      "desc_en": "Your first step at MoreThanMoney. In a few short lessons you learn how the community works, where to find the strategies, the free tools and the live sessions, and how to choose your path: broker route, membership or bootcamp. Start here, then move on to Forex Quick Start.\n\nEducational content, not financial advice."
+    },
+    {
+      "pt_id": "294896cccad846af9be999b19f249fb2", "pt": "Início Rápido de Investimentos Forex", "capa": "inicio-rapido",
+      "en": "Forex Quick Start",
+      "desc_en": "Fast Start Forex: open your MetaTrader on your phone, understand pairs, lots and risk, and use the GoldKiller scanner step by step. Includes the free e-book and a practical checklist so you can place your first trade on a demo account with a plan.\n\nEducational content, not financial advice. Trading involves risk of loss."
+    },
+    {
+      "pt_id": "53792921c81646a186d72c13a5b1c6c7", "pt": "Básicos de Forex", "capa": "basicos-forex", "estado": "draft",
+      "en": "Forex Basics",
+      "desc_en": "The foundations without the fluff: currency pairs, pips, lots, spreads, leverage and trading sessions. Short lessons with examples so you read a chart and size a position with confidence.\n\nEducational content, not financial advice. Trading involves risk of loss."
+    },
+    {
+      "pt_id": "e6e62f8bb08244358dfde916e70ab2d2", "pt": "BootCamp - MoreThanMoney", "capa": "bootcamp-mtm",
+      "en": "MoreThanMoney BootCamp",
+      "desc_en": "The full MoreThanMoney method: market cycle (accumulation, markup, distribution, markdown), a written trading plan, risk management and the AI tools we use every day. Built to be followed in about 15 minutes a day.\n\nEducational content, not financial advice. Results are not guaranteed."
+    },
+    {
+      "pt_id": "5b97a72636804db98e11b2653eb4971f", "pt": "Os Scanners da MoreThanMoney", "capa": "scanners",
+      "en": "The MoreThanMoney Scanners",
+      "desc_en": "One bootcamp per scanner, from the chart to the entry: setup in TradingView, reading the signals, confirmations, order and exit. Learn each MTM scanner at your own pace and practise on a demo account first.\n\nEducational content, not financial advice. Results are not guaranteed."
+    },
+    {
+      "pt_id": "b0c77c98d8bb4eefb5bc2dad4fa82ffc", "pt": "BootCamp - Momentum", "capa": "momentum",
+      "en": "Momentum BootCamp",
+      "desc_en": "Momentum trading in minutes: how to spot strength, wait for confirmation, enter with a defined stop and manage the trade until the exit. Practical lessons with real chart examples.\n\nEducational content, not financial advice. Results are not guaranteed."
+    },
+    {
+      "pt_id": "10eacfdb22f7405abe8b4ed14e7865a2", "pt": "XTB - Plataforma xStation", "capa": "xtb",
+      "en": "XTB - xStation Platform",
+      "desc_en": "The xStation platform, step by step: account setup, charts, placing and managing orders, stop loss and take profit, and the tools that save you time. Ideal if you trade or invest through XTB.\n\nEducational content, not financial advice."
+    },
+    {
+      "pt_id": "f96cbd0ee3624f73a8df03f8afdd2e4d", "pt": "Treino de IB MTM", "capa": "treino-ib",
+      "en": "MTM IB Training",
+      "desc_en": "How being an Introducing Broker (IB) works: the broker route, how referrals and rebates are tracked, how to support your clients and how to grow your network ethically, with regulation and education first.\n\nEducational content, not financial or legal advice."
+    },
+    {
+      "pt_id": "6eca4587d7824d60820121b7a5a12b8b", "pt": "BootCamp de Trading", "capa": "bootcamp-trading",
+      "en": "Trading BootCamp",
+      "desc_en": "The complete trading course: from the basics to a tested plan, with risk management, trading psychology, journaling, a final assessment and a certificate. One-time purchase, lifetime access.\n\nEducational content, not financial advice. Results are not guaranteed."
+    },
+    {
+      "pt_id": "8fdd208afcfd4ab2955eea78d7ba1273", "pt": "A Primeira Chave · Programa Completo", "capa": "primeira-chave",
+      "en": "The First Key · Complete Program",
+      "desc_en": "The complete program with Ruben: 20 lessons to understand crypto from zero, protect your money and build a plan you can follow. Guides, slides and workbook included.\n\nEducational content, not financial advice. Crypto assets are volatile and you can lose money."
+    },
+    {
+      "pt_id": "9598086791f447e3bba6102a0b15f3b1", "pt": "Mentoria Privada · Método MTM", "capa": "mentoria",
+      "en": "Private Mentorship · MTM Method",
+      "desc_en": "One-to-one mentorship with Ricardo using the MTM Method: a plan built around your goals, your time and your capital, with personal follow-up. After purchase, book your first session at morethanmoney.pt/agendar.\n\nEducational content, not financial advice.",
+      "nota": "Só a aula de marcação (/agendar). Não copiar as aulas de teste."
+    }
+  ]
+}
