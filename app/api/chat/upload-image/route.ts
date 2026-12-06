@@ -53,6 +53,7 @@ export async function POST(request: NextRequest) {
 
     const isImage = file.type.startsWith("image/")
     const isVideo = file.type.startsWith("video/")
+    const isAudio = file.type.startsWith("audio/")
     const isDocument = [
       "application/pdf",
       "application/msword",
@@ -69,11 +70,11 @@ export async function POST(request: NextRequest) {
       "image/jpeg", "image/png", "image/gif", "image/webp", "image/heic",
       "video/mp4", "video/webm", "video/quicktime", "video/mpeg",
     ]
-    if (!isImage && !isVideo && !isDocument && !allowedTypes.includes(file.type)) {
+    if (!isImage && !isVideo && !isAudio && !isDocument && !allowedTypes.includes(file.type)) {
       return NextResponse.json({ error: "Tipo de ficheiro não suportado" }, { status: 400 })
     }
 
-    const maxSize = isVideo ? 25 * 1024 * 1024 : isDocument ? 20 * 1024 * 1024 : 10 * 1024 * 1024
+    const maxSize = isAudio ? 10 * 1024 * 1024 : isVideo ? 25 * 1024 * 1024 : isDocument ? 20 * 1024 * 1024 : 10 * 1024 * 1024
     if (file.size > maxSize) {
       return NextResponse.json(
         { error: isVideo ? "Vídeo demasiado grande (máx 25 MB)" : isDocument ? "Documento demasiado grande (máx 20 MB)" : "Ficheiro demasiado grande (máx 10 MB)" },

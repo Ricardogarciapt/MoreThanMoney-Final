@@ -1,0 +1,13 @@
+{
+ "comeca-ja-aqui":   {"badge":"FREE","tipo":"contorno","titulo":"Start<br>Here","sub":"Your first step at MoreThanMoney"},
+ "inicio-rapido":    {"badge":"FREE","tipo":"contorno","titulo":"Quick Start","sub":"Fast Start Forex · e-book · free scanner"},
+ "basicos-forex":    {"badge":"FREE","tipo":"contorno","titulo":"Forex<br>Basics","sub":"Pairs, pips, lots and sessions, no fluff"},
+ "bootcamp-mtm":     {"badge":"PREMIUM","tipo":"cheio","titulo":"BootCamp<br>MTM","sub":"Market cycle, plan and AI tools"},
+ "scanners":         {"badge":"PREMIUM","tipo":"cheio","titulo":"The Scanners","sub":"One bootcamp per scanner, from chart to entry"},
+ "momentum":         {"badge":"PREMIUM","tipo":"cheio","titulo":"BootCamp<br>Momentum","sub":"Confirmations, entry and management in minutes"},
+ "xtb":              {"badge":"PREMIUM","tipo":"cheio","titulo":"XTB · xStation","sub":"The platform, step by step"},
+ "treino-ib":        {"badge":"PREMIUM","tipo":"cheio","titulo":"IB Training","sub":"How being an Introducing Broker works"},
+ "bootcamp-trading": {"badge":"FULL COURSE · 310","tipo":"cheio","titulo":"Trading<br>BootCamp","sub":"Full course · assessment and certificate"},
+ "primeira-chave":   {"badge":"FULL COURSE · 310","tipo":"cheio","titulo":"The First<br>Key","sub":"Complete program with Ruben"},
+ "mentoria":         {"badge":"HIGH TICKET · 1:1","tipo":"cheio","titulo":"Private<br>Mentorship","sub":"MTM Method with personal guidance"}
+}

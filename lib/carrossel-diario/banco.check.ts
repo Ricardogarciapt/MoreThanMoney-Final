@@ -83,6 +83,9 @@ assert.ok(!autorizadoNaPessoal({ created_by: 'agente:AG-SOCIAL', media_type: 'CA
 assert.ok(!autorizadoNaPessoal({ created_by: 'content-repost', media_type: 'CAROUSEL' }))
 assert.ok(autorizadoNaPessoal({ created_by: 'reels-ricardo:ricardo', media_type: 'REELS' }))
 assert.ok(!autorizadoNaPessoal({ created_by: 'reels-ricardo:ricardo', media_type: 'CAROUSEL' }))
+assert.ok(autorizadoNaPessoal({ created_by: 'reels-funil:ricardo', media_type: 'REELS' }))
+assert.ok(!autorizadoNaPessoal({ created_by: 'reels-funil:ricardo', media_type: 'STORIES' }))
+assert.ok(!autorizadoNaPessoal({ created_by: 'thread:reels-funil-3-12', media_type: 'REELS' }))
 assert.ok(!autorizadoNaPessoal({ created_by: 'agente:AG-SOCIAL', media_type: 'REELS' }))
 
 console.log(`carrossel-diario: OK (${BANCO.ricardo.length} Ricardo + ${BANCO.mtm.length} MTM + ${BANCO.circlehub.length} Circle Hub no banco, ${TEMAS.ricardo.length + TEMAS.mtm.length + TEMAS.circlehub.length} temas)`)

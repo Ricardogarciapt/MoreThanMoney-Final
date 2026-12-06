@@ -10,7 +10,7 @@ import LanguageSelectorEnhanced from "@/components/language-selector-enhanced"
 import { useT } from "@/components/i18n-provider"
 import { Menu, X, ChevronDown, Home, GraduationCap, TrendingUp, Rocket, Brain, MonitorPlay, Radio, Store } from "lucide-react"
 import { shouldReduceSafariEffects } from "@/lib/supabase-session"
-import { construirNavbar, type ItemNavbar } from "@/lib/navegacao"
+import { construirNavbar, CONFIG_NAVEGACAO_POR_OMISSAO, type ConfigNavegacao, type ItemNavbar } from "@/lib/navegacao"
 
 type NavItem = ItemNavbar & { icon: any }
 
@@ -68,9 +68,21 @@ export default function Navbar() {
   // A lista vem do registo (lib/navegacao.ts) — o mesmo que o /admin usa para saber que destinos
   // existem. Memorizada porque o `useMemo` de baixo depende dela: um array novo a cada render
   // nunca deixava o memo acertar.
+  // Visibilidade e ordem escolhidas no admin (Configurações → Navegação). Começa com tudo visível
+  // e só troca quando a configuração chega: a navbar nunca fica vazia nem trava se a rede falhar.
+  const [configNav, setConfigNav] = useState<ConfigNavegacao>(CONFIG_NAVEGACAO_POR_OMISSAO)
+  useEffect(() => {
+    let vivo = true
+    fetch("/api/navegacao")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c) => { if (vivo && c) setConfigNav(c) })
+      .catch(() => {})
+    return () => { vivo = false }
+  }, [])
+
   const navigation: NavItem[] = useMemo(
-    () => construirNavbar(t).map((item) => ({ ...item, icon: ICONES_NAV[item.id] ?? Home })),
-    [t]
+    () => construirNavbar(t, configNav).map((item) => ({ ...item, icon: ICONES_NAV[item.id] ?? Home })),
+    [t, configNav]
   )
 
   const closeMenu = useCallback(() => {

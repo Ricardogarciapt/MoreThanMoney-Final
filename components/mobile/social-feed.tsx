@@ -1,4 +1,5 @@
 "use client"
+import { canalDaMtm, TENANT_MTM } from "@/lib/tenant-mtm"
 
 import { TextoTraduzido } from "@/components/mobile/texto-traduzido"
 import { useState, useEffect, useRef } from "react"
@@ -355,6 +356,7 @@ export default function SocialFeed({ initialCategory }: { initialCategory?: stri
       const { data, error } = await supabase
         .from("posts")
         .select(selectQuery)
+        .eq("tenant_key", TENANT_MTM)
         .order("created_at", { ascending: false })
       
       console.log('📦 [SOCIAL FEED] Resposta do Supabase:', {
@@ -382,6 +384,7 @@ export default function SocialFeed({ initialCategory }: { initialCategory?: stri
           const { data: fallbackData, error: fallbackError } = await supabase
             .from("posts")
             .select("id, user_id, user_name, content, media_url, category, created_at")
+            .eq("tenant_key", TENANT_MTM)
             .order("created_at", { ascending: false })
           
           if (fallbackError) {
@@ -607,7 +610,8 @@ export default function SocialFeed({ initialCategory }: { initialCategory?: stri
           { 
             event: "*", 
             schema: "public", 
-            table: "posts" 
+            table: "posts",
+            filter: `tenant_key=eq.${TENANT_MTM}`,
           },
           (payload: { eventType: string; new: Record<string, unknown>; old: Record<string, unknown> }) => {
             console.log('📨 [SOCIAL FEED] Evento Realtime recebido:', payload.eventType)

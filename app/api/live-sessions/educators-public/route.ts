@@ -1,3 +1,4 @@
+import { academiasDeOutrasMarcas, filtroAcademiasMtm } from "@/lib/tenant-mtm"
 import { NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/admin-api-helpers"
 
@@ -23,6 +24,7 @@ export async function GET() {
       `
       )
       .eq("is_active", true)
+      .or(filtroAcademiasMtm(await academiasDeOutrasMarcas(supabase)) ?? "id.not.is.null")
       .order("display_name", { ascending: true })
 
     if (e1) {

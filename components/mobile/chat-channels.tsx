@@ -1,4 +1,5 @@
 "use client"
+import { canalDaMtm, TENANT_MTM } from "@/lib/tenant-mtm"
 
 import { TextoTraduzido } from "@/components/mobile/texto-traduzido"
 import { useState, useEffect, useRef, useCallback } from "react"
@@ -42,6 +43,8 @@ import {
   Link2,
   Film,
   FileText,
+  Mic,
+  Square,
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
@@ -724,8 +727,13 @@ function EstadoDoSinalChat({ aoVivo }: { aoVivo: AoVivo }) {
   const tps = aoVivo.tps ?? []
   const proximo = !terminado && tps[feitas] != null ? { n: feitas + 1, preco: tps[feitas] } : null
   const rotulo = terminado ? `Terminado · ${aoVivo.desfecho}` : emCurso ? "Em curso" : "Pendente"
+  // Cor pelo resultado em pips, não pelo texto do desfecho: «Parciais + break-even» é um ganho e
+  // não começa por «+», por isso aparecia a vermelho.
+  const ganhou = aoVivo.resultadoPips != null
+    ? aoVivo.resultadoPips >= 0
+    : (aoVivo.desfecho ?? "").startsWith("+")
   const cor = terminado
-    ? (aoVivo.desfecho ?? "").startsWith("+") ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+    ? ganhou ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
     : emCurso ? "bg-amber-500/15 text-amber-300" : "bg-white/10 text-gray-300"
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -771,6 +779,7 @@ function MessageBubble({
   const isTelegram = msg.message_type === "telegram_forward"
   const isVideo    = msg.message_type === "video"
   const isDocument = msg.message_type === "document"
+  const isAudio    = msg.message_type === "audio"
   const liteMode = shouldReduceSafariEffects()
   const inlineUrl =
     !liteMode && !msg.link_preview && !msg.link_url ? extractFirstUrl(msg.content || "") : null
@@ -1026,6 +1035,8 @@ function MessageBubble({
                   </div>
                   <ExternalLink className="w-4 h-4 text-gray-500 shrink-0" />
                 </a>
+              ) : msg.image_url && isAudio ? (
+                <audio controls preload="metadata" src={msg.image_url} className="mb-1 w-full max-w-xs" />
               ) : msg.image_url && isVideo ? (
                 <video
                   src={msg.image_url}
@@ -1138,6 +1149,10 @@ function ChannelView({
   const [detectedUrl, setDetectedUrl] = useState<string | null>(null)
   const [fetchingPreview, setFetchingPreview] = useState(false)
   const [pendingMedia, setPendingMedia] = useState<PendingMedia | null>(null)
+  // Áudio nos chats de trading e cripto (Scanner V2): gravar e enviar como mensagem de áudio.
+  const [gravando, setGravando] = useState(false)
+  const gravadorRef = useRef<MediaRecorder | null>(null)
+  const pedacosRef = useRef<Blob[]>([])
   const [showInfo, setShowInfo] = useState(false)
   const [showAttachSheet, setShowAttachSheet] = useState(false)
   const [showScrollBtn, setShowScrollBtn] = useState(false)
@@ -1490,6 +1505,63 @@ function ChannelView({
 
   // ── Send message ──────────────────────────────────────────────────────────
   // Push notifications são despachadas server-side em /api/chat/messages
+
+  const CHATS_COM_AUDIO = ["trading", "cripto"]
+
+  const enviarAudio = async (blob: Blob, mime: string) => {
+    if (!currentUser?.id) { setSendError(t("chat.invalidSession")); return }
+    setUploading(true)
+    setSendError(null)
+    try {
+      const { getAccessToken } = await import("@/lib/auth-token")
+      const accessToken = await getAccessToken()
+      if (!accessToken) { setSendError(t("chat.expiredSession")); return }
+      const ext = mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm"
+      const formData = new FormData()
+      formData.append("file", new File([blob], `audio-${Date.now()}.${ext}`, { type: mime }))
+      formData.append("channel_slug", channel.slug)
+      const up = await fetch("/api/chat/upload-image", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` }, body: formData })
+      if (!up.ok) { const e = await up.json().catch(() => ({})); setSendError(e.error || t("chat.uploadFailed")); return }
+      const { publicUrl } = await up.json()
+      const post = await fetch("/api/chat/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        body: JSON.stringify({ channel_slug: channel.slug, content: null, message_type: "audio", image_url: publicUrl }),
+      })
+      const data = await post.json().catch(() => ({}))
+      if (!post.ok) { setSendError(data.error || t("chat.postFailed")); return }
+      const novo = data.message as ChatMessage | undefined
+      if (novo) setMessages((prev) => (prev.find((m) => m.id === novo.id) ? prev : [...prev, novo]))
+      isNearBottomRef.current = true
+    } catch {
+      setSendError(t("chat.uploadFailed"))
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const alternarGravacao = async () => {
+    if (gravando) { gravadorRef.current?.stop(); return }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const mime = typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : ""
+      const gravador = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
+      pedacosRef.current = []
+      gravador.ondataavailable = (e) => { if (e.data.size) pedacosRef.current.push(e.data) }
+      gravador.onstop = () => {
+        stream.getTracks().forEach((tr) => tr.stop())
+        setGravando(false)
+        const tipo = gravador.mimeType || mime || "audio/webm"
+        const blob = new Blob(pedacosRef.current, { type: tipo })
+        if (blob.size) void enviarAudio(blob, tipo)
+      }
+      gravadorRef.current = gravador
+      gravador.start()
+      setGravando(true)
+    } catch {
+      setSendError("Não foi possível aceder ao microfone.")
+    }
+  }
 
   const handleSend = async () => {
     const hasText = !!text.trim()
@@ -1904,6 +1976,17 @@ function ChannelView({
           )}
 
           <div className="flex items-end gap-2">
+            {CHATS_COM_AUDIO.includes(channel.slug) && (
+              <button
+                type="button"
+                onClick={alternarGravacao}
+                disabled={uploading}
+                className={`p-2 rounded-lg transition-colors flex-shrink-0 disabled:opacity-40 ${gravando ? "text-red-400 bg-red-500/10" : "text-gray-400 hover:text-[#D2A63C] hover:bg-gray-800"}`}
+                aria-label={gravando ? "Parar gravação" : "Gravar áudio"}
+              >
+                {gravando ? <Square className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowAttachSheet(true)}
@@ -2473,7 +2556,7 @@ export default function ChatChannels({
       }
 
       const semCriptoAqui = semCripto()
-      const all: Channel[] = ((data || []) as Channel[]).filter((c) => !semCriptoAqui || !CANAIS_SO_CRIPTO.has(c.slug))
+      const all: Channel[] = ((data || []) as Channel[]).filter((c) => canalDaMtm(c as any)).filter((c) => !semCriptoAqui || !CANAIS_SO_CRIPTO.has(c.slug))
       const parents = all.filter((c) => !c.parent_slug)
       const tree = parents.map((p) => ({
         ...p,
