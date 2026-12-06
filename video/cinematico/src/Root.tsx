@@ -14,6 +14,9 @@ import { TOTAL as TOTAL_FAST_V1 } from './projetos/fast-start-forex/cenas'
 export const Root: React.FC = () => (
   <>
     <Composition id="FastStartV1" component={FastStartV1} durationInFrames={TOTAL_FAST_V1} fps={FPS} {...formatoPedido('youtube')} />
+    {/* Vídeos 2 a 4: cenas e duração vêm das props (--props=ficheiro.json, gerado por cenas-sync.mjs a partir da narração) */}
+    <Composition id="FastStart" component={FastStartV1} durationInFrames={TOTAL_FAST_V1} fps={FPS} {...formatoPedido('youtube')}
+      calculateMetadata={({ props }) => { const c = (props as { cenas?: { dur: number }[] }).cenas; return c && c.length ? { durationInFrames: c.reduce((a, x) => a + x.dur, 0) } : {} }} />
     <Composition id="Solucoes" component={Solucoes} durationInFrames={TOTAL_SOLUCOES} fps={FPS} {...formatoPedido('youtube')} />
     <Composition id="LandingRicardo" component={LandingRicardo} durationInFrames={TOTAL_LANDING_RICARDO} fps={FPS} {...formatoPedido('youtube')} />
     <Composition id="AnuncioReel" component={AnuncioReel} durationInFrames={300} fps={FPS} width={1080} height={1920}

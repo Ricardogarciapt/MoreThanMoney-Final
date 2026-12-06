@@ -21,7 +21,7 @@ const TitleWords: React.FC<{ texto: string }> = ({ texto }) => {
   )
 }
 
-const CenaVideo: React.FC<{ c: Cena; idx: number }> = ({ c, idx }) => {
+const CenaVideo: React.FC<{ c: Cena; idx: number; total: number; bloco: string }> = ({ c, idx, total, bloco }) => {
   const f = useCurrentFrame()
   const { fps, durationInFrames } = useVideoConfig()
   const zoom = interpolate(f, [0, durationInFrames], [1.0, 1.03], clamp)
@@ -34,7 +34,7 @@ const CenaVideo: React.FC<{ c: Cena; idx: number }> = ({ c, idx }) => {
       {/* marca */}
       <Img src={staticFile('fast-start/logo.png')} style={{ position: 'absolute', top: 60, right: 90, height: 64, opacity: 0.9 }} />
       <div style={{ position: 'absolute', left: 90, top: 70 }}>
-        <Etiqueta>{`Fast Start Forex · ${BLOCO} · ${idx + 1}/${CENAS.length}`}</Etiqueta>
+        <Etiqueta>{`Fast Start Forex · ${bloco} · ${idx + 1}/${total}`}</Etiqueta>
       </div>
       {/* texto */}
       <div style={{ position: 'absolute', left: 90, top: 230, width: 880 }}>
@@ -52,10 +52,24 @@ const CenaVideo: React.FC<{ c: Cena; idx: number }> = ({ c, idx }) => {
           })}
         </div>
       </div>
-      {/* ecrã do telemóvel */}
-      <div style={{ position: 'absolute', right: 150, top: 150, width: 520, height: 880, borderRadius: 64, border: `3px solid ${OURO}`, background: '#000', boxShadow: '0 30px 90px rgba(0,0,0,.75), 0 0 60px rgba(210,166,60,.25)', overflow: 'hidden', transform: `scale(${zoom})` }}>
-        <Img src={staticFile(`fast-start/${c.img}`)} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-      </div>
+      {/* ecrã do telemóvel, ou painel com números grandes */}
+      {c.img ? (
+        <div style={{ position: 'absolute', right: 150, top: 150, width: 520, height: 880, borderRadius: 64, border: `3px solid ${OURO}`, background: '#000', boxShadow: '0 30px 90px rgba(0,0,0,.75), 0 0 60px rgba(210,166,60,.25)', overflow: 'hidden', transform: `scale(${zoom})` }}>
+          <Img src={staticFile(`fast-start/${c.img}`)} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+        </div>
+      ) : (
+        <div style={{ position: 'absolute', right: 110, top: 200, width: 700, height: 680, borderRadius: 40, border: `3px solid ${OURO}`, background: 'linear-gradient(160deg, rgba(210,166,60,.14), rgba(0,0,0,.55))', boxShadow: '0 30px 90px rgba(0,0,0,.75), 0 0 60px rgba(210,166,60,.25)', transform: `scale(${zoom})`, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 18, padding: 40, textAlign: 'center' }}>
+          {(c.painel || []).map((l, i) => {
+            const s = spring({ frame: f - 20 - i * 10, fps, config: { damping: 16, stiffness: 140 } })
+            const grande = i === 0
+            return (
+              <div key={i} style={{ fontFamily: grande ? fontTitulo : fontTexto, fontWeight: grande ? 400 : 600, fontSize: grande ? (l.length > 10 ? 96 : 140) : 46, lineHeight: 1.05, textTransform: grande ? 'uppercase' : 'none', color: grande ? OURO_CLARO : '#fff', opacity: s, transform: `translateY(${(1 - s) * 30}px)` }}>
+                {l}
+              </div>
+            )
+          })}
+        </div>
+      )}
       {/* rodapé: barra de progresso e aviso educativo */}
       <div style={{ position: 'absolute', left: 0, bottom: 0, height: 8, width: `${barra}%`, background: OURO }} />
       <div style={{ position: 'absolute', left: 90, right: 90, bottom: 34, fontFamily: fontTexto, fontSize: 22, color: 'rgba(255,255,255,.55)' }}>{DISCLAIMER}</div>
@@ -63,16 +77,18 @@ const CenaVideo: React.FC<{ c: Cena; idx: number }> = ({ c, idx }) => {
   )
 }
 
-export const Video: React.FC = () => {
+export type PropsFastStart = { cenas?: Cena[]; bloco?: string }
+
+export const Video: React.FC<PropsFastStart> = ({ cenas = CENAS, bloco = BLOCO }) => {
   let inicio = 0
   return (
     <AbsoluteFill style={{ background: FUNDO }}>
-      {CENAS.map((c, i) => {
+      {cenas.map((c, i) => {
         const de = inicio
         inicio += c.dur
         return (
           <Sequence key={i} from={de} durationInFrames={c.dur} layout="none">
-            <CenaVideo c={c} idx={i} />
+            <CenaVideo c={c} idx={i} total={cenas.length} bloco={bloco} />
           </Sequence>
         )
       })}
