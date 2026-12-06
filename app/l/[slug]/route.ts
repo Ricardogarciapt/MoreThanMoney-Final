@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { linkDoDia, contarClique } from '@/lib/broker-links'
 import { DESTINOS_CURTOS } from '@/lib/youtube/descricao'
 import { getSiteOrigin } from '@/lib/site-url'
 
@@ -17,12 +16,6 @@ type RouteContext = { params: Promise<{ slug: string }> }
 export async function GET(request: NextRequest, context: RouteContext) {
   const { slug } = await context.params
   const nome = String(slug ?? '').toLowerCase()
-
-  if (nome === 'corretora') {
-    const { url, id } = await linkDoDia()
-    await contarClique(id)
-    return NextResponse.redirect(url, { status: 302 })
-  }
 
   const destino = DESTINOS_CURTOS[nome] ?? DESTINOS_CURTOS.registo
   if (/^https?:\/\//i.test(destino)) return NextResponse.redirect(destino, { status: 302 })
