@@ -104,6 +104,9 @@ const CATALOGO = {
     await page.goto('https://gemini.google.com/app', { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForTimeout(5000)
     if (/accounts\.google\.com/.test(page.url())) throw new Error('sign in required: Gemini sem sessão neste perfil do swarm')
+    // Modo visitante: o Gemini não redireciona, só mostra «Iniciar sessão» / «Sign in».
+    const visitante = await page.getByRole('link', { name: /^(iniciar sess[aã]o|fazer login|sign in)$/i }).or(page.getByRole('button', { name: /^(iniciar sess[aã]o|fazer login|sign in)$/i })).count().catch(() => 0)
+    if (visitante > 0) throw new Error('sign in required: Gemini em modo visitante neste perfil do swarm')
 
     passo('a anexar as referências')
     const imagensAntes = await page.locator('img').count()
