@@ -13,3 +13,11 @@ console.assert(niveisDoSinal(a).length === 4, 'niveis')
 const m = marcadorDoSinal(a, [{ time: 900 }, { time: 950 }, { time: 1100 }])
 console.assert(m?.time === 950 && m?.forma === 'arrowUp', 'marcador antes do sinal')
 console.log('ok')
+
+import { formatarSinal } from '@/lib/sinais/formato-sinal'
+import { sinaisDoChat } from './chat-sinais'
+const texto = formatarSinal({ estrategia: 'MTM Premium', simbolo: 'XAUUSD', direcao: 'buy', entrada: 4070, sl: 4065, tps: [4072, 4075], timeframe: '15' } as any)
+const lidos = sinaisDoChat([{ id: 'm1', content: texto, channel_slug: 'trading', created_at: '2026-12-06T10:00:00Z' }, { id: 'm2', content: 'olá a todos', channel_slug: 'trading', created_at: null }])
+console.assert(lidos.length === 1, 'so o sinal conta ' + lidos.length)
+console.assert(lidos[0]?.direction === 'buy' && lidos[0]?.entry === 4070 && lidos[0]?.stopLoss === 4065, 'niveis do chat')
+console.log('ok chat')

@@ -20,7 +20,8 @@ import {
  * SCANNER V2 — gráfico grande (Lightweight Charts) com os sinais da estratégia desenhados por cima:
  * marcador BUY/SELL na vela do sinal e linhas de Entrada, SL e TPs. Os sinais vêm de /api/mtm-alerts
  * (o mesmo feed que alimenta o chat e o Telegram), pelo que um sinal publicado aparece no gráfico no
- * próximo ciclo de atualização. O scanner atual (/scanner-access) fica como está.
+ * próximo ciclo de atualização. Trades dos chats de trading e cripto (/api/scanner-v2/chat-sinais) entram
+ * pelo mesmo caminho. O scanner atual (/scanner-access) fica como está.
  */
 
 interface VelaLW { time: number; open: number; high: number; low: number; close: number }
@@ -82,11 +83,27 @@ function ScannerV2() {
     let vivo = true
     async function carregar() {
       try {
-        const r = await fetch("/api/mtm-alerts", { credentials: "include", cache: "no-store" })
+        const [r, rChat] = await Promise.all([
+          fetch("/api/mtm-alerts", { credentials: "include", cache: "no-store" }),
+          fetch("/api/scanner-v2/chat-sinais", { credentials: "include", cache: "no-store" }).catch(() => null),
+        ])
         const j = await r.json()
         if (!r.ok || !j?.success) throw new Error(j?.error ?? "Sem sinais de momento.")
+        // Trades dos chats de trading e cripto (e dos canais Telegram que lá entram) juntam-se aos do webhook.
+        const jChat = rChat && rChat.ok ? await rChat.json().catch(() => null) : null
+        const todos = [...(j.alerts as AlertaScanner[]), ...((jChat?.alerts as AlertaScanner[]) ?? [])]
+        const vistos = new Set<string>()
+        const unicos = todos
+          .filter((a) => sinalDesenhavel(a, simbolo) && estrategiaVisivel(config, a.strategy))
+          .filter((a) => {
+            const chave = `${a.direction}|${a.entry}|${a.stopLoss}|${a.createdAt?.slice(0, 16)}`
+            if (vistos.has(chave)) return false
+            vistos.add(chave)
+            return true
+          })
+          .sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)))
         if (!vivo) return
-        setAlertas((j.alerts as AlertaScanner[]).filter((a) => sinalDesenhavel(a, simbolo) && estrategiaVisivel(config, a.strategy)))
+        setAlertas(unicos)
         setErroSinais(null)
         setAtualizadoEm(new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit", second: "2-digit" }))
       } catch (e: any) {

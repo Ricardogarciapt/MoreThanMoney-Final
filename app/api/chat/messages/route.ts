@@ -40,7 +40,7 @@ function dispatchChatPush(
   }).catch((err) => console.error("[chat/messages] push dispatch error:", err))
 }
 
-const ALLOWED_MESSAGE_TYPES = new Set(["text", "image", "video", "link", "document"])
+const ALLOWED_MESSAGE_TYPES = new Set(["text", "image", "video", "link", "document", "audio"])
 
 const MESSAGE_SELECT = `
   *,
