@@ -1,3 +1,4 @@
+import { academiasDeOutrasMarcas, filtroAcademiasMtm } from "@/lib/tenant-mtm"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/admin-api-helpers"
 import { projectSchedule, type ScheduleSlot } from "@/lib/lms-schedule"
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
       .from("lms_stream_schedules")
       .select(
         "id, stream_id, weekday, start_time, duration_min, timezone, access_tier, is_active, every_n_weeks, anchor_date, " +
-          "stream:lms_streams(id, title, access_tier, educator_id, educator:lms_educators(id, display_name, language))",
+          "stream:lms_streams(id, title, access_tier, academy_id, educator_id, educator:lms_educators(id, display_name, language))",
       )
       .eq("is_active", true)
       // O select e montado com `+`, por isso o analisador de tipos do postgrest-js
@@ -51,11 +52,13 @@ export async function GET(req: NextRequest) {
       // esta correcto — as linhas sao lidas campo a campo logo a seguir.
       .overrideTypes<Record<string, unknown>[], { merge: false }>()
 
+    const outrasMarcas = new Set(await academiasDeOutrasMarcas(supabase))
     const streamById = new Map<string, StreamMini>()
     const slots: ScheduleSlot[] = []
     for (const r of slotRows ?? []) {
       const stream = (Array.isArray(r.stream) ? r.stream[0] : r.stream) as StreamMini | undefined
       if (!stream) continue
+      if (outrasMarcas.has(String((stream as any).academy_id))) continue
       streamById.set(stream.id, stream)
       slots.push({
         id: String(r.id),
@@ -94,6 +97,7 @@ export async function GET(req: NextRequest) {
       .select("id, title, access_tier, scheduled_start_at, educator_id, educator:lms_educators(id, display_name, language)")
       .eq("is_live", false)
       .gt("scheduled_start_at", now.toISOString())
+      .or(filtroAcademiasMtm([...outrasMarcas]) ?? "id.not.is.null")
 
     const oneOffs = ((oneOffRows ?? []) as Array<Record<string, unknown>>).map((s) => ({
       id: `${s.id}:${s.scheduled_start_at}`,

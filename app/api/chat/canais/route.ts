@@ -1,3 +1,4 @@
+import { canalDaMtm, TENANT_MTM } from "@/lib/tenant-mtm"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import { canaisVisiveis, type LinhaCanal } from "@/lib/chat-canais"
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
   if (error) return NextResponse.json({ ok: false, error: error.message, canais: [] }, { status: 500 })
 
   return NextResponse.json(
-    { ok: true, canais: canaisVisiveis((data ?? []) as LinhaCanal[], user) },
+    { ok: true, canais: canaisVisiveis(((data ?? []) as LinhaCanal[]).filter((c) => canalDaMtm(c as any)), user) },
     { headers: { "Cache-Control": "private, max-age=15" } },
   )
 }

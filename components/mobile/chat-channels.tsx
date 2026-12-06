@@ -1,4 +1,5 @@
 "use client"
+import { canalDaMtm, TENANT_MTM } from "@/lib/tenant-mtm"
 
 import { TextoTraduzido } from "@/components/mobile/texto-traduzido"
 import { useState, useEffect, useRef, useCallback } from "react"
@@ -2555,7 +2556,7 @@ export default function ChatChannels({
       }
 
       const semCriptoAqui = semCripto()
-      const all: Channel[] = ((data || []) as Channel[]).filter((c) => !semCriptoAqui || !CANAIS_SO_CRIPTO.has(c.slug))
+      const all: Channel[] = ((data || []) as Channel[]).filter((c) => canalDaMtm(c as any)).filter((c) => !semCriptoAqui || !CANAIS_SO_CRIPTO.has(c.slug))
       const parents = all.filter((c) => !c.parent_slug)
       const tree = parents.map((p) => ({
         ...p,
