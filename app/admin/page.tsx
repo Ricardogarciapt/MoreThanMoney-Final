@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, Suspense } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
+import ConfiguracoesSeparador from "@/components/admin/configuracoes-separador"
 import { useAuth } from "@/contexts/auth-context"
 import { useToast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
@@ -13,18 +14,12 @@ import AdminSidebar from "@/components/admin/admin-sidebar"
 import MarketplaceAdmin from "@/components/admin/marketplace-admin"
 import AgendaAdmin from "@/components/admin/agenda-admin"
 import WhatsappCrm from "@/components/admin/whatsapp-crm"
-import CorreioCaixas from "@/components/admin/correio-caixas"
-import NavegacaoSettings from "@/components/admin/navegacao-settings"
 import MtmFundedManager from "@/components/admin/mtmfunded-manager"
 import EspelhoProviderRelatorio from "@/components/admin/espelho-provider-relatorio"
 import AdminOverview from "@/components/admin/admin-overview"
 import UserManagementComponent from "@/components/admin/user-management"
 import VideosIntroManager from "@/components/admin/videos-intro-manager"
 import NotificationsManager from "@/components/admin/notifications-manager"
-import ThemeManager from "@/components/admin/theme-manager"
-import SettingsManager from "@/components/admin/settings-manager"
-import IntegrationsStatusPanel from "@/components/admin/integrations-status-panel"
-import ChatChannelsPanel from "@/components/admin/chat-channels-panel"
 import LiveSessionsManager from "@/components/admin/live-sessions-manager"
 import DvrRecordingsManager from "@/components/admin/dvr-recordings-manager"
 import AvaliacoesManager from "@/components/admin/avaliacoes-manager"
@@ -416,69 +411,7 @@ function AdminPageClient() {
               botões pausar/retomar/parar. Parar não apaga. Ver components/admin/agentes-equipa.tsx. */}
           {activeSection === "agentes" && <AgentesEquipa />}
 
-          {activeSection === "settings" && (
-            <div className="space-y-8">
-              {/* CORREIO — os endereços @morethanmoney.pt, de quem são e para onde vão. Vive nas
-                  configurações porque é infraestrutura da casa, não trabalho do dia. */}
-              <section className="overflow-hidden rounded-2xl border border-[#D2A63C]/20 bg-gray-950/80 backdrop-blur-sm">
-                <div className="p-6">
-                  <CorreioCaixas />
-                </div>
-              </section>
-
-              {/* NAVEGAÇÃO — o que aparece na navbar e nos menus, e por que ordem. Guardado na BD: sem deploy. */}
-              <section className="overflow-hidden rounded-2xl border border-[#D2A63C]/20 bg-gray-950/80 backdrop-blur-sm">
-                <div className="p-6">
-                  <NavegacaoSettings />
-                </div>
-              </section>
-
-              <section className="overflow-hidden rounded-2xl border border-[#D2A63C]/20 bg-gray-950/80 backdrop-blur-sm">
-                <div className="border-b border-[#D2A63C]/15 px-6 py-4">
-                  <h2 className="text-lg font-semibold tracking-tight text-[#D2A63C]">Integrações & Sistemas</h2>
-                  <p className="text-sm text-gray-400 mt-1">
-                    Estado em tempo real: Supabase, Stripe, MLM, email, Telegram e chat app-mobile.
-                  </p>
-                </div>
-                <div className="p-6">
-                  <IntegrationsStatusPanel />
-                </div>
-              </section>
-              <section className="overflow-hidden rounded-2xl border border-[#D2A63C]/20 bg-gray-950/80 backdrop-blur-sm">
-                <div className="border-b border-[#D2A63C]/15 px-6 py-4">
-                  <h2 className="text-lg font-semibold tracking-tight text-[#D2A63C]">Tema</h2>
-                  <p className="text-sm text-gray-400 mt-1">
-                    Cores MTM — aplicadas globalmente ao guardar (site + app-mobile).
-                  </p>
-                </div>
-                <div className="p-6">
-                  <ThemeManager />
-                </div>
-              </section>
-              <section className="overflow-hidden rounded-2xl border border-[#D2A63C]/20 bg-gray-950/80 backdrop-blur-sm">
-                <div className="border-b border-[#D2A63C]/15 px-6 py-4">
-                  <h2 className="text-lg font-semibold tracking-tight text-[#D2A63C]">Configurações gerais</h2>
-                  <p className="text-sm text-gray-400 mt-1">
-                    Nome do site, modo manutenção, registo e aprovações automáticas.
-                  </p>
-                </div>
-                <div className="p-6">
-                  <SettingsManager />
-                </div>
-              </section>
-              <section className="overflow-hidden rounded-2xl border border-[#D2A63C]/20 bg-gray-950/80 backdrop-blur-sm">
-                <div className="border-b border-[#D2A63C]/15 px-6 py-4">
-                  <h2 className="text-lg font-semibold tracking-tight text-[#D2A63C]">Canais de chat (app-mobile)</h2>
-                  <p className="text-sm text-gray-400 mt-1">
-                    Geral, Trading, Cripto, Ideias Forex, Telegram e Premium — ligados ao tab Chat da app.
-                  </p>
-                </div>
-                <div className="p-6">
-                  <ChatChannelsPanel />
-                </div>
-              </section>
-            </div>
-          )}
+          {activeSection === "settings" && <ConfiguracoesSeparador />}
         </div>
       </main>
     </div>
