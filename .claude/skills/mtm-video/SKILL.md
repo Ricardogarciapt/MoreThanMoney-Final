@@ -44,3 +44,9 @@ Antes de escrever código ou renderizar, lê `video/motor/LEIA-ME.md` (tabela «
 
 `video-script`, `reels-content-plan`, `short-form-video-plan`, `video-course-production`,
 `hooks-swipe-file` escrevem o guião; esta skill decide como ele é renderizado.
+
+## Agentes à vista (pedido do Ricardo, 6/12)
+
+- Quando o Ricardo pedir para ver o trabalho dos agentes, mostrar o processo, não só o resultado: capturas ou pré-visualizações por cena, à medida que avançam.
+- A montagem no Mac (editor) é a que mostra as capturas; o thread que só entrega ativos (áudio, guião) envia cenas e duração, não tenta montar.
+- Antes de gerar voz: conferir o guião com o texto aprovado (VTT da apresentação ou ebook) e usar só os IDs de voz aprovados.
