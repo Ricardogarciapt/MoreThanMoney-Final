@@ -218,6 +218,11 @@ export type ScannerMobileProps = {
   linkWebtraderScanner?: "abaixo" | "nenhum"
   /** O símbolo do gráfico mudou. */
   onSymbolChange?: (symbol: string) => void
+  /**
+   * Só scanner-access: altura do gráfico em % da altura do ecrã (ex.: 85). Substitui o cálculo
+   * automático. O widget do TradingView continua intacto (só muda a altura do contentor).
+   */
+  alturaGraficoVh?: number
 }
 
 export default function ScannerMobile({
@@ -229,6 +234,7 @@ export default function ScannerMobile({
   externalStudies,
   linkWebtraderScanner = "abaixo",
   onSymbolChange,
+  alturaGraficoVh,
 }: ScannerMobileProps = {}) {
   const t = useT()
   const pathname = usePathname()
@@ -402,6 +408,10 @@ export default function ScannerMobile({
 
   const updateScannerAccessChartHeight = useCallback(() => {
     if (!isScannerAccess || isFullscreen) return
+    if (alturaGraficoVh) {
+      setScannerAccessChartHeight(Math.max(360, Math.round((window.innerHeight * alturaGraficoVh) / 100)))
+      return
+    }
     const wrap = scannerAccessWrapRef.current
     if (!wrap) return
 
@@ -415,7 +425,7 @@ export default function ScannerMobile({
       window.innerHeight - controlsBottom - bottomPadding - screenerReserve
 
     setScannerAccessChartHeight(computeScannerAccessChartHeight(width, maxFromViewport))
-  }, [isScannerAccess, isFullscreen, showScreener])
+  }, [isScannerAccess, isFullscreen, showScreener, alturaGraficoVh])
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(min-width: 1024px)")
