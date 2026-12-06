@@ -12,7 +12,6 @@ import {
   Users,
   FileText,
   Bell,
-  LineChart,
   Settings,
   Wallet,
   ArrowLeft,
@@ -124,7 +123,6 @@ const GRUPOS: Grupo[] = [
       { tipo: "link", href: "/admin/licencas", rotulo: "Licenças do EA", icone: KeyRound },
       { tipo: "link", href: "/admin/portfolios", rotulo: "Portfolios", icone: Wallet },
       { tipo: "link", href: "/admin/cripto", rotulo: "Agente Cripto", icone: Bitcoin },
-      { tipo: "link", href: "/admin/scanners", rotulo: "Scanners (definições)", icone: LineChart },
     ],
   },
   {
