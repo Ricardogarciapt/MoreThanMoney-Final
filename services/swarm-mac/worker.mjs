@@ -7,7 +7,8 @@
 //
 // Cautelas (o Mac é também o computador de trabalho do Ricardo):
 //   · SWARM_SLOTS (omissão 3) é o máximo de separadores em simultâneo;
-//   · se a carga (loadavg 1 min) passar de SWARM_CARGA_MAX (omissão 3.5), o slot espera antes de pegar em nada;
+//   · carga dinâmica (Ricardo 06/12): o slot N só pega em tarefas se a carga (loadavg 1 min) estiver abaixo
+//     de SWARM_CARGA_MAX × (1 − (N−1)/SLOTS). Com o Mac ocupado corre 0 ou 1 slot; folgado, corre todos;
 //   · só executa tipos do catálogo CATALOGO. Um tipo desconhecido vai para «falhou», nunca é adivinhado;
 //   · login ou verificação em ecrã → «aguarda_dono», para o Ricardo decidir. Nunca tenta contornar;
 //   · sem `ANTHROPIC`, sem envios, sem publicações nesta versão: só leitura até haver aprovação por tipo.
@@ -103,6 +104,9 @@ const CATALOGO = {
     await page.goto('https://gemini.google.com/app', { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForTimeout(5000)
     if (/accounts\.google\.com/.test(page.url())) throw new Error('sign in required: Gemini sem sessão neste perfil do swarm')
+    // Modo visitante: o Gemini não redireciona, só mostra «Iniciar sessão» / «Sign in».
+    const visitante = await page.getByRole('link', { name: /^(iniciar sess[aã]o|fazer login|sign in)$/i }).or(page.getByRole('button', { name: /^(iniciar sess[aã]o|fazer login|sign in)$/i })).count().catch(() => 0)
+    if (visitante > 0) throw new Error('sign in required: Gemini em modo visitante neste perfil do swarm')
 
     passo('a anexar as referências')
     const imagensAntes = await page.locator('img').count()
@@ -111,7 +115,7 @@ const CATALOGO = {
       await page.locator('input[type=file]').first().setInputFiles(refs).then(() => { anexou = true }).catch(() => {})
     }
     if (!anexou) {
-      await page.getByRole('button', { name: /carregamento|upload|adicionar ficheiros|add files|menu de carregamento/i }).first().click({ timeout: 15000 }).catch(() => {})
+      await page.getByRole('button', { name: /carregamento|carregar|upload|adicionar ficheiros|adicionar arquivos|add files|enviar|menu de carregamento|abrir menu/i }).first().click({ timeout: 15000 }).catch(() => {})
       await page.waitForTimeout(1200)
       if (await page.locator('input[type=file]').count()) {
         await page.locator('input[type=file]').first().setInputFiles(refs).then(() => { anexou = true }).catch(() => {})
@@ -119,7 +123,7 @@ const CATALOGO = {
       if (!anexou) {
         const [chooser] = await Promise.all([
           page.waitForEvent('filechooser', { timeout: 15000 }),
-          page.getByRole('menuitem', { name: /carregar ficheiros|upload files|ficheiros|files/i }).first().click({ timeout: 10000 }),
+          page.getByRole('menuitem', { name: /carregar ficheiros|enviar arquivos|upload files|ficheiros|arquivos|files/i }).first().click({ timeout: 10000 }),
         ])
         await chooser.setFiles(refs)
         anexou = true
@@ -220,6 +224,12 @@ async function executar(linha, browser, worker) {
     return { estado: 'feita', resultado }
   } catch (e) {
     const texto = String(e?.message || e)
+    // Captura do separador no momento da falha, para corrigir seletores sem parar o worker.
+    try {
+      const captura = path.join(RAIZ, 'capturas', `${Date.now()}-${linha.tipo}-falha.png`)
+      fs.mkdirSync(path.dirname(captura), { recursive: true })
+      await page.screenshot({ path: captura, fullPage: false })
+    } catch {}
     if (/sign in|login|iniciar sess|verify|verifica/i.test(texto)) return { estado: 'aguarda_dono', erro: texto.slice(0, 300) }
     return { estado: 'falhou', erro: texto.slice(0, 300) }
   } finally {
@@ -231,10 +241,21 @@ async function slot(n) {
   const worker = `mac-${n}`
   const perfil = path.join(RAIZ, `perfil-${n}`)
   fs.mkdirSync(perfil, { recursive: true })
-  const browser = await chromium.launchPersistentContext(perfil, { headless: false, args: ['--no-first-run'] })
+  const abrir = () => chromium.launchPersistentContext(perfil, { headless: false, args: ['--no-first-run'] })
+  let browser = await abrir()
+  let fechado = false
+  browser.on('close', () => { fechado = true })
   console.log(`[${worker}] pronto`)
   while (true) {
-    if (os.loadavg()[0] > CARGA_MAX) { await espera(30000); continue }
+    // Se o Chromium fechou (crash, janela fechada à mão), abre outra vez antes de pegar em tarefas,
+    // em vez de falhar todas as tarefas seguintes com «browser has been closed».
+    if (fechado) {
+      console.log(`[${worker}] Chromium fechado; a reabrir`)
+      try { browser = await abrir(); fechado = false; browser.on('close', () => { fechado = true }) } catch (e) { console.error(`[${worker}] reabrir:`, e.message); await espera(30000); continue }
+    }
+    // Limite por slot: o 1.º usa o limite todo, os seguintes só entram com o Mac mais folgado.
+    const limite = CARGA_MAX * (1 - (n - 1) / SLOTS)
+    if (os.loadavg()[0] > limite) { await espera(30000); continue }
     let linha
     try { linha = await reservar(worker) } catch (e) { console.error(`[${worker}]`, e.message); await espera(20000); continue }
     if (!linha) { await espera(15000); continue }
