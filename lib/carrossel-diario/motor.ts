@@ -26,6 +26,7 @@ import { lerInterruptor } from './interruptor'
 import { ARROBA, CRIADO_POR, EDUCADOR_AREA, EDUCADOR_NOME, IG_ID, type Carrossel, type Educador, type Perfil } from './tipos'
 import { visuaisDoCarrossel } from './visuais'
 import { FOTOS_IA, FOTOS_LOCAIS } from './fotos'
+import { fotosDoBanco } from '@/lib/fotos-banco'
 
 /** Hora de publicação (UTC). Lisboa está em UTC+0 no inverno e UTC+1 no verão. */
 const HORA: Record<Perfil, { h: number; m: number }> = { ricardo: { h: 19, m: 0 }, mtm: { h: 12, m: 30 }, circlehub: { h: 15, m: 0 } }
@@ -75,12 +76,16 @@ async function remota(url: string): Promise<string | null> {
   }
 }
 
-/** Todas as fotos uma vez só (reais e IA intercaladas enquanto houver das duas). */
-function listaDeFotos(): { u: string; ia: boolean }[] {
+/**
+ * Todas as fotos uma vez só (reais e IA intercaladas enquanto houver das duas). As fotos diárias do
+ * banco (fotos_banco, geradas pelo swarm) entram na lista das IA à frente, para aparecerem cedo.
+ */
+async function listaDeFotos(): Promise<{ u: string; ia: boolean }[]> {
+  const ia = [...(await fotosDoBanco('ricardo')), ...FOTOS_IA]
   const lista: { u: string; ia: boolean }[] = []
-  for (let i = 0; i < Math.max(FOTOS_IA.length, FOTOS_LOCAIS.length); i++) {
+  for (let i = 0; i < Math.max(ia.length, FOTOS_LOCAIS.length); i++) {
     if (i < FOTOS_LOCAIS.length) lista.push({ u: FOTOS_LOCAIS[i], ia: false })
-    if (i < FOTOS_IA.length) lista.push({ u: FOTOS_IA[i], ia: true })
+    if (i < ia.length) lista.push({ u: ia[i], ia: true })
   }
   return lista
 }
@@ -90,8 +95,8 @@ function listaDeFotos(): { u: string; ia: boolean }[] {
  * primeiras reais repetiam-se). Se uma remota falhar, avança para a seguinte em vez de cair
  * sempre na mesma local.
  */
-async function fotoDoDia(n: number): Promise<string | null> {
-  const lista = listaDeFotos()
+async function fotoDoDia(n: number, lista?: { u: string; ia: boolean }[]): Promise<string | null> {
+  lista = lista ?? (await listaDeFotos())
   for (let k = 0; k < Math.min(lista.length, 6); k++) {
     const escolha = lista[(((n + k) % lista.length) + lista.length) % lista.length]
     const img = escolha.ia ? await remota(escolha.u) : local(escolha.u)
@@ -108,9 +113,10 @@ export async function desenharCarrossel(c: Carrossel, dia: number): Promise<Buff
   const img: Imagens = { avatar, logo: c.perfil === 'circlehub' ? LOGO_CIRCLEHUB : local(LOGO), cor: dia % 2 === 1 }
   const fotoEdu = c.perfil === 'mtm' && c.educador ? local(FOTO_EDUCADOR[c.educador]) : null
   // Capa e fecho a meia volta de distância: nunca a mesma foto no mesmo carrossel.
-  const meiaVolta = Math.max(1, Math.floor(listaDeFotos().length / 2))
-  const fotoCapa = c.perfil === 'ricardo' ? await fotoDoDia(dia) : fotoEdu
-  const fotoFecho = c.perfil === 'ricardo' ? await fotoDoDia(dia + meiaVolta) : fotoEdu
+  const fotos = c.perfil === 'ricardo' ? await listaDeFotos() : []
+  const meiaVolta = Math.max(1, Math.floor(fotos.length / 2))
+  const fotoCapa = c.perfil === 'ricardo' ? await fotoDoDia(dia, fotos) : fotoEdu
+  const fotoFecho = c.perfil === 'ricardo' ? await fotoDoDia(dia + meiaVolta, fotos) : fotoEdu
   const assinatura = c.perfil === 'mtm' && c.educador ? `${EDUCADOR_NOME[c.educador]} · ${EDUCADOR_AREA[c.educador]}` : undefined
   const visuais = visuaisDoCarrossel(c)
   const total = c.laminas.length

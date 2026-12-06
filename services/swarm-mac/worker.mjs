@@ -82,6 +82,125 @@ const CATALOGO = {
     await page.screenshot({ path: captura }).catch(() => {})
     return { pagina_id: pid, tipo: params.tipo, ficheiro: path.relative(process.env.SWARM_REPO || '.', ficheiro), captura }
   },
+  async gerar_foto_gemini(page, params, passo) {
+    // Pedido do Ricardo (06/12): fotos novas dele e das mentoras todos os dias, no Gemini grátis, para
+    // os motores de conteúdo rodarem. Escreve só no nosso Storage (bucket fotos-banco) e na tabela
+    // fotos_banco. Nada é publicado nas redes por este tipo.
+    const PERSONAS = ['ricardo', 'iris', 'ivy']
+    const persona = String(params.persona || '')
+    if (!PERSONAS.includes(persona)) throw new Error('persona fora da lista (ricardo, iris, ivy)')
+    const prompt = String(params.prompt || '').slice(0, 1500)
+    if (prompt.length < 20) throw new Error('prompt em falta')
+    const repo = path.resolve(process.env.SWARM_REPO || '.')
+    const pub = path.join(repo, 'public') + path.sep
+    const refs = (Array.isArray(params.referencias) ? params.referencias : [])
+      .map((r) => path.resolve(repo, String(r)))
+      .filter((f) => f.startsWith(pub) && fs.existsSync(f))
+      .slice(0, 4)
+    if (!refs.length) throw new Error('sem referências válidas em public/')
+
+    passo('a abrir o Gemini')
+    await page.goto('https://gemini.google.com/app', { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await page.waitForTimeout(5000)
+    if (/accounts\.google\.com/.test(page.url())) throw new Error('sign in required: Gemini sem sessão neste perfil do swarm')
+
+    passo('a anexar as referências')
+    const imagensAntes = await page.locator('img').count()
+    let anexou = false
+    if (await page.locator('input[type=file]').count()) {
+      await page.locator('input[type=file]').first().setInputFiles(refs).then(() => { anexou = true }).catch(() => {})
+    }
+    if (!anexou) {
+      await page.getByRole('button', { name: /carregamento|upload|adicionar ficheiros|add files|menu de carregamento/i }).first().click({ timeout: 15000 }).catch(() => {})
+      await page.waitForTimeout(1200)
+      if (await page.locator('input[type=file]').count()) {
+        await page.locator('input[type=file]').first().setInputFiles(refs).then(() => { anexou = true }).catch(() => {})
+      }
+      if (!anexou) {
+        const [chooser] = await Promise.all([
+          page.waitForEvent('filechooser', { timeout: 15000 }),
+          page.getByRole('menuitem', { name: /carregar ficheiros|upload files|ficheiros|files/i }).first().click({ timeout: 10000 }),
+        ])
+        await chooser.setFiles(refs)
+        anexou = true
+      }
+    }
+    await page.waitForTimeout(6000) // deixar as miniaturas acabarem de subir
+
+    passo('a pedir a imagem')
+    const caixa = page.locator('div[contenteditable="true"], rich-textarea div[contenteditable]').first()
+    await caixa.click({ timeout: 15000 })
+    await caixa.fill(prompt)
+    await page.keyboard.press('Enter')
+
+    passo('à espera da imagem')
+    const base = Math.max(imagensAntes, await page.locator('img').count())
+    let src = null
+    for (let t = 0; t < 60 && !src; t++) {
+      await page.waitForTimeout(3000)
+      src = await page.evaluate((base) => {
+        const imgs = [...document.querySelectorAll('img')].slice(base)
+        const boa = imgs.reverse().find((i) => i.naturalWidth >= 600 && /^(blob:|https:\/\/lh3\.googleusercontent\.com)/.test(i.src))
+        return boa ? boa.src : null
+      }, base)
+    }
+    if (!src) {
+      const texto = (await page.innerText('main').catch(() => '')).slice(-400)
+      throw new Error(`sem imagem (recusa ou limite diário): ${texto}`)
+    }
+
+    passo('a guardar a imagem')
+    let bytes
+    let tipo = 'image/png'
+    if (src.startsWith('blob:')) {
+      const b64 = await page.evaluate(async (s) => {
+        const r = await fetch(s)
+        const b = await r.blob()
+        const buf = new Uint8Array(await b.arrayBuffer())
+        let bin = ''
+        for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i])
+        return [b.type || 'image/png', btoa(bin)]
+      }, src)
+      tipo = b64[0]
+      bytes = Buffer.from(b64[1], 'base64')
+    } else {
+      // Pedido pelo contexto do browser (mesmas cookies), sem CORS. «=s0» pede o tamanho original.
+      const r = await page.request.get(src.replace(/=[sw]\d+[^/]*$/, '') + '=s0')
+      if (!r.ok()) throw new Error(`download da imagem: HTTP ${r.status()}`)
+      tipo = (r.headers()['content-type'] || 'image/png').split(';')[0]
+      bytes = Buffer.from(await r.body())
+    }
+    if (bytes.byteLength < 20000) throw new Error('imagem demasiado pequena (provavelmente miniatura)')
+    const ext = tipo.includes('jpeg') ? 'jpg' : tipo.includes('webp') ? 'webp' : 'png'
+    const dia = new Date().toISOString().slice(0, 10)
+    const nome = `${persona}/${dia}-${Date.now()}.${ext}`
+
+    // Cópia local: ricardo vai para os ativos digitais do disco externo (se o disco estiver ligado).
+    const PASTAS = {
+      ricardo: process.env.SWARM_FOTOS_RICARDO || '/Volumes/Disco externo/MTM Ativos Digitais/02 Ricardo Garcia/Fotografias/gemini-diario',
+    }
+    const destinoLocal = PASTAS[persona] && fs.existsSync(path.dirname(PASTAS[persona]))
+      ? PASTAS[persona]
+      : path.join(RAIZ, 'fotos', persona)
+    fs.mkdirSync(destinoLocal, { recursive: true })
+    const local = path.join(destinoLocal, path.basename(nome))
+    fs.writeFileSync(local, bytes)
+
+    const up = await fetch(`${SUPABASE_URL}/storage/v1/object/fotos-banco/${nome}`, {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': tipo, 'x-upsert': 'true' },
+      body: bytes,
+    })
+    if (!up.ok) throw new Error(`upload ao Storage: HTTP ${up.status}`)
+    const url = `${SUPABASE_URL}/storage/v1/object/public/fotos-banco/${nome}`
+    const ins = await rest('fotos_banco', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ persona, url, cena: params.cena || null, prompt }),
+    })
+    if (!ins.ok) throw new Error(`registo em fotos_banco: HTTP ${ins.status}`)
+    return { persona, url, local, bytes: bytes.byteLength }
+  },
   // Aprovados pelo Ricardo a 02/12 («aprovo que os swarms façam tudo»). Ainda não testados no Mac:
   // ficam bloqueados (falhou com aviso) até cada um ser testado com uma tarefa real e marcado aqui.
   async metricool_agendar(page, params) { throw new Error('metricool_agendar: por testar no Mac; desativado até teste') },
