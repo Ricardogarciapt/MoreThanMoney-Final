@@ -539,28 +539,6 @@ export default function ScannerAccessPage() {
             </ol>
           </div>
         </nav>
-        {/* Header */}
-        <div className="container mx-auto px-4 py-6 md:py-12">
-          <div className="text-center mb-8 md:mb-12">
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 bg-gradient-to-r from-[#F3F3E6] via-[#D2A63C] to-[#BB8525] bg-clip-text text-transparent">
-              Scanners IA MoreThanMoney
-            </h1>
-            <p className="text-base md:text-lg lg:text-xl text-[#F3F3E6] max-w-3xl mx-auto mb-4 md:mb-8 px-2">
-              Ferramentas avançadas de análise técnica para maximizar os seus resultados
-            </p>
-            <Link
-              href="/app-mobile?tab=scanner"
-              className="inline-flex items-center gap-2 rounded-full border border-[#D2A63C]/60 px-4 py-2 text-sm font-medium text-[#E9C46A] hover:bg-[#D2A63C]/10 transition-colors"
-            >
-              📱 Abrir o scanner no telemóvel
-              <ChevronRight className="h-4 w-4" />
-            </Link>
-            <p className="mt-2 text-xs text-gray-500">
-              No telemóvel: app MoreThanMoney → separador Scanner (morethanmoney.pt/app-mobile?tab=scanner)
-            </p>
-          </div>
-        </div>
-
         {/* TradingView Widget + Screener - Full Width */}
         <div className="w-full px-2 md:px-4 mb-8 md:mb-12">
           <div className="max-w-[98%] mx-auto overflow-visible bg-gradient-to-br from-[#BB8525]/20 to-[#D2A63C]/10 rounded-lg border border-[#D2A63C]/30 p-3 md:p-6 backdrop-blur-sm hover:border-[#F3F3E6]/50 transition-all duration-300">
