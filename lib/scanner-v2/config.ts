@@ -1,7 +1,7 @@
 /**
  * DEFINIÇÕES DO SCANNER V2 (/scannerV2) — puro, sem rede nem base de dados.
  *
- * Guardado em `site_settings` com a chave `scanner_v2_config` e editado em /admin/scanners.
+ * Guardado em `site_settings` com a chave `scanner_v2_config` (a página de edição foi removida).
  * Só afina a apresentação: não decide trades nem altera sinais.
  */
 
