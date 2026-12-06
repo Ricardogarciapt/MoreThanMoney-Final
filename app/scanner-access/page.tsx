@@ -513,6 +513,7 @@ export default function ScannerAccessPage() {
           externalSymbol={scannerSymbol}
           externalInterval={scannerInterval}
           externalStudies={scannerStudies}
+          alturaGraficoVh={85}
         />
       </ProtectedPage>
     )
@@ -602,6 +603,7 @@ export default function ScannerAccessPage() {
               externalSymbol={scannerSymbol}
               externalInterval={scannerInterval}
               externalStudies={scannerStudies}
+              alturaGraficoVh={85}
             />
           </div>
         </div>
