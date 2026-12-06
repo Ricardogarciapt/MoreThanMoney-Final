@@ -1,3 +1,4 @@
+import { canalDaMtm, TENANT_MTM } from "@/lib/tenant-mtm"
 import { NextRequest, NextResponse, after } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import { canWriteChannel, type ChatChannelConfig } from "@/lib/chat-channel-permissions"
@@ -89,6 +90,9 @@ export async function POST(request: NextRequest) {
       .select("*")
       .eq("slug", channelSlug)
       .maybeSingle()
+    if (cfgCanal && !canalDaMtm(cfgCanal as any)) {
+      return NextResponse.json({ error: "Canal inexistente" }, { status: 404 })
+    }
     if (!canWriteChannel(channelSlug, profile, (cfgCanal as ChatChannelConfig | null) ?? null)) {
       return NextResponse.json({ error: "Sem permissão para publicar neste canal" }, { status: 403 })
     }

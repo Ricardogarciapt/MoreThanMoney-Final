@@ -1,3 +1,4 @@
+import { academiasDeOutrasMarcas, filtroAcademiasMtm } from "@/lib/tenant-mtm"
 import { NextRequest, NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { getSupabaseAdmin } from "@/lib/admin-api-helpers"
@@ -110,6 +111,8 @@ export async function GET(request: NextRequest) {
       .order("is_live", { ascending: false })
       .order("updated_at", { ascending: false })
 
+    const foraMtm = filtroAcademiasMtm(await academiasDeOutrasMarcas(supabase))
+    if (foraMtm) query = query.or(foraMtm)
     if (academyId) query = query.eq("academy_id", academyId)
     if (educatorId) {
       // QUEM OPERA ≠ QUEM APARECE. Uma sala sem educador (a «Introdução») tem de chegar ao studio

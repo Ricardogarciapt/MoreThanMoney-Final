@@ -1,3 +1,4 @@
+import { canalDaMtm, TENANT_MTM } from "@/lib/tenant-mtm"
 import { NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/admin-api-helpers"
 import { sortLmsAcademiesByOfficialOrder } from "@/lib/lms-academies"
@@ -10,7 +11,7 @@ const ACADEMIAS_FORA_DO_PUBLICO = new Set(["network-marketing"])
 
 export async function GET() {
   try {
-    const { data, error } = await supabase.from("lms_academies").select("*")
+    const { data, error } = await supabase.from("lms_academies").select("*").eq("tenant_key", TENANT_MTM)
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 })
