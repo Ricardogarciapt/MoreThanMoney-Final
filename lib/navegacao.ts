@@ -136,25 +136,98 @@ export type ItemNavbar = {
 }
 
 /**
+ * Configuração da navbar escolhida no admin (Configurações → Navegação).
+ *
+ * Guarda-se em `site_settings` (chave `navegacao_visibilidade`), por isso muda sem deploy. Só diz
+ * DUAS coisas por cima do registo: o que esconder e a ordem. Não cria destinos nem muda rótulos —
+ * o registo continua a ser a única lista de páginas. `ocultos` com o id de uma cabeça esconde
+ * também o menu inteiro dela; com o id de um filho esconde só esse link.
+ */
+export const CHAVE_CONFIG_NAVEGACAO = 'navegacao_visibilidade'
+
+export type ConfigNavegacao = {
+  ocultos: string[]
+  /** Ordem das entradas de topo (ids). Os que não estão na lista ficam no fim, pela ordem do registo. */
+  ordemTopo: string[]
+  /** Ordem dos filhos de cada menu, por grupo (ids). */
+  ordemGrupos: Partial<Record<GrupoNavegacao, string[]>>
+}
+
+export const CONFIG_NAVEGACAO_POR_OMISSAO: ConfigNavegacao = { ocultos: [], ordemTopo: [], ordemGrupos: {} }
+
+const IDS_CONHECIDOS = new Set(DESTINOS_NAVEGACAO.map((d) => d.id))
+const GRUPOS_CONHECIDOS: GrupoNavegacao[] = ['topo', 'apresentacoes', 'educacao', 'trading', 'apps']
+
+function listaDeIds(v: unknown): string[] {
+  if (!Array.isArray(v)) return []
+  const vistos = new Set<string>()
+  for (const x of v) {
+    if (typeof x === 'string' && IDS_CONHECIDOS.has(x)) vistos.add(x)
+  }
+  return [...vistos]
+}
+
+/** Aceita o que vier da BD ou de um pedido e devolve sempre uma configuração válida. */
+export function sanitizarConfigNavegacao(raw: unknown): ConfigNavegacao {
+  if (!raw || typeof raw !== 'object') return CONFIG_NAVEGACAO_POR_OMISSAO
+  const r = raw as Record<string, unknown>
+  const ordemGrupos: ConfigNavegacao['ordemGrupos'] = {}
+  if (r.ordemGrupos && typeof r.ordemGrupos === 'object') {
+    for (const g of GRUPOS_CONHECIDOS) {
+      const lista = listaDeIds((r.ordemGrupos as Record<string, unknown>)[g])
+      if (lista.length) ordemGrupos[g] = lista
+    }
+  }
+  return {
+    ocultos: listaDeIds(r.ocultos),
+    ordemTopo: listaDeIds(r.ordemTopo),
+    ordemGrupos,
+  }
+}
+
+/** Pela lista dada; o que não está nela vai para o fim, na ordem original. */
+function ordenarPor<T extends { id: string }>(itens: T[], ordem: string[] | undefined): T[] {
+  if (!ordem || ordem.length === 0) return itens
+  const pos = (id: string) => {
+    const i = ordem.indexOf(id)
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i
+  }
+  return itens
+    .map((it, i) => ({ it, i }))
+    .sort((a, b) => pos(a.it.id) - pos(b.it.id) || a.i - b.i)
+    .map((x) => x.it)
+}
+
+/**
  * A navbar, montada a partir do registo.
  *
  * `traduzir` é o `t()` do i18n-provider; quando não há chave (ou tradução) fica o rótulo PT.
+ * `config` (opcional) aplica o que o admin escolheu: o que esconder e a ordem.
  */
-export function construirNavbar(traduzir: (chave: string) => string): ItemNavbar[] {
+export function construirNavbar(
+  traduzir: (chave: string) => string,
+  config: ConfigNavegacao = CONFIG_NAVEGACAO_POR_OMISSAO,
+): ItemNavbar[] {
   const rotulo = (chave: string | undefined, fallback: string) => {
     if (!chave) return fallback
     const tr = traduzir(chave)
     return tr && tr !== chave ? tr : fallback
   }
+  const escondido = new Set(config.ocultos)
+  const visivel = (d: DestinoNavegacao) => !escondido.has(d.id)
 
-  return DESTINOS_NAVEGACAO.filter((d) => d.topo).map((cabeca) => {
+  const topos = ordenarPor(DESTINOS_NAVEGACAO.filter((d) => d.topo && visivel(d)), config.ordemTopo)
+
+  return topos.map((cabeca) => {
     // O grupo 'topo' é o saco dos destinos que não abrem menu nenhum (Início, Sessões Gratuitas,
     // Onboarding). Não é um menu: se fosse tratado como tal, cada um deles abria um submenu com os
     // outros dois lá dentro.
-    const filhos =
-      cabeca.grupo === 'topo'
-        ? []
-        : DESTINOS_NAVEGACAO.filter((d) => d.grupo === cabeca.grupo && d.id !== cabeca.id)
+    const filhos = cabeca.grupo === 'topo'
+      ? []
+      : ordenarPor(
+          DESTINOS_NAVEGACAO.filter((d) => d.grupo === cabeca.grupo && d.id !== cabeca.id && visivel(d)),
+          config.ordemGrupos[cabeca.grupo],
+        )
     const proprio = cabeca.chaveSubmenu || cabeca.rotuloSubmenuPt
       ? [{
           id: cabeca.id,
@@ -171,7 +244,7 @@ export function construirNavbar(traduzir: (chave: string) => string): ItemNavbar
       ...filhos.map((f) => ({ id: f.id, name: rotulo(f.chave, f.rotuloPt), href: f.href, external: f.externo, seccao: f.seccaoPt })),
     ]
     const temSeccoes = tudo.some((x) => x.seccao)
-    // A ordem das secções é a do REGISTO (os filhos), não a da cabeça: senão «Automatização» —
+    // A ordem das secções é a dos FILHOS (já ordenados), não a da cabeça: senão «Automatização» —
     // que é uma ferramenta — puxava a secção dela para cima e o WebTrader deixava de ser a
     // primeira linha de quem vem negociar.
     const ordem = [...new Set([
@@ -224,4 +297,24 @@ export function destinoPorCaminho(caminho: string | null | undefined): DestinoNa
 export function textoAprendeAUsar(destino: DestinoNavegacao, rotuloPersonalizado?: string | null): string {
   const cauda = (rotuloPersonalizado || '').trim() || destino.comoUsar || destino.rotuloPt
   return `Aprende a usar ${cauda}`
+}
+
+/**
+ * Para o admin: TODOS os destinos (também os escondidos), já pela ordem escolhida.
+ * O admin precisa de ver o que está escondido para o poder voltar a mostrar.
+ */
+export function listasNavegacaoParaAdmin(config: ConfigNavegacao = CONFIG_NAVEGACAO_POR_OMISSAO): {
+  topos: DestinoNavegacao[]
+  filhosPorGrupo: Partial<Record<GrupoNavegacao, DestinoNavegacao[]>>
+} {
+  const topos = ordenarPor(DESTINOS_NAVEGACAO.filter((d) => d.topo), config.ordemTopo)
+  const filhosPorGrupo: Partial<Record<GrupoNavegacao, DestinoNavegacao[]>> = {}
+  for (const cabeca of topos) {
+    if (cabeca.grupo === 'topo') continue
+    filhosPorGrupo[cabeca.grupo] = ordenarPor(
+      DESTINOS_NAVEGACAO.filter((d) => d.grupo === cabeca.grupo && d.id !== cabeca.id),
+      config.ordemGrupos[cabeca.grupo],
+    )
+  }
+  return { topos, filhosPorGrupo }
 }
