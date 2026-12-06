@@ -14,6 +14,7 @@ import MarketplaceAdmin from "@/components/admin/marketplace-admin"
 import AgendaAdmin from "@/components/admin/agenda-admin"
 import WhatsappCrm from "@/components/admin/whatsapp-crm"
 import CorreioCaixas from "@/components/admin/correio-caixas"
+import NavegacaoSettings from "@/components/admin/navegacao-settings"
 import MtmFundedManager from "@/components/admin/mtmfunded-manager"
 import EspelhoProviderRelatorio from "@/components/admin/espelho-provider-relatorio"
 import AdminOverview from "@/components/admin/admin-overview"
@@ -422,6 +423,13 @@ function AdminPageClient() {
               <section className="overflow-hidden rounded-2xl border border-[#D2A63C]/20 bg-gray-950/80 backdrop-blur-sm">
                 <div className="p-6">
                   <CorreioCaixas />
+                </div>
+              </section>
+
+              {/* NAVEGAÇÃO — o que aparece na navbar e nos menus, e por que ordem. Guardado na BD: sem deploy. */}
+              <section className="overflow-hidden rounded-2xl border border-[#D2A63C]/20 bg-gray-950/80 backdrop-blur-sm">
+                <div className="p-6">
+                  <NavegacaoSettings />
                 </div>
               </section>
 
