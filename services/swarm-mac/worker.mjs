@@ -111,7 +111,7 @@ const CATALOGO = {
       await page.locator('input[type=file]').first().setInputFiles(refs).then(() => { anexou = true }).catch(() => {})
     }
     if (!anexou) {
-      await page.getByRole('button', { name: /carregamento|upload|adicionar ficheiros|add files|menu de carregamento/i }).first().click({ timeout: 15000 }).catch(() => {})
+      await page.getByRole('button', { name: /carregamento|carregar|upload|adicionar ficheiros|adicionar arquivos|add files|enviar|menu de carregamento|abrir menu/i }).first().click({ timeout: 15000 }).catch(() => {})
       await page.waitForTimeout(1200)
       if (await page.locator('input[type=file]').count()) {
         await page.locator('input[type=file]').first().setInputFiles(refs).then(() => { anexou = true }).catch(() => {})
@@ -119,7 +119,7 @@ const CATALOGO = {
       if (!anexou) {
         const [chooser] = await Promise.all([
           page.waitForEvent('filechooser', { timeout: 15000 }),
-          page.getByRole('menuitem', { name: /carregar ficheiros|upload files|ficheiros|files/i }).first().click({ timeout: 10000 }),
+          page.getByRole('menuitem', { name: /carregar ficheiros|enviar arquivos|upload files|ficheiros|arquivos|files/i }).first().click({ timeout: 10000 }),
         ])
         await chooser.setFiles(refs)
         anexou = true
@@ -220,6 +220,12 @@ async function executar(linha, browser, worker) {
     return { estado: 'feita', resultado }
   } catch (e) {
     const texto = String(e?.message || e)
+    // Captura do separador no momento da falha, para corrigir seletores sem parar o worker.
+    try {
+      const captura = path.join(RAIZ, 'capturas', `${Date.now()}-${linha.tipo}-falha.png`)
+      fs.mkdirSync(path.dirname(captura), { recursive: true })
+      await page.screenshot({ path: captura, fullPage: false })
+    } catch {}
     if (/sign in|login|iniciar sess|verify|verifica/i.test(texto)) return { estado: 'aguarda_dono', erro: texto.slice(0, 300) }
     return { estado: 'falhou', erro: texto.slice(0, 300) }
   } finally {
