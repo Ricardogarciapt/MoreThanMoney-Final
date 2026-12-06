@@ -33,7 +33,7 @@ export default function ScannerMarathonPage() {
           >
             Marca o teu lugar
           </Link>
-          <Link href="/scanners" className="rounded-full border border-[#D2A63C]/60 px-6 py-3 text-[#E9C46A]">
+          <Link href="/scanner" className="rounded-full border border-[#D2A63C]/60 px-6 py-3 text-[#E9C46A]">
             Ver os scanners
           </Link>
         </div>
