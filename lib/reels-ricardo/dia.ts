@@ -10,6 +10,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { falarParaStorage } from '@/lib/voz'
 import { CRIADOR_REELS_PESSOAL, IG_PERSONAL_ID } from '@/lib/instagram/publish'
 import { FOTOS_IA, FOTOS_LOCAIS } from '@/lib/carrossel-diario/fotos'
+import { fotosDoBanco } from '@/lib/fotos-banco'
 import { lerInterruptorReels } from './interruptor'
 import guioes from './guioes.json'
 
@@ -44,9 +45,9 @@ export function legendaCompleta(r: GuiaoReel): string {
   return `${r.legenda}\n\n${r.hashtags.join(' ')}`
 }
 
-/** As fotos do Ricardo como URLs públicos (reais do site + retratos IA aprovados). */
-export function fotosDoRicardo(): string[] {
-  return [...FOTOS_LOCAIS.map((p) => `${SITE}/${p}`), ...FOTOS_IA]
+/** As fotos do Ricardo como URLs públicos (fotos diárias do banco + reais do site + retratos IA aprovados). */
+export async function fotosDoRicardo(): Promise<string[]> {
+  return [...(await fotosDoBanco('ricardo')), ...FOTOS_LOCAIS.map((p) => `${SITE}/${p}`), ...FOTOS_IA]
 }
 
 /** Data/hora UTC de HH:MM em Lisboa no dia `dia` (AAAA-MM-DD). */
@@ -85,7 +86,7 @@ export async function planear(pedido?: number) {
     if (!r.ok) return { erro: `voz falhou na fala ${i + 1}: ${r.motivo}${r.detalhe ? ` (${r.detalhe})` : ''}` }
     vozes.push(r.url)
   }
-  return { reel, vozes, fotos: fotosDoRicardo(), teste: estado.teste }
+  return { reel, vozes, fotos: await fotosDoRicardo(), teste: estado.teste }
 }
 
 /** Próxima vaga das 20:30 de Lisboa a partir de amanhã, sem dois reels no mesmo dia. */
