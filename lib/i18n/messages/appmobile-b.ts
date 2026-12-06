@@ -279,8 +279,6 @@ export const APPMOBILE_B_MESSAGES: Partial<Record<Lang, Record<string, string>>>
     "amB.settings.notif.telegram_groups.description": "Premium, mentor e outros canais espelhados do Telegram",
     "amB.settings.notif.tap_to_trade.title": "T2T · Tap to Trade",
     "amB.settings.notif.tap_to_trade.description": "Sinais prontos a abrir num toque — toca para aceitar a trade",
-    "amB.settings.notif.primeverse.title": "PrimeVerse Hub",
-    "amB.settings.notif.primeverse.description": "Notificações do hub.primeverse.ca dentro da app MTM",
     // tap-to-copy-modal field labels
     "amB.tap.lbl.symbol": "Símbolo",
     "amB.tap.lbl.pair": "Par",
@@ -562,8 +560,6 @@ export const APPMOBILE_B_MESSAGES: Partial<Record<Lang, Record<string, string>>>
     "amB.settings.notif.telegram_groups.description": "Premium, mentor and other channels mirrored from Telegram",
     "amB.settings.notif.tap_to_trade.title": "T2T · Tap to Trade",
     "amB.settings.notif.tap_to_trade.description": "Signals ready to open with one tap — tap to accept the trade",
-    "amB.settings.notif.primeverse.title": "PrimeVerse Hub",
-    "amB.settings.notif.primeverse.description": "Notifications from hub.primeverse.ca inside the MTM app",
     // tap-to-copy-modal field labels
     "amB.tap.lbl.symbol": "Symbol",
     "amB.tap.lbl.pair": "Pair",

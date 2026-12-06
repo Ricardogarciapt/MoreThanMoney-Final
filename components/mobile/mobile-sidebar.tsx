@@ -25,7 +25,6 @@ import {
   TrendingUp,
   Send,
   Network,
-  Globe,
   CandlestickChart,
   Store,
   Compass,
@@ -442,16 +441,6 @@ export default function MobileSidebar({
               {/* MTMcopier removido do menu (fase 1): o MTM Copy foi descontinuado e /app-mobile/mtmcopier
                   reencaminha para o MTM Auto. As rotas /api/mtmcopy continuam vivas para as apps instaladas. */}
 
-              {/* PrimeVerse Hub — abre hub.primeverse.ca DENTRO da app (WebView), sem sair */}
-              <Link
-                href="/app-mobile/primeverse-hub"
-                onClick={onClose}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-all"
-              >
-                <Globe className="w-5 h-5 text-[#D2A63C]" />
-                <span className="flex-1 text-left font-medium">PrimeVerse Hub</span>
-                <ChevronRight className="w-4 h-4 text-gray-500" />
-              </Link>
 
               {/* Alertas MTM — alertas nativos + gráficos */}
               <button

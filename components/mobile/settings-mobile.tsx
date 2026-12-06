@@ -1070,7 +1070,7 @@ export default function SettingsMobile() {
             {t("appmobile.notifPrefsHint")}
           </p>
           <div className="bg-gray-800/50 rounded-xl divide-y divide-gray-700/50">
-            {(Object.keys(NOTIFICATION_CATEGORY_LABELS) as NotificationCategory[]).map((key) => {
+            {(Object.keys(NOTIFICATION_CATEGORY_LABELS) as NotificationCategory[]).filter((key) => key !== "primeverse").map((key) => {
               const enabled = notifPrefs[key]
               const saving = savingNotifPref === key
               return (

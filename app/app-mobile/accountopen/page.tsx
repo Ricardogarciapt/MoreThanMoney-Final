@@ -271,7 +271,7 @@ export default function AccountOpenPage() {
         </button>
         <div className="flex-1">
           <h1 className="font-bold text-white text-base">Abrir Conta na Corretora</h1>
-          <p className="text-xs text-gray-400">{broker.name} — Parceiro oficial MTM</p>
+          <p className="text-xs text-gray-400">{broker.name} — Corretora parceira MTM</p>
         </div>
         <div className="w-8 h-8 rounded-lg bg-[#D2A63C]/10 border border-[#D2A63C]/30 flex items-center justify-center">
           <TrendingUp className="w-4 h-4 text-[#D2A63C]" />
