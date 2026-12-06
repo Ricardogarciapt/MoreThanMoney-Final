@@ -6,7 +6,8 @@
  * Não revela saldos, não mostra números de desempenho e não promete lucros.
  * Corre dentro do cron `social-link-preview` (a vercel.json está no tecto de crons).
  */
-import { linhaPromocaoAulas } from '@/lib/aida/promocao'
+import { linhaPromocaoAulas, linhaPromocaoAulasEN } from '@/lib/aida/promocao'
+import { bilingue } from '@/lib/aida/bilingue'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { resolveAidaUserId } from '@/lib/aida/perfil'
 import { notifyChatChannelMessage } from '@/lib/chat-channel-notify'
@@ -23,6 +24,24 @@ const FOCOS = [
   'Se estás a começar, o Início Rápido é o melhor ponto de partida. Sem pressa.',
   'Hoje, escreve um objetivo e um passo concreto para o alcançar. Isso já é progresso.',
   'Consistência ganha ao impulso. Um dia de cada vez.',
+]
+
+const FOCOS_EN = [
+  'Review your plan for today and pick one small thing to do before lunch.',
+  'Ask a question in the chat: the community learns more when we ask.',
+  'Do your mission of the day in the app and tell me how it went, if you like.',
+  'Protect your time: 15 minutes of well-used market study are worth more than hours of anxiety.',
+  'If you are just starting, Fast Start is the best place to begin. No rush.',
+  'Today, write down one goal and one concrete step towards it. That already counts as progress.',
+  'Consistency beats impulse. One day at a time.',
+]
+
+const ABERTURAS_EN = [
+  'Good morning, MTM community! ☀️',
+  'Good morning, everyone! ☀️',
+  'Good morning to all! Another day to take a step forward. ☀️',
+  'Good morning! How is your week going? ☀️',
+  'We wake up together, let us get to it. ☀️',
 ]
 
 /** Hora de Lisboa (0–23). Puro e testável com uma data fixa. */
@@ -73,6 +92,24 @@ export const EVENTOS_DO_DIA: Record<string, string> = {
   '11-27': 'Black Friday: antes de comprar por impulso, pergunta-te se fazia falta na semana passada.',
 }
 
+/** Versão EN das datas à mão. Se uma data nova não tiver entrada aqui, o bloco EN fica sem essa linha. */
+export const EVENTOS_DO_DIA_EN: Record<string, string> = {
+  '11-27': 'Black Friday: before buying on impulse, ask yourself whether you needed it last week.',
+}
+
+const FERIADOS_FIXOS_EN: Record<string, string> = {
+  '01-01': 'Happy New Year!',
+  '04-25': 'Today is a public holiday in Portugal: Liberty Day (25 April).',
+  '05-01': 'Today is a public holiday in Portugal: Labour Day.',
+  '06-10': 'Today is a public holiday in Portugal: Portugal Day.',
+  '08-15': 'Today is a public holiday in Portugal: Assumption of Our Lady.',
+  '10-05': 'Today is a public holiday in Portugal: Republic Day.',
+  '11-01': 'Today is a public holiday in Portugal: All Saints Day.',
+  '12-01': 'Today is a public holiday in Portugal: Restoration of Independence.',
+  '12-08': 'Today is a public holiday in Portugal: Immaculate Conception.',
+  '12-25': 'Merry Christmas to everyone!',
+}
+
 /** Linha de ocasião do dia (feriado, data à mão, ou alerta de emergência). Puro. */
 export function ocasiaoDoDia(agora: Date, alertaEmergencia?: string | null): string | null {
   if (alertaEmergencia && alertaEmergencia.trim()) return `🚨 ${alertaEmergencia.trim()}`
@@ -80,7 +117,14 @@ export function ocasiaoDoDia(agora: Date, alertaEmergencia?: string | null): str
   return FERIADOS_FIXOS[md] ?? EVENTOS_DO_DIA[md] ?? null
 }
 
-/** Texto do bom dia. Abertura e foco mudam de dia para dia; ocasiões especiais entram à parte. Puro. */
+/** Versão EN da linha de ocasião. O alerta de emergência é escrito à mão e sai igual nos dois blocos. Puro. */
+export function ocasiaoDoDiaEN(agora: Date, alertaEmergencia?: string | null): string | null {
+  if (alertaEmergencia && alertaEmergencia.trim()) return `🚨 ${alertaEmergencia.trim()}`
+  const md = diaLisboa(agora).slice(5)
+  return FERIADOS_FIXOS_EN[md] ?? EVENTOS_DO_DIA_EN[md] ?? null
+}
+
+/** Texto do bom dia em PT-PT. Abertura e foco mudam de dia para dia; ocasiões especiais entram à parte. Puro. */
 export function textoBomDia(agora: Date, alertaEmergencia?: string | null): string {
   const dia = diaLisboa(agora)
   const foco = FOCOS[indiceDoDia(dia, FOCOS.length)]
@@ -97,6 +141,28 @@ export function textoBomDia(agora: Date, alertaEmergencia?: string | null): stri
     '',
     '⚠️ Conteúdo educativo. Não é aconselhamento financeiro.',
   ].join('\n')
+}
+
+/** Texto do bom dia em inglês, com a mesma estrutura e o mesmo foco do dia que a versão PT. Puro. */
+export function textoBomDiaEN(agora: Date, alertaEmergencia?: string | null): string {
+  const dia = diaLisboa(agora)
+  const foco = FOCOS_EN[indiceDoDia(dia, FOCOS_EN.length)]
+  const abertura = ABERTURAS_EN[indiceDoDia(dia + 'a', ABERTURAS_EN.length)]
+  const ocasiao = ocasiaoDoDiaEN(agora, alertaEmergencia)
+  return [
+    `${abertura} I am AIDA, from the MoreThanMoney team. I am here from 7am to 10pm to answer questions, moderate and help you grow.`,
+    ...(ocasiao ? ['', ocasiao] : []),
+    '',
+    `💡 Focus of the day: ${foco}`,
+    ...(indiceDoDia(dia + 'p', 2) === 0 ? ['', linhaPromocaoAulasEN(indiceDoDia(dia, 3))] : []),
+    '',
+    '⚠️ Educational content. Not financial advice.',
+  ].join('\n')
+}
+
+/** Post do bom dia completo: PT e EN no mesmo post. A marca PT fica na primeira linha (dedupe). Puro. */
+export function textoBomDiaBilingue(agora: Date, alertaEmergencia?: string | null): string {
+  return bilingue(textoBomDia(agora, alertaEmergencia), textoBomDiaEN(agora, alertaEmergencia))
 }
 
 /** Notificação de uma mensagem da AIDA, como as dos membros (o Ricardo pediu que existam). */
@@ -178,7 +244,7 @@ export async function correrBomDiaAida(db: SupabaseClient, agora: Date = new Dat
     const { data: msg, error } = await db.from('chat_messages').insert({
       channel_slug: CANAL_BOM_DIA,
       user_id: userId,
-      content: textoBomDia(agora, alerta),
+      content: textoBomDiaBilingue(agora, alerta),
       image_url: null,
       link_url: null,
       link_preview: null,
@@ -186,7 +252,7 @@ export async function correrBomDiaAida(db: SupabaseClient, agora: Date = new Dat
       reply_to_id: null,
     }).select('id').single()
     if (error) return { estado: 'erro', erro: error.message }
-    await notificarAida(msg?.id, 'AIDA · Bom dia', 'Bom dia, comunidade MTM! ☀️ A AIDA está de volta.', userId)
+    await notificarAida(msg?.id, 'AIDA · Bom dia', 'Bom dia, comunidade MTM! ☀️ A AIDA está de volta. · Good morning, MTM community! AIDA is back.', userId)
     const festejados = await festejarAniversarios(db, agora, userId).catch(() => 0)
     return { estado: 'publicado', ...(festejados ? { aniversarios: festejados } : {}) }
   } catch (e) {
@@ -210,7 +276,7 @@ export async function bomDiaSkool(db: SupabaseClient, agora: Date = new Date()):
     await lerSessao()
     const cats = await categoriasDoGrupo()
     const titulo = `${MARCA_BOM_DIA}`
-    const conteudo = textoBomDia(agora, null).replace(`${MARCA_BOM_DIA}\n\n`, '')
+    const conteudo = textoBomDiaBilingue(agora, null).replace(`${MARCA_BOM_DIA}\n\n`, '')
     await chamarApi('POST', 'posts?follow=true', {
       post_type: 'generic',
       group_id: await idDoGrupo(),
