@@ -7,7 +7,8 @@
 //
 // Cautelas (o Mac é também o computador de trabalho do Ricardo):
 //   · SWARM_SLOTS (omissão 3) é o máximo de separadores em simultâneo;
-//   · se a carga (loadavg 1 min) passar de SWARM_CARGA_MAX (omissão 3.5), o slot espera antes de pegar em nada;
+//   · carga dinâmica (Ricardo 06/12): o slot N só pega em tarefas se a carga (loadavg 1 min) estiver abaixo
+//     de SWARM_CARGA_MAX × (1 − (N−1)/SLOTS). Com o Mac ocupado corre 0 ou 1 slot; folgado, corre todos;
 //   · só executa tipos do catálogo CATALOGO. Um tipo desconhecido vai para «falhou», nunca é adivinhado;
 //   · login ou verificação em ecrã → «aguarda_dono», para o Ricardo decidir. Nunca tenta contornar;
 //   · sem `ANTHROPIC`, sem envios, sem publicações nesta versão: só leitura até haver aprovação por tipo.
@@ -249,7 +250,9 @@ async function slot(n) {
       console.log(`[${worker}] Chromium fechado; a reabrir`)
       try { browser = await abrir(); fechado = false; browser.on('close', () => { fechado = true }) } catch (e) { console.error(`[${worker}] reabrir:`, e.message); await espera(30000); continue }
     }
-    if (os.loadavg()[0] > CARGA_MAX) { await espera(30000); continue }
+    // Limite por slot: o 1.º usa o limite todo, os seguintes só entram com o Mac mais folgado.
+    const limite = CARGA_MAX * (1 - (n - 1) / SLOTS)
+    if (os.loadavg()[0] > limite) { await espera(30000); continue }
     let linha
     try { linha = await reservar(worker) } catch (e) { console.error(`[${worker}]`, e.message); await espera(20000); continue }
     if (!linha) { await espera(15000); continue }
