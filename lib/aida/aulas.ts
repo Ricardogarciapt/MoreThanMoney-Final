@@ -13,6 +13,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { aulasConcretas } from '@/lib/agenda/aulas-google-servidor'
 import { resolveAidaUserId } from '@/lib/aida/perfil'
 import { CANAL_BOM_DIA } from '@/lib/aida/bom-dia'
+import { bilingue } from '@/lib/aida/bilingue'
 
 export const MARCA_AVISO_AULA = '🤖 AIDA · Aula'
 const SITE = 'https://www.morethanmoney.pt'
@@ -25,10 +26,21 @@ export function minutosAte(inicio: Date, agora: Date): number {
   return (inicio.getTime() - agora.getTime()) / 60_000
 }
 
-/** Texto do aviso. Puro. */
-export function textoAvisoAula(titulo: string, educador: string | null): string {
+/** Texto do aviso em PT-PT. Puro. */
+export function textoAvisoAulaPT(titulo: string, educador: string | null): string {
   const com = educador ? ` com ${educador}` : ''
   return `${MARCA_AVISO_AULA} · daqui a ${ANTECEDENCIA_MIN} minutos começa «${titulo}»${com}. Entra a tempo: ${SITE}/live-sessions`
+}
+
+/** Texto do aviso em inglês (mesmo conteúdo). Puro. */
+export function textoAvisoAulaEN(titulo: string, educador: string | null): string {
+  const com = educador ? ` with ${educador}` : ''
+  return `${MARCA_AVISO_AULA} · in ${ANTECEDENCIA_MIN} minutes «${titulo}»${com} starts. Join in time: ${SITE}/live-sessions`
+}
+
+/** Aviso nos dois idiomas, no mesmo post (app e Skool). Puro. */
+export function textoAvisoAula(titulo: string, educador: string | null): string {
+  return bilingue(textoAvisoAulaPT(titulo, educador), textoAvisoAulaEN(titulo, educador))
 }
 
 /** Chave de dedupe por aula e por canal. */

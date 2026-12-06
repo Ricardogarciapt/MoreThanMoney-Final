@@ -20,6 +20,19 @@ export function linhaPromocaoAulas(indice: number): string {
   return `🎓 ${FRASES[i]}. Sala: ${SALA_MARIA_COSTA}`
 }
 
+const FRASES_EN = [
+  'If you are building a faceless presence, the She Is Faceless classes by Maria Costa are a good starting point',
+  'Maria Costa teaches faceless content: if you want to understand the basics before you publish, it is worth a look',
+  'For anyone who wants to create content without showing their face, the She Is Faceless session teaches the method step by step',
+]
+
+/** Versão EN da linha de promoção, com o mesmo índice da PT. Puro. */
+export function linhaPromocaoAulasEN(indice: number): string {
+  const i = Math.abs(indice) % (FRASES_EN.length + 1)
+  if (i === FRASES_EN.length) return `🎓 Want to rewatch the She Is Faceless classes? Playlist: ${PLAYLIST_MARIA_COSTA}`
+  return `🎓 ${FRASES_EN[i]}. Room: ${SALA_MARIA_COSTA}`
+}
+
 /** Nas corridas de interação, a AIDA menciona as aulas só em algumas (10h e 16h), para não virar publicidade. Puro. */
 export function devePromoverAulas(hora: number): boolean {
   return hora === 10 || hora === 16
