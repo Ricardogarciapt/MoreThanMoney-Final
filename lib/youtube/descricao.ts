@@ -20,7 +20,9 @@ const SITE = 'https://www.morethanmoney.pt'
 /** Os destinos reais dos links curtos. É aqui que se muda para onde cada um leva. */
 export const DESTINOS_CURTOS: Record<string, string> = {
   // A corretora resolve-se na rota (rotação diária dos IB, ver lib/broker-links.ts).
-  corretora: '/abrir-conta',
+  // Duas corretoras parceiras em pé de igualdade (PU Prime e TradeQuo): a página de onboarding mostra as duas.
+  // As duas CTAs passam por /abrir-conta, por isso a comissão de referência fica registada.
+  corretora: '/onboarding/mtm?lang=pt',
   telegram: 'https://t.me/MoreThanMoney_aibot?start=lead',
   ebook: '/educador/estrategias/golden-zone-guia.pdf',
   'ebook-en': '/educador/estrategias/golden-zone-guide-en.pdf',
@@ -56,7 +58,7 @@ export function blocoDescricao(lingua: LinguaYoutube): string {
       `📘 Free ebook, the Golden Zone guide (PDF): ${linkCurto('ebook-en')}`,
       `💬 Join us on Telegram: ${linkCurto('telegram')}`,
       `📈 3 free signals a day, with every follow-up: ${linkCurto('free')}`,
-      `🏦 Open your PU Prime broker account: ${linkCurto('corretora')}`,
+      `🏦 Open your account with one of our partner brokers: ${linkCurto('corretora')}`,
       '',
       '⚠️ Educational content, not financial advice. Trading involves risk of loss; past results do not guarantee future results.',
       FIM,
@@ -68,7 +70,7 @@ export function blocoDescricao(lingua: LinguaYoutube): string {
     `📘 Ebook grátis, o guia Golden Zone (PDF): ${linkCurto('ebook')}`,
     `💬 Entra no nosso Telegram: ${linkCurto('telegram')}`,
     `📈 3 sinais grátis por dia, com o seguimento de cada trade: ${linkCurto('gratis')}`,
-    `🏦 Abre a tua conta na corretora PU Prime: ${linkCurto('corretora')}`,
+    `🏦 Abre a tua conta numa das corretoras parceiras: ${linkCurto('corretora')}`,
     '',
     '⚠️ Conteúdo educativo, não constitui consultoria financeira. O trading envolve risco de perda; resultados passados não garantem resultados futuros.',
     FIM,

@@ -1,7 +1,7 @@
 # Modelo de descrição do YouTube (canal Ricardo Garcia)
 
 Todos os vídeos e Shorts MTM terminam com este bloco: **registo pelo onboarding, ebook grátis,
-Telegram e corretora PU Prime**. A fonte é `lib/youtube/descricao.ts` (`blocoDescricao`,
+Telegram e corretora (PU Prime ou TradeQuo, em pé de igualdade)**. A fonte é `lib/youtube/descricao.ts` (`blocoDescricao`,
 `juntarBloco`); este ficheiro é a cópia para os uploads feitos pelo browser no Mac.
 
 ## Regras
@@ -26,7 +26,7 @@ Não usa quota da API. Selecionar primeiro só os PT, depois só os EN. Não apa
 🚀 Regista-te no MTM (3 dias de Premium grátis): https://www.morethanmoney.pt/l/registo
 📘 Ebook grátis, o guia Golden Zone (PDF): https://www.morethanmoney.pt/l/ebook
 💬 Entra no nosso Telegram: https://www.morethanmoney.pt/l/telegram
-🏦 Abre a tua conta na corretora PU Prime: https://www.morethanmoney.pt/l/corretora
+🏦 Abre a tua conta numa das corretoras parceiras: https://www.morethanmoney.pt/l/corretora
 
 ⚠️ Conteúdo educativo, não constitui consultoria financeira. O trading envolve risco de perda; resultados passados não garantem resultados futuros.
 ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
