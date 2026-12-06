@@ -8,11 +8,11 @@ export const metadata = {
 
 const semanas = [
   { n: 1, nome: "DEFY", data: "Terça, 8 dez" },
-  { n: 2, nome: "A confirmar", data: "Terça, 15 dez" },
-  { n: 3, nome: "A confirmar", data: "Terça, 22 dez" },
-  { n: 4, nome: "A confirmar", data: "Terça, 29 dez" },
-  { n: 5, nome: "A confirmar", data: "Terça, 5 jan" },
-  { n: 6, nome: "A confirmar", data: "Terça, 12 jan" },
+  { n: 2, nome: "Golden Zone", data: "Terça, 15 dez" },
+  { n: 3, nome: "TrendShot", data: "Terça, 22 dez" },
+  { n: 4, nome: "Sensei", data: "Terça, 29 dez" },
+  { n: 5, nome: "GoldKiller", data: "Terça, 5 jan" },
+  { n: 6, nome: "Sniper Pro", data: "Terça, 12 jan" },
 ]
 
 export default function ScannerMarathonPage() {
@@ -43,7 +43,7 @@ export default function ScannerMarathonPage() {
           {semanas.map((s) => (
             <li key={s.n} className="flex items-center justify-between px-5 py-4">
               <span className="font-medium">Semana {s.n} · {s.nome}</span>
-              <span className="text-sm text-white/60">{s.data}, 21h (Lisboa)</span>
+              <span className="text-sm text-white/60">{s.data}, 14h (Lisboa)</span>
             </li>
           ))}
         </ul>
