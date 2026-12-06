@@ -237,9 +237,18 @@ async function slot(n) {
   const worker = `mac-${n}`
   const perfil = path.join(RAIZ, `perfil-${n}`)
   fs.mkdirSync(perfil, { recursive: true })
-  const browser = await chromium.launchPersistentContext(perfil, { headless: false, args: ['--no-first-run'] })
+  const abrir = () => chromium.launchPersistentContext(perfil, { headless: false, args: ['--no-first-run'] })
+  let browser = await abrir()
+  let fechado = false
+  browser.on('close', () => { fechado = true })
   console.log(`[${worker}] pronto`)
   while (true) {
+    // Se o Chromium fechou (crash, janela fechada à mão), abre outra vez antes de pegar em tarefas,
+    // em vez de falhar todas as tarefas seguintes com «browser has been closed».
+    if (fechado) {
+      console.log(`[${worker}] Chromium fechado; a reabrir`)
+      try { browser = await abrir(); fechado = false; browser.on('close', () => { fechado = true }) } catch (e) { console.error(`[${worker}] reabrir:`, e.message); await espera(30000); continue }
+    }
     if (os.loadavg()[0] > CARGA_MAX) { await espera(30000); continue }
     let linha
     try { linha = await reservar(worker) } catch (e) { console.error(`[${worker}]`, e.message); await espera(20000); continue }
