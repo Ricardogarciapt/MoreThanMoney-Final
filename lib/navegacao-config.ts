@@ -28,10 +28,9 @@ export async function gravarConfigNavegacao(config: ConfigNavegacao): Promise<vo
     .upsert(
       {
         key: CHAVE_CONFIG_NAVEGACAO,
-        value: JSON.stringify(config),
+        // value é jsonb em produção: passa-se o objeto, não uma string JSON.
+        value: config,
         description: "Navbar: entradas escondidas e ordem (Configurações → Navegação)",
-        type: "json",
-        is_public: true,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "key" },
