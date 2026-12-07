@@ -1,50 +1,56 @@
 [
- {
-  "ficheiro": "public/skool/videos/fast-start/v1-introducao-mt5.mp4",
-  "titulo": "Fast Start Forex · Vídeo 1 · Introdução e MetaTrader 5",
-  "descricao": "Conteúdo educativo, não é aconselhamento financeiro. O risco de perda é real.\n\nFast Start Forex · MoreThanMoney",
-  "lingua": "pt-PT"
- },
- {
-  "ficheiro": "public/skool/videos/fast-start/v2-tipos-de-ordem-pips.mp4",
-  "titulo": "Fast Start Forex · Vídeo 2 · Tipos de ordem e pips",
-  "descricao": "Conteúdo educativo, não é aconselhamento financeiro. O risco de perda é real.\n\nFast Start Forex · MoreThanMoney",
-  "lingua": "pt-PT"
- },
- {
-  "ficheiro": "public/skool/videos/fast-start/v3-risco-recompensa-lotes.mp4",
-  "titulo": "Fast Start Forex · Vídeo 3 · Risco, recompensa e lotes",
-  "descricao": "Conteúdo educativo, não é aconselhamento financeiro. O risco de perda é real.\n\nFast Start Forex · MoreThanMoney",
-  "lingua": "pt-PT"
- },
- {
-  "ficheiro": "public/skool/videos/fast-start/en/en-v1-intro-mt5.mp4",
-  "titulo": "Fast Start Forex · Video 1 · Intro and MetaTrader 5",
-  "descricao": "Educational content, not financial advice. The risk of loss is real.\n\nFast Start Forex · MoreThanMoney",
-  "lingua": "en"
- },
- {
-  "ficheiro": "public/skool/videos/fast-start/en/en-v2-order-types-pips.mp4",
-  "titulo": "Fast Start Forex · Video 2 · Order types and pips",
-  "descricao": "Educational content, not financial advice. The risk of loss is real.\n\nFast Start Forex · MoreThanMoney",
-  "lingua": "en"
- },
- {
-  "ficheiro": "public/skool/videos/fast-start/en/en-v3-risk-reward-lots.mp4",
-  "titulo": "Fast Start Forex · Video 3 · Risk, reward and lots",
-  "descricao": "Educational content, not financial advice. The risk of loss is real.\n\nFast Start Forex · MoreThanMoney",
-  "lingua": "en"
- },
- {
-  "ficheiro": "public/skool/videos/fast-start/en/en-v4-bootcamp-prep.mp4",
-  "titulo": "Fast Start Forex · Video 4 · Bootcamp prep",
-  "descricao": "Educational content, not financial advice. The risk of loss is real.\n\nFast Start Forex · MoreThanMoney",
-  "lingua": "en"
- },
- {
-  "ficheiro": "public/skool/videos/inicio-rapido-antes-de-comecar-en-final.mp4",
-  "titulo": "Forex Quick Start · Before you begin",
-  "descricao": "Educational content, not financial advice. The risk of loss is real.\n\nFast Start Forex · MoreThanMoney",
-  "lingua": "en"
- }
+  {
+    "ficheiro": "public/skool/videos/fast-start/v1-introducao-mt5.mp4",
+    "titulo": "Fast Start Forex · Vídeo 1 · Introdução e MetaTrader 5",
+    "descricao": "Conteúdo educativo, não é aconselhamento financeiro. O risco de perda é real.\n\nFast Start Forex · MoreThanMoney",
+    "lingua": "pt-PT"
+  },
+  {
+    "ficheiro": "public/skool/videos/fast-start/v2-tipos-de-ordem-pips.mp4",
+    "titulo": "Fast Start Forex · Vídeo 2 · Tipos de ordem e pips",
+    "descricao": "Conteúdo educativo, não é aconselhamento financeiro. O risco de perda é real.\n\nFast Start Forex · MoreThanMoney",
+    "lingua": "pt-PT"
+  },
+  {
+    "ficheiro": "public/skool/videos/fast-start/v3-risco-recompensa-lotes.mp4",
+    "titulo": "Fast Start Forex · Vídeo 3 · Risco, recompensa e lotes",
+    "descricao": "Conteúdo educativo, não é aconselhamento financeiro. O risco de perda é real.\n\nFast Start Forex · MoreThanMoney",
+    "lingua": "pt-PT"
+  },
+  {
+    "ficheiro": "public/skool/videos/fast-start/v4-preparacao-bootcamp.mp4",
+    "titulo": "Fast Start Forex · Vídeo 4 · Preparação para o bootcamp",
+    "descricao": "Conteúdo educativo, não é aconselhamento financeiro. O risco de perda é real.\n\nFast Start Forex · MoreThanMoney",
+    "lingua": "pt"
+  },
+  {
+    "ficheiro": "public/skool/videos/fast-start/en/en-v1-intro-mt5.mp4",
+    "titulo": "Fast Start Forex · Video 1 · Intro and MetaTrader 5",
+    "descricao": "Educational content, not financial advice. The risk of loss is real.\n\nFast Start Forex · MoreThanMoney",
+    "lingua": "en"
+  },
+  {
+    "ficheiro": "public/skool/videos/fast-start/en/en-v2-order-types-pips.mp4",
+    "titulo": "Fast Start Forex · Video 2 · Order types and pips",
+    "descricao": "Educational content, not financial advice. The risk of loss is real.\n\nFast Start Forex · MoreThanMoney",
+    "lingua": "en"
+  },
+  {
+    "ficheiro": "public/skool/videos/fast-start/en/en-v3-risk-reward-lots.mp4",
+    "titulo": "Fast Start Forex · Video 3 · Risk, reward and lots",
+    "descricao": "Educational content, not financial advice. The risk of loss is real.\n\nFast Start Forex · MoreThanMoney",
+    "lingua": "en"
+  },
+  {
+    "ficheiro": "public/skool/videos/fast-start/en/en-v4-bootcamp-prep.mp4",
+    "titulo": "Fast Start Forex · Video 4 · Bootcamp prep",
+    "descricao": "Educational content, not financial advice. The risk of loss is real.\n\nFast Start Forex · MoreThanMoney",
+    "lingua": "en"
+  },
+  {
+    "ficheiro": "public/skool/videos/inicio-rapido-antes-de-comecar-en-final.mp4",
+    "titulo": "Forex Quick Start · Before you begin",
+    "descricao": "Educational content, not financial advice. The risk of loss is real.\n\nFast Start Forex · MoreThanMoney",
+    "lingua": "en"
+  }
 ]
