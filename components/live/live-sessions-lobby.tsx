@@ -623,7 +623,6 @@ function StreamMarketCard({
 }) {
   const t = useT()
   const img = streamVisual(stream)
-  const viewers = typeof stream.viewer_count === "number" ? stream.viewer_count : null
   const enterHref = stream.educator?.id ? `/live/${stream.educator.id}` : `/live-sessions/${stream.id}`
   const showEducatorProfile = Boolean(stream.educator?.id && onEducatorProfile)
   const hasAccess = canAccessStream(userPlan, userType, stream.access_tier, memberCategory)
@@ -742,7 +741,7 @@ function StreamMarketCard({
         <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
           <span className="inline-flex items-center gap-1">
             <Users className="h-3.5 w-3.5" />
-            {viewers != null && viewers > 0 ? `${viewers} ${t("live.watching")}` : t("live.joinRoom")}
+            {t("live.joinRoom")}
           </span>
           {stream.category && (
             <Badge variant="outline" className="border-gray-700 text-[10px] text-gray-400">

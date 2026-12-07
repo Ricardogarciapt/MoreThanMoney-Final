@@ -6,7 +6,7 @@ import LiveStreamRoom from "@/components/live/live-stream-room"
 import LanguageSelectorEnhanced from "@/components/language-selector-enhanced"
 import CursoIntroducao from "@/components/intro/curso-introducao"
 import { useT } from "@/components/i18n-provider"
-import { Loader2, Radio, Users, CalendarClock } from "lucide-react"
+import { Loader2, Radio, CalendarClock } from "lucide-react"
 
 type Stream = {
   id: string
@@ -131,11 +131,6 @@ export default function FreeSessionHub() {
                   <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" /> {t("freesession.live")}
                 </span>
                 <span className="font-semibold text-white">{selectedStream.title}</span>
-                {typeof selectedStream.viewer_count === "number" && (
-                  <span className="inline-flex items-center gap-1 text-xs text-gray-500">
-                    <Users className="h-3.5 w-3.5" /> {selectedStream.viewer_count}
-                  </span>
-                )}
               </div>
             )}
 
