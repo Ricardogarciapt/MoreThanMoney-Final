@@ -5,7 +5,12 @@
 import assert from 'node:assert'
 import { bilingue, ROTULO_EN, soBloco } from './bilingue'
 import { textoBomDia, textoBomDiaEN, textoBomDiaBilingue, MARCA_BOM_DIA } from './bom-dia'
-import { textoAvisoAula } from './aulas'
+import { textoAvisoAula, textoAvisoAulaPT } from './aulas'
+import { IDIOMA_CHAT_APP } from './idioma'
+
+// Regra 7/12: na app a AIDA escreve sempre em português (a app traduz).
+assert.strictEqual(IDIOMA_CHAT_APP, 'pt')
+assert.ok(!/in 15 minutes|English/.test(textoAvisoAulaPT('Início Rápido', 'Ricardo')), 'o aviso da app só tem PT')
 
 // 7 de Dezembro de 2026, 07h de Lisboa (06:00 UTC, UTC+0 em dezembro? Lisboa é UTC+0 no inverno).
 const agora = new Date('2026-12-07T07:00:00Z')

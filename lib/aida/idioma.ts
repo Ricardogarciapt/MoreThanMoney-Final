@@ -13,6 +13,13 @@ export type IdiomaAida = 'pt' | 'en' | 'fr' | 'de' | 'es'
 
 export const IDIOMAS_AIDA: IdiomaAida[] = ['pt', 'en', 'fr', 'de', 'es']
 
+/**
+ * Regra do Ricardo (7/12/2026): na app MTM System a AIDA escreve SEMPRE em português; a tradução
+ * fica a cargo do tradutor da própria app. A deteção de idioma (acima) só vale para o Skool e
+ * para o que não passa pela app.
+ */
+export const IDIOMA_CHAT_APP: IdiomaAida = 'pt'
+
 /** Nome do idioma em inglês, para instruções ao modelo. */
 export const NOME_IDIOMA: Record<IdiomaAida, string> = {
   pt: 'Portuguese (Portugal)',
