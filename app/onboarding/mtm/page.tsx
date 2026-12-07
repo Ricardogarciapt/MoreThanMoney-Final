@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
-import CaminhoMtm from '@/components/onboarding/caminho-mtm'
+import CaminhoMtm, { type DadosCaminho } from '@/components/onboarding/caminho-mtm'
 import { BONUS_PUPRIME_PCT, MIN_DEPOSIT, PRECO_PREMIUM, PRECO_PREMIUM_1O_MES } from '@/lib/escada-precos'
 import { LINK_AGENDAR_ONBOARDING } from '@/lib/agenda/link'
 
 export const metadata: Metadata = {
   title: 'Começar na MoreThanMoney · Onboarding',
   description:
-    'Cinco passos por ordem: conta com 3 dias de Premium grátis, a app, a conta na corretora, os sinais e as aulas.',
+    'Seis passos por ordem: conta com 3 dias de Premium grátis, a app, a conta na corretora, os sinais, o MetaTrader 5 e as aulas.',
 }
 
 /**
@@ -40,6 +40,13 @@ const VIDEOS_PASSOS = {
   it: '/videos/onboarding-5-passos-it.mp4',
 }
 
+/**
+ * Os quatro vídeos do Fast Start Forex · MetaTrader 5, não listados no YouTube (pesados demais para
+ * servir do site). PT e EN com a voz do Ricardo; ES, FR, DE e IT entram quando estiverem subidos.
+ * Uma língua sem a sua lista mostra a inglesa, com uma nota.
+ */
+const VIDEOS_METATRADER: DadosCaminho['videosMetaTrader'] = {}
+
 export default function OnboardingMtm() {
   return (
     <main className="mx-auto min-h-screen max-w-3xl px-4 py-10 sm:px-5 sm:py-14">
@@ -52,6 +59,7 @@ export default function OnboardingMtm() {
           linkAgendarOnboarding: LINK_AGENDAR_ONBOARDING,
           videosAbrirConta: VIDEOS_ABRIR_CONTA,
           videosPassos: VIDEOS_PASSOS,
+          videosMetaTrader: VIDEOS_METATRADER,
         }}
       />
     </main>

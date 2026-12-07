@@ -35,7 +35,7 @@ export type Textos = {
   titulo: string
   intro: string
   factos: [string, string, string]
-  /** Título do vídeo curto com os cinco passos, por cima do progresso. */
+  /** Título do vídeo curto do caminho, por cima do progresso. */
   videoPassos: string
   progresso: (feitos: number, total: number) => string
   tudoFeito: string
@@ -80,6 +80,19 @@ export type Textos = {
     ctaTelegram: string
   }
   p4: { titulo: string; resumo: string; corpo: string; auto: Cartao; alertas: Cartao; dica: string }
+  /** O passo do MetaTrader 5: os vídeos do Fast Start Forex e como copiar um sinal à mão. */
+  pMt: {
+    titulo: string
+    resumo: string
+    corpo: string
+    videosTitulo: string
+    notaVideo: string
+    copiarTitulo: string
+    copiar: string[]
+    dica: string
+    ctaAlertas: string
+    ctaAuto: string
+  }
   p5: {
     titulo: string
     resumo: string
@@ -97,9 +110,9 @@ const pt: Textos = {
   eyebrow: "Onboarding MTM",
   titulo: "Começar na MoreThanMoney",
   intro:
-    "Cinco passos, por esta ordem. Numa tarde fica tudo montado: a tua conta, a app, a corretora, os sinais e as aulas. Se já fizeste algum, marca-o e passa ao seguinte.",
-  factos: ["5 passos", "Uma tarde", "3 dias de Premium grátis"],
-  videoPassos: "Os 5 passos num minuto",
+    "Seis passos, por esta ordem. Numa tarde fica tudo montado: a tua conta, a app, a corretora, os sinais, o MetaTrader e as aulas. Se já fizeste algum, marca-o e passa ao seguinte.",
+  factos: ["6 passos", "Uma tarde", "3 dias de Premium grátis"],
+  videoPassos: "O caminho num minuto",
   progresso: (f, t) => `${f} de ${t} passos feitos`,
   tudoFeito: "Está tudo montado.",
   jaFiz: "Já fiz este passo",
@@ -216,6 +229,24 @@ const pt: Textos = {
     },
     dica: "A cópia automática abre operações reais na tua conta. Começa com risco baixo (por exemplo 0,5% por operação) e afina-o na chamada de onboarding.",
   },
+  pMt: {
+    titulo: "Aprende a usar o MetaTrader e a copiar posições",
+    resumo: "Quatro vídeos curtos e como passar um sinal para o MT5.",
+    corpo:
+      "Mesmo com a cópia automática, convém saberes ler o que se passa na tua conta. Estes quatro vídeos do Fast Start Forex mostram o MetaTrader 5 no telemóvel desde o zero: o ecrã, os tipos de ordem e os pips, o risco e o tamanho do lote, e a preparação para o bootcamp.",
+    videosTitulo: "Fast Start Forex · MetaTrader 5",
+    notaVideo: "Estes vídeos ainda não existem na tua língua: estás a ver a versão em inglês.",
+    copiarTitulo: "Copiar um sinal para o MT5, à mão",
+    copiar: [
+      "Abre o sinal nos Alertas MTM e anota o par, a direção (compra ou venda), a entrada, o stop e os alvos.",
+      "No MT5, toca no par e em «Nova ordem». Escolhe execução a mercado ou uma ordem pendente ao preço de entrada.",
+      "Escreve o stop loss e o take profit antes de confirmar, e um lote que respeite o teu risco (é o vídeo 3).",
+      "Confirma no separador «Trade» que a posição tem o SL e o TP certos.",
+    ],
+    dica: "Com o MTM Auto, a cópia é feita por ti, sozinha. Mesmo assim, ver estes vídeos ajuda-te a perceber cada posição que te aparece na conta.",
+    ctaAlertas: "Abrir os alertas",
+    ctaAuto: "Configurar o MTM Auto",
+  },
   p5: {
     titulo: "Entra nas aulas e marca a tua chamada",
     resumo: "A parte do «aprendes». E 30 minutos connosco para fechar tudo.",
@@ -247,9 +278,9 @@ const en: Textos = {
   eyebrow: "MTM onboarding",
   titulo: "Getting started with MoreThanMoney",
   intro:
-    "Five steps, in this order. One afternoon is enough to set everything up: your account, the app, the broker, the signals and the classes. If you have already done one, tick it and move on.",
-  factos: ["5 steps", "One afternoon", "3 days of Premium free"],
-  videoPassos: "The 5 steps in one minute",
+    "Six steps, in this order. One afternoon is enough to set everything up: your account, the app, the broker, the signals, MetaTrader and the classes. If you have already done one, tick it and move on.",
+  factos: ["6 steps", "One afternoon", "3 days of Premium free"],
+  videoPassos: "The path in one minute",
   progresso: (f, t) => `${f} of ${t} steps done`,
   tudoFeito: "You're all set.",
   jaFiz: "I've done this step",
@@ -365,6 +396,24 @@ const en: Textos = {
     },
     dica: "Automatic copying opens real trades in your account. Start with low risk (for example 0.5% per trade) and fine-tune it in the onboarding call.",
   },
+  pMt: {
+    titulo: "Learn to use MetaTrader and copy positions",
+    resumo: "Four short videos and how to move a signal into MT5.",
+    corpo:
+      "Even with automatic copying, you should be able to read what is happening in your account. These four Fast Start Forex videos show MetaTrader 5 on your phone from scratch: the screen, order types and pips, risk and lot size, and getting ready for the bootcamp.",
+    videosTitulo: "Fast Start Forex · MetaTrader 5",
+    notaVideo: "These videos are not in your language yet: you are watching the English version.",
+    copiarTitulo: "Copying a signal into MT5 by hand",
+    copiar: [
+      "Open the signal in Alertas MTM and note the pair, the direction (buy or sell), the entry, the stop and the targets.",
+      "In MT5, tap the pair and then «New order». Choose market execution or a pending order at the entry price.",
+      "Type the stop loss and take profit before you confirm, and a lot size that respects your risk (that is video 3).",
+      "Check in the «Trade» tab that the position has the right SL and TP.",
+    ],
+    dica: "With MTM Auto, copying happens on its own. Watching these videos still helps you understand every position that shows up in your account.",
+    ctaAlertas: "Open the alerts",
+    ctaAuto: "Set up MTM Auto",
+  },
   p5: {
     titulo: "Join the classes and book your call",
     resumo: "The «learn» part. And 30 minutes with us to wrap everything up.",
@@ -396,9 +445,9 @@ const fr: Textos = {
   eyebrow: "Onboarding MTM",
   titulo: "Bien démarrer chez MoreThanMoney",
   intro:
-    "Cinq étapes, dans cet ordre. Un après-midi suffit pour tout mettre en place : ton compte, l'app, le courtier, les signaux et les cours. Si tu en as déjà fait une, coche-la et passe à la suivante.",
-  factos: ["5 étapes", "Un après-midi", "3 jours de Premium offerts"],
-  videoPassos: "Les 5 étapes en une minute",
+    "Six étapes, dans cet ordre. Un après-midi suffit pour tout mettre en place : ton compte, l'app, le courtier, les signaux, MetaTrader et les cours. Si tu en as déjà fait une, coche-la et passe à la suivante.",
+  factos: ["6 étapes", "Un après-midi", "3 jours de Premium offerts"],
+  videoPassos: "Le parcours en une minute",
   progresso: (f, t) => `${f} étape${f > 1 ? "s" : ""} sur ${t} terminée${f > 1 ? "s" : ""}`,
   tudoFeito: "Tout est en place.",
   jaFiz: "J'ai fait cette étape",
@@ -515,6 +564,24 @@ const fr: Textos = {
     },
     dica: "La copie automatique ouvre des positions réelles sur ton compte. Commence avec un risque faible (par exemple 0,5 % par position) et ajuste-le pendant l'appel d'onboarding.",
   },
+  pMt: {
+    titulo: "Apprends à utiliser MetaTrader et à copier des positions",
+    resumo: "Quatre vidéos courtes et comment passer un signal dans MT5.",
+    corpo:
+      "Même avec la copie automatique, il vaut mieux savoir lire ce qui se passe sur ton compte. Ces quatre vidéos Fast Start Forex montrent MetaTrader 5 sur le téléphone depuis zéro : l'écran, les types d'ordre et les pips, le risque et la taille du lot, et la préparation au bootcamp.",
+    videosTitulo: "Fast Start Forex · MetaTrader 5",
+    notaVideo: "Ces vidéos n'existent pas encore dans ta langue : tu regardes la version anglaise.",
+    copiarTitulo: "Copier un signal dans MT5 à la main",
+    copiar: [
+      "Ouvre le signal dans Alertas MTM et note la paire, le sens (achat ou vente), l'entrée, le stop et les objectifs.",
+      "Dans MT5, touche la paire puis «Nouvel ordre». Choisis l'exécution au marché ou un ordre en attente au prix d'entrée.",
+      "Saisis le stop loss et le take profit avant de confirmer, avec un lot qui respecte ton risque (c'est la vidéo 3).",
+      "Vérifie dans l'onglet «Trade» que la position a le bon SL et le bon TP.",
+    ],
+    dica: "Avec MTM Auto, la copie se fait toute seule. Regarder ces vidéos t'aide quand même à comprendre chaque position qui apparaît sur ton compte.",
+    ctaAlertas: "Ouvrir les alertes",
+    ctaAuto: "Configurer MTM Auto",
+  },
   p5: {
     titulo: "Rejoins les cours et réserve ton appel",
     resumo: "La partie « apprendre ». Et 30 minutes avec nous pour tout finaliser.",
@@ -547,9 +614,9 @@ const de: Textos = {
   eyebrow: "MTM Onboarding",
   titulo: "Dein Start bei MoreThanMoney",
   intro:
-    "Fünf Schritte, in dieser Reihenfolge. An einem Nachmittag ist alles eingerichtet: dein Konto, die App, der Broker, die Signale und die Kurse. Wenn du einen Schritt schon erledigt hast, hak ihn ab und mach mit dem nächsten weiter.",
-  factos: ["5 Schritte", "Ein Nachmittag", "3 Tage Premium gratis"],
-  videoPassos: "Die 5 Schritte in einer Minute",
+    "Sechs Schritte, in dieser Reihenfolge. An einem Nachmittag ist alles eingerichtet: dein Konto, die App, der Broker, die Signale, MetaTrader und die Kurse. Wenn du einen Schritt schon erledigt hast, hak ihn ab und mach mit dem nächsten weiter.",
+  factos: ["6 Schritte", "Ein Nachmittag", "3 Tage Premium gratis"],
+  videoPassos: "Der Weg in einer Minute",
   progresso: (f, t) => `${f} von ${t} Schritten erledigt`,
   tudoFeito: "Alles ist eingerichtet.",
   jaFiz: "Diesen Schritt habe ich erledigt",
@@ -666,6 +733,24 @@ const de: Textos = {
     },
     dica: "Das automatische Kopieren eröffnet echte Positionen auf deinem Konto. Fang mit niedrigem Risiko an (zum Beispiel 0,5 % pro Trade) und stell es im Onboarding-Gespräch fein ein.",
   },
+  pMt: {
+    titulo: "Lerne MetaTrader zu nutzen und Positionen zu kopieren",
+    resumo: "Vier kurze Videos und wie du ein Signal in MT5 überträgst.",
+    corpo:
+      "Auch mit automatischem Kopieren solltest du verstehen, was auf deinem Konto passiert. Diese vier Fast-Start-Forex-Videos zeigen MetaTrader 5 auf dem Handy von Grund auf: den Bildschirm, Ordertypen und Pips, Risiko und Lotgröße und die Vorbereitung auf das Bootcamp.",
+    videosTitulo: "Fast Start Forex · MetaTrader 5",
+    notaVideo: "Diese Videos gibt es noch nicht in deiner Sprache: du siehst die englische Version.",
+    copiarTitulo: "Ein Signal von Hand in MT5 kopieren",
+    copiar: [
+      "Öffne das Signal in Alertas MTM und notiere Paar, Richtung (Kauf oder Verkauf), Einstieg, Stop und Ziele.",
+      "Tippe in MT5 auf das Paar und dann auf «Neue Order». Wähle Marktausführung oder eine Pending Order zum Einstiegspreis.",
+      "Trage Stop Loss und Take Profit vor dem Bestätigen ein, dazu eine Lotgröße, die zu deinem Risiko passt (das ist Video 3).",
+      "Prüfe im Tab «Trade», dass die Position den richtigen SL und TP hat.",
+    ],
+    dica: "Mit MTM Auto läuft das Kopieren von selbst. Die Videos helfen dir trotzdem, jede Position auf deinem Konto zu verstehen.",
+    ctaAlertas: "Alerts öffnen",
+    ctaAuto: "MTM Auto einrichten",
+  },
   p5: {
     titulo: "Nimm an den Kursen teil und buche dein Gespräch",
     resumo: "Der Teil „Lernen“. Und 30 Minuten mit uns, um alles abzuschließen.",
@@ -697,9 +782,9 @@ const it: Textos = {
   eyebrow: "Onboarding MTM",
   titulo: "Iniziare con MoreThanMoney",
   intro:
-    "Cinque passi, in quest'ordine. In un pomeriggio è tutto pronto: il tuo account, l'app, il broker, i segnali e le lezioni. Se ne hai già fatto uno, segnalo e passa al successivo.",
-  factos: ["5 passi", "Un pomeriggio", "3 giorni di Premium gratis"],
-  videoPassos: "I 5 passi in un minuto",
+    "Sei passi, in quest'ordine. In un pomeriggio è tutto pronto: il tuo account, l'app, il broker, i segnali, MetaTrader e le lezioni. Se ne hai già fatto uno, segnalo e passa al successivo.",
+  factos: ["6 passi", "Un pomeriggio", "3 giorni di Premium gratis"],
+  videoPassos: "Il percorso in un minuto",
   progresso: (f, t) => `${f} di ${t} passi completati`,
   tudoFeito: "È tutto pronto.",
   jaFiz: "Ho fatto questo passo",
@@ -815,6 +900,24 @@ const it: Textos = {
     },
     dica: "La copia automatica apre operazioni reali sul tuo conto. Inizia con un rischio basso (per esempio 0,5% per operazione) e regolalo durante la chiamata di onboarding.",
   },
+  pMt: {
+    titulo: "Impara a usare MetaTrader e a copiare le posizioni",
+    resumo: "Quattro video brevi e come portare un segnale su MT5.",
+    corpo:
+      "Anche con la copia automatica conviene saper leggere quello che succede sul tuo conto. Questi quattro video Fast Start Forex mostrano MetaTrader 5 sul telefono da zero: la schermata, i tipi di ordine e i pip, il rischio e la dimensione del lotto, e la preparazione al bootcamp.",
+    videosTitulo: "Fast Start Forex · MetaTrader 5",
+    notaVideo: "Questi video non esistono ancora nella tua lingua: stai guardando la versione inglese.",
+    copiarTitulo: "Copiare un segnale su MT5 a mano",
+    copiar: [
+      "Apri il segnale in Alertas MTM e annota la coppia, la direzione (acquisto o vendita), l'ingresso, lo stop e i target.",
+      "In MT5 tocca la coppia e poi «Nuovo ordine». Scegli l'esecuzione a mercato o un ordine pendente al prezzo d'ingresso.",
+      "Inserisci stop loss e take profit prima di confermare, con un lotto che rispetti il tuo rischio (è il video 3).",
+      "Controlla nella scheda «Trade» che la posizione abbia lo SL e il TP giusti.",
+    ],
+    dica: "Con MTM Auto la copia avviene da sola. Guardare questi video ti aiuta comunque a capire ogni posizione che compare sul conto.",
+    ctaAlertas: "Apri gli alert",
+    ctaAuto: "Configura MTM Auto",
+  },
   p5: {
     titulo: "Entra nelle lezioni e prenota la tua chiamata",
     resumo: "La parte «impari». E 30 minuti con noi per chiudere tutto.",
@@ -846,9 +949,9 @@ const es: Textos = {
   eyebrow: "Onboarding MTM",
   titulo: "Empieza en MoreThanMoney",
   intro:
-    "Cinco pasos, en este orden. En una tarde lo tienes todo listo: tu cuenta, la app, el bróker, las señales y las clases. Si ya has hecho alguno, márcalo y pasa al siguiente.",
-  factos: ["5 pasos", "Una tarde", "3 días de Premium gratis"],
-  videoPassos: "Los 5 pasos en un minuto",
+    "Seis pasos, en este orden. En una tarde lo tienes todo listo: tu cuenta, la app, el bróker, las señales, MetaTrader y las clases. Si ya has hecho alguno, márcalo y pasa al siguiente.",
+  factos: ["6 pasos", "Una tarde", "3 días de Premium gratis"],
+  videoPassos: "El camino en un minuto",
   progresso: (f, t) => `${f} de ${t} pasos hechos`,
   tudoFeito: "Ya está todo listo.",
   jaFiz: "Ya he hecho este paso",
@@ -963,6 +1066,24 @@ const es: Textos = {
       cta: "Abrir las alertas",
     },
     dica: "La copia automática abre operaciones reales en tu cuenta. Empieza con un riesgo bajo (por ejemplo 0,5% por operación) y ajústalo en la llamada de onboarding.",
+  },
+  pMt: {
+    titulo: "Aprende a usar MetaTrader y a copiar posiciones",
+    resumo: "Cuatro vídeos cortos y cómo pasar una señal a MT5.",
+    corpo:
+      "Aunque uses la copia automática, conviene que sepas leer lo que pasa en tu cuenta. Estos cuatro vídeos de Fast Start Forex muestran MetaTrader 5 en el móvil desde cero: la pantalla, los tipos de orden y los pips, el riesgo y el tamaño del lote, y la preparación para el bootcamp.",
+    videosTitulo: "Fast Start Forex · MetaTrader 5",
+    notaVideo: "Estos vídeos aún no existen en tu idioma: estás viendo la versión en inglés.",
+    copiarTitulo: "Copiar una señal a MT5 a mano",
+    copiar: [
+      "Abre la señal en Alertas MTM y apunta el par, la dirección (compra o venta), la entrada, el stop y los objetivos.",
+      "En MT5, toca el par y luego «Nueva orden». Elige ejecución a mercado o una orden pendiente al precio de entrada.",
+      "Escribe el stop loss y el take profit antes de confirmar, con un lote que respete tu riesgo (es el vídeo 3).",
+      "Comprueba en la pestaña «Trade» que la posición tiene el SL y el TP correctos.",
+    ],
+    dica: "Con MTM Auto la copia se hace sola. Aun así, ver estos vídeos te ayuda a entender cada posición que aparece en tu cuenta.",
+    ctaAlertas: "Abrir las alertas",
+    ctaAuto: "Configurar MTM Auto",
   },
   p5: {
     titulo: "Entra en las clases y reserva tu llamada",

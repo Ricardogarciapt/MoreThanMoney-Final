@@ -39,6 +39,8 @@ type TutorialStep = {
   tab?: string
   /** Selectores data-tutorial a realçar (sem desfoque total) */
   highlight?: string[]
+  /** Botão para uma página com mais (o `label` é chave i18n). */
+  link?: { href: string; label: string }
 }
 
 type HighlightRect = {
@@ -49,12 +51,13 @@ type HighlightRect = {
 }
 
 /** Passo com os textos já traduzidos (o campo `phase`/`title`/… de STEPS guarda a chave i18n). */
-type ResolvedStep = Omit<TutorialStep, "phase" | "title" | "body" | "tips" | "hint"> & {
+type ResolvedStep = Omit<TutorialStep, "phase" | "title" | "body" | "tips" | "hint" | "link"> & {
   phase: string
   title: string
   body: string
   tips?: string[]
   hint?: string
+  link?: { href: string; label: string }
 }
 
 function resolveHighlightSelectors(step: TutorialStep): string[] {
@@ -253,6 +256,23 @@ const STEPS: TutorialStep[] = [
     highlight: [],
   },
   {
+    id: "metatrader",
+    phase: "amA.onboarding.phaseTrading",
+    emoji: "📲",
+    title: "amA.onboarding.metatraderTitle",
+    body: "amA.onboarding.metatraderBody",
+    tips: [
+      "amA.onboarding.metatraderTip0",
+      "amA.onboarding.metatraderTip1",
+      "amA.onboarding.metatraderTip2",
+    ],
+    hint: "amA.onboarding.metatraderHint",
+    color: "#D2A63C",
+    icon: Video,
+    highlight: [],
+    link: { href: "/onboarding/mtm?passo=5", label: "amA.onboarding.metatraderCta" },
+  },
+  {
     id: "scanner",
     phase: "amA.onboarding.phaseTrading",
     emoji: "🔍",
@@ -366,6 +386,7 @@ function resolveStep(p: TutorialStep, t: (key: string) => string): ResolvedStep 
     body: t(p.body),
     tips: p.tips?.map((k) => t(k)),
     hint: p.hint ? t(p.hint) : undefined,
+    link: p.link ? { href: p.link.href, label: t(p.link.label) } : undefined,
   }
 }
 
@@ -604,6 +625,19 @@ export default function OnboardingTutorial({
                   </li>
                 ))}
               </ul>
+            )}
+
+            {current.link && (
+              <a
+                href={current.link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-black"
+                style={{ backgroundColor: current.color }}
+              >
+                {current.link.label}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
             )}
 
             {isLast && (
