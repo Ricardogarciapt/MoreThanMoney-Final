@@ -76,6 +76,14 @@ export const APPMOBILE_A_MESSAGES: Partial<Record<Lang, Record<string, string>>>
     "amA.onboarding.portfolioTip2": "Cria alertas de preço personalizados por ativo",
     "amA.onboarding.portfolioHint": "Tab «Portfólio» na barra nativa no fundo da app",
 
+    "amA.onboarding.metatraderTitle": "Usar o MetaTrader e copiar posições",
+    "amA.onboarding.metatraderBody": "Quatro vídeos curtos do Fast Start Forex mostram o MetaTrader 5 no telemóvel desde o zero, e como passar um sinal para uma ordem tua.",
+    "amA.onboarding.metatraderTip0": "O ecrã do MT5, os tipos de ordem e os pips",
+    "amA.onboarding.metatraderTip1": "Risco, recompensa e tamanho do lote",
+    "amA.onboarding.metatraderTip2": "Copiar um sinal: par, direção, entrada, stop e alvos",
+    "amA.onboarding.metatraderHint": "Passo 5 do caminho de onboarding no site",
+    "amA.onboarding.metatraderCta": "Ver os vídeos do MetaTrader",
+
     "amA.onboarding.scannerTitle": "Scanners TradingView",
     "amA.onboarding.scannerBody": "Ferramentas exclusivas MTM para encontrar setups com critérios objectivos — menos ruído, mais foco.",
     "amA.onboarding.scannerTip0": "Gold Killer — foco em XAU/USD",
@@ -292,6 +300,14 @@ export const APPMOBILE_A_MESSAGES: Partial<Record<Lang, Record<string, string>>>
     "amA.onboarding.portfolioTip1": "DCA section — smart top-up opportunities",
     "amA.onboarding.portfolioTip2": "Create custom price alerts per asset",
     "amA.onboarding.portfolioHint": "'Portfolio' tab in the native tab bar at the bottom of the app",
+
+    "amA.onboarding.metatraderTitle": "Use MetaTrader and copy positions",
+    "amA.onboarding.metatraderBody": "Four short Fast Start Forex videos show MetaTrader 5 on your phone from scratch, and how to turn a signal into your own order.",
+    "amA.onboarding.metatraderTip0": "The MT5 screen, order types and pips",
+    "amA.onboarding.metatraderTip1": "Risk, reward and lot size",
+    "amA.onboarding.metatraderTip2": "Copying a signal: pair, direction, entry, stop and targets",
+    "amA.onboarding.metatraderHint": "Step 5 of the onboarding path on the website",
+    "amA.onboarding.metatraderCta": "Watch the MetaTrader videos",
 
     "amA.onboarding.scannerTitle": "TradingView Scanners",
     "amA.onboarding.scannerBody": "Exclusive MTM tools to find setups using objective criteria — less noise, more focus.",

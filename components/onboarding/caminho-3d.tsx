@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react"
 
 /**
- * A cena 3D do cabeçalho do onboarding: os cinco passos como cinco peças de ouro presas a um
+ * A cena 3D do cabeçalho do onboarding: os seis passos como seis peças de ouro presas a um
  * caminho que sobe em espiral. Cada passo feito acende-se; os que faltam ficam baços. Não é
  * decoração solta: é o mesmo progresso da barra, dito de outra maneira.
  *
@@ -67,7 +67,7 @@ export default function Caminho3D({ feitos, className = "" }: { feitos: number[]
       const grupo = new THREE.Group()
       cena.add(grupo)
 
-      // O caminho: uma espiral que sobe, com os cinco passos espaçados por igual.
+      // O caminho: uma espiral que sobe, com os seis passos espaçados por igual.
       const pontos: import("three").Vector3[] = []
       for (let i = 0; i <= 40; i++) {
         const t = i / 40
@@ -84,7 +84,7 @@ export default function Caminho3D({ feitos, className = "" }: { feitos: number[]
       const ouro = new THREE.Color(0xd2a63c)
       const ouroClaro = new THREE.Color(0xe9c46a)
       const baco = new THREE.Color(0x5c4d2c)
-      const pecas = [0.08, 0.29, 0.5, 0.71, 0.92].map((t, i) => {
+      const pecas = [0.07, 0.24, 0.41, 0.58, 0.75, 0.92].map((t, i) => {
         const geo = i === 2 ? new THREE.OctahedronGeometry(0.42, 0) : new THREE.IcosahedronGeometry(0.3, 0)
         const mat = new THREE.MeshStandardMaterial({
           color: baco.clone(),

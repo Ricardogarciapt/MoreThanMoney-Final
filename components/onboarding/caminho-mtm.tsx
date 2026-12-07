@@ -10,7 +10,7 @@ import Caminho3D from "./caminho-3d"
 import { LINGUAS, NOME_LINGUA, TEXTOS, type Lingua, type Textos } from "./caminho-textos"
 
 /**
- * O CAMINHO DO ECOSSISTEMA — os cinco passos do onboarding MTM, por ordem.
+ * O CAMINHO DO ECOSSISTEMA — os seis passos do onboarding MTM, por ordem (o do MetaTrader entrou a 07/12/2026).
  *
  * Substitui o guia em HTML solto (public/onboarding-mtm.html), que tinha ficado para trás: mandava
  * marcar no Calendly (saiu a 30/09), punha o Tap to Trade na app MTM System (passou para o MTM Auto
@@ -43,9 +43,16 @@ export type DadosCaminho = {
    * inglês, com uma nota a dizê-lo.
    */
   videosAbrirConta: Partial<Record<Lingua, string>>
-  /** O vídeo curto com os cinco passos, por língua. Sem nenhum, o bloco não aparece. */
+  /** O vídeo curto com o caminho, por língua. Sem nenhum, o bloco não aparece. */
   videosPassos: Partial<Record<Lingua, string>>
+  /**
+   * Os quatro vídeos do Fast Start Forex · MetaTrader 5 no YouTube (não listados), por língua. Uma
+   * língua sem os seus mostra os ingleses, com uma nota. Sem nenhuns, o passo mostra só o texto.
+   */
+  videosMetaTrader: Partial<Record<Lingua, VideoYoutube[]>>
 }
+
+export type VideoYoutube = { titulo: string; youtube: string }
 
 /** O vídeo de uma língua, ou o inglês quando ela ainda não tem o seu (e então `emOutraLingua`). */
 function videoPara(videos: Partial<Record<Lingua, string>>, l: Lingua) {
@@ -54,12 +61,27 @@ function videoPara(videos: Partial<Record<Lingua, string>>, l: Lingua) {
   return null
 }
 
-const CHAVE = "mtm_onboarding_passos"
-const TOTAL = 5
+/**
+ * O passo do MetaTrader entrou como 5.º a 07/12/2026 e as aulas passaram a 6.º. O progresso antigo
+ * (chave sem «_v2») é lido uma vez e o seu passo 5 (aulas) passa a 6.
+ */
+const CHAVE = "mtm_onboarding_passos_v2"
+const CHAVE_ANTIGA = "mtm_onboarding_passos"
+const TOTAL = 6
+const PASSOS = [1, 2, 3, 4, 5, 6]
 
 function lerFeitos(): number[] {
   try {
-    const v = JSON.parse(localStorage.getItem(CHAVE) || "[]")
+    const atual = localStorage.getItem(CHAVE)
+    if (atual === null) {
+      const velho = JSON.parse(localStorage.getItem(CHAVE_ANTIGA) || "[]")
+      const migrado = Array.isArray(velho)
+        ? velho.filter((n) => typeof n === "number").map((n: number) => (n === 5 ? 6 : n))
+        : []
+      gravarFeitos(migrado)
+      return migrado
+    }
+    const v = JSON.parse(atual)
     return Array.isArray(v) ? v.filter((n) => typeof n === "number") : []
   } catch {
     return []
@@ -98,7 +120,10 @@ export default function CaminhoMtm({ dados }: { dados: DadosCaminho }) {
     const base = lerFeitos()
     if (noIos && !base.includes(2)) base.push(2)
     setFeitos(base)
-    setAberto([1, 2, 3, 4, 5].find((n) => !base.includes(n)) ?? null)
+    // ?passo=N (vem do tutorial da app) abre logo esse passo.
+    const pedido = Number(new URLSearchParams(window.location.search).get("passo"))
+    const passoPedido = PASSOS.includes(pedido) ? pedido : null
+    setAberto(passoPedido ?? PASSOS.find((n) => !base.includes(n)) ?? null)
 
     void (async () => {
       try {
@@ -119,7 +144,7 @@ export default function CaminhoMtm({ dados }: { dados: DadosCaminho }) {
           return novo
         })
         // Abre o primeiro passo que falta, em vez de obrigar a fechar os que já estão feitos.
-        setAberto([1, 2, 3, 4, 5].find((n) => !auto.includes(n) && !base.includes(n)) ?? null)
+        if (!passoPedido) setAberto(PASSOS.find((n) => !auto.includes(n) && !base.includes(n)) ?? null)
       } catch {}
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -157,6 +182,11 @@ export default function CaminhoMtm({ dados }: { dados: DadosCaminho }) {
   }
   const video = videoPara(dados.videosAbrirConta, lingua)
   const videoPassos = videoPara(dados.videosPassos, lingua)
+  const videosMt = dados.videosMetaTrader[lingua]?.length
+    ? { lista: dados.videosMetaTrader[lingua]!, emOutraLingua: false }
+    : dados.videosMetaTrader.en?.length
+      ? { lista: dados.videosMetaTrader.en, emOutraLingua: true }
+      : null
 
   return (
     <div lang={lingua}>
@@ -277,7 +307,28 @@ export default function CaminhoMtm({ dados }: { dados: DadosCaminho }) {
           <Dica>{t.p4.dica}</Dica>
         </Passo>
 
-        <Passo n={5} titulo={t.p5.titulo} resumo={t.p5.resumo} {...comum}>
+        <Passo n={5} titulo={t.pMt.titulo} resumo={t.pMt.resumo} {...comum}>
+          <p>{t.pMt.corpo}</p>
+          {videosMt && <ListaYoutube titulo={t.pMt.videosTitulo} videos={videosMt.lista} />}
+          {videosMt?.emOutraLingua && <p className="mt-2 text-[12px] text-[#8a8a95]">{t.pMt.notaVideo}</p>}
+          <p className="mt-5 font-semibold text-white">{t.pMt.copiarTitulo}</p>
+          <ol className="mt-3 space-y-3">
+            {t.pMt.copiar.map((c, i) => (
+              <SubPasso key={c} n={"abcd"[i]} titulo="">
+                {c}
+              </SubPasso>
+            ))}
+          </ol>
+          <Dica>{t.pMt.dica}</Dica>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Botao href="/alertas-mtm">{t.pMt.ctaAlertas}</Botao>
+            <Botao href="/onboarding/mtm-auto" secundario>
+              {t.pMt.ctaAuto}
+            </Botao>
+          </div>
+        </Passo>
+
+        <Passo n={6} titulo={t.p5.titulo} resumo={t.p5.resumo} {...comum}>
           <p>{t.p5.corpo}</p>
           <ul className="mt-3 space-y-1.5">
             {t.p5.academias.map((a) => (
@@ -553,10 +604,53 @@ function SubPasso({ n, titulo, children }: { n: string; titulo: string; children
         {n}
       </span>
       <div>
-        <p className="font-semibold text-white">{titulo}</p>
-        <p className="mt-0.5">{children}</p>
+        {titulo && <p className="font-semibold text-white">{titulo}</p>}
+        <p className={titulo ? "mt-0.5" : ""}>{children}</p>
       </div>
     </li>
+  )
+}
+
+/**
+ * Uma lista curta de vídeos do YouTube com um leitor só: escolhe-se o vídeo nos botões por baixo.
+ * Usa youtube-nocookie e só carrega o leitor do vídeo escolhido.
+ */
+function ListaYoutube({ titulo, videos }: { titulo: string; videos: VideoYoutube[] }) {
+  const [i, setI] = useState(0)
+  const v = videos[Math.min(i, videos.length - 1)]
+  return (
+    <div className="mt-4">
+      <p className="mb-2 text-[13px] font-semibold text-[#E9C46A]">{titulo}</p>
+      <div className="overflow-hidden rounded-xl border border-[#3a2f17] bg-black shadow-[0_0_40px_-12px_rgba(210,166,60,0.35)]">
+        <iframe
+          key={v.youtube}
+          className="aspect-video w-full"
+          src={`https://www.youtube-nocookie.com/embed/${v.youtube}?rel=0&modestbranding=1`}
+          title={v.titulo}
+          loading="lazy"
+          allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+          allowFullScreen
+        />
+      </div>
+      <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+        {videos.map((x, k) => (
+          <button
+            key={x.youtube}
+            type="button"
+            onClick={() => setI(k)}
+            aria-pressed={k === i}
+            className={`min-h-[40px] rounded-lg border px-3 py-2 text-left text-[13px] transition-colors ${
+              k === i
+                ? "border-[#D2A63C] bg-[#D2A63C]/10 text-[#E9C46A]"
+                : "border-[#23262F] bg-[#101217] text-[#b9b9c3] hover:text-white"
+            }`}
+          >
+            <span className="mr-2 font-semibold tabular-nums">{k + 1}</span>
+            {x.titulo}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
