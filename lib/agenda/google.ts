@@ -34,6 +34,9 @@ const AMBITOS = [
   'https://www.googleapis.com/auth/calendar.readonly',
   // Só leitura: o painel do Ricardo importa os contactos dele (People API). Pedido só ao ligar o Google.
   'https://www.googleapis.com/auth/contacts.readonly',
+  // Meet: abrir a sala («quem tem o link entra sem bater à porta»). Âmbito não sensível; dá para as
+  // salas que o Calendar cria, não só as que a app cria (ver abrirSalaMeet).
+  'https://www.googleapis.com/auth/meetings.space.settings',
 ].join(' ')
 
 /**
@@ -126,6 +129,8 @@ export async function guardarConsentimento(anfitriaoId: string, codigo: string):
 
   // As marcações que ficaram sem evento enquanto a ligação estava partida entram agora na agenda.
   await recuperarNoGoogle(anfitriaoId).catch((e) => console.error('[agenda] recuperação falhou:', e))
+  // E as salas do Meet que já existiam passam a abrir sem sala de espera.
+  await abrirSalasFuturas(anfitriaoId).catch((e) => console.error('[agenda] abrir salas falhou:', e))
 
   return { email }
 }
@@ -279,8 +284,78 @@ export async function criarEventoNoGoogle(p: {
     { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(corpo) },
   )
   if (!r.ok) throw new Error(`criar evento falhou (${r.status}): ${(await r.text()).slice(0, 200)}`)
-  const j = (await r.json()) as { id?: string; hangoutLink?: string }
+  const j = (await r.json()) as { id?: string; hangoutLink?: string; conferenceData?: { conferenceId?: string } }
+  if (j.conferenceData?.conferenceId) await abrirSalaMeet(token, j.conferenceData.conferenceId)
   return { eventId: String(j.id ?? ''), meetUrl: j.hangoutLink ?? null }
+}
+
+/**
+ * ABRIR A SALA DO MEET — quem tem o link entra sem bater à porta.
+ *
+ * O problema (07/12, Ricardo): uma sala criada pelo Calendar numa conta Gmail nasce RESTRICTED: só
+ * os convidados que entram COM o email do convite passam direto; os outros «pedem para participar»
+ * e só o organizador os pode aceitar. Como o organizador é a conta ligada à agenda e quem entra na
+ * chamada muitas vezes está noutra conta (ou o convidado abre o link sem sessão), ficava toda a
+ * gente na sala de espera sem ninguém para abrir.
+ *
+ * A Meet REST API deixa pôr `config.accessType = OPEN` («Anyone with the join information can join
+ * without knocking»). `spaces.get` aceita o código da reunião (`spaces/abc-mnop-xyz`) e devolve o
+ * nome canónico; o `patch` tem de usar esse nome. Âmbito: `meetings.space.settings`.
+ *
+ * Nunca rebenta a marcação: sem o âmbito (ligação antiga) ou sem a Meet API activa no projecto do
+ * Google Cloud, fica um aviso no log e a chamada existe na mesma.
+ */
+export async function abrirSalaMeet(token: string, codigo: string): Promise<boolean> {
+  try {
+    const g = await fetch(`https://meet.googleapis.com/v2/spaces/${encodeURIComponent(codigo)}`, {
+      headers: { authorization: `Bearer ${token}` },
+    })
+    if (!g.ok) throw new Error(`spaces.get ${g.status}: ${(await g.text()).slice(0, 200)}`)
+    const sala = (await g.json()) as { name?: string; config?: { accessType?: string } }
+    if (!sala.name) throw new Error('spaces.get sem nome')
+    if (sala.config?.accessType === 'OPEN') return true
+    const r = await fetch(`https://meet.googleapis.com/v2/${sala.name}?updateMask=config.accessType`, {
+      method: 'PATCH',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ config: { accessType: 'OPEN' } }),
+    })
+    if (!r.ok) throw new Error(`spaces.patch ${r.status}: ${(await r.text()).slice(0, 200)}`)
+    return true
+  } catch (e) {
+    console.warn('[agenda] não deu para abrir a sala do Meet (religar o Google com o âmbito do Meet?):', e)
+    return false
+  }
+}
+
+/**
+ * Abre as salas das marcações futuras que já têm evento (criadas antes desta correcção, ou com a
+ * ligação sem o âmbito do Meet). Corre depois de religar o Google. Devolve quantas ficaram abertas.
+ */
+export async function abrirSalasFuturas(anfitriaoId: string): Promise<number> {
+  const db = getSupabaseAdmin()
+  const { data: a } = await db.from('agenda_anfitrioes').select('*').eq('id', anfitriaoId).maybeSingle()
+  if (!a || !a.google_refresh_token) return 0
+  const { data: ms } = await db.from('agenda_marcacoes').select('google_event_id')
+    .eq('anfitriao_id', anfitriaoId).eq('estado', 'marcada').not('google_event_id', 'is', null)
+    .gte('fim', new Date().toISOString()).limit(200)
+  if (!ms?.length) return 0
+  const token = await tokenDeAcesso(a as Anfitriao)
+  const cal = encodeURIComponent((a as Anfitriao).google_calendar_id || 'primary')
+  let abertas = 0
+  for (const m of ms) {
+    try {
+      const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${cal}/events/${encodeURIComponent(String(m.google_event_id))}`, {
+        headers: { authorization: `Bearer ${token}` },
+      })
+      if (!r.ok) continue
+      const ev = (await r.json()) as { conferenceData?: { conferenceId?: string; conferenceSolution?: { key?: { type?: string } } } }
+      const codigo = ev.conferenceData?.conferenceId
+      if (codigo && ev.conferenceData?.conferenceSolution?.key?.type === 'hangoutsMeet' && await abrirSalaMeet(token, codigo)) abertas++
+    } catch (e) {
+      console.error('[agenda] abrir sala falhou para o evento', m.google_event_id, e)
+    }
+  }
+  return abertas
 }
 
 export async function apagarEventoNoGoogle(a: Anfitriao, eventId: string): Promise<void> {
