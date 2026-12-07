@@ -58,6 +58,30 @@ const VIDEOS_METATRADER: DadosCaminho['videosMetaTrader'] = {
     { titulo: 'Risk, reward and lots', youtube: 'Tz39br3YMW8' },
     { titulo: 'Bootcamp prep', youtube: 'Af4NthFWsxY' },
   ],
+  es: [
+    { titulo: 'Introducción y MetaTrader 5', youtube: 'nn0cW7fN0L0' },
+    { titulo: 'Tipos de orden y pips', youtube: 'Isvrg-B3QRY' },
+    { titulo: 'Riesgo, recompensa y lotes', youtube: 'F_dsDtHG2G4' },
+    { titulo: 'Preparación para el bootcamp', youtube: 'NLylDnk8xZI' },
+  ],
+  fr: [
+    { titulo: 'Introduction et MetaTrader 5', youtube: 'Nds89ViqMTg' },
+    { titulo: "Types d'ordres et pips", youtube: 'AFR-DwIrKBo' },
+    { titulo: 'Risque, rendement et lots', youtube: 'L1S1vnyUbII' },
+    { titulo: 'Préparation au bootcamp', youtube: 'mVxQKcfd3gw' },
+  ],
+  de: [
+    { titulo: 'Einführung und MetaTrader 5', youtube: 'YsFo1DznMgg' },
+    { titulo: 'Ordertypen und Pips', youtube: 'E6E1wSfHHyk' },
+    { titulo: 'Risiko, Ertrag und Lots', youtube: 'mWvlzKI0_K4' },
+    { titulo: 'Vorbereitung auf das Bootcamp', youtube: 'cKKcglGJe3w' },
+  ],
+  it: [
+    { titulo: 'Introduzione e MetaTrader 5', youtube: 'gRB9zPjZz6U' },
+    { titulo: 'Tipi di ordine e pip', youtube: 'jM3l1pydfC8' },
+    { titulo: 'Rischio, rendimento e lotti', youtube: 'aFCMpjZnd58' },
+    { titulo: 'Preparazione al bootcamp', youtube: 'paWj4ca6ho4' },
+  ],
 }
 
 export default function OnboardingMtm() {
