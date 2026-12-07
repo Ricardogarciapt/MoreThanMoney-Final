@@ -1,0 +1,29 @@
+# Gateway próprio FreeLLMAPI (MIT, github.com/tashfeenahmed/freellmapi) — uso interno da MTM.
+# Porquê: um único endpoint compatível com OpenAI para os agentes e o Mac, com as chaves grátis
+# dos fornecedores oficiais. Não é usado pela app em produção (essa é lib/ia/chamar.ts).
+#
+# Segurança:
+#  - Construído a partir de um COMMIT FIXO do upstream (não da imagem :latest do ghcr.io).
+#  - Porta só em 127.0.0.1. Não expor à internet.
+#  - Sem o perfil «autoupdate» (Watchtower precisa do socket Docker, equivale a root no host).
+#
+# Arranque: ver README.md nesta pasta.
+services:
+  freellmapi:
+    build:
+      context: https://github.com/tashfeenahmed/freellmapi.git#8ae40a6
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      FREELLMAPI_HOST_BIND: 127.0.0.1
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - freellmapi-data:/app/server/data
+    restart: unless-stopped
+
+volumes:
+  freellmapi-data:
