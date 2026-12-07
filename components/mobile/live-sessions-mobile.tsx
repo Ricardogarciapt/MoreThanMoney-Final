@@ -34,8 +34,6 @@ import { enterLiveFullscreen } from "@/lib/live-player-viewport"
 import { useLmsHlsVideo } from "@/hooks/use-lms-hls-video"
 import { usePictureInPictureSupported } from "@/hooks/use-picture-in-picture-supported"
 import { cadenciaDeRefresco, sessaoAGuardar } from "@/lib/live/refresco-da-sessao"
-import { useLmsViewerHeartbeat } from "@/hooks/use-lms-viewer-heartbeat"
-import EducatorLiveViewerBadge from "@/components/live/educator-live-viewer-badge"
 import { SessionsTimetable } from "@/components/live/sessions-timetable"
 import { LmsPlaylistSection } from "@/components/live/lms-playlist-section"
 import MateriaisDaSala from "@/components/live/materiais-da-sala"
@@ -468,7 +466,6 @@ export default function LiveSessionsMobile({
 
   const isLive = Boolean(stream?.is_live)
   const useHls = Boolean(hlsUrl && (stream?.is_live || !stream?.playback_url))
-  const { viewerCount } = useLmsViewerHeartbeat(selectedId, Boolean(open && selectedId && isLive))
 
   useEffect(() => {
     if (!open || !selectedId) return
@@ -940,13 +937,6 @@ export default function LiveSessionsMobile({
                   {stream?.academy?.name ? ` · ${stream.academy.name}` : ""}
                   {isLive ? ` · ${t("live.onlineTag")}` : ""}
                 </p>
-                {isLive && (
-                  <EducatorLiveViewerBadge
-                    isLive
-                    count={viewerCount}
-                    className="scale-90 origin-left py-0.5 text-[10px]"
-                  />
-                )}
               </div>
             </div>
             <Button

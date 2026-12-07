@@ -23,8 +23,6 @@ import { useLmsHlsVideo } from "@/hooks/use-lms-hls-video"
 import { useLmsWhepVideo } from "@/lib/lms-whep"
 import { usePictureInPictureSupported } from "@/hooks/use-picture-in-picture-supported"
 import { seekHlsByDelta } from "@/lib/live-hls-seek"
-import { useLmsViewerHeartbeat } from "@/hooks/use-lms-viewer-heartbeat"
-import EducatorLiveViewerBadge from "@/components/live/educator-live-viewer-badge"
 import LiveCaptions from "@/components/mobile/live-captions"
 import LiveDubAudio from "@/components/mobile/live-dub-audio"
 import { notifyXpFromResponse } from "@/lib/xp-client"
@@ -234,7 +232,6 @@ export default function LiveStreamRoom({ streamId }: Props) {
   // Pass the effective URL to HLS.js so it never gets destroyed on a transient null
   const useHls = Boolean(effectiveHlsUrl)
   const isLive = Boolean(stream?.is_live)
-  const { viewerCount } = useLmsViewerHeartbeat(streamId, Boolean(streamId && isLive))
 
   const iframePlaybackUrl = useMemo(() => {
     const raw = String(stream?.playback_url || "").trim()
@@ -427,7 +424,6 @@ export default function LiveStreamRoom({ streamId }: Props) {
                   {stream?.educator?.display_name || "Educador"} • {stream?.academy?.name || "Academia"} •{" "}
                   {stream?.is_live ? "ONLINE" : "OFFLINE"}
                 </p>
-                {isLive && <EducatorLiveViewerBadge isLive count={viewerCount} />}
               </div>
             </div>
             <Button
