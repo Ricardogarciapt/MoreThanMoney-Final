@@ -1,0 +1,290 @@
+{
+ "aula": 2,
+ "kicker": {
+  "pt": "Mentora IA · AIDA · Aula 2",
+  "en": "AI mentor · AIDA · Lesson 2"
+ },
+ "rodape": {
+  "pt": "AIDA · mentora IA (criada com inteligência artificial) · Conteúdo educativo, não é consultoria financeira",
+  "en": "AIDA · AI mentor (made with artificial intelligence) · Educational content, not financial advice"
+ },
+ "cenas": [
+  {
+   "tipo": "abertura",
+   "pt": {
+    "titulo": "Aula 2 · boas perguntas",
+    "sub": "Mentora IA · rede neural MoreThanMoney",
+    "fala": "Olá outra vez. Sou a AIDA, a mentora IA da MoreThanMoney. Hoje a aula é sobre uma coisa que parece simples e muda tudo. Fazer boas perguntas. Uma rede neural só responde bem quando a pergunta é boa, e o mesmo vale para a comunidade e para quem te ensina."
+   },
+   "en": {
+    "titulo": "Lesson 2 · good questions",
+    "sub": "AI mentor · MoreThanMoney neural network",
+    "fala": "Hello again. I am AIDA, the AI mentor of MoreThanMoney. Today's lesson is about something that looks simple and changes everything. Asking good questions. A neural network only answers well when the question is good, and the same goes for the community and for the people who teach you."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Hoje vais aprender",
+    "itens": [
+     "Porque a pergunta decide a resposta",
+     "A fórmula objetivo, contexto e formato",
+     "Onde e como perguntar na app"
+    ],
+    "fala": "Nesta aula vais ver três coisas. Primeiro, porque é que a pergunta decide a qualidade da resposta. Depois, uma fórmula simples de três partes que podes usar sempre. E por fim, onde e como perguntar dentro da app, com exemplos reais."
+   },
+   "en": {
+    "titulo": "Today you will learn",
+    "itens": [
+     "Why the question shapes the answer",
+     "The goal, context and format formula",
+     "Where and how to ask in the app"
+    ],
+    "fala": "In this lesson you will see three things. First, why the question decides the quality of the answer. Then, a simple three part formula you can always use. And finally, where and how to ask inside the app, with real examples."
+   }
+  },
+  {
+   "tipo": "rede",
+   "pt": {
+    "titulo": "A pergunta é a entrada",
+    "etiquetas": [
+     "Pergunta",
+     "Contexto",
+     "Resposta"
+    ],
+    "fala": "Lembra-te da aula um. Uma rede recebe informação, trabalha-a e devolve um resultado. A tua pergunta é a informação que entra. Se entra pouca coisa, sai uma resposta genérica. Se entra uma pergunta clara, com contexto, a rede consegue ligar os pontos certos e devolver algo útil."
+   },
+   "en": {
+    "titulo": "The question is the input",
+    "etiquetas": [
+     "Question",
+     "Context",
+     "Answer"
+    ],
+    "fala": "Remember lesson one. A network receives information, works on it and returns a result. Your question is the information that goes in. If little goes in, a generic answer comes out. If a clear question with context goes in, the network can connect the right points and return something useful."
+   }
+  },
+  {
+   "tipo": "regra",
+   "pt": {
+    "titulo": "Vaga contra útil",
+    "esq": [
+     "Vaga",
+     "o ouro vai subir?"
+    ],
+    "dir": [
+     "Útil",
+     "ouro, 15 min, que zonas e porquê?"
+    ],
+    "fala": "Vê a diferença. Uma pergunta vaga é perguntar se o ouro vai subir. Ninguém sério te pode responder a isso com certeza. Uma pergunta útil é perguntar, no ouro em quinze minutos, que zonas o Scanner marca hoje e o que significam. Essa pergunta ensina-te alguma coisa, qualquer que seja o resultado do mercado."
+   },
+   "en": {
+    "titulo": "Vague versus useful",
+    "esq": [
+     "Vague",
+     "will gold go up?"
+    ],
+    "dir": [
+     "Useful",
+     "gold, 15 min, which zones and why?"
+    ],
+    "fala": "See the difference. A vague question is asking whether gold will go up. Nobody serious can answer that with certainty. A useful question is asking, on gold at fifteen minutes, which zones the Scanner marks today and what they mean. That question teaches you something, whatever the market does."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "A fórmula em três partes",
+    "itens": [
+     "Objetivo · o que queres saber",
+     "Contexto · mercado, tempo, situação",
+     "Formato · lista, passos ou exemplo"
+    ],
+    "fala": "Guarda esta fórmula. Primeiro o objetivo, ou seja, o que queres mesmo saber. Depois o contexto, como o mercado, o tempo do gráfico ou a tua situação. Por fim o formato, por exemplo uma lista, três passos ou um exemplo prático."
+   },
+   "en": {
+    "titulo": "The three part formula",
+    "itens": [
+     "Goal · what you want to know",
+     "Context · market, timeframe, situation",
+     "Format · list, steps or example"
+    ],
+    "fala": "Keep this formula. First the goal, meaning what you really want to know. Then the context, such as the market, the chart timeframe or your situation. Finally the format, for example a list, three steps or a practical example."
+   }
+  },
+  {
+   "tipo": "ferramenta",
+   "pt": {
+    "titulo": "Onde perguntar · Chat",
+    "itens": [
+     "Canal certo para o tema",
+     "Uma pergunta por mensagem",
+     "Diz o que já tentaste"
+    ],
+    "fala": "Na app, as perguntas vão para o chat da comunidade. Escolhe o canal certo para o tema, por exemplo trading ou cripto. Faz uma pergunta por mensagem, para ser fácil responder. E diz sempre o que já tentaste, assim quem te ajuda não repete o que já sabes."
+   },
+   "en": {
+    "titulo": "Where to ask · Chat",
+    "itens": [
+     "Right channel for the topic",
+     "One question per message",
+     "Say what you already tried"
+    ],
+    "fala": "In the app, questions go to the community chat. Choose the right channel for the topic, for example trading or crypto. Ask one question per message, so it is easy to answer. And always say what you already tried, so whoever helps you does not repeat what you know."
+   },
+   "img": "app-chat.jpg",
+   "caixas": [
+    {
+     "em": 1,
+     "x": 0.01,
+     "y": 0.065,
+     "w": 0.98,
+     "h": 0.215
+    }
+   ]
+  },
+  {
+   "tipo": "ferramenta",
+   "pt": {
+    "titulo": "Perguntar com o Scanner",
+    "itens": [
+     "Mercado e tempo",
+     "O que o indicador mostra",
+     "A tua dúvida concreta"
+    ],
+    "fala": "O Scanner ajuda-te a fazer perguntas melhores. Antes de perguntares, diz o mercado e o tempo do gráfico que estás a ver. Depois descreve o que o indicador mostra, por exemplo uma zona ou um sinal. E só então escreve a tua dúvida concreta. Uma imagem do ecrã também ajuda muito."
+   },
+   "en": {
+    "titulo": "Asking with the Scanner",
+    "itens": [
+     "Market and timeframe",
+     "What the indicator shows",
+     "Your concrete doubt"
+    ],
+    "fala": "The Scanner helps you ask better questions. Before asking, say the market and the timeframe you are looking at. Then describe what the indicator shows, for example a zone or a signal. Only then write your concrete doubt. A screenshot also helps a lot."
+   },
+   "img": "app-scanner.jpg",
+   "caixas": [
+    {
+     "em": 1,
+     "x": 0.01,
+     "y": 0.065,
+     "w": 0.98,
+     "h": 0.165
+    },
+    {
+     "em": 2,
+     "x": 0.01,
+     "y": 0.4,
+     "w": 0.98,
+     "h": 0.46
+    }
+   ]
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Erros comuns",
+    "itens": [
+     "Pedir sinais prontos",
+     "Perguntas sem contexto",
+     "Várias dúvidas numa só"
+    ],
+    "fala": "Há três erros que vejo muitas vezes. O primeiro é pedir sinais prontos em vez de perceber o método. O segundo é perguntar sem contexto nenhum, e aí ninguém consegue ajudar bem. O terceiro é juntar várias dúvidas numa só mensagem, e metade fica sem resposta."
+   },
+   "en": {
+    "titulo": "Common mistakes",
+    "itens": [
+     "Asking for ready made signals",
+     "Questions without context",
+     "Many doubts in one message"
+    ],
+    "fala": "There are three mistakes I see often. The first is asking for ready made signals instead of understanding the method. The second is asking with no context at all, so nobody can help properly. The third is packing many doubts into one message, and half of them go unanswered."
+   }
+  },
+  {
+   "tipo": "fluxo",
+   "pt": {
+    "titulo": "O caminho de uma pergunta",
+    "nos": [
+     "Pergunta",
+     "Comunidade",
+     "Mentores",
+     "Próxima aula"
+    ],
+    "fala": "Uma boa pergunta não fica perdida. Escreves a tua dúvida, a comunidade e os mentores respondem, e as perguntas que se repetem viram material para as próximas aulas. É assim que a rede aprende contigo. Quanto melhor a pergunta, mais útil fica para todos."
+   },
+   "en": {
+    "titulo": "The path of a question",
+    "nos": [
+     "Question",
+     "Community",
+     "Mentors",
+     "Next lesson"
+    ],
+    "fala": "A good question does not get lost. You write your doubt, the community and the mentors answer, and the questions that repeat become material for the next lessons. That is how the network learns with you. The better the question, the more useful it is for everyone."
+   }
+  },
+  {
+   "tipo": "regra",
+   "pt": {
+    "titulo": "Plano antes de agir",
+    "esq": [
+     "Primeiro",
+     "pede um plano"
+    ],
+    "dir": [
+     "Depois",
+     "decides tu"
+    ],
+    "fala": "Uma última regra. Quando a tua pergunta leva a uma ação, por exemplo abrir uma operação, pede primeiro um plano ou uma explicação. Lê, percebe e só depois decides. Eu e os outros agentes explicamos e organizamos, mas a decisão é sempre tua."
+   },
+   "en": {
+    "titulo": "Plan before acting",
+    "esq": [
+     "First",
+     "ask for a plan"
+    ],
+    "dir": [
+     "Then",
+     "you decide"
+    ],
+    "fala": "One last rule. When your question leads to an action, for example opening a trade, ask for a plan or an explanation first. Read it, understand it and only then decide. I and the other agents explain and organise, but the decision is always yours."
+   }
+  },
+  {
+   "tipo": "exercicio",
+   "pt": {
+    "titulo": "Exercício de hoje",
+    "itens": [
+     "Escreve uma pergunta com a fórmula",
+     "Publica no canal certo do chat",
+     "Responde à dúvida de outra pessoa"
+    ],
+    "fala": "O teu exercício tem três passos. Um, escreve uma pergunta com objetivo, contexto e formato. Dois, publica-a no canal certo do chat. Três, lê as perguntas dos outros e responde a uma que saibas. Ensinar também é uma ótima forma de aprender."
+   },
+   "en": {
+    "titulo": "Today's exercise",
+    "itens": [
+     "Write a question with the formula",
+     "Post it in the right chat channel",
+     "Answer someone else's doubt"
+    ],
+    "fala": "Your exercise has three steps. One, write a question with goal, context and format. Two, post it in the right chat channel. Three, read other people's questions and answer one you know. Teaching is also a great way to learn."
+   }
+  },
+  {
+   "tipo": "fecho",
+   "pt": {
+    "titulo": "Próxima aula",
+    "sub": "Os 12 agentes · quem faz o quê",
+    "fala": "Amanhã, na aula três, conheces os doze agentes um a um e percebes quem faz o quê na rede. Até lá, pratica a fórmula das três partes. Eu sou a AIDA, mentora IA da MoreThanMoney. Conteúdo educativo, não é consultoria financeira."
+   },
+   "en": {
+    "titulo": "Next lesson",
+    "sub": "The 12 agents · who does what",
+    "fala": "Tomorrow, in lesson three, you meet the twelve agents one by one and see who does what in the network. Until then, practise the three part formula. I am AIDA, AI mentor of MoreThanMoney. Educational content, not financial advice."
+   }
+  }
+ ]
+}

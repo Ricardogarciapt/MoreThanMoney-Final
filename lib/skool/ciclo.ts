@@ -4,6 +4,7 @@ import { sincronizarAcessos } from '@/lib/skool/acessos'
 import { blocoFramework } from '@/lib/framework-mtm'
 import { chamarApi, idDoGrupo, lerPagina, lerSessao } from '@/lib/skool/cliente'
 import { bootcampDoDia, programaDoDia, promoverEvento, responderComentarios, type EstadoComunidade } from '@/lib/skool/comunidade'
+import { publicarAulaAidaDoDia } from '@/lib/skool/aida-aulas'
 
 /**
  * Ciclo automático do Skool MoreThanMoney (corre de hora a hora, ver app/api/cron/skool-ciclo).
@@ -304,6 +305,8 @@ export async function correrCicloSkool(): Promise<Record<string, unknown>> {
   if (hoje.hora >= 19 && (!com.eventoEm || Date.now() - Date.parse(com.eventoEm) > 3 * 86_400_000)) {
     await passo('evento', async () => { const r = await promoverEvento(publicar, cat.geral); com.eventoEm = new Date().toISOString(); if (r) log.push(r) })
   }
+  // Aula diária da AIDA: passa a aula seguinte de rascunho a pública (10h) e avisa a comunidade.
+  await passo('aida', async () => { const r = await publicarAulaAidaDoDia(hoje.data, hoje.hora, publicar, cat.geral); if (r) log.push(r) })
   if (hoje.segunda && !e.dia.vitorias && hoje.hora >= 10) await passo('vitorias', async () => { await vitoriasDaSemana(cat); e.dia!.vitorias = true; log.push('vitorias') })
 
   e.ultimaCorrida = new Date().toISOString()

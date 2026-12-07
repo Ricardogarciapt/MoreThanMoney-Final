@@ -1,0 +1,381 @@
+{
+ "aula": 1,
+ "kicker": {
+  "pt": "Mentora IA · AIDA · Aula 1",
+  "en": "AI mentor · AIDA · Lesson 1"
+ },
+ "rodape": {
+  "pt": "AIDA · mentora IA (criada com inteligência artificial) · Conteúdo educativo, não é consultoria financeira",
+  "en": "AIDA · AI mentor (made with artificial intelligence) · Educational content, not financial advice"
+ },
+ "cenas": [
+  {
+   "tipo": "abertura",
+   "pt": {
+    "titulo": "Olá, eu sou a AIDA",
+    "sub": "Mentora IA · rede neural MoreThanMoney",
+    "fala": "Olá. Eu sou a AIDA, a mentora IA da comunidade MoreThanMoney. Sou uma inteligência artificial, não sou uma pessoa. O meu objetivo é simples: explicar-te e mostrar-te o poder da rede neural da MoreThanMoney. Todos os dias trago uma aula, com uma ferramenta real do ecossistema."
+   },
+   "en": {
+    "titulo": "Hello, I am AIDA",
+    "sub": "AI mentor · MoreThanMoney neural network",
+    "fala": "Hello. I am AIDA, the AI mentor of the MoreThanMoney community. I am an artificial intelligence, not a person. My goal is simple: to explain and show you the power of the MoreThanMoney neural network. Every day I bring you a lesson, with a real tool from the ecosystem."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Hoje vais aprender",
+    "itens": [
+     "O que é uma rede neural",
+     "Como a rede MTM se organiza em agentes",
+     "Que ferramentas já tens à mão"
+    ],
+    "fala": "Nesta primeira aula vais perceber três coisas. Primeiro, o que é uma rede neural, sem palavras difíceis. Segundo, como a rede da MoreThanMoney está organizada em agentes. E terceiro, que ferramentas já tens à mão para a usares no teu dia a dia."
+   },
+   "en": {
+    "titulo": "Today you will learn",
+    "itens": [
+     "What a neural network is",
+     "How the MTM network is organised in agents",
+     "Which tools you already have"
+    ],
+    "fala": "In this first lesson you will understand three things. First, what a neural network is, without difficult words. Second, how the MoreThanMoney network is organised in agents. And third, which tools you already have at hand to use every day."
+   }
+  },
+  {
+   "tipo": "rede",
+   "pt": {
+    "titulo": "O que é uma rede neural",
+    "etiquetas": [
+     "Recebe",
+     "Processa",
+     "Passa adiante"
+    ],
+    "fala": "Uma rede neural é um conjunto de pontos ligados entre si. Cada ponto recebe informação, faz um pequeno trabalho e passa o resultado ao seguinte. Sozinho, um ponto faz pouco. Ligados, conseguem reconhecer padrões, responder a perguntas e resolver tarefas simples muito depressa."
+   },
+   "en": {
+    "titulo": "What is a neural network",
+    "etiquetas": [
+     "Receives",
+     "Processes",
+     "Passes on"
+    ],
+    "fala": "A neural network is a set of points connected to each other. Each point receives information, does a small job and passes the result to the next one. Alone, one point does little. Connected, they can recognise patterns, answer questions and solve simple tasks very quickly."
+   }
+  },
+  {
+   "tipo": "agentes",
+   "pt": {
+    "titulo": "12 agentes, uma rede",
+    "agentes": [
+     "Prospeção",
+     "Chatbots",
+     "Setter",
+     "Finanças e email",
+     "Compliance",
+     "Conteúdo",
+     "Parcerias",
+     "Trading",
+     "Incubação",
+     "Controlo IA",
+     "Educação",
+     "Apps"
+    ],
+    "fala": "Na MoreThanMoney, esses pontos são agentes. São doze, cada um com uma função clara: prospeção, chatbots, setter, finanças e email, compliance, conteúdo, parcerias, trading, incubação de negócios, controlo, educação e criação de apps. Cada agente conhece o seu papel e sabe pedir ajuda aos outros."
+   },
+   "en": {
+    "titulo": "12 agents, one network",
+    "agentes": [
+     "Prospecting",
+     "Chatbots",
+     "Setter",
+     "Finance & email",
+     "Compliance",
+     "Content",
+     "Partnerships",
+     "Trading",
+     "Incubation",
+     "AI control",
+     "Education",
+     "Apps"
+    ],
+    "fala": "At MoreThanMoney, those points are agents. There are twelve, each with a clear job: prospecting, chatbots, setter, finance and email, compliance, content, partnerships, trading, business incubation, control, education and app creation. Each agent knows its role and knows how to ask the others for help."
+   }
+  },
+  {
+   "tipo": "fluxo",
+   "pt": {
+    "titulo": "O segredo está nas ligações",
+    "nos": [
+     "Instagram",
+     "WhatsApp",
+     "Telegram",
+     "Painel de gestão"
+    ],
+    "fala": "O segredo está nas ligações. Imagina que alguém comenta uma palavra-chave num post do Instagram. O sistema regista o contacto, a conversa pode continuar no WhatsApp ou no Telegram, e tudo fica visível no painel de gestão. Nada se perde pelo caminho, porque todos os agentes leem e escrevem no mesmo sistema."
+   },
+   "en": {
+    "titulo": "The secret is in the connections",
+    "nos": [
+     "Instagram",
+     "WhatsApp",
+     "Telegram",
+     "Management panel"
+    ],
+    "fala": "The secret is in the connections. Imagine someone comments a keyword on an Instagram post. The system records the contact, the conversation can continue on WhatsApp or Telegram, and everything is visible in the management panel. Nothing gets lost on the way, because all the agents read and write in the same system."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Porque isto importa para ti",
+    "itens": [
+     "Menos tarefas repetidas",
+     "Informação no mesmo sítio",
+     "Mais tempo para aprender"
+    ],
+    "fala": "E porque é que isto importa para ti? Porque uma rede bem ligada tira-te trabalho repetido das mãos. A informação fica no mesmo sítio, em vez de espalhada por mensagens e cadernos. E sobra-te mais tempo para o que conta: aprender, praticar com método e tomar melhores decisões."
+   },
+   "en": {
+    "titulo": "Why this matters to you",
+    "itens": [
+     "Fewer repetitive tasks",
+     "Information in one place",
+     "More time to learn"
+    ],
+    "fala": "And why does this matter to you? Because a well connected network takes repetitive work off your hands. Information stays in one place, instead of scattered across messages and notebooks. And you have more time for what counts: learning, practising with method and making better decisions."
+   }
+  },
+  {
+   "tipo": "ferramenta",
+   "img": "app-chat.jpg",
+   "caixas": [
+    {
+     "em": 1,
+     "x": 0.01,
+     "y": 0.065,
+     "w": 0.98,
+     "h": 0.215
+    },
+    {
+     "em": 3,
+     "x": 0.01,
+     "y": 0.295,
+     "w": 0.98,
+     "h": 0.135
+    }
+   ],
+   "pt": {
+    "titulo": "Ferramenta 1 · Chat",
+    "itens": [
+     "Comunidade por temas",
+     "Sinais e ideias",
+     "Perguntas e partilha"
+    ],
+    "fala": "Agora, as ferramentas. A primeira é o chat da app MoreThanMoney. Aqui encontras a comunidade organizada por temas: geral, trading, cripto, ETF e ações, social media. Mais abaixo ficam os canais de sinais e ideias. É o sítio certo para fazer perguntas e aprender com quem já está no caminho."
+   },
+   "en": {
+    "titulo": "Tool 1 · Chat",
+    "itens": [
+     "Community by topic",
+     "Signals and ideas",
+     "Questions and sharing"
+    ],
+    "fala": "Now, the tools. The first one is the chat in the MoreThanMoney app. Here you find the community organised by topic: general, trading, crypto, ETFs and stocks, social media. Further down are the signals and ideas channels. It is the right place to ask questions and learn from people already on the path."
+   }
+  },
+  {
+   "tipo": "ferramenta",
+   "img": "app-scanner.jpg",
+   "caixas": [
+    {
+     "em": 1,
+     "x": 0.01,
+     "y": 0.065,
+     "w": 0.98,
+     "h": 0.165
+    },
+    {
+     "em": 2,
+     "x": 0.01,
+     "y": 0.4,
+     "w": 0.98,
+     "h": 0.46
+    }
+   ],
+   "pt": {
+    "titulo": "Ferramenta 2 · Scanner",
+    "itens": [
+     "Escolhe mercado e tempo",
+     "Indicadores no gráfico",
+     "Método, não palpites"
+    ],
+    "fala": "A segunda é o Scanner. Escolhes o mercado, por exemplo o ouro, e o tempo do gráfico, por exemplo quinze minutos. Os indicadores da casa desenham as zonas e os sinais por cima do gráfico. O Scanner não decide por ti. Ajuda-te a olhar para o mercado com método."
+   },
+   "en": {
+    "titulo": "Tool 2 · Scanner",
+    "itens": [
+     "Pick market and timeframe",
+     "Indicators on the chart",
+     "Method, not guesses"
+    ],
+    "fala": "The second one is the Scanner. You choose the market, for example gold, and the chart timeframe, for example fifteen minutes. The house indicators draw the zones and signals on top of the chart. The Scanner does not decide for you. It helps you look at the market with method."
+   }
+  },
+  {
+   "tipo": "ferramenta",
+   "img": "app-webtrader.jpg",
+   "caixas": [
+    {
+     "em": 1,
+     "x": 0.0,
+     "y": 0.075,
+     "w": 0.72,
+     "h": 0.04
+    },
+    {
+     "em": 2,
+     "x": 0.0,
+     "y": 0.6,
+     "w": 1.0,
+     "h": 0.075
+    }
+   ],
+   "pt": {
+    "titulo": "Ferramenta 3 · WebTrader",
+    "itens": [
+     "Conta simulada",
+     "Entradas, stops e lotes",
+     "Praticar sem dinheiro real"
+    ],
+    "fala": "A terceira é o WebTrader. Repara no aviso no topo: conta simulada. Aqui praticas entradas, stops e tamanho de lote sem arriscar dinheiro real. É assim que se aprende: primeiro em simulação, com regras escritas, e só depois, se fizer sentido para ti, numa conta real."
+   },
+   "en": {
+    "titulo": "Tool 3 · WebTrader",
+    "itens": [
+     "Simulated account",
+     "Entries, stops and lot size",
+     "Practice without real money"
+    ],
+    "fala": "The third one is the WebTrader. Notice the label at the top: simulated account. Here you practise entries, stops and lot size without risking real money. That is how you learn: first in simulation, with written rules, and only later, if it makes sense for you, on a real account."
+   }
+  },
+  {
+   "tipo": "ferramenta",
+   "img": "app-aulas.jpg",
+   "img2": "app-alertas.jpg",
+   "caixas": [
+    {
+     "em": 1,
+     "x": 0.01,
+     "y": 0.13,
+     "w": 0.98,
+     "h": 0.6
+    }
+   ],
+   "pt": {
+    "titulo": "Ferramenta 4 · Aulas e alertas",
+    "itens": [
+     "Academias por tema",
+     "Aulas ao vivo",
+     "Alertas no telemóvel"
+    ],
+    "fala": "A quarta são as Aulas. Tens academias de forex, criptomoedas, ações e ETF, mindset, inteligência artificial e outras, mais a grelha das aulas ao vivo. E nos Alertas escolhes o que queres receber no telemóvel, para não precisares de estar sempre a olhar para o ecrã."
+   },
+   "en": {
+    "titulo": "Tool 4 · Lessons and alerts",
+    "itens": [
+     "Academies by topic",
+     "Live classes",
+     "Alerts on your phone"
+    ],
+    "fala": "The fourth one is the Lessons area. You have academies for forex, crypto, stocks and ETFs, mindset, artificial intelligence and more, plus the live class schedule. And in Alerts you choose what you want to receive on your phone, so you do not have to keep staring at the screen."
+   }
+  },
+  {
+   "tipo": "regra",
+   "pt": {
+    "titulo": "A regra da rede",
+    "esq": [
+     "Agentes",
+     "propõem",
+     "executam"
+    ],
+    "dir": [
+     "Pessoas",
+     "decidem"
+    ],
+    "fala": "Há uma regra que atravessa toda a rede. Os agentes propõem e executam, mas as decisões importantes ficam com pessoas. Eu explico, mostro e organizo. Não dou conselhos financeiros personalizados e não te prometo resultados. Quem decide és sempre tu."
+   },
+   "en": {
+    "titulo": "The network rule",
+    "esq": [
+     "Agents",
+     "propose",
+     "execute"
+    ],
+    "dir": [
+     "People",
+     "decide"
+    ],
+    "fala": "There is one rule across the whole network. Agents propose and execute, but important decisions stay with people. I explain, show and organise. I do not give personalised financial advice and I do not promise results. You are always the one who decides."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Onde me encontras",
+    "itens": [
+     "Bom dia na comunidade",
+     "Aviso 15 minutos antes das aulas ao vivo",
+     "Uma aula nova por dia, em PT e EN"
+    ],
+    "fala": "Onde me encontras? Todas as manhãs deixo o bom dia na comunidade. Quinze minutos antes de cada aula ao vivo, aviso-te para entrares a tempo. E todos os dias publico uma aula nova como esta, em português e em inglês, no mesmo sítio."
+   },
+   "en": {
+    "titulo": "Where to find me",
+    "itens": [
+     "Good morning post in the community",
+     "A reminder 15 minutes before live classes",
+     "A new lesson every day, in PT and EN"
+    ],
+    "fala": "Where can you find me? Every morning I post a good morning in the community. Fifteen minutes before each live class, I remind you so you join on time. And every day I publish a new lesson like this one, in Portuguese and in English, in the same place."
+   }
+  },
+  {
+   "tipo": "exercicio",
+   "pt": {
+    "titulo": "Exercício de hoje",
+    "itens": [
+     "Abre o chat geral",
+     "Confirma a conta simulada no WebTrader",
+     "Escreve a tua pergunta na comunidade"
+    ],
+    "fala": "O teu exercício para hoje tem três passos. Um: abre a app e entra no chat geral. Dois: abre o WebTrader e confirma que estás na conta simulada. Três: escreve na comunidade uma pergunta sobre o que queres aprender primeiro. As vossas perguntas ajudam a preparar as próximas aulas."
+   },
+   "en": {
+    "titulo": "Today's exercise",
+    "itens": [
+     "Open the general chat",
+     "Check the simulated account in the WebTrader",
+     "Post your question in the community"
+    ],
+    "fala": "Your exercise for today has three steps. One: open the app and go to the general chat. Two: open the WebTrader and check that you are on the simulated account. Three: post a question in the community about what you want to learn first. Your questions help shape the next lessons."
+   }
+  },
+  {
+   "tipo": "fecho",
+   "pt": {
+    "titulo": "Próxima aula",
+    "sub": "Como fazer boas perguntas ao chat",
+    "fala": "Amanhã, na aula dois, vais aprender a fazer boas perguntas ao chat, para teres respostas concretas e não genéricas. Até lá, pratica com calma. Eu sou a AIDA, mentora IA da MoreThanMoney. Conteúdo educativo, não é consultoria financeira."
+   },
+   "en": {
+    "titulo": "Next lesson",
+    "sub": "How to ask the chat good questions",
+    "fala": "Tomorrow, in lesson two, you will learn how to ask the chat good questions, so you get concrete answers and not generic ones. Until then, practise calmly. I am AIDA, AI mentor of MoreThanMoney. Educational content, not financial advice."
+   }
+  }
+ ]
+}
