@@ -47,3 +47,11 @@ await fetch(`https://api2.skool.com/courses/${aula.id}/state?state=published`, {
 ```
 
 O WAF do Skool corta depois de cerca de 300 pedidos seguidos. Faz uma aula de cada vez e relê-a.
+
+## Mudar a ordem de uma aula
+
+`POST https://api2.skool.com/courses/{id}/move2?dst={índice}`, sem corpo, com a sessão (credentials include). `dst` é o índice entre as aulas irmãs (0 = topo). Responde 200. O `PUT /courses/{id}` ignora campos de ordem.
+
+Na interface, o arrasto normal do rato não grava; o pedido sai ao disparar `pointerdown`, `pointermove` em passos e `pointerup` sobre o elemento ordenável da barra lateral.
+
+Títulos de aula: máximo de ~50 caracteres (acima disso dá 422).
