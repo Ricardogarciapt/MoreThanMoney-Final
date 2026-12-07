@@ -76,7 +76,7 @@ export function GraficosAuditoria({ curva, saldoInicial, abas, textos = textosAu
       const chart = LW.createChart(el, {
         width: el.clientWidth,
         height: el.clientHeight,
-        layout: { background: { color: "transparent" }, textColor: "#a1a1aa", attributionLogo: false, fontSize: 11 },
+        layout: { background: { color: "transparent" }, textColor: "#a1a1aa", attributionLogo: true, fontSize: 11 },
         grid: { vertLines: { color: "rgba(255,255,255,0.05)" }, horzLines: { color: "rgba(255,255,255,0.05)" } },
         rightPriceScale: { borderColor: "rgba(255,255,255,0.12)" },
         timeScale: { borderColor: "rgba(255,255,255,0.12)", timeVisible: aba !== "dia", secondsVisible: false, rightOffset: 2 },
