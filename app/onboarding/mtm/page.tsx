@@ -45,7 +45,20 @@ const VIDEOS_PASSOS = {
  * servir do site). PT e EN com a voz do Ricardo; ES, FR, DE e IT entram quando estiverem subidos.
  * Uma língua sem a sua lista mostra a inglesa, com uma nota.
  */
-const VIDEOS_METATRADER: DadosCaminho['videosMetaTrader'] = {}
+const VIDEOS_METATRADER: DadosCaminho['videosMetaTrader'] = {
+  pt: [
+    { titulo: 'Introdução e MetaTrader 5', youtube: '02GAEhoNYD4' },
+    { titulo: 'Tipos de ordem e pips', youtube: 'sg0t-p_d9ZY' },
+    { titulo: 'Risco, recompensa e lotes', youtube: 'tkoJAxWpwhg' },
+    { titulo: 'Preparação para o bootcamp', youtube: 'fTLMgCihyuU' },
+  ],
+  en: [
+    { titulo: 'Intro and MetaTrader 5', youtube: 'OPVqH487w-k' },
+    { titulo: 'Order types and pips', youtube: 'ZaNuEVHeaqw' },
+    { titulo: 'Risk, reward and lots', youtube: 'Tz39br3YMW8' },
+    { titulo: 'Bootcamp prep', youtube: 'Af4NthFWsxY' },
+  ],
+}
 
 export default function OnboardingMtm() {
   return (
