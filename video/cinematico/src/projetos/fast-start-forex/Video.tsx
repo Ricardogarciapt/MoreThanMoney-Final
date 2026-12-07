@@ -21,7 +21,7 @@ const TitleWords: React.FC<{ texto: string }> = ({ texto }) => {
   )
 }
 
-const CenaVideo: React.FC<{ c: Cena; idx: number; total: number; bloco: string }> = ({ c, idx, total, bloco }) => {
+const CenaVideo: React.FC<{ c: Cena; idx: number; total: number; bloco: string; aviso: string }> = ({ c, idx, total, bloco, aviso }) => {
   const f = useCurrentFrame()
   const { fps, durationInFrames } = useVideoConfig()
   const zoom = interpolate(f, [0, durationInFrames], [1.0, 1.03], clamp)
@@ -63,7 +63,7 @@ const CenaVideo: React.FC<{ c: Cena; idx: number; total: number; bloco: string }
             const s = spring({ frame: f - 20 - i * 10, fps, config: { damping: 16, stiffness: 140 } })
             const grande = i === 0
             return (
-              <div key={i} style={{ fontFamily: grande ? fontTitulo : fontTexto, fontWeight: grande ? 400 : 600, fontSize: grande ? (l.length > 10 ? 96 : 140) : 46, lineHeight: 1.05, textTransform: grande ? 'uppercase' : 'none', color: grande ? OURO_CLARO : '#fff', opacity: s, transform: `translateY(${(1 - s) * 30}px)` }}>
+              <div key={i} style={{ fontFamily: grande ? fontTitulo : fontTexto, fontWeight: grande ? 400 : 600, fontSize: grande ? Math.min(140, Math.floor(560 / Math.max(1, l.length * 0.56))) : 46, lineHeight: 1.05, textTransform: grande ? 'uppercase' : 'none', color: grande ? OURO_CLARO : '#fff', opacity: s, transform: `translateY(${(1 - s) * 30}px)` }}>
                 {l}
               </div>
             )
@@ -72,14 +72,14 @@ const CenaVideo: React.FC<{ c: Cena; idx: number; total: number; bloco: string }
       )}
       {/* rodapé: barra de progresso e aviso educativo */}
       <div style={{ position: 'absolute', left: 0, bottom: 0, height: 8, width: `${barra}%`, background: OURO }} />
-      <div style={{ position: 'absolute', left: 90, right: 90, bottom: 34, fontFamily: fontTexto, fontSize: 22, color: 'rgba(255,255,255,.55)' }}>{DISCLAIMER}</div>
+      <div style={{ position: 'absolute', left: 90, right: 90, bottom: 34, fontFamily: fontTexto, fontSize: 22, color: 'rgba(255,255,255,.55)' }}>{aviso}</div>
     </AbsoluteFill>
   )
 }
 
-export type PropsFastStart = { cenas?: Cena[]; bloco?: string }
+export type PropsFastStart = { cenas?: Cena[]; bloco?: string; aviso?: string }
 
-export const Video: React.FC<PropsFastStart> = ({ cenas = CENAS, bloco = BLOCO }) => {
+export const Video: React.FC<PropsFastStart> = ({ cenas = CENAS, bloco = BLOCO, aviso = DISCLAIMER }) => {
   let inicio = 0
   return (
     <AbsoluteFill style={{ background: FUNDO }}>
@@ -88,7 +88,7 @@ export const Video: React.FC<PropsFastStart> = ({ cenas = CENAS, bloco = BLOCO }
         inicio += c.dur
         return (
           <Sequence key={i} from={de} durationInFrames={c.dur} layout="none">
-            <CenaVideo c={c} idx={i} total={cenas.length} bloco={bloco} />
+            <CenaVideo c={c} idx={i} total={cenas.length} bloco={bloco} aviso={aviso} />
           </Sequence>
         )
       })}

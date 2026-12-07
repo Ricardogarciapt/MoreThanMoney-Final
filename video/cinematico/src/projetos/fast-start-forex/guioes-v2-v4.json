@@ -29,7 +29,7 @@
     { "par": [3, 7], "titulo": "Erros de ecrã", "dicas": ["Lê o volume em voz alta", "Limit não é Stop", "Confirma o separador do S/L"], "img": "mt5-tel-ordem.png" },
     { "par": [8, 8], "titulo": "Saldo e capital", "dicas": ["Saldo: sem as posições abertas", "Capital: com o resultado em aberto", "Com operação aberta, conta o capital"], "img": "mt5-tel-conta.png" },
     { "par": [9, 11], "titulo": "A checklist", "dicas": ["Plano, notícias e razão", "Stop, lote e 1:1,5", "Calma: pelo menos 3 em 5"], "painel": ["7 perguntas", "um não", "e a ordem não sai"] },
-    { "par": [12, 16], "titulo": "O calendário económico", "dicas": ["Filtra pelas moedas e impacto alto", "Emprego e inflação dos EUA: 13h30 de Lisboa", "Regra dos 30 minutos"], "img": "mt5-calendario-noticias.jpg" },
+    { "par": [12, 16], "titulo": "O calendário económico", "dicas": ["Filtra pelas moedas e impacto alto", "Emprego e inflação dos EUA: 13h30 de Lisboa", "Regra dos 30 minutos"], "painel": ["30 min", "antes e depois", "das notícias fortes"] },
     { "par": [17, 20], "titulo": "A tua janela", "dicas": ["Antes do trabalho: planear", "Fim do dia: rever e escrever o diário", "Alertas: um à entrada, outro ao stop"], "painel": ["A tua hora", "7h–8h · planear", "18h30–19h30 · rever"] },
     { "par": [21, 24], "titulo": "Da demo ao real", "dicas": ["Pelo menos 40 operações com o mesmo plano", "Zero operações sem stop", "Começa no lote mínimo"], "painel": ["40", "operações em demo", "90 % de cumprimento"] },
     { "par": [25, 26], "titulo": "Treino ao vivo", "dicas": ["Conta demo 77471528 no WebTrader", "Live Trading ter. e qui., 14h", "morethanmoney.pt/FreeSession"], "painel": ["Live", "terças e quintas", "14h de Lisboa"] },
