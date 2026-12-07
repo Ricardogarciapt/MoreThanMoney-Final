@@ -1,0 +1,38 @@
+{
+  "_leia": "Cenas dos vídeos 2 a 4 do Fast Start Forex. 'par' = parágrafos da narração (1.º e último, contando de 1) que a cena cobre. cenas-sync.mjs junta os tempos da voz e escreve out/fast-start-vN.json para --props.",
+  "v2": { "bloco": "Vídeo 2", "narracao": "v2-tipos-de-ordem-pips-completo.txt", "cenas": [
+    { "par": [1, 2], "titulo": "Pips, lotes e ordens", "dicas": ["As contas antes de clicar", "Exemplos ilustrativos", "Confirma na tua corretora"], "painel": ["Contas", "pips · lotes · custos", "tipos de ordem"] },
+    { "par": [3, 4], "titulo": "O pip", "dicas": ["4.ª casa decimal na maioria dos pares", "2.ª casa nos pares com iene", "Spread em pontos: 10 pontos = 1 pip"], "painel": ["1 pip", "EUR/USD", "1,0850 → 1,0851"] },
+    { "par": [5, 7], "titulo": "O lote", "dicas": ["Standard 1,00 = 100.000 unidades", "Mini 0,10 · Micro 0,01", "O volume calcula-se, não se escolhe a olho"], "img": "mt5-tel-ordem-lotes.png" },
+    { "par": [8, 9], "titulo": "O spread", "dicas": ["Compras no ask, vendes no bid", "O spread é o custo de entrada", "Muitas operações, muitos custos"], "img": "mt5-tel-cotacoes.png" },
+    { "par": [10, 10], "titulo": "O swap", "dicas": ["Juro por manter a posição de um dia para o outro", "Pode ser positivo ou negativo", "Vê em Especificação"], "painel": ["Swap", "de um dia", "para o outro"] },
+    { "par": [11, 13], "titulo": "Alavancagem e margem", "dicas": ["A alavancagem é uma lupa", "ESMA: até 30:1 nos pares principais", "Perder 50 % pede +100 % para voltar"], "painel": ["30:1", "≈1.000 € de margem", "30.000 € de exposição"] },
+    { "par": [14, 16], "titulo": "Cinco tipos de ordem", "dicas": ["Limit: o preço volta até ti", "Stop: o preço rompe e segue", "Acima: Sell Limit e Buy Stop"], "img": "mt5-tel-ordem.png" },
+    { "par": [17, 19], "titulo": "Stop-loss e take-profit", "dicas": ["O stop fica onde a ideia deixa de fazer sentido", "O alvo na próxima razão para parar", "Nenhuma ordem sai sem stop"], "img": "mt5-tel-grafico-sltp.png" },
+    { "par": [20, 21], "titulo": "Ordem pendente passo a passo", "dicas": ["Nova ordem → tipo → volume", "Preço, S/L e T/P", "Confirma a perda na vista em dinheiro"], "img": "mt5-tel-ordem-mercado.png" },
+    { "par": [22, 23], "titulo": "Erros de ecrã", "dicas": ["A vírgula no lote", "Trocar Limit por Stop", "O stop só se mexe a favor"], "img": "mt5-tel-ordem-executada.png" },
+    { "par": [24, 26], "titulo": "Antes de colocar", "dicas": ["Plano, razão, stop e lote", "Risco e retorno de pelo menos 1:1,5", "Estás calmo?"], "painel": ["Checklist", "se uma resposta é não,", "a ordem não sai"] }
+  ]},
+  "v3": { "bloco": "Vídeo 3", "narracao": "v3-risco-recompensa-lotes-completo.txt", "cenas": [
+    { "par": [1, 2], "titulo": "O tamanho da posição", "dicas": ["Dinheiro, risco e lotes", "Exemplos ilustrativos", "O risco de perda é real"], "painel": ["Risco", "primeiro o dinheiro,", "depois o lote"] },
+    { "par": [3, 4], "titulo": "O risco começa em dinheiro", "dicas": ["Quanto aceito perder?", "Decide antes de tocar no ecrã"], "painel": ["Quanto?", "aceito perder", "se correr mal"] },
+    { "par": [5, 6], "titulo": "No máximo 1 %", "dicas": ["Conta de 500 $: 5 $ por operação", "10 perdas a 1 %: ≈ 904 $ de 1.000 $", "10 perdas a 10 %: ≈ 349 $"], "painel": ["1 %", "por operação"] },
+    { "par": [7, 9], "titulo": "A fórmula", "dicas": ["Lote = risco ÷ (pips × valor do pip)", "5 ÷ (25 × 10) = 0,02", "Prova: 25 × 0,02 × 10 = 5 $"], "painel": ["0,02", "5 $ ÷ (25 pips × 10 $)", "exemplo ilustrativo"] },
+    { "par": [10, 12], "titulo": "O stop decide o lote", "dicas": ["Stop maior, lote menor", "Nunca apertes o stop para caber", "Depois de perder, o lote não sobe"], "img": "mt5-tel-grafico-sltp.png" },
+    { "par": [13, 15], "titulo": "A calculadora e o MT5", "dicas": ["Faz a prova à mão nas primeiras 20", "Vista em dinheiro no S/L", "Ouro e índices: lê a especificação"], "img": "mt5-tel-ordem-lotes.png" },
+    { "par": [16, 18], "titulo": "Risco e recompensa", "dicas": ["25 pips de stop, 50 de alvo = 1:2", "1:1 pede acertar metade", "Alvo mínimo de 1:1,5"], "painel": ["1:2", "25 pips de risco", "50 pips de alvo"] },
+    { "par": [19, 21], "titulo": "Contas pequenas", "dicas": ["200 € a 1 % = 2 € por operação", "Lote mínimo 0,01", "Stop mais curto ou não entras"], "painel": ["0,01", "lote mínimo", "≈ 0,10 $ por pip"] },
+    { "par": [22, 25], "titulo": "A regra desta aula", "dicas": ["Máximo 1 % por operação", "O stop decide o lote", "Faz a prova antes de clicar"], "painel": ["1 %", "o stop decide o lote", "prova antes de clicar"] }
+  ]},
+  "v4": { "bloco": "Vídeo 4", "narracao": "v4-preparacao-bootcamp-completo.txt", "cenas": [
+    { "par": [1, 2], "titulo": "Preparação para o Bootcamp", "dicas": ["Erros de ecrã", "Checklist e calendário", "Da demo à conta real"], "painel": ["Bootcamp", "a última aula", "antes da prática"] },
+    { "par": [3, 7], "titulo": "Erros de ecrã", "dicas": ["Lê o volume em voz alta", "Limit não é Stop", "Confirma o separador do S/L"], "img": "mt5-tel-ordem.png" },
+    { "par": [8, 8], "titulo": "Saldo e capital", "dicas": ["Saldo: sem as posições abertas", "Capital: com o resultado em aberto", "Com operação aberta, conta o capital"], "img": "mt5-tel-conta.png" },
+    { "par": [9, 11], "titulo": "A checklist", "dicas": ["Plano, notícias e razão", "Stop, lote e 1:1,5", "Calma: pelo menos 3 em 5"], "painel": ["7 perguntas", "um não", "e a ordem não sai"] },
+    { "par": [12, 16], "titulo": "O calendário económico", "dicas": ["Filtra pelas moedas e impacto alto", "Emprego e inflação dos EUA: 13h30 de Lisboa", "Regra dos 30 minutos"], "painel": ["30 min", "antes e depois", "das notícias fortes"] },
+    { "par": [17, 20], "titulo": "A tua janela", "dicas": ["Antes do trabalho: planear", "Fim do dia: rever e escrever o diário", "Alertas: um à entrada, outro ao stop"], "painel": ["A tua hora", "7h–8h · planear", "18h30–19h30 · rever"] },
+    { "par": [21, 24], "titulo": "Da demo ao real", "dicas": ["Pelo menos 40 operações com o mesmo plano", "Zero operações sem stop", "Começa no lote mínimo"], "painel": ["40", "operações em demo", "90 % de cumprimento"] },
+    { "par": [25, 26], "titulo": "Treino ao vivo", "dicas": ["Conta demo 77471528 no WebTrader", "Live Trading ter. e qui., 14h", "morethanmoney.pt/FreeSession"], "painel": ["Live", "terças e quintas", "14h de Lisboa"] },
+    { "par": [27, 29], "titulo": "Método e disciplina", "dicas": ["Começa pela checklist", "Escolhe a tua janela", "Pratica na demo"], "painel": ["Método", "disciplina", "e prática"] }
+  ]}
+}

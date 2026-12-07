@@ -1,0 +1,48 @@
+{
+  "_leia": "Fast Start Forex em inglês (vídeos 1 a 4). 'par' = parágrafos da narração EN (uma linha por parágrafo). en-build.mjs gera a voz por parágrafo e as props com os tempos exactos.",
+  "aviso": "Educational content. Not financial advice. The risk of loss is real. Illustrative examples.",
+  "v1": { "bloco": "Video 1", "cenas": [
+    { "par": [1, 3], "titulo": "Set up your workbench", "dicas": ["Install MetaTrader 5", "Use your broker's server", "Check Demo or Live"], "img": "mt5-tel-conta.png" },
+    { "par": [4, 5], "titulo": "Install from the official store", "dicas": ["Google Play or App Store", "Developer: MetaQuotes", "Never from a link in a message"], "painel": ["Official", "store only", "developer: MetaQuotes"] },
+    { "par": [6, 9], "titulo": "Log in", "dicas": ["Settings → New account", "Demo servers are for practice", "Use a realistic balance"], "img": "mt5-tel-procurar-simbolo.png" },
+    { "par": [10, 11], "titulo": "The bottom bar", "dicas": ["Quotes, Chart and Trade", "History and Settings", "Lost? Tap Quotes"], "img": "mt5-tel-cotacoes.png" },
+    { "par": [12, 13], "titulo": "Tidy your chart", "dicas": ["Japanese candlesticks", "Ask line on", "No indicators for now"], "img": "mt5-tel-definicoes-grafico.png" },
+    { "par": [14, 15], "titulo": "Quick test", "dicas": ["Open the EUR/USD chart", "Find the last price", "Don't place any order yet"], "img": "mt5-tel-grafico.png" },
+    { "par": [16, 18], "titulo": "Today's exercise", "dicas": ["Demo with a realistic balance", "Same account on phone and computer", "Create a Journal folder"], "img": "mt5-tel-trio.png" }
+  ]},
+  "v2": { "bloco": "Video 2", "cenas": [
+    { "par": [1, 2], "titulo": "Pips, lots and orders", "dicas": ["Do the maths before you click", "Illustrative examples", "Check with your broker"], "painel": ["Maths", "pips · lots · costs", "order types"] },
+    { "par": [3, 4], "titulo": "The pip", "dicas": ["4th decimal on most pairs", "2nd decimal on yen pairs", "Spread in points: 10 points = 1 pip"], "painel": ["1 pip", "EUR/USD", "1.0850 → 1.0851"] },
+    { "par": [5, 7], "titulo": "The lot", "dicas": ["Standard 1.00 = 100,000 units", "Mini 0.10 · Micro 0.01", "Volume is calculated, not guessed"], "img": "mt5-tel-ordem-lotes.png" },
+    { "par": [8, 9], "titulo": "The spread", "dicas": ["You buy at the ask, sell at the bid", "The spread is your entry cost", "More trades, more costs"], "img": "mt5-tel-cotacoes.png" },
+    { "par": [10, 10], "titulo": "The swap", "dicas": ["Interest for holding overnight", "Can be positive or negative", "Check the Specification"], "painel": ["Swap", "holding a position", "overnight"] },
+    { "par": [11, 13], "titulo": "Leverage and margin", "dicas": ["Leverage is a magnifying glass", "ESMA: up to 30:1 on major pairs", "Losing 50% needs +100% to recover"], "painel": ["30:1", "≈ €1,000 margin", "€30,000 exposure"] },
+    { "par": [14, 16], "titulo": "Five order types", "dicas": ["Limit: price comes back to you", "Stop: price breaks and runs", "Above: Sell Limit and Buy Stop"], "img": "mt5-tel-ordem.png" },
+    { "par": [17, 19], "titulo": "Stop loss and take profit", "dicas": ["Stop where the idea stops making sense", "Target at the next reason to stop", "No order goes out without a stop"], "img": "mt5-tel-grafico-sltp.png" },
+    { "par": [20, 21], "titulo": "Pending order step by step", "dicas": ["New order → type → volume", "Price, S/L and T/P", "Check the loss in money view"], "img": "mt5-tel-ordem-mercado.png" },
+    { "par": [22, 23], "titulo": "Screen mistakes", "dicas": ["The comma in the lot", "Swapping Limit and Stop", "A stop only moves in your favour"], "img": "mt5-tel-ordem-executada.png" },
+    { "par": [24, 26], "titulo": "Before you place it", "dicas": ["Plan, reason, stop and lot", "Risk to reward of at least 1:1.5", "Are you calm?"], "painel": ["Checklist", "one no,", "no order"] }
+  ]},
+  "v3": { "bloco": "Video 3", "cenas": [
+    { "par": [1, 2], "titulo": "Position size", "dicas": ["Money, risk and lots", "Illustrative examples", "The risk of loss is real"], "painel": ["Risk", "money first,", "then the lot"] },
+    { "par": [3, 4], "titulo": "Risk starts in money", "dicas": ["How much will I accept to lose?", "Decide before you touch the screen"], "painel": ["How much?", "I accept to lose", "if it goes wrong"] },
+    { "par": [5, 6], "titulo": "At most 1%", "dicas": ["$500 account: $5 per trade", "10 losses at 1%: ≈ $904 of $1,000", "10 losses at 10%: ≈ $349"], "painel": ["1%", "per trade"] },
+    { "par": [7, 9], "titulo": "The formula", "dicas": ["Lot = risk ÷ (pips × pip value)", "5 ÷ (25 × 10) = 0.02", "Check: 25 × 0.02 × 10 = $5"], "painel": ["0.02", "$5 ÷ (25 pips × $10)", "illustrative example"] },
+    { "par": [10, 12], "titulo": "The stop decides the lot", "dicas": ["Bigger stop, smaller lot", "Never squeeze the stop to fit", "After losses, the lot never goes up"], "img": "mt5-tel-grafico-sltp.png" },
+    { "par": [13, 15], "titulo": "The calculator and MT5", "dicas": ["Check by hand for the first 20", "Money view on the S/L", "Gold and indices: read the specification"], "img": "mt5-tel-ordem-lotes.png" },
+    { "par": [16, 18], "titulo": "Risk and reward", "dicas": ["25 pips stop, 50 pips target = 1:2", "1:1 needs you right half the time", "Minimum target 1:1.5"], "painel": ["1:2", "25 pips risk", "50 pips target"] },
+    { "par": [19, 21], "titulo": "Small accounts", "dicas": ["€200 at 1% = €2 per trade", "Minimum lot 0.01", "Shorter stop, or don't enter"], "painel": ["0.01", "minimum lot", "≈ $0.10 per pip"] },
+    { "par": [22, 25], "titulo": "The rule of this lesson", "dicas": ["At most 1% per trade", "The stop decides the lot", "Check before you click"], "painel": ["1%", "the stop decides the lot", "check before you click"] }
+  ]},
+  "v4": { "bloco": "Video 4", "cenas": [
+    { "par": [1, 2], "titulo": "Bootcamp prep", "dicas": ["Screen mistakes", "Checklist and calendar", "From demo to live"], "painel": ["Bootcamp", "the last lesson", "before practice"] },
+    { "par": [3, 7], "titulo": "Screen mistakes", "dicas": ["Read the volume out loud", "Limit is not Stop", "Check the S/L field mode"], "img": "mt5-tel-ordem.png" },
+    { "par": [8, 8], "titulo": "Balance and equity", "dicas": ["Balance: without open positions", "Equity: including open results", "With a trade open, equity counts"], "img": "mt5-tel-conta.png" },
+    { "par": [9, 11], "titulo": "The checklist", "dicas": ["Plan, news and reason", "Stop, lot and 1:1.5", "Calm: at least 3 out of 5"], "painel": ["7 questions", "one no", "and the order stays out"] },
+    { "par": [12, 16], "titulo": "The economic calendar", "dicas": ["Filter by currency and high impact", "US jobs and inflation: 1:30 pm Lisbon", "The 30-minute rule"], "painel": ["30 min", "before and after", "high-impact news"] },
+    { "par": [17, 20], "titulo": "Your window", "dicas": ["Before work: plan", "End of day: review and journal", "Alerts: one at entry, one at the stop"], "painel": ["Your time", "7–8 am · plan", "6:30–7:30 pm · review"] },
+    { "par": [21, 24], "titulo": "From demo to live", "dicas": ["At least 40 trades with the same plan", "Zero trades without a stop", "Start with the minimum lot"], "painel": ["40", "demo trades", "90% plan compliance"] },
+    { "par": [25, 26], "titulo": "Live training", "dicas": ["Demo account 77471528 on WebTrader", "Live Trading Tue and Thu, 2 pm", "morethanmoney.pt/FreeSession"], "painel": ["Live", "Tuesdays and Thursdays", "2 pm Lisbon time"] },
+    { "par": [27, 29], "titulo": "Method and discipline", "dicas": ["Start with the checklist", "Pick your window", "Practise on demo"], "painel": ["Method", "discipline", "and practice"] }
+  ]}
+}
