@@ -6,7 +6,7 @@
  * arrastar a cadeia inteira (e a base de dados) para o bundle.
  */
 
-export type NomeFornecedor = 'ollama' | 'groq' | 'gemini' | 'cerebras' | 'openrouter' | 'mistral' | 'openai' | 'anthropic'
+export type NomeFornecedor = 'ollama' | 'groq' | 'gemini' | 'cerebras' | 'openrouter' | 'nvidia' | 'mistral' | 'openai' | 'anthropic'
 
 export type MensagemIA = { role: 'user' | 'assistant'; content: string }
 
