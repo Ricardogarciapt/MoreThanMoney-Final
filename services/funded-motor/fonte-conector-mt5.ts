@@ -31,7 +31,7 @@ export interface OpcoesConectorTicks {
 
 export interface FonteConectorTicks {
   parar(): void
-  resumo(): { ticks: number; ligada: boolean; terminais: number; idadeP50Ms: number | null }
+  resumo(): { ticks: number; ligada: boolean; terminais: number; idadeP50Ms: number | null; ultimoTickHaMs: number | null }
 }
 
 /**
@@ -119,7 +119,15 @@ export function iniciarFonteConectorMt5(o: OpcoesConectorTicks): FonteConectorTi
   let ticks = 0
   let ligada = false
   const ultimo = new Map<string, number>()   // símbolo → time_msc do último tick entregue
-  const idades: number[] = []
+  /**
+   * Janela RODANTE das idades (08/12). Antes guardavam-se só as primeiras 5000 e nunca mais se
+   * renovavam: com o terminal mudo o pulso continuava a dizer «p50 107 ms» e a vigia nunca
+   * alertava — o WebTrader andou com o forex de 6 em 6 s sem ninguém dar por isso.
+   */
+  const JANELA_MS = 60_000
+  const idades: Array<{ em: number; idade: number }> = []
+  /** hora de mercado mais recente vista no ficheiro (entregue ou não) */
+  let ultimoMercado = 0
 
   const relogio = setInterval(() => {
     void (async () => {
@@ -139,9 +147,12 @@ export function iniciarFonteConectorMt5(o: OpcoesConectorTicks): FonteConectorTi
           const visto = ultimo.get(t.sym)
           if (visto != null && t.em <= visto) continue
           ultimo.set(t.sym, t.em)
+          if (t.em > ultimoMercado) ultimoMercado = t.em
           if (!prioritario && !o.precisa(t.sym)) continue
           ticks++
-          if (idades.length < 5000) idades.push(Date.now() - t.em)
+          const agora = Date.now()
+          idades.push({ em: agora, idade: agora - t.em })
+          if (idades.length > 4000) idades.splice(0, idades.length - 2000)
           // `em` = quando NÓS o vimos; `emMercado` = o `time_msc` do tick na corretora.
           //
           // Os dois carimbos têm de viver na mesma escala para as fontes se poderem comparar: ao
@@ -163,12 +174,16 @@ export function iniciarFonteConectorMt5(o: OpcoesConectorTicks): FonteConectorTi
   return {
     parar: () => clearInterval(relogio),
     resumo: () => {
-      const ord = [...idades].sort((a, b) => a - b)
+      const agora = Date.now()
+      const ord = idades.filter((x) => agora - x.em <= JANELA_MS).map((x) => x.idade).sort((a, b) => a - b)
+      // Sem ticks no último minuto, a idade honesta é a do tick mais recente que o terminal escreveu.
+      const ultimoTickHaMs = ultimoMercado ? agora - ultimoMercado : null
       return {
         ticks,
         ligada,
         terminais: ficheiros.length,
-        idadeP50Ms: ord.length ? ord[Math.floor(ord.length / 2)] : null,
+        idadeP50Ms: ord.length ? ord[Math.floor(ord.length / 2)] : ultimoTickHaMs,
+        ultimoTickHaMs,
       }
     },
   }
