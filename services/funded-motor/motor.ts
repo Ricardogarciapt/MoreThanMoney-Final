@@ -562,7 +562,9 @@ function aoTick(t: Tick): void {
  */
 function criptoQueNinguemUsa(sym: string, classe: string): boolean {
   if (!criptoDeFora(sym, classe)) return false
-  return !interessados.has(sym) && !simbolosDoEspelho.has(sym) && !simbolosDoProvider.has(sym) && !alertasPorSimbolo.has(sym)
+  // 08/12: alguém com o símbolo aberto no browser (WebTrader, cartão de um alerta) também conta.
+  return !interessados.has(sym) && !simbolosDoEspelho.has(sym) && !simbolosDoProvider.has(sym) && !alertasPorSimbolo.has(sym) &&
+    !(wsPrecos?.subscritos().has(sym) ?? false)
 }
 
 /**
@@ -708,7 +710,9 @@ function canonicosDesejados(): Set<string> {
   for (const s of simbolosDoEspelho) canon.add(s)
   for (const s of simbolosDoProvider) canon.add(s)
   for (const s of alertasPorSimbolo.keys()) canon.add(s)
-  for (const s of pedidos) {
+  // O que os browsers ligados ao WS estão a ver (08/12): um pedido vivo, sem passar pela base.
+  const vistos = wsPrecos?.subscritos() ?? new Set<string>()
+  for (const s of [...pedidos, ...vistos].filter((x) => simbolos.has(x))) {
     // Um pedido é alguém a OLHAR para um símbolo, e uma visita à página do catálogo não justifica
     // subscrever uma cripto que ninguém negoceia (lib/cripto-seguida.ts). O que está aberto entra
     // por `interessados`, acima, e não passa por aqui.

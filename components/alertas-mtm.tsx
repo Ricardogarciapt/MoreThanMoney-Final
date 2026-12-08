@@ -1,6 +1,7 @@
 "use client"
 
 import { aquecerWebtrader } from "@/components/funded/pre-carga"
+import { usePrecoAlerta } from "@/components/funded/use-preco-alerta"
 import { SinalPremiumBloqueado } from "@/components/sinal-premium-bloqueado"
 import { linkWebtrader, estaNaAppMobile } from "@/lib/mtmfunded/link-webtrader"
 import { usePathname } from "next/navigation"
@@ -243,33 +244,14 @@ function SignalTracker({
   takeProfits: number[]
   direction: "buy" | "sell" | "neutral"
 }) {
-  const [price, setPrice] = useState<number | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!ticker) return
-    let active = true
-    const run = async () => {
-      try {
-        const res = await fetch(`/api/mtm-alerts/price?ticker=${encodeURIComponent(ticker)}`, {
-          credentials: "include",
-          cache: "no-store",
-        })
-        const data = await res.json()
-        if (active) setPrice(typeof data.price === "number" ? data.price : null)
-      } catch {
-        /* ignora */
-      } finally {
-        if (active) setLoading(false)
-      }
-    }
-    run()
-    const iv = setInterval(run, 30000)
-    return () => {
-      active = false
-      clearInterval(iv)
-    }
-  }, [ticker])
+  const { price, loading } = usePrecoAlerta(ticker, async () => {
+    const res = await fetch(`/api/mtm-alerts/price?ticker=${encodeURIComponent(ticker!)}`, {
+      credentials: "include",
+      cache: "no-store",
+    })
+    const data = await res.json()
+    return typeof data.price === "number" ? data.price : null
+  })
 
   const dir = direction === "sell" ? "sell" : "buy"
   const pnlPct =
