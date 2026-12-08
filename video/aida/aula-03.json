@@ -1,0 +1,286 @@
+{
+ "aula": 3,
+ "kicker": {
+  "pt": "Mentora IA · AIDA · Aula 3",
+  "en": "AI mentor · AIDA · Lesson 3"
+ },
+ "rodape": {
+  "pt": "AIDA · mentora IA (criada com inteligência artificial) · Conteúdo educativo, não é consultoria financeira",
+  "en": "AIDA · AI mentor (made with artificial intelligence) · Educational content, not financial advice"
+ },
+ "cenas": [
+  {
+   "tipo": "abertura",
+   "pt": {
+    "titulo": "Aula 3 · os 12 agentes",
+    "sub": "Mentora IA · rede neural MoreThanMoney",
+    "fala": "Olá. Sou a AIDA, a mentora IA da MoreThanMoney. Na aula um viste que a rede é feita de agentes. Hoje conheces cada um deles, o que faz, e como trabalham juntos. No fim vais saber a quem recorrer para cada tipo de tarefa."
+   },
+   "en": {
+    "titulo": "Lesson 3 · the 12 agents",
+    "sub": "AI mentor · MoreThanMoney neural network",
+    "fala": "Hello. I am AIDA, the AI mentor of MoreThanMoney. In lesson one you saw that the network is made of agents. Today you meet each of them, what they do, and how they work together. By the end you will know who to turn to for each kind of task."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Hoje vais aprender",
+    "itens": [
+     "Os quatro grupos de agentes",
+     "O que faz cada agente",
+     "Como trabalham em equipa"
+    ],
+    "fala": "Vamos por partes. Primeiro, os quatro grupos em que os agentes se organizam. Depois, o que faz cada agente dentro do seu grupo. E no fim, um exemplo de como trabalham em equipa num dia normal."
+   },
+   "en": {
+    "titulo": "Today you will learn",
+    "itens": [
+     "The four groups of agents",
+     "What each agent does",
+     "How they work as a team"
+    ],
+    "fala": "Let us go step by step. First, the four groups the agents are organised in. Then, what each agent does inside its group. And at the end, an example of how they work as a team on a normal day."
+   }
+  },
+  {
+   "tipo": "agentes",
+   "pt": {
+    "titulo": "12 agentes, 4 grupos",
+    "agentes": [
+     "Prospeção",
+     "Chatbots",
+     "Setter",
+     "Finanças e email",
+     "Compliance",
+     "Conteúdo",
+     "Parcerias",
+     "Trading",
+     "Incubação",
+     "Controlo IA",
+     "Educação",
+     "Apps"
+    ],
+    "fala": "Aqui estão os doze. Prospeção, chatbots, setter, finanças e email, compliance, conteúdo, parcerias, trading, incubação, controlo, educação e apps. Parecem muitos, mas dividem-se em quatro grupos simples. Os que trazem pessoas, os que criam e ensinam, os que protegem e organizam, e os que fazem crescer."
+   },
+   "en": {
+    "titulo": "12 agents, 4 groups",
+    "agentes": [
+     "Prospecting",
+     "Chatbots",
+     "Setter",
+     "Finance & email",
+     "Compliance",
+     "Content",
+     "Partnerships",
+     "Trading",
+     "Incubation",
+     "AI control",
+     "Education",
+     "Apps"
+    ],
+    "fala": "Here are the twelve. Prospecting, chatbots, setter, finance and email, compliance, content, partnerships, trading, incubation, control, education and apps. They seem a lot, but they split into four simple groups. The ones that bring people, the ones that create and teach, the ones that protect and organise, and the ones that grow the business."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Trazem pessoas",
+    "itens": [
+     "Prospeção · encontra quem procura mudar",
+     "Chatbots · respondem logo nos canais",
+     "Setter · qualifica e marca conversas"
+    ],
+    "fala": "O primeiro grupo traz pessoas. A prospeção encontra quem anda à procura de mudar de vida e de aprender. Os chatbots respondem logo no Instagram, no WhatsApp e no Telegram. E o setter qualifica cada contacto e marca uma conversa quando faz sentido."
+   },
+   "en": {
+    "titulo": "They bring people",
+    "itens": [
+     "Prospecting · finds who wants to change",
+     "Chatbots · reply at once on every channel",
+     "Setter · qualifies and books calls"
+    ],
+    "fala": "The first group brings people. Prospecting finds those looking to change their life and to learn. The chatbots reply at once on Instagram, WhatsApp and Telegram. And the setter qualifies each contact and books a conversation when it makes sense."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Criam e ensinam",
+    "itens": [
+     "Conteúdo · posts, reels e guiões",
+     "Educação · cursos, guias e quizzes",
+     "Apps · leva as ferramentas ao telemóvel"
+    ],
+    "fala": "O segundo grupo cria e ensina. O agente de conteúdo prepara publicações, reels e guiões. O de educação organiza cursos, guias e quizzes, como estas aulas. E o de apps leva as ferramentas para o teu telemóvel, em iPhone e Android."
+   },
+   "en": {
+    "titulo": "They create and teach",
+    "itens": [
+     "Content · posts, reels and scripts",
+     "Education · courses, guides and quizzes",
+     "Apps · brings the tools to your phone"
+    ],
+    "fala": "The second group creates and teaches. The content agent prepares posts, reels and scripts. The education agent organises courses, guides and quizzes, like these lessons. And the apps agent brings the tools to your phone, on iPhone and Android."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Protegem e organizam",
+    "itens": [
+     "Compliance · regras, avisos e privacidade",
+     "Finanças e email · números e mensagens",
+     "Controlo IA · vigia todos os sistemas"
+    ],
+    "fala": "O terceiro grupo protege e organiza. O compliance garante as regras, os avisos educativos e a tua privacidade. O de finanças e email acompanha os números e as mensagens aos membros. E o controlo vigia todos os sistemas e avisa quando algo para."
+   },
+   "en": {
+    "titulo": "They protect and organise",
+    "itens": [
+     "Compliance · rules, notices and privacy",
+     "Finance & email · numbers and messages",
+     "AI control · watches every system"
+    ],
+    "fala": "The third group protects and organises. Compliance takes care of the rules, the educational notices and your privacy. Finance and email follows the numbers and the messages to members. And control watches every system and warns when something stops."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Fazem crescer",
+    "itens": [
+     "Parcerias · colaborações com outros",
+     "Trading · educação sobre mercados",
+     "Incubação · novos produtos e ideias"
+    ],
+    "fala": "O quarto grupo faz crescer. O de parcerias procura colaborações com outros projetos. O de trading cria conteúdo educativo sobre mercados e gestão de risco, sempre sem promessas. E o de incubação estuda novos produtos e ideias para a comunidade."
+   },
+   "en": {
+    "titulo": "They grow the business",
+    "itens": [
+     "Partnerships · collaborations",
+     "Trading · education about markets",
+     "Incubation · new products and ideas"
+    ],
+    "fala": "The fourth group grows the business. Partnerships looks for collaborations with other projects. Trading creates educational content about markets and risk management, always without promises. And incubation studies new products and ideas for the community."
+   }
+  },
+  {
+   "tipo": "ferramenta",
+   "pt": {
+    "titulo": "Onde vês o trabalho deles",
+    "itens": [
+     "Feed com novidades",
+     "Aulas e academias",
+     "Alertas no telemóvel"
+    ],
+    "fala": "Onde vês o trabalho destes agentes? No feed da app aparecem as novidades, publicações e vídeos. Nas aulas encontras o que o agente de educação organizou. E os alertas chegam ao teu telemóvel quando há algo que escolheste acompanhar."
+   },
+   "en": {
+    "titulo": "Where you see their work",
+    "itens": [
+     "Feed with updates",
+     "Lessons and academies",
+     "Alerts on your phone"
+    ],
+    "fala": "Where do you see these agents at work? The app feed shows updates, posts and videos. In the lessons area you find what the education agent organised. And alerts reach your phone when there is something you chose to follow."
+   },
+   "img": "app-feed.jpg",
+   "img2": "app-alertas.jpg",
+   "caixas": [
+    {
+     "em": 1,
+     "x": 0.01,
+     "y": 0.065,
+     "w": 0.98,
+     "h": 0.1
+    }
+   ]
+  },
+  {
+   "tipo": "fluxo",
+   "pt": {
+    "titulo": "Um dia na rede",
+    "nos": [
+     "Conteúdo",
+     "Chatbots",
+     "Setter",
+     "Educação"
+    ],
+    "fala": "Vê um exemplo de um dia. O agente de conteúdo publica um reel com uma palavra-chave. Os chatbots respondem a quem comenta. O setter percebe quem quer mesmo aprender e marca uma conversa. E a educação recebe o novo membro com o percurso certo. Quatro agentes, uma só passagem de testemunho."
+   },
+   "en": {
+    "titulo": "A day in the network",
+    "nos": [
+     "Content",
+     "Chatbots",
+     "Setter",
+     "Education"
+    ],
+    "fala": "Here is an example of a day. The content agent publishes a reel with a keyword. The chatbots reply to whoever comments. The setter finds out who really wants to learn and books a conversation. And education welcomes the new member with the right path. Four agents, one smooth handover."
+   }
+  },
+  {
+   "tipo": "regra",
+   "pt": {
+    "titulo": "Quem manda na rede",
+    "esq": [
+     "Agentes",
+     "fazem o trabalho"
+    ],
+    "dir": [
+     "Pessoas",
+     "decidem o rumo"
+    ],
+    "fala": "E quem manda nisto tudo? Os agentes fazem o trabalho repetido e rápido. As pessoas decidem o rumo, aprovam o que é importante e respondem pelo que se publica. É esta divisão que torna a rede útil e segura para ti."
+   },
+   "en": {
+    "titulo": "Who runs the network",
+    "esq": [
+     "Agents",
+     "do the work"
+    ],
+    "dir": [
+     "People",
+     "set the direction"
+    ],
+    "fala": "And who runs all this? The agents do the repetitive and fast work. People set the direction, approve what matters and answer for what gets published. That split is what makes the network useful and safe for you."
+   }
+  },
+  {
+   "tipo": "exercicio",
+   "pt": {
+    "titulo": "Exercício de hoje",
+    "itens": [
+     "Escolhe o agente que mais te serve",
+     "Escreve uma tarefa para ele",
+     "Partilha na comunidade porquê"
+    ],
+    "fala": "O teu exercício tem três passos. Um, escolhe o agente que mais te pode servir agora. Dois, escreve uma tarefa que gostavas que ele fizesse por ti. Três, partilha na comunidade porque escolheste esse agente. As vossas escolhas ajudam a preparar as próximas aulas."
+   },
+   "en": {
+    "titulo": "Today's exercise",
+    "itens": [
+     "Pick the agent that helps you most",
+     "Write a task for it",
+     "Share why in the community"
+    ],
+    "fala": "Your exercise has three steps. One, pick the agent that could help you most right now. Two, write a task you would like it to do for you. Three, share in the community why you chose that agent. Your choices help shape the next lessons."
+   }
+  },
+  {
+   "tipo": "fecho",
+   "pt": {
+    "titulo": "Próxima aula",
+    "sub": "A tua agenda dentro da rede",
+    "fala": "Amanhã, na aula quatro, vês como funciona a agenda própria da casa e como marcar uma conversa sem complicações. Até lá, escolhe o teu agente. Eu sou a AIDA, mentora IA da MoreThanMoney. Conteúdo educativo, não é consultoria financeira."
+   },
+   "en": {
+    "titulo": "Next lesson",
+    "sub": "Your calendar inside the network",
+    "fala": "Tomorrow, in lesson four, you see how the house calendar works and how to book a conversation without hassle. Until then, pick your agent. I am AIDA, AI mentor of MoreThanMoney. Educational content, not financial advice."
+   }
+  }
+ ]
+}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Anton;src:url(fontes/Anton.ttf)}
+@font-face{font-family:Oswald;src:url(fontes/Oswald.ttf)}
+@font-face{font-family:Inter;src:url(fontes/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(fontes/Inter-Bold.otf);font-weight:700}
+:root{--ouro:#D2A63C;--ouro2:#E9C46A;--claro:#F4EEE4;--bg:#050810}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);font-family:Inter,sans-serif;color:var(--claro)}
+#gl{position:absolute;inset:0}
+#vin{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 55% 50%,rgba(5,8,16,0) 45%,rgba(5,8,16,.75) 100%)}
+.cena{position:absolute;inset:0;opacity:0}
+.a{will-change:transform,opacity}
+#kicker{position:absolute;left:90px;top:62px;font:700 24px Inter;letter-spacing:.18em;color:var(--ouro);text-transform:uppercase}
+#logo{position:absolute;right:80px;top:48px;height:62px;opacity:.9}
+#prog{position:absolute;left:0;top:0;height:5px;background:linear-gradient(90deg,var(--ouro),var(--ouro2));box-shadow:0 0 18px var(--ouro)}
+#legenda{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);max-width:1380px;text-align:center;font:500 34px/1.35 Inter;color:#fff;padding:14px 30px;border-radius:16px;background:rgba(5,8,16,.62);border:1px solid rgba(210,166,60,.25)}
+#rodape{position:absolute;left:0;right:0;bottom:30px;text-align:center;font:500 19px Inter;color:rgba(244,238,228,.6)}
+#avatar{position:absolute;transform-origin:0 100%;width:170px;height:200px}
+#avatar canvas{width:170px;height:170px}
+#avatar div{font:700 18px Inter;letter-spacing:.2em;color:var(--ouro2);text-align:center;margin-top:2px}
+.tit{font-family:Anton;font-size:96px;line-height:1.02;letter-spacing:.01em;text-transform:uppercase}
+.tit span{display:inline-block;margin-right:.22em}
+.tit .o{color:var(--ouro)}
+.sub{font-family:Oswald;font-size:40px;color:var(--ouro2);letter-spacing:.04em}
+.barra{width:120px;height:7px;background:var(--ouro);border-radius:4px}
+.col{position:absolute;left:90px;top:170px;width:880px}
+.item{display:flex;align-items:center;gap:26px;margin-top:24px;padding:22px 30px;border-radius:20px;background:rgba(210,166,60,.07);border:1px solid rgba(210,166,60,.3)}
+.item b{font-family:Anton;font-size:54px;color:var(--ouro);min-width:56px;text-align:center}
+.item span{font-family:Oswald;font-size:40px;line-height:1.15}
+.chip{position:absolute;left:0;top:0;padding:14px 28px;border-radius:40px;font-family:Oswald;font-size:31px;white-space:nowrap;background:rgba(5,8,16,.82);border:2px solid var(--ouro);box-shadow:0 0 26px rgba(210,166,60,.35)}
+.etq{position:absolute;padding:12px 26px;border-radius:12px;font-family:Oswald;font-size:36px;background:rgba(5,8,16,.8);border:2px solid var(--ouro2)}
+.no{position:absolute;width:190px;text-align:center}
+.no .c{width:170px;height:170px;margin:0 auto;border-radius:50%;border:4px solid var(--ouro);background:rgba(5,8,16,.85);display:flex;align-items:center;justify-content:center;box-shadow:0 0 40px rgba(210,166,60,.35)}
+.no .c svg{width:78px;height:78px}
+.no p{margin-top:18px;font-family:Oswald;font-size:34px}
+.tel{position:absolute;transform-origin:50% 0;width:430px;height:932px;border-radius:56px;border:12px solid #15171d;background:#000;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 60px rgba(210,166,60,.25)}
+.tel img{width:100%;display:block}
+.cx{position:absolute;border:4px solid var(--ouro2);border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,0),0 0 30px var(--ouro)}
+.card{position:absolute;padding:40px 44px;border-radius:28px;background:rgba(5,8,16,.84);border:2px solid rgba(210,166,60,.5)}
+.card h3{font-family:Anton;font-size:72px;text-transform:uppercase;color:var(--ouro)}
+.card p{font-family:Oswald;font-size:46px;margin-top:10px}
+.passo{position:absolute;top:400px;width:500px;height:330px;padding:38px;border-radius:28px;background:rgba(5,8,16,.84);border:2px solid rgba(210,166,60,.45)}
+.passo b{font-family:Anton;font-size:110px;color:var(--ouro);line-height:1}
+.passo span{display:block;font-family:Oswald;font-size:38px;line-height:1.2;margin-top:18px}
+.passo i{position:absolute;right:30px;top:30px;width:64px;height:64px;border-radius:50%;background:var(--ouro);color:#050810;font:700 40px/64px Inter;text-align:center;font-style:normal}
+</style></head>
+<body>
+<canvas id="gl" width="1920" height="1080"></canvas>
+<div id="vin"></div>
+<div id="cenas"></div>
+<div id="prog"></div>
+<div id="kicker"></div>
+<img id="logo" src="img/logo-mtm-transparent.png">
+<div id="avatar"><canvas width="340" height="340"></canvas><div>AIDA · IA</div></div>
+<div id="legenda"></div>
+<div id="rodape"></div>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module" src="app.js"></script>
+</body></html>
