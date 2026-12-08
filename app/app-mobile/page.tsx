@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import ProtectedPage from "@/components/protected-page"
 import SocialFeed from "@/components/mobile/social-feed"
+import DestaqueAcademia from "@/components/mobile/destaque-academia"
 import PortfolioMobile from "@/components/mobile/portfolio-mobile"
 import ScannerTabMobile from "@/components/mobile/scanner-tab-mobile"
 import NotificationsPanel from "@/components/notifications-panel"
@@ -478,6 +479,7 @@ function AppMobileContent() {
         >
           <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full min-h-[60vh]">
             <TabsContent value="social" className="mt-0 min-h-[60vh] data-[state=inactive]:hidden">
+              <DestaqueAcademia />
               <SocialFeed initialCategory={socialCategory} />
             </TabsContent>
 
