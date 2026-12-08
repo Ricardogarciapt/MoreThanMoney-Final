@@ -70,21 +70,24 @@ export async function GET(request: NextRequest) {
      * ABERTURAS exigem ≤5 s e recusavam «sem preço ao vivo» às mãos-cheias. Base fresca não prova
      * conector vivo; o pulso do motor prova.
      */
-    const CONECTOR_MUDO_MS = 10 * 60_000
+    const CONECTOR_MUDO_MS = 2 * 60_000
     const FLAG_CONECTOR = 'funded_conector_vigia'
     try {
       const { data: pulso } = await db.from('servicos_pulso').select('em, estado').eq('servico', 'mtm-funded-motor').maybeSingle()
       const pulsoFresco = pulso && agora - Date.parse(String(pulso.em)) < 3 * 60_000
       const c = (pulso?.estado as { conectorMt5?: { ligada?: boolean; idadeP50Ms?: number | null; terminais?: number } } | null)?.conectorMt5
-      const conectorMudo = Boolean(pulsoFresco && c && c.ligada && (c.idadeP50Ms == null || c.idadeP50Ms > CONECTOR_MUDO_MS))
+      // Só com o forex aberto: ao fim de semana o terminal cala-se de propósito. (08/12: a idade passou
+      // a ser de janela rodante — antes ficava presa nos primeiros ticks e esta vigia nunca disparava.)
+      const conectorMudo = Boolean(pulsoFresco && c && c.ligada && isMarketOpen('EURUSD').open &&
+        (c.idadeP50Ms == null || c.idadeP50Ms > CONECTOR_MUDO_MS))
       const { data: flagC } = await db.from('site_settings').select('value').eq('key', FLAG_CONECTOR).maybeSingle()
       const alertadoC = Boolean((flagC?.value as { alertado_em?: string } | null)?.alertado_em)
       if (conectorMudo && !alertadoC) {
         await db.from('site_settings').upsert({ key: FLAG_CONECTOR, value: { alertado_em: new Date().toISOString() } }, { onConflict: 'key' })
-        const h = c?.idadeP50Ms ? (c.idadeP50Ms / 3_600_000).toFixed(1) : '?'
+        const h = c?.idadeP50Ms ? (c.idadeP50Ms / 60_000).toFixed(0) : '?'
         await sendTelegramChannelMessage(
           ADMIN_CHAT(),
-          `🟠 MTM Funded: o CONECTOR MT5 está mudo (tick mediano com ${h} h; ${c?.terminais ?? '?'} terminal).\n` +
+          `🟠 MTM Funded: o CONECTOR MT5 está mudo (último tick há ${h} min; ${c?.terminais ?? '?'} terminal).\n` +
             `O motor está bom — é o terminal MT5 do VPS que parou de escrever ticks (EA MTMConector).\n` +
             `Reabrir o terminal, confirmar ligação à corretora e AutoTrading LIGADO; cuidado com o limite de 100 gráficos (25/09).\n` +
             `Até lá as aberturas dependem dos recursos (TL/Yahoo/âncora) e recusam «sem preço ao vivo» com frequência.`,

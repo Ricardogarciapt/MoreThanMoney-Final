@@ -54,10 +54,25 @@ let avisoTimer: ReturnType<typeof setTimeout> | null = null
 
 function wsVivo() { return !!ws && ws.readyState === 1 && Date.now() - wsUltimaMsg < 8000 }
 
-/** Ticks chegam vários por segundo: os re-renders saem coalescidos a ~12/s. */
+/**
+ * Ticks chegam vários por segundo: os re-renders saem coalescidos e ALINHADOS ao ecrã.
+ *
+ * 08/12: era um setTimeout fixo de 80 ms — um tick que chegava logo a seguir a um aviso esperava os
+ * 80 ms inteiros e o desenho ainda podia cair a meio de um frame. Agora o aviso sai no próximo frame
+ * (requestAnimationFrame), com um mínimo de 50 ms entre avisos (~20/s: fluido sem afogar o telemóvel).
+ * Com o separador escondido não se desenha nada — o rAF nem corre e o visibilitychange avisa ao voltar.
+ */
+const AVISO_MIN_MS = 50
+let ultimoAviso = 0
 function avisarBreve() {
   if (avisoTimer) return
-  avisoTimer = setTimeout(() => { avisoTimer = null; avisar() }, 80)
+  if (typeof document !== "undefined" && document.visibilityState === "hidden") return
+  const espera = Math.max(0, AVISO_MIN_MS - (Date.now() - ultimoAviso))
+  avisoTimer = setTimeout(() => {
+    const disparar = () => { avisoTimer = null; ultimoAviso = Date.now(); avisar() }
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(disparar)
+    else disparar()
+  }, espera)
 }
 
 /**
@@ -93,6 +108,7 @@ function wsLigar() {
     wsUltimaMsg = Date.now()
     try {
       const m = JSON.parse(String(ev.data))
+      if (m?.tipo === "hb") return // batimento do motor: só prova que a ligação está viva
       if (m?.tipo === "snap") { for (const p of m.precos ?? []) wsAoPreco(p); avisar(); return }
       if (m?.s) { wsAoPreco(m); avisarBreve() }
     } catch { /* mensagem estranha não derruba o fio */ }
@@ -232,7 +248,7 @@ function ligarVisibilidade() {
   if (visibilidadeLigada || typeof document === "undefined") return
   visibilidadeLigada = true
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "hidden" && subscritores.size) pedirJa()
+    if (document.visibilityState !== "hidden" && subscritores.size) { avisar(); pedirJa() }
   })
 }
 

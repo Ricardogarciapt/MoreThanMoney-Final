@@ -10,6 +10,7 @@
  *   cliente → servidor:  {"sub":["XAUUSD","BTCUSD",…]}   substitui a lista (máx. 60)
  *   servidor → cliente:  {"tipo":"snap","precos":[{"s","b","a","t"},…]}  ao subscrever
  *                        {"s":"XAUUSD","b":4377.4,"a":4377.8,"t":1758400000000}  por tick
+ *                        {"tipo":"hb","t":1758400000000}  batimento de 2 em 2 s (08/12)
  *
  * Sem autenticação: preços de mercado não são segredo, e o nginx (stream.morethanmoney.pt)
  * já faz o TLS. Proteções: limite de ligações, limite de símbolos, ping/pong de 30 s.
@@ -181,6 +182,23 @@ export function iniciarWsPrecos(opcoes: OpcoesWsPrecos): WsPrecos | null {
     })
   })
 
+  /**
+   * BATIMENTO DE APLICAÇÃO (08/12). O ping do protocolo não chega ao JavaScript do browser, e o
+   * cliente (use-precos.ts) julga a ligação morta ao fim de 8 s sem mensagens. Quem só tinha
+   * símbolos calmos no ecrã (forex com ticks de 6–10 s) via a WS dada como morta e o browser
+   * voltava ao poll de 1,5 s à rota — à Supabase. Uma mensagem de 20 bytes a cada 2 s acaba com isso.
+   */
+  const HB_MS = 2_000
+  const batimentoApp = setInterval(() => {
+    if (!wss.clients.size) return
+    const msg = JSON.stringify({ tipo: 'hb', t: Date.now() })
+    for (const ws of wss.clients as Set<Qualquer>) {
+      if (ws.readyState !== 1) continue
+      try { ws.send(msg) } catch { /* fecho a meio do send */ }
+    }
+  }, HB_MS)
+  batimentoApp.unref?.()
+
   // Ligações mortas (rede móvel, separador fechado sem FIN) saem ao fim de 2 pings falhados.
   const batimento = setInterval(() => {
     for (const ws of wss.clients as Set<Qualquer>) {
@@ -219,6 +237,7 @@ export function iniciarWsPrecos(opcoes: OpcoesWsPrecos): WsPrecos | null {
     emEspera: () => esperas.size,
     parar() {
       clearInterval(batimento)
+      clearInterval(batimentoApp)
       for (const e of [...esperas]) e.resolver()
       try { wss.close() } catch { /* já fechado */ }
       try { http.close() } catch { /* já fechado */ }
