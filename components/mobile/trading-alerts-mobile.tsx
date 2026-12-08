@@ -1,6 +1,7 @@
 "use client"
 
 import { aquecerWebtrader } from "@/components/funded/pre-carga"
+import { usePrecoAlerta } from "@/components/funded/use-preco-alerta"
 import { SinalPremiumBloqueado } from "@/components/sinal-premium-bloqueado"
 import { linkWebtrader } from "@/lib/mtmfunded/link-webtrader"
 import { useSearchParams } from "next/navigation"
@@ -253,33 +254,15 @@ function Chip({ label, active, onClick }: { label: string; active: boolean; onCl
 /** Acompanhamento da ação de preço de um sinal seguido (sem execução). */
 function MobileSignalTracker({ alert }: { alert: MtmAlert }) {
   const t = useT()
-  const [price, setPrice] = useState<number | null>(null)
-  const [loading, setLoading] = useState(true)
-  useEffect(() => {
-    if (!alert.ticker) return
-    let active = true
-    const run = async () => {
-      try {
-        const res = await fetch(`/api/mtm-alerts/price?ticker=${encodeURIComponent(alert.ticker!)}`, {
-          credentials: "include",
-          cache: "no-store",
-          headers: await authHeaders(),
-        })
-        const data = await res.json()
-        if (active) setPrice(typeof data.price === "number" ? data.price : null)
-      } catch {
-        /* ignora */
-      } finally {
-        if (active) setLoading(false)
-      }
-    }
-    run()
-    const iv = setInterval(run, 30000)
-    return () => {
-      active = false
-      clearInterval(iv)
-    }
-  }, [alert.ticker])
+  const { price, loading } = usePrecoAlerta(alert.ticker, async () => {
+    const res = await fetch(`/api/mtm-alerts/price?ticker=${encodeURIComponent(alert.ticker!)}`, {
+      credentials: "include",
+      cache: "no-store",
+      headers: await authHeaders(),
+    })
+    const data = await res.json()
+    return typeof data.price === "number" ? data.price : null
+  })
 
   const dir = alert.direction === "sell" ? "sell" : "buy"
   const entry = alert.entry

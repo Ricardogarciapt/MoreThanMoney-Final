@@ -67,6 +67,8 @@ export interface TickPublicado {
 export interface WsPrecos {
   publicar(symbol: string, bid: number, ask: number, em: number, emMercado?: number | null, fonte?: string): void
   clientes(): number
+  /** símbolos que algum browser ligado está a ver agora (união das subscrições) */
+  subscritos(): Set<string>
   /** quantos pedidos síncronos estão neste momento à espera de um tick */
   emEspera(): number
   parar(): void
@@ -105,6 +107,8 @@ export function iniciarWsPrecos(opcoes: OpcoesWsPrecos): WsPrecos | null {
   const ultimo = new Map<string, TickPublicado>()
   const esperas = new Set<EmEspera>()
   const subsDe = new WeakMap<object, Set<string>>()
+  /** união das subscrições, recalculada só quando alguma muda (o motor consulta-a a cada tick de cripto) */
+  let uniao: Set<string> | null = null
 
   // Servidor HTTP próprio: o WS agarra o upgrade em `/precos` e o resto das rotas fica para nós.
   // (Com `{ porta }` o `ws` criava o servidor e respondia 426 a tudo o que não fosse upgrade.)
@@ -168,12 +172,18 @@ export function iniciarWsPrecos(opcoes: OpcoesWsPrecos): WsPrecos | null {
     ;(ws as Qualquer).vivo = true
     ws.on('pong', () => { (ws as Qualquer).vivo = true })
     ws.on('error', () => undefined)
+    ws.on('close', () => { uniao = null })
     ws.on('message', (raw: Qualquer) => {
       try {
         const m = JSON.parse(String(raw))
         if (!Array.isArray(m?.sub)) return
         const set = new Set<string>(m.sub.slice(0, MAX_SIMBOLOS).map((s: unknown) => String(s).toUpperCase()))
+        const antes = subsDe.get(ws)
         subsDe.set(ws, set)
+        uniao = null
+        // 08/12: quem OLHA para um símbolo no browser passa a ser seguido pelo motor no instante
+        // (antes só entrava quando o tapa-buracos ia à rota e a rota escrevia o pedido na base, ~5 s).
+        if (opcoes.pedir) for (const s of set) if (!antes?.has(s)) opcoes.pedir(s)
         const precos = [...set].map((s) => ultimo.get(s)).filter(Boolean)
         ws.send(JSON.stringify({ tipo: 'snap', precos }))
       } catch {
@@ -234,6 +244,13 @@ export function iniciarWsPrecos(opcoes: OpcoesWsPrecos): WsPrecos | null {
       }
     },
     clientes: () => wss.clients.size,
+    subscritos: () => {
+      if (uniao) return uniao
+      const out = new Set<string>()
+      for (const ws of wss.clients as Set<Qualquer>) for (const sym of subsDe.get(ws) ?? []) out.add(sym)
+      uniao = out
+      return out
+    },
     emEspera: () => esperas.size,
     parar() {
       clearInterval(batimento)
