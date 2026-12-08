@@ -92,7 +92,7 @@ export function useLmsHlsVideo(videoRef: RefObject<HTMLVideoElement | null>, hls
         lowLatencyMode: false,
         liveDurationInfinity: true,
         liveSyncDurationCount: 3,          // NÃO baixar para 2: joga demasiado perto do edge → desfasa áudio/vídeo
-        liveMaxLatencyDurationCount: 8,    // margem antes de recuperar (evita saltos que desincronizam)
+        liveMaxLatencyDurationCount: 5,    // margem antes de recuperar (8→5 a 8/12: menos atraso acumulado; 3 ficava demasiado colado)
         maxLiveSyncPlaybackRate: 1.1,      // acelera MUITO pouco p/ apanhar o edge — >1.1 desincroniza o áudio
         maxBufferLength: 20,               // era 15 — mais almofada contra stalls
         liveBackBufferLength: 20,          // back-buffer para poder recuar ~7s na dobragem
