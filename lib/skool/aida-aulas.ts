@@ -30,6 +30,11 @@ export function proximaAula(c: ConfigAidaAulas): AulaAida | null {
   return [...(c.aulas ?? [])].sort((a, b) => a.n - b.n).find((a) => !feitas.has(a.n) && (a.pt || a.en)) ?? null
 }
 
+/** O erro do Skool quer dizer que a aula já estava pública? Puro. */
+export function jaPublicada(e: unknown): boolean {
+  return /same state/i.test(e instanceof Error ? e.message : String(e))
+}
+
 /** Deve publicar hoje? Uma por dia, a partir das 10h. Puro. */
 export function devePublicar(c: ConfigAidaAulas, hoje: string, hora: number): boolean {
   if (c.ligado === false || !c.aulas?.length) return false
@@ -67,7 +72,13 @@ export async function publicarAulaAidaDoDia(hoje: string, hora: number, publicar
   const a = proximaAula(c)
   if (!a) return null
   for (const id of [a.pt, a.en]) {
-    if (id) await chamarApi('PUT', `courses/${id}/state?state=published`)
+    if (!id) continue
+    try {
+      await chamarApi('PUT', `courses/${id}/state?state=published`)
+    } catch (e) {
+      // Aula já pública (ex.: a 1 foi publicada à mão): o Skool responde 400 «same state». Segue.
+      if (!jaPublicada(e)) throw e
+    }
   }
   c.publicadas = [...new Set([...(c.publicadas ?? []), a.n])]
   c.ultimaData = hoje
