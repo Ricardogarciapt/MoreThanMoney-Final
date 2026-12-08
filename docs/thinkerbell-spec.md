@@ -38,7 +38,7 @@ Alternativas não escolhidas: DEFY (lançado 04/11, pouca amostra); RocketNova (
 
 - `lib/thinkerbell/estatistica.ts`: Φ, Φ⁻¹, t, Sharpe de troco, Sharpe deflacionado (Bailey & López de Prado).
 - `lib/thinkerbell/portoes.ts`: separação treino/validação, custos a dobrar, look-ahead, avaliação dos 7 portões.
-- Teste: `lib/thinkerbell/*.check.ts` (valores de referência: Φ(1,96)=0,975; Φ⁻¹(0,01)=−2,3263; ruído sem edge com N=1000 → DSR 0).
+- Verificado à mão (ainda sem ficheiro .check.ts no repo): Φ(1,96)=0,975; Φ⁻¹(0,975)=1,96; Φ⁻¹(0,01)=−2,3263; ruído sem edge com N=1000 → DSR 0; edge sintético → portões passam.
 - Migração: `/mnt/project-files/sql-por-colar/2026-12-08-thinkerbell-estudo-hipoteses.sql` (por colar pelo Ricardo ou aplicar se autorizado).
 
 ## Pendente
