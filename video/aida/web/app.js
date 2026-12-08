@@ -92,6 +92,7 @@ const ALVO = {
   regra: { ex: 0, ey: .35, es: .5, rd: .3, cz: 10, ca: 0 },
   exercicio: { ex: 0, ey: 2.6, es: .32, rd: .3, cz: 10, ca: -.1 },
   fecho: { ex: 0, ey: 1.15, es: .72, rd: .55, cz: 10, ca: 0 },
+  grafico: { ex: 0, ey: 0, es: 0, rd: .2, cz: 11, ca: .1 },
 }
 
 // ---------- DOM das cenas ----------
@@ -204,6 +205,90 @@ const CENAS = L.cenas.map((c, ci) => {
       A(mk('i', null, '✓', e), c, at + 3.2, 'scale')
     })
   }
+  if (c.tipo === 'grafico') {
+    const col = mk('div', 'col', null, el); col.style.top = '115px'; col.style.width = '1640px'; col.style.left = '140px'
+    titulo(c, col, .3, 64)
+    const temRsi = (c.camadas || []).some(k => k.tipo === 'rsi')
+    const X0 = 140, Y0 = 235, GW = 1640, GH = temRsi ? 420 : 570, N = c.velas || 64
+    // velas determinísticas
+    let sd = 0; for (const ch of String(c.seed || c.titulo)) sd = (sd * 31 + ch.charCodeAt(0)) % 2147483647
+    const r = () => (sd = (sd * 16807 + 11) % 2147483647) / 2147483647
+    const seg = c.tendencia || [0.3]
+    let pr = 100; const V = []
+    for (let i = 0; i < N; i++) {
+      const drift = seg[Math.min(seg.length - 1, Math.floor(i / N * seg.length))]
+      const vol = 1.2 * (c.volatil && i > N * .55 ? 2.1 : 1)
+      const o = pr, cl = o + drift + (r() - .5) * 2.6 * vol
+      const h = Math.max(o, cl) + r() * 1.3 * vol, l = Math.min(o, cl) - r() * 1.3 * vol
+      V.push({ o, c: cl, h, l }); pr = cl
+    }
+    let iPico = -1, maxAntes = null
+    if (c.pico) {
+      const a0 = Math.round(N * .5), a1 = Math.round(N * .88)
+      iPico = a0; for (let i = a0; i <= a1; i++) if (V[i].c > V[iPico].c) iPico = i
+      maxAntes = Math.max(...V.slice(0, iPico - 2).map(v => v.h))
+      const rg = Math.max(...V.map(v => v.h)) - Math.min(...V.map(v => v.l))
+      const vp = V[iPico]; vp.h = Math.max(vp.h, maxAntes + rg * .05); vp.c = Math.min(vp.o, vp.c) - rg * .01
+      for (let i = iPico + 1; i < N; i++) { const d = V[i].c - V[i].o; V[i].o = V[i - 1].c; V[i].c = V[i].o + d * .8 - .45; V[i].h = Math.max(V[i].o, V[i].c) + r() * .8; V[i].l = Math.min(V[i].o, V[i].c) - r() * .8 }
+    }
+    const lo = Math.min(...V.map(v => v.l)), hi = Math.max(...V.map(v => v.h)), pad = (hi - lo) * .08
+    const yP = v => Y0 + GH - (v - lo + pad) / (hi - lo + 2 * pad) * GH
+    const yF = f => Y0 + GH - f * GH
+    const cw = GW / N, xV = i => X0 + (i + .5) * cw
+    let svg = `<svg width="1920" height="1080" style="position:absolute;inset:0;overflow:visible">`
+    svg += `<defs><clipPath id="clp${ci}"><rect x="${X0}" y="${Y0}" width="${GW}" height="${GH}"/></clipPath></defs>`
+    svg += `<rect x="${X0}" y="${Y0}" width="${GW}" height="${GH}" fill="rgba(255,255,255,.025)" stroke="rgba(210,166,60,.25)" rx="10"/>`
+    for (let g = 1; g < 5; g++) svg += `<line x1="${X0}" x2="${X0 + GW}" y1="${Y0 + g * GH / 5}" y2="${Y0 + g * GH / 5}" stroke="rgba(255,255,255,.06)"/>`
+    V.forEach((v, i) => {
+      const up = v.c >= v.o, col_ = up ? '#E9C46A' : '#7d8597'
+      svg += `<g class="vl" data-i="${i}" opacity="0"><line x1="${xV(i)}" x2="${xV(i)}" y1="${yP(v.h)}" y2="${yP(v.l)}" stroke="${col_}" stroke-width="2"/>` +
+        `<rect x="${xV(i) - cw * .32}" y="${yP(Math.max(v.o, v.c))}" width="${cw * .64}" height="${Math.max(2, Math.abs(yP(v.o) - yP(v.c)))}" fill="${up ? col_ : 'none'}" stroke="${col_}" stroke-width="2"/></g>`
+    })
+    const camadas = []
+    ;(c.camadas || []).forEach((k, j) => {
+      const at = rel(c, Math.min(k.em ?? 1, n - 1)) + (k.atraso || 0)
+      if (k.tipo === 'media') {
+        const P = k.periodo || 20, pts = []
+        V.forEach((v, i) => { if (i >= P - 1) { const m = V.slice(i - P + 1, i + 1).reduce((a, b) => a + b.c, 0) / P; pts.push(`${xV(i)},${yP(m)}`) } })
+        svg += `<polyline id="cm${j}" points="${pts.join(' ')}" fill="none" stroke="${k.cor || '#38bdf8'}" stroke-width="4" stroke-dasharray="4000" stroke-dashoffset="4000"/>`
+        svg += `<text id="ct${j}" x="${X0 + GW - 12}" y="${Y0 + 34 + 40 * (camadas.length % 3)}" text-anchor="end" fill="${k.cor || '#38bdf8'}" font-size="30" font-family="Oswald" opacity="0">${k.rotulo || ''}</text>`
+        camadas.push({ j, at, tipo: 'traco' })
+      } else if (k.tipo === 'zona') {
+        const zx = X0 + (k.x0 ?? 0) * GW, zw = ((k.x1 ?? 1) - (k.x0 ?? 0)) * GW
+        svg += `<g id="cm${j}" opacity="0"><rect x="${zx}" y="${yF(k.ate)}" width="${zw}" height="${(k.ate - k.de) * GH}" fill="${k.cor || 'rgba(210,166,60,.18)'}" stroke="#D2A63C" stroke-dasharray="10 8"/>` +
+          `<text x="${zx + 18}" y="${yF(k.ate) + 36}" fill="#E9C46A" font-size="30" font-family="Oswald">${k.rotulo || ''}</text></g>`
+        camadas.push({ j, at, tipo: 'fade' })
+      } else if (k.tipo === 'linha') {
+        const yL = k.nivel === 'max' ? yP(maxAntes ?? Math.max(...V.slice(0, Math.round(N * .8)).map(v => v.h))) : yF(k.nivel)
+        svg += `<g id="cm${j}" opacity="0"><line x1="${X0}" x2="${X0 + GW}" y1="${yL}" y2="${yL}" stroke="${k.cor || '#f87171'}" stroke-width="3" stroke-dasharray="16 10"/>` +
+          `<rect x="${X0 + GW - 250}" y="${yL - 24}" width="238" height="44" rx="8" fill="${k.cor || '#f87171'}"/><text x="${X0 + GW - 131}" y="${yL + 9}" text-anchor="middle" fill="#050810" font-size="27" font-weight="700" font-family="Inter">${k.rotulo || ''}</text></g>`
+        camadas.push({ j, at, tipo: 'fade' })
+      } else if (k.tipo === 'atr') {
+        const P = 14, up = [], dn = []
+        V.forEach((v, i) => { if (i >= P) { const a = V.slice(i - P + 1, i + 1).reduce((s_, b, q) => s_ + Math.max(b.h - b.l, Math.abs(b.h - V[i - P + q].c), Math.abs(b.l - V[i - P + q].c)), 0) / P; up.push(`${xV(i)},${yP(v.c + a * 1.5)}`); dn.unshift(`${xV(i)},${yP(v.c - a * 1.5)}`) } })
+        svg += `<polygon clip-path="url(#clp${ci})" id="cm${j}" points="${up.concat(dn).join(' ')}" fill="rgba(56,189,248,.12)" stroke="rgba(56,189,248,.6)" stroke-width="2" opacity="0"/>`
+        svg += `<text id="ct${j}" x="${X0 + 18}" y="${Y0 + GH - 18}" fill="#38bdf8" font-size="30" font-family="Oswald" opacity="0">${k.rotulo || 'ATR'}</text>`
+        camadas.push({ j, at, tipo: 'fade' })
+      } else if (k.tipo === 'rsi') {
+        const RY = Y0 + GH + 20, RH = 150, P = 14, pts = []
+        for (let i = P; i < N; i++) { let g = 0, d = 0; for (let q = i - P + 1; q <= i; q++) { const x = V[q].c - V[q - 1].c; if (x > 0) g += x; else d -= x } const rs = d === 0 ? 100 : 100 - 100 / (1 + g / d); pts.push(`${xV(i)},${RY + RH - rs / 100 * RH}`) }
+        svg += `<g id="cm${j}" opacity="0"><rect x="${X0}" y="${RY}" width="${GW}" height="${RH}" fill="rgba(255,255,255,.025)" stroke="rgba(210,166,60,.25)" rx="8"/>` +
+          `<line x1="${X0}" x2="${X0 + GW}" y1="${RY + RH * .3}" y2="${RY + RH * .3}" stroke="#f87171" stroke-dasharray="8 8"/><line x1="${X0}" x2="${X0 + GW}" y1="${RY + RH * .7}" y2="${RY + RH * .7}" stroke="#4ade80" stroke-dasharray="8 8"/>` +
+          `<text x="${X0 + 14}" y="${RY + 32}" fill="#E9C46A" font-size="26" font-family="Oswald">${k.rotulo || 'RSI 14'}</text></g>`
+        svg += `<polyline id="ct${j}" points="${pts.join(' ')}" fill="none" stroke="#E9C46A" stroke-width="3" stroke-dasharray="4000" stroke-dashoffset="4000"/>`
+        camadas.push({ j, at, tipo: 'rsi' })
+      } else if (k.tipo === 'seta') {
+        const i = k.vela === 'max' ? (iPico >= 0 ? iPico : V.reduce((b, v, q) => v.h > V[b].h ? q : b, 0)) : Math.min(N - 1, Math.round((k.vela ?? .7) * (N - 1))), v = V[i], cima = k.dir !== 'baixo'
+        const y = cima ? yP(v.l) + 30 : yP(v.h) - 30, d = cima ? 1 : -1
+        svg += `<g id="cm${j}" opacity="0"><path d="M ${xV(i)} ${y} l -18 ${d * 34} h 12 v ${d * 40} h 12 v ${-d * 40} h 12 z" fill="${cima ? '#4ade80' : '#f87171'}"/>` +
+          `<text x="${y + d * 110 < Y0 + 40 ? xV(i) + 34 : xV(i)}" y="${y + d * 110 < Y0 + 40 ? y + 20 : y + d * 110}" text-anchor="${y + d * 110 < Y0 + 40 ? 'start' : 'middle'}" fill="${cima ? '#4ade80' : '#f87171'}" font-size="30" font-weight="700" font-family="Inter">${k.rotulo || ''}</text></g>`
+        camadas.push({ j, at, tipo: 'fade' })
+      }
+    })
+    svg += `</svg>`
+    const box = mk('div', null, svg, el)
+    c.graf = { box, velas: [...box.querySelectorAll('.vl')], camadas, rev0: .5, rev1: Math.min(c.dur * .45, rel(c, 1) + 1.5) }
+  }
   if (c.tipo === 'fecho') {
     const w = mk('div', null, null, el); w.setAttribute('style', 'position:absolute;left:0;right:0;top:735px;text-align:center')
     A(mk('div', 'sub', c.titulo, w), c, .4, 'up').style.fontSize = '36px'
@@ -280,6 +365,16 @@ window.renderAt = t => {
     const img = $('img', c.tel); img.style.transform = `translateY(${-Math.max(0, u - 4) * 0.0}px)`
     if (c.tel2) { const k2 = eOut(clamp((u - c.tel2At) / 1)); c.tel2.style.opacity = k2; c.tel2.style.transform = `perspective(1600px) scale(.84) translateX(${(1 - k2) * 200}px) rotateY(${lerp(-30, -12, k2)}deg)` }
   }
+  if (c.tipo === 'grafico') {
+    const G = c.graf, k = clamp((u - G.rev0) / Math.max(.5, G.rev1 - G.rev0)), nv = k * G.velas.length
+    G.velas.forEach((v, i) => v.setAttribute('opacity', clamp(nv - i)))
+    G.camadas.forEach(cm => {
+      const q = clamp((u - cm.at) / 1.6), a = $('#cm' + cm.j, G.box), b = $('#ct' + cm.j, G.box)
+      if (cm.tipo === 'traco') { a.setAttribute('stroke-dashoffset', 4000 * (1 - eOut(q))); if (b) b.setAttribute('opacity', clamp((u - cm.at - 1) / .6)) }
+      else if (cm.tipo === 'rsi') { a.setAttribute('opacity', clamp(q * 2)); b.setAttribute('stroke-dashoffset', 4000 * (1 - eOut(clamp((u - cm.at - .5) / 1.8)))) }
+      else { a.setAttribute('opacity', eOut(q)); if (b) b.setAttribute('opacity', eOut(q)) }
+    })
+  }
   // 3D
   const prev = CENAS[Math.max(0, ci - 1)], A0 = ALVO[prev.tipo], A1 = ALVO[c.tipo]
   const kb = ci === 0 ? 1 : eInOut(clamp(u / 1.2)), S = {}
@@ -302,8 +397,8 @@ window.renderAt = t => {
   renderer.render(scene, cam)
   // HUD
   const avs = $('#avatar').style
-  if (c.tipo === 'ferramenta' && c.img2) { avs.left = '935px'; avs.right = ''; avs.bottom = '330px'; avs.transform = 'scale(.72)' } else { avs.left = ''; avs.right = '60px'; avs.bottom = '170px'; avs.transform = '' }
-  avatar(t, env, c.tipo === 'ferramenta' || c.tipo === 'fluxo' || c.tipo === 'rede' ? clamp(u / .6) : 0)
+  if (c.tipo === 'grafico') { avs.left = ''; avs.right = '-20px'; avs.bottom = '790px'; avs.transform = 'scale(.5)' } else if (c.tipo === 'ferramenta' && c.img2) { avs.left = '935px'; avs.right = ''; avs.bottom = '330px'; avs.transform = 'scale(.72)' } else { avs.left = ''; avs.right = '60px'; avs.bottom = '170px'; avs.transform = '' }
+  avatar(t, env, c.tipo === 'ferramenta' || c.tipo === 'fluxo' || c.tipo === 'rede' || c.tipo === 'grafico' ? clamp(u / .6) : 0)
   $('#prog').style.width = (t / L.dur * 100) + '%'
   const f = c.frases.find(x => t >= x.t0 - .05 && t <= x.t1 + .35)
   if (f) { legenda.textContent = f.txt; legenda.style.opacity = Math.min(clamp((t - f.t0 + .05) / .2), clamp((f.t1 + .35 - t) / .2)) } else legenda.style.opacity = 0

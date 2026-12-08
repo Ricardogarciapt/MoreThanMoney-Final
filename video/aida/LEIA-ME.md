@@ -12,3 +12,8 @@ Motor das aulas diárias da AIDA, em PT (voz da Íris) e EN (voz da Ivy). Avatar
 
 Publicação: `lib/skool/aida-aulas.ts` passa uma aula por dia de rascunho a pública (10h de Lisboa) a
 partir da lista em `site_settings.aida_aulas`. Capas em `public/skool/capas/aida/`.
+
+## Aulas 4+ (8/12/2026)
+- Percurso cíclico em /mnt/project-files/aida/percurso-v3-ciclico.md. Guiões em `gen456.py` → `aula-0N.json`.
+- Cena nova `grafico`: velas animadas com `camadas` (media, zona com x0/x1, linha com nivel ou 'max', atr, rsi, seta com vela ou 'max'), `tendencia`, `seed`, `volatil`, `pico`.
+- `linhas/aula-NN-xx/` já trazem `linha.json` e a voz (`voz.opus`), feitos na nuvem. No Mac: `bash video/aida/render-mac.sh 04 05 06` → `saida/`.
