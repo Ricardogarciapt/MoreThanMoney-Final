@@ -1,0 +1,328 @@
+{
+ "aula": 4,
+ "kicker": {
+  "pt": "Mentora IA · AIDA · Aula 4",
+  "en": "AI mentor · AIDA · Lesson 4"
+ },
+ "rodape": {
+  "pt": "AIDA · mentora IA (criada com inteligência artificial) · Conteúdo educativo, não é consultoria financeira",
+  "en": "AIDA · AI mentor (made with artificial intelligence) · Educational content, not financial advice"
+ },
+ "cenas": [
+  {
+   "tipo": "abertura",
+   "pt": {
+    "titulo": "Aula 4 · o que move o preço",
+    "sub": "Módulo 1 · a rede e o mercado",
+    "fala": "Olá, sou a AIDA, a mentora IA da MoreThanMoney. Antes de começarmos, uma nota rápida. Se quiseres marcar uma conversa com a equipa, fazes isso na agenda do site, em morethanmoney ponto pt barra agendar. Agora sim. Hoje entramos no mercado. Vais perceber o que faz o preço mexer, sem fórmulas e sem mistério."
+   },
+   "en": {
+    "titulo": "Lesson 4 · what moves price",
+    "sub": "Module 1 · the network and the market",
+    "fala": "Hi, I am AIDA, the AI mentor of MoreThanMoney. Before we start, a quick note. If you want to book a call with the team, you do it on the website agenda, at morethanmoney dot pt slash agendar. Now then. Today we step into the market. You will understand what makes price move, without formulas and without mystery."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Hoje vais aprender",
+    "itens": [
+     "Oferta e procura no gráfico",
+     "Liquidez: onde estão as ordens",
+     "Sessões: quando o mercado acorda"
+    ],
+    "fala": "Hoje são três ideias. Primeiro, oferta e procura, e como aparecem no gráfico. Depois, liquidez, ou seja, onde estão as ordens que fazem o preço reagir. E por fim, as sessões, as horas do dia em que o mercado acorda e se mexe mais."
+   },
+   "en": {
+    "titulo": "Today you will learn",
+    "itens": [
+     "Supply and demand on the chart",
+     "Liquidity: where the orders sit",
+     "Sessions: when the market wakes up"
+    ],
+    "fala": "Today there are three ideas. First, supply and demand, and how they show up on the chart. Then liquidity, meaning where the orders that make price react are sitting. And finally sessions, the hours of the day when the market wakes up and moves the most."
+   }
+  },
+  {
+   "tipo": "grafico",
+   "pt": {
+    "titulo": "Mais compradores, o preço sobe",
+    "fala": "O preço é só o ponto onde um comprador e um vendedor se encontram. Quando há mais gente a querer comprar do que a vender, os compradores têm de pagar mais para encontrar quem lhes venda, e o preço sobe. Quando acontece o contrário, desce. Cada vela que vês é o registo dessa luta num período de tempo."
+   },
+   "en": {
+    "titulo": "More buyers, price goes up",
+    "fala": "Price is just the point where a buyer and a seller meet. When more people want to buy than to sell, buyers have to pay more to find someone willing to sell, and price goes up. When the opposite happens, it goes down. Every candle you see is the record of that tug of war over a period of time."
+   },
+   "seed": "a4-procura",
+   "tendencia": [
+    0.05,
+    0.45,
+    0.6,
+    0.2
+   ],
+   "camadas": []
+  },
+  {
+   "tipo": "grafico",
+   "pt": {
+    "titulo": "Zonas de oferta e de procura",
+    "fala": "Há sítios no gráfico onde essa luta foi mais forte. Uma zona de procura é uma área onde o preço desceu e os compradores entraram com força. Uma zona de oferta é o contrário, onde os vendedores travaram a subida. Quando o preço volta a essas zonas, muitas vezes reage outra vez, porque há ordens que ficaram lá à espera."
+   },
+   "en": {
+    "titulo": "Supply and demand zones",
+    "fala": "There are places on the chart where that fight was stronger. A demand zone is an area where price dropped and buyers stepped in with force. A supply zone is the opposite, where sellers stopped the rise. When price returns to those zones, it often reacts again, because there are orders left waiting there."
+   },
+   "seed": "a4-zonas",
+   "tendencia": [
+    -0.5,
+    0.55,
+    -0.35,
+    0.5,
+    -0.4
+   ],
+   "camadas": [
+    {
+     "tipo": "zona",
+     "de": 0.06,
+     "ate": 0.2,
+     "em": 1,
+     "rotulo": "Procura"
+    },
+    {
+     "tipo": "zona",
+     "de": 0.8,
+     "ate": 0.93,
+     "em": 2,
+     "rotulo": "Oferta",
+     "cor": "rgba(248,113,113,.14)"
+    }
+   ]
+  },
+  {
+   "tipo": "regra",
+   "pt": {
+    "titulo": "Zona não é promessa",
+    "esq": [
+     "Zona",
+     "um sítio provável de reação"
+    ],
+    "dir": [
+     "Promessa",
+     "não existe no mercado"
+    ],
+    "fala": "Atenção a uma coisa. Uma zona é um sítio onde a reação é mais provável, não é uma promessa. O preço pode atravessá-la sem parar. Por isso quem estuda trading a sério pensa sempre em probabilidades e em proteção, nunca em certezas."
+   },
+   "en": {
+    "titulo": "A zone is not a promise",
+    "esq": [
+     "Zone",
+     "a likely reaction area"
+    ],
+    "dir": [
+     "Promise",
+     "does not exist in markets"
+    ],
+    "fala": "Pay attention to one thing. A zone is a place where a reaction is more likely, not a promise. Price can cut straight through it. That is why people who study trading seriously always think in probabilities and protection, never in certainties."
+   }
+  },
+  {
+   "tipo": "grafico",
+   "pt": {
+    "titulo": "Liquidez: onde as ordens se juntam",
+    "fala": "A seguir vem a liquidez. Repara nestes topos quase iguais. Por cima deles, muita gente tem ordens de stop e de entrada. Esse monte de ordens funciona como um íman. O preço vai muitas vezes buscar essa liquidez, ultrapassa o topo por pouco e depois volta para trás. Quem não conhece isto sente que o mercado o foi buscar de propósito."
+   },
+   "en": {
+    "titulo": "Liquidity: where orders pile up",
+    "fala": "Next comes liquidity. Look at these almost equal highs. Above them, many people have stop orders and entry orders. That pile of orders works like a magnet. Price often goes to grab that liquidity, pokes just above the high and then turns back. Anyone who does not know this feels the market came for them on purpose."
+   },
+   "seed": "a5-lateral",
+   "tendencia": [
+    0.5,
+    -0.5,
+    0.5,
+    -0.5,
+    0.5,
+    -0.5
+   ],
+   "pico": true,
+   "camadas": [
+    {
+     "tipo": "linha",
+     "nivel": "max",
+     "em": 1,
+     "rotulo": "Liquidez",
+     "cor": "#E9C46A"
+    },
+    {
+     "tipo": "seta",
+     "vela": "max",
+     "dir": "baixo",
+     "em": 3,
+     "rotulo": "Volta"
+    }
+   ]
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "As três sessões",
+    "itens": [
+     "Ásia · mais calma",
+     "Londres · o mercado acorda",
+     "Nova Iorque · mais volume e notícias"
+    ],
+    "fala": "Agora o relógio. O mercado de moedas e de ouro funciona quase vinte e quatro horas, mas não mexe sempre igual. A sessão asiática costuma ser mais calma. Quando Londres abre, de manhã em Portugal, o volume aumenta. E quando Nova Iorque se junta, à tarde, chegam as notícias americanas e os movimentos maiores."
+   },
+   "en": {
+    "titulo": "The three sessions",
+    "itens": [
+     "Asia · calmer",
+     "London · the market wakes up",
+     "New York · more volume and news"
+    ],
+    "fala": "Now the clock. The currency and gold market runs almost twenty four hours, but it does not always move the same way. The Asian session is usually calmer. When London opens, in the morning in Portugal, volume increases. And when New York joins, in the afternoon, American news arrives along with bigger moves."
+   }
+  },
+  {
+   "tipo": "grafico",
+   "pt": {
+    "titulo": "O mesmo dia, ritmos diferentes",
+    "fala": "Vê este dia no ouro. Durante a Ásia o preço anda de lado, em velas pequenas. Na abertura de Londres a volatilidade cresce e as velas ficam maiores. Saber em que sessão estás ajuda-te a escolher a hora de estudar o gráfico e a perceber porque, às vezes, nada acontece durante horas."
+   },
+   "en": {
+    "titulo": "Same day, different rhythms",
+    "fala": "Look at this day on gold. During Asia price moves sideways, in small candles. At the London open volatility grows and the candles get bigger. Knowing which session you are in helps you choose when to study the chart, and explains why sometimes nothing happens for hours."
+   },
+   "seed": "a4-sessao",
+   "tendencia": [
+    0.0,
+    0.02,
+    -0.02,
+    0.5,
+    -0.3,
+    0.6
+   ],
+   "volatil": true,
+   "camadas": [
+    {
+     "tipo": "zona",
+     "de": 0.0,
+     "ate": 1.0,
+     "x0": 0.0,
+     "x1": 0.5,
+     "em": 1,
+     "rotulo": "Ásia",
+     "cor": "rgba(125,133,151,.10)"
+    },
+    {
+     "tipo": "seta",
+     "vela": 0.6,
+     "dir": "cima",
+     "em": 2,
+     "rotulo": "Londres"
+    }
+   ]
+  },
+  {
+   "tipo": "ferramenta",
+   "pt": {
+    "titulo": "Ver tudo no WebTrader",
+    "itens": [
+     "Escolhe o XAU/USD",
+     "Muda o tempo do gráfico",
+     "Marca as zonas que encontras"
+    ],
+    "fala": "Tudo isto vês no WebTrader da casa, com uma conta simulada, sem arriscar dinheiro. Escolhe o ouro, o XAU USD. Muda o tempo do gráfico, por exemplo para quinze minutos ou uma hora. E marca as zonas de oferta e de procura que encontrares. É assim que o olho se treina."
+   },
+   "en": {
+    "titulo": "See it all in the WebTrader",
+    "itens": [
+     "Pick XAU/USD",
+     "Change the chart timeframe",
+     "Mark the zones you find"
+    ],
+    "fala": "You can see all this in the house WebTrader, with a simulated account, without risking money. Pick gold, XAU USD. Change the chart timeframe, for example to fifteen minutes or one hour. And mark the supply and demand zones you find. That is how the eye gets trained."
+   },
+   "img": "app-webtrader.jpg"
+  },
+  {
+   "tipo": "ferramenta",
+   "pt": {
+    "titulo": "O calendário de notícias",
+    "itens": [
+     "Notícias de alto impacto",
+     "Hora em Portugal",
+     "Evitar entrar mesmo antes"
+    ],
+    "fala": "Há mais uma peça. As notícias económicas, como os dados de emprego americanos ou as decisões de juros, mexem com o preço em segundos. Nos alertas da app e no calendário económico vês quando saem. Muitos traders preferem não abrir posições mesmo antes de uma notícia forte, porque o preço pode saltar sem aviso."
+   },
+   "en": {
+    "titulo": "The news calendar",
+    "itens": [
+     "High impact news",
+     "Time in Portugal",
+     "Avoid entering right before"
+    ],
+    "fala": "There is one more piece. Economic news, such as American jobs data or interest rate decisions, moves price in seconds. In the app alerts and in the economic calendar you see when they come out. Many traders prefer not to open positions right before strong news, because price can jump without warning."
+   },
+   "img": "app-alertas.jpg"
+  },
+  {
+   "tipo": "fluxo",
+   "pt": {
+    "titulo": "Como a rede te ajuda",
+    "nos": [
+     "Gráfico",
+     "Scanner",
+     "Comunidade",
+     "Painel"
+    ],
+    "fala": "E a rede neural entra aqui. Tu olhas para o gráfico, o Scanner da casa marca zonas e níveis importantes, a comunidade discute o que vê, e tudo fica registado no teu painel. Não substitui o teu estudo, mas poupa-te horas e mostra-te o que outros estão a ver."
+   },
+   "en": {
+    "titulo": "How the network helps",
+    "nos": [
+     "Chart",
+     "Scanner",
+     "Community",
+     "Panel"
+    ],
+    "fala": "And this is where the neural network comes in. You look at the chart, the house Scanner marks key zones and levels, the community discusses what it sees, and everything is logged in your panel. It does not replace your study, but it saves you hours and shows you what others are seeing."
+   }
+  },
+  {
+   "tipo": "exercicio",
+   "pt": {
+    "titulo": "Exercício de hoje",
+    "itens": [
+     "Marca uma zona de procura e uma de oferta",
+     "Assinala as horas de Londres e Nova Iorque",
+     "Partilha o print no chat"
+    ],
+    "fala": "O teu exercício tem três passos. Um, abre o ouro no WebTrader e marca uma zona de procura e uma de oferta. Dois, assinala no gráfico a abertura de Londres e de Nova Iorque e repara no que muda. Três, partilha o print no chat e explica o que viste em duas frases."
+   },
+   "en": {
+    "titulo": "Today's exercise",
+    "itens": [
+     "Mark one demand and one supply zone",
+     "Mark the London and New York hours",
+     "Share the screenshot in the chat"
+    ],
+    "fala": "Your exercise has three steps. One, open gold in the WebTrader and mark one demand zone and one supply zone. Two, mark the London and New York opens on the chart and notice what changes. Three, share the screenshot in the chat and explain what you saw in two sentences."
+   }
+  },
+  {
+   "tipo": "fecho",
+   "pt": {
+    "titulo": "Próxima aula",
+    "sub": "Velas, estrutura e tendência",
+    "fala": "Amanhã, na aula cinco, aprendes a ler velas e a estrutura do mercado, para saberes se estás numa tendência ou num mercado lateral. Eu sou a AIDA, mentora IA da MoreThanMoney. Conteúdo educativo, não é consultoria financeira."
+   },
+   "en": {
+    "titulo": "Next lesson",
+    "sub": "Candles, structure and trend",
+    "fala": "Tomorrow, in lesson five, you learn to read candles and market structure, so you know if you are in a trend or a sideways market. I am AIDA, AI mentor of MoreThanMoney. Educational content, not financial advice."
+   }
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+saida/
+linhas/*/voz.wav
+linhas/*/video*
+linhas/*/musica.wav
+web/node_modules/

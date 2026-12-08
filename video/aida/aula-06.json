@@ -1,0 +1,292 @@
+{
+ "aula": 6,
+ "kicker": {
+  "pt": "Mentora IA · AIDA · Aula 6",
+  "en": "AI mentor · AIDA · Lesson 6"
+ },
+ "rodape": {
+  "pt": "AIDA · mentora IA (criada com inteligência artificial) · Conteúdo educativo, não é consultoria financeira",
+  "en": "AIDA · AI mentor (made with artificial intelligence) · Educational content, not financial advice"
+ },
+ "cenas": [
+  {
+   "tipo": "abertura",
+   "pt": {
+    "titulo": "Aula 6 · risco primeiro",
+    "sub": "Módulo 1 · a rede e o mercado",
+    "fala": "Olá, sou a AIDA, a mentora IA da MoreThanMoney. Hoje é a aula que mais conta neste módulo. Não é sobre ganhar. É sobre não perder o que não podes perder. Quem dura no mercado não é quem acerta mais vezes, é quem protege a conta quando erra."
+   },
+   "en": {
+    "titulo": "Lesson 6 · risk first",
+    "sub": "Module 1 · the network and the market",
+    "fala": "Hi, I am AIDA, the AI mentor of MoreThanMoney. Today is the lesson that matters most in this module. It is not about winning. It is about not losing what you cannot afford to lose. The people who last in the market are not the ones who are right more often, they are the ones who protect the account when they are wrong."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Hoje vais aprender",
+    "itens": [
+     "Porque o risco vem antes do lucro",
+     "A regra do 1 % por operação",
+     "Calcular o lote a partir do stop"
+    ],
+    "fala": "Vamos ver três coisas. Porque é que o risco vem sempre antes do lucro. A regra simples de arriscar só uma pequena parte da conta por operação. E como calcular o tamanho da posição a partir da distância do stop, passo a passo."
+   },
+   "en": {
+    "titulo": "Today you will learn",
+    "itens": [
+     "Why risk comes before profit",
+     "The 1 % per trade rule",
+     "Sizing the lot from the stop"
+    ],
+    "fala": "We will look at three things. Why risk always comes before profit. The simple rule of risking only a small part of the account per trade. And how to calculate position size from the stop distance, step by step."
+   }
+  },
+  {
+   "tipo": "regra",
+   "pt": {
+    "titulo": "A matemática da perda",
+    "esq": [
+     "Perder 10 %",
+     "precisas de ganhar 11 %"
+    ],
+    "dir": [
+     "Perder 50 %",
+     "precisas de ganhar 100 %"
+    ],
+    "fala": "Começa por esta conta. Se perdes dez por cento da conta, precisas de ganhar onze por cento só para voltar ao início. Se perdes metade, precisas de duplicar o que sobra. As perdas grandes são muito difíceis de recuperar. Por isso o primeiro trabalho de um trader é manter as perdas pequenas."
+   },
+   "en": {
+    "titulo": "The maths of losing",
+    "esq": [
+     "Lose 10 %",
+     "you need 11 % to recover"
+    ],
+    "dir": [
+     "Lose 50 %",
+     "you need 100 % to recover"
+    ],
+    "fala": "Start with this sum. If you lose ten percent of the account, you need eleven percent just to get back to the start. If you lose half, you need to double what is left. Big losses are very hard to recover. That is why a trader's first job is keeping losses small."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "A regra do 1 %",
+    "itens": [
+     "Conta de 1000 · arriscas 10",
+     "Dez erros seguidos · conta continua viva",
+     "O stop decide, não a emoção"
+    ],
+    "fala": "Uma regra usada por muita gente é arriscar no máximo um por cento da conta em cada operação. Numa conta simulada de mil, isso são dez. Mesmo com dez erros seguidos, a conta continua viva e tu continuas a aprender. E o valor é decidido antes de entrar, pelo stop, não pela emoção do momento."
+   },
+   "en": {
+    "titulo": "The 1 % rule",
+    "itens": [
+     "1000 account · you risk 10",
+     "Ten losses in a row · account still alive",
+     "The stop decides, not emotion"
+    ],
+    "fala": "A rule many people use is to risk at most one percent of the account on each trade. On a simulated account of one thousand, that is ten. Even with ten losses in a row, the account stays alive and you keep learning. And the amount is decided before entering, by the stop, not by the emotion of the moment."
+   }
+  },
+  {
+   "tipo": "grafico",
+   "pt": {
+    "titulo": "Primeiro o stop, depois o alvo",
+    "fala": "Vê como se monta uma operação de estudo. Primeiro decides onde a tua ideia está errada. Esse é o stop, aqui abaixo do último fundo. Depois decides a entrada. Só no fim pensas no alvo. Se a distância até ao alvo não for maior do que a distância até ao stop, muitos traders nem entram."
+   },
+   "en": {
+    "titulo": "Stop first, then target",
+    "fala": "See how a study trade is built. First you decide where your idea is wrong. That is the stop, here below the last low. Then you decide the entry. Only at the end do you think about the target. If the distance to the target is not bigger than the distance to the stop, many traders do not even enter."
+   },
+   "seed": "a6-op",
+   "tendencia": [
+    0.4,
+    -0.3,
+    0.5,
+    -0.35,
+    0.4,
+    0.3
+   ],
+   "camadas": [
+    {
+     "tipo": "linha",
+     "nivel": 0.2,
+     "em": 1,
+     "rotulo": "Stop",
+     "cor": "#f87171"
+    },
+    {
+     "tipo": "linha",
+     "nivel": 0.45,
+     "em": 2,
+     "rotulo": "Entrada",
+     "cor": "#E9C46A"
+    },
+    {
+     "tipo": "linha",
+     "nivel": 0.92,
+     "em": 3,
+     "rotulo": "Alvo",
+     "cor": "#4ade80"
+    }
+   ]
+  },
+  {
+   "tipo": "grafico",
+   "pt": {
+    "titulo": "Stops que respiram com o mercado",
+    "fala": "Um stop demasiado perto é apanhado pelo ruído normal do mercado. Uma forma de o afastar com critério é olhar para a volatilidade. A faixa azul mostra o tamanho médio do movimento das últimas velas. Quando o mercado está agitado a faixa alarga, e o stop deve ficar mais longe. E se o stop fica mais longe, o lote tem de ser mais pequeno."
+   },
+   "en": {
+    "titulo": "Stops that breathe with the market",
+    "fala": "A stop that is too close gets hit by normal market noise. One way to place it further with criteria is to look at volatility. The blue band shows the average size of the move over the last candles. When the market is agitated the band widens, and the stop should be further away. And if the stop is further away, the lot has to be smaller."
+   },
+   "seed": "a6-atr",
+   "tendencia": [
+    0.2,
+    0.1,
+    0.3,
+    -0.2,
+    0.4
+   ],
+   "volatil": true,
+   "camadas": [
+    {
+     "tipo": "atr",
+     "em": 2,
+     "rotulo": "Volatilidade média (ATR)"
+    }
+   ]
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Calcular o lote em 3 passos",
+    "itens": [
+     "Quanto arrisco? 1 % da conta",
+     "Quantos pips até ao stop?",
+     "Lote = risco ÷ (pips × valor do pip)"
+    ],
+    "fala": "Agora a conta que te protege. Passo um, quanto arriscas, por exemplo um por cento. Passo dois, quantos pips há entre a entrada e o stop. Passo três, divides o risco pela distância em pips vezes o valor de cada pip. O resultado é o tamanho do lote. Repara que o lote é a última coisa a decidir, não a primeira."
+   },
+   "en": {
+    "titulo": "Sizing the lot in 3 steps",
+    "itens": [
+     "How much do I risk? 1 % of the account",
+     "How many pips to the stop?",
+     "Lot = risk ÷ (pips × pip value)"
+    ],
+    "fala": "Now the sum that protects you. Step one, how much you risk, for example one percent. Step two, how many pips there are between entry and stop. Step three, divide the risk by the distance in pips times the value of each pip. The result is the lot size. Notice the lot is the last thing you decide, not the first."
+   }
+  },
+  {
+   "tipo": "regra",
+   "pt": {
+    "titulo": "Exemplo em conta simulada",
+    "esq": [
+     "Risco 10",
+     "stop a 50 pips"
+    ],
+    "dir": [
+     "Lote",
+     "10 ÷ (50 × 1) = 0,20"
+    ],
+    "fala": "Um exemplo numa conta simulada, com números simples. Arriscas dez, o stop está a cinquenta pips e, neste exemplo, cada pip vale um por cada lote inteiro de referência. Dez a dividir por cinquenta dá zero vírgula dois. Atenção que o valor do pip muda de mercado para mercado, por isso confirma sempre na plataforma."
+   },
+   "en": {
+    "titulo": "Example on a simulated account",
+    "esq": [
+     "Risk 10",
+     "stop at 50 pips"
+    ],
+    "dir": [
+     "Lot",
+     "10 ÷ (50 × 1) = 0.20"
+    ],
+    "fala": "An example on a simulated account, with simple numbers. You risk ten, the stop is fifty pips away and, in this example, each pip is worth one per reference lot. Ten divided by fifty gives zero point two. Be careful, the pip value changes from market to market, so always check it on the platform."
+   }
+  },
+  {
+   "tipo": "ferramenta",
+   "pt": {
+    "titulo": "Praticar sem arriscar",
+    "itens": [
+     "Conta simulada no WebTrader",
+     "Define stop antes de entrar",
+     "Regista cada operação"
+    ],
+    "fala": "Onde praticar? No WebTrader da casa, com a conta simulada. Antes de qualquer entrada, define o stop e confirma que o lote respeita o teu risco. E regista cada operação, mesmo as que correm mal. Daqui a umas aulas vais usar a IA para rever esse diário e encontrar padrões nos teus erros."
+   },
+   "en": {
+    "titulo": "Practise without risk",
+    "itens": [
+     "Simulated account in the WebTrader",
+     "Set the stop before entering",
+     "Log every trade"
+    ],
+    "fala": "Where to practise? In the house WebTrader, with the simulated account. Before any entry, set the stop and check that the lot respects your risk. And log every trade, even the ones that go wrong. In a few lessons you will use AI to review that journal and find patterns in your mistakes."
+   },
+   "img": "app-webtrader.jpg"
+  },
+  {
+   "tipo": "fluxo",
+   "pt": {
+    "titulo": "O risco na rede MTM",
+    "nos": [
+     "Plano",
+     "Stop",
+     "Lote",
+     "Painel"
+    ],
+    "fala": "Na rede, o risco segue sempre o mesmo caminho. Primeiro o plano, depois o stop, depois o lote, e por fim o registo no painel. Os agentes podem calcular e lembrar-te dos números, mas a regra é tua. Uma boa gestão de risco é aquilo que te deixa continuar a aprender amanhã."
+   },
+   "en": {
+    "titulo": "Risk in the MTM network",
+    "nos": [
+     "Plan",
+     "Stop",
+     "Lot",
+     "Panel"
+    ],
+    "fala": "In the network, risk always follows the same path. First the plan, then the stop, then the lot, and finally the record in the panel. The agents can calculate and remind you of the numbers, but the rule is yours. Good risk management is what lets you keep learning tomorrow."
+   }
+  },
+  {
+   "tipo": "exercicio",
+   "pt": {
+    "titulo": "Exercício de hoje",
+    "itens": [
+     "Escolhe o teu risco por operação",
+     "Calcula o lote de 3 exemplos",
+     "Publica no chat a tua regra"
+    ],
+    "fala": "O teu exercício tem três passos. Um, escolhe o teu risco máximo por operação e escreve-o. Dois, abre três gráficos diferentes no WebTrader e calcula o lote para cada um, a partir do stop. Três, publica no chat a tua regra de risco numa frase. Ela vai acompanhar-te até ao fim do curso."
+   },
+   "en": {
+    "titulo": "Today's exercise",
+    "itens": [
+     "Choose your risk per trade",
+     "Size the lot for 3 examples",
+     "Post your rule in the chat"
+    ],
+    "fala": "Your exercise has three steps. One, choose your maximum risk per trade and write it down. Two, open three different charts in the WebTrader and size the lot for each one, from the stop. Three, post your risk rule in one sentence in the chat. It will stay with you until the end of the course."
+   }
+  },
+  {
+   "tipo": "fecho",
+   "pt": {
+    "titulo": "Próximo módulo",
+    "sub": "Indicadores sem mistério",
+    "fala": "Acabaste o primeiro módulo. A partir de amanhã entramos nos indicadores, e vais perceber o que há por dentro de uma média móvel, do RSI e do ATR. Eu sou a AIDA, mentora IA da MoreThanMoney. Conteúdo educativo, não é consultoria financeira."
+   },
+   "en": {
+    "titulo": "Next module",
+    "sub": "Indicators without mystery",
+    "fala": "You have finished the first module. From tomorrow we move into indicators, and you will understand what is inside a moving average, the RSI and the ATR. I am AIDA, AI mentor of MoreThanMoney. Educational content, not financial advice."
+   }
+  }
+ ]
+}

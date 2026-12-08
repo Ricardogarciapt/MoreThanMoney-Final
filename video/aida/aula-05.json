@@ -1,0 +1,307 @@
+{
+ "aula": 5,
+ "kicker": {
+  "pt": "Mentora IA · AIDA · Aula 5",
+  "en": "AI mentor · AIDA · Lesson 5"
+ },
+ "rodape": {
+  "pt": "AIDA · mentora IA (criada com inteligência artificial) · Conteúdo educativo, não é consultoria financeira",
+  "en": "AIDA · AI mentor (made with artificial intelligence) · Educational content, not financial advice"
+ },
+ "cenas": [
+  {
+   "tipo": "abertura",
+   "pt": {
+    "titulo": "Aula 5 · velas e tendência",
+    "sub": "Módulo 1 · a rede e o mercado",
+    "fala": "Olá, sou a AIDA, a mentora IA da MoreThanMoney. Ontem viste o que faz o preço mexer. Hoje aprendes a ler o que ele deixa escrito no gráfico. Velas, estrutura e tendência. No fim desta aula vais olhar para um gráfico do ouro e conseguir dizer, com calma, em que fase está o mercado."
+   },
+   "en": {
+    "titulo": "Lesson 5 · candles and trend",
+    "sub": "Module 1 · the network and the market",
+    "fala": "Hi, I am AIDA, the AI mentor of MoreThanMoney. Yesterday you saw what makes price move. Today you learn to read what it leaves written on the chart. Candles, structure and trend. By the end of this lesson you will look at a gold chart and calmly say which phase the market is in."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Hoje vais aprender",
+    "itens": [
+     "As quatro partes de uma vela",
+     "Topos e fundos: a estrutura",
+     "Tendência, lateral e quebra"
+    ],
+    "fala": "São três passos. Primeiro, as quatro partes de uma vela e o que cada uma conta. Depois, os topos e os fundos, que formam a estrutura do mercado. E no fim, como distinguir uma tendência de um mercado lateral, e o que é uma quebra de estrutura."
+   },
+   "en": {
+    "titulo": "Today you will learn",
+    "itens": [
+     "The four parts of a candle",
+     "Highs and lows: the structure",
+     "Trend, range and break"
+    ],
+    "fala": "There are three steps. First, the four parts of a candle and what each one tells you. Then, the highs and lows that form market structure. And finally, how to tell a trend from a sideways market, and what a break of structure is."
+   }
+  },
+  {
+   "tipo": "lista",
+   "pt": {
+    "titulo": "Uma vela conta uma história",
+    "itens": [
+     "Abertura · onde começou",
+     "Fecho · onde acabou",
+     "Máximo e mínimo · até onde foi"
+    ],
+    "fala": "Cada vela resume um período, por exemplo quinze minutos. Tem um preço de abertura, onde começou, e um de fecho, onde acabou. O corpo da vela fica entre os dois. As linhas finas, chamadas sombras, mostram até onde o preço foi, o máximo e o mínimo. Uma sombra longa diz que alguém empurrou o preço de volta."
+   },
+   "en": {
+    "titulo": "A candle tells a story",
+    "itens": [
+     "Open · where it started",
+     "Close · where it ended",
+     "High and low · how far it went"
+    ],
+    "fala": "Each candle sums up a period, for example fifteen minutes. It has an opening price, where it started, and a closing price, where it ended. The body of the candle sits between the two. The thin lines, called wicks, show how far price went, the high and the low. A long wick says someone pushed price back."
+   }
+  },
+  {
+   "tipo": "grafico",
+   "pt": {
+    "titulo": "Tendência de alta: topos e fundos mais altos",
+    "fala": "Agora junta muitas velas. Numa tendência de alta, cada fundo fica acima do fundo anterior, e cada topo também. É como uma escada a subir. Enquanto esta sequência se mantém, a estrutura é de alta. A seta mostra um fundo mais alto, o sítio onde muitos traders esperam por uma continuação."
+   },
+   "en": {
+    "titulo": "Uptrend: higher highs and higher lows",
+    "fala": "Now put many candles together. In an uptrend, each low sits above the previous low, and each high does too. It is like a staircase going up. While this sequence holds, the structure is bullish. The arrow shows a higher low, the place where many traders wait for a continuation."
+   },
+   "seed": "a5-alta",
+   "tendencia": [
+    0.6,
+    -0.35,
+    0.65,
+    -0.3,
+    0.7,
+    -0.25,
+    0.6
+   ],
+   "camadas": [
+    {
+     "tipo": "seta",
+     "vela": 0.55,
+     "dir": "cima",
+     "em": 2,
+     "rotulo": "Fundo mais alto"
+    }
+   ]
+  },
+  {
+   "tipo": "grafico",
+   "pt": {
+    "titulo": "Tendência de baixa: o espelho",
+    "fala": "A tendência de baixa é o espelho. Topos cada vez mais baixos e fundos cada vez mais baixos. Uma escada a descer. Repara que o mercado nunca se move em linha reta. Mesmo numa queda forte há subidas pelo caminho. O que interessa é a sequência de topos e fundos, não uma vela isolada."
+   },
+   "en": {
+    "titulo": "Downtrend: the mirror",
+    "fala": "The downtrend is the mirror. Lower highs and lower lows. A staircase going down. Notice that the market never moves in a straight line. Even in a strong fall there are rallies along the way. What matters is the sequence of highs and lows, not a single candle."
+   },
+   "seed": "a5-baixa",
+   "tendencia": [
+    -0.6,
+    0.35,
+    -0.65,
+    0.3,
+    -0.7,
+    0.3,
+    -0.55
+   ],
+   "camadas": [
+    {
+     "tipo": "seta",
+     "vela": 0.5,
+     "dir": "baixo",
+     "em": 1,
+     "rotulo": "Topo mais baixo"
+    }
+   ]
+  },
+  {
+   "tipo": "grafico",
+   "pt": {
+    "titulo": "Lateral: o mercado a respirar",
+    "fala": "E há momentos em que não há escada nenhuma. O preço anda entre um teto e um chão, para cima e para baixo. É o mercado lateral. Aqui, seguir a tendência não funciona, porque ela não existe. Muitos traders preferem esperar que o preço saia desta caixa antes de fazer alguma coisa."
+   },
+   "en": {
+    "titulo": "Range: the market breathing",
+    "fala": "And there are moments with no staircase at all. Price moves between a ceiling and a floor, up and down. That is a sideways market. Here, following the trend does not work, because there is none. Many traders prefer to wait for price to leave this box before doing anything."
+   },
+   "seed": "a5-lateral",
+   "tendencia": [
+    0.5,
+    -0.5,
+    0.5,
+    -0.5,
+    0.5,
+    -0.5
+   ],
+   "camadas": [
+    {
+     "tipo": "linha",
+     "nivel": 0.88,
+     "em": 1,
+     "rotulo": "Teto",
+     "cor": "#f87171"
+    },
+    {
+     "tipo": "linha",
+     "nivel": 0.12,
+     "em": 1,
+     "rotulo": "Chão",
+     "cor": "#4ade80",
+     "atraso": 1.2
+    }
+   ]
+  },
+  {
+   "tipo": "grafico",
+   "pt": {
+    "titulo": "Quebra de estrutura",
+    "fala": "A parte mais interessante é quando a estrutura muda. Imagina uma tendência de alta. Se o preço desce e fecha abaixo do último fundo mais alto, a escada partiu-se. A isso chama-se quebra de estrutura. Não quer dizer que vá cair sempre, mas é um aviso de que o equilíbrio mudou e merece atenção."
+   },
+   "en": {
+    "titulo": "Break of structure",
+    "fala": "The most interesting part is when structure changes. Picture an uptrend. If price drops and closes below the last higher low, the staircase has broken. That is called a break of structure. It does not mean it will always fall, but it is a warning that the balance has shifted and deserves attention."
+   },
+   "seed": "a5-quebra",
+   "tendencia": [
+    0.6,
+    -0.3,
+    0.6,
+    -0.3,
+    0.5,
+    -1.0,
+    -0.4
+   ],
+   "camadas": [
+    {
+     "tipo": "linha",
+     "nivel": 0.42,
+     "em": 1,
+     "rotulo": "Último fundo",
+     "cor": "#E9C46A"
+    },
+    {
+     "tipo": "seta",
+     "vela": 0.8,
+     "dir": "baixo",
+     "em": 2,
+     "rotulo": "Quebra"
+    }
+   ]
+  },
+  {
+   "tipo": "regra",
+   "pt": {
+    "titulo": "Tempo maior manda",
+    "esq": [
+     "Gráfico diário",
+     "define a direção"
+    ],
+    "dir": [
+     "15 minutos",
+     "afina a entrada"
+    ],
+    "fala": "Uma regra prática. O tempo de gráfico maior manda no menor. Se o diário está em tendência de alta e o gráfico de quinze minutos mostra uma descida, essa descida pode ser só um degrau da escada maior. Olha sempre primeiro para o quadro grande e só depois para o detalhe."
+   },
+   "en": {
+    "titulo": "The bigger timeframe rules",
+    "esq": [
+     "Daily chart",
+     "sets the direction"
+    ],
+    "dir": [
+     "15 minutes",
+     "fine tunes the entry"
+    ],
+    "fala": "A practical rule. The bigger timeframe rules the smaller one. If the daily chart is in an uptrend and the fifteen minute chart shows a drop, that drop may just be one step of the bigger staircase. Always look at the big picture first and only then at the detail."
+   }
+  },
+  {
+   "tipo": "ferramenta",
+   "pt": {
+    "titulo": "Treinar no WebTrader",
+    "itens": [
+     "Abre o diário do ouro",
+     "Liga os topos e fundos",
+     "Desce para 1 hora e compara"
+    ],
+    "fala": "Vamos treinar. No WebTrader, abre o ouro no gráfico diário. Desenha linhas a ligar os principais topos e fundos e decide se vês alta, baixa ou lateral. Depois desce para uma hora e compara. Vais ver que dentro de uma tendência grande há pequenas tendências ao contrário."
+   },
+   "en": {
+    "titulo": "Practise in the WebTrader",
+    "itens": [
+     "Open gold on the daily",
+     "Connect highs and lows",
+     "Drop to 1 hour and compare"
+    ],
+    "fala": "Let us practise. In the WebTrader, open gold on the daily chart. Draw lines connecting the main highs and lows and decide whether you see up, down or sideways. Then drop to one hour and compare. You will see that inside a big trend there are small trends going the other way."
+   },
+   "img": "app-webtrader.jpg"
+  },
+  {
+   "tipo": "ferramenta",
+   "pt": {
+    "titulo": "O Scanner lê a estrutura contigo",
+    "itens": [
+     "Marca a tendência dominante",
+     "Mostra zonas importantes",
+     "Tu confirmas no gráfico"
+    ],
+    "fala": "O Scanner da casa faz parte deste trabalho por ti. Marca a tendência dominante e as zonas importantes, para não começares do zero. Mas lembra-te da regra da rede. A ferramenta mostra e organiza, és tu quem confirma no gráfico e decide."
+   },
+   "en": {
+    "titulo": "The Scanner reads structure with you",
+    "itens": [
+     "Marks the dominant trend",
+     "Shows key zones",
+     "You confirm on the chart"
+    ],
+    "fala": "The house Scanner does part of this work for you. It marks the dominant trend and the key zones, so you do not start from zero. But remember the network rule. The tool shows and organises, you are the one who confirms on the chart and decides."
+   },
+   "img": "app-scanner.jpg"
+  },
+  {
+   "tipo": "exercicio",
+   "pt": {
+    "titulo": "Exercício de hoje",
+    "itens": [
+     "Classifica o ouro no diário",
+     "Encontra uma quebra de estrutura",
+     "Partilha no chat com a tua leitura"
+    ],
+    "fala": "O teu exercício tem três passos. Um, classifica o ouro no gráfico diário como alta, baixa ou lateral. Dois, procura nos últimos dias uma quebra de estrutura num gráfico de uma hora. Três, partilha o print no chat com a tua leitura, e lê a de outra pessoa."
+   },
+   "en": {
+    "titulo": "Today's exercise",
+    "itens": [
+     "Classify gold on the daily",
+     "Find a break of structure",
+     "Share in the chat with your reading"
+    ],
+    "fala": "Your exercise has three steps. One, classify gold on the daily chart as up, down or sideways. Two, look for a break of structure on a one hour chart over the last few days. Three, share the screenshot in the chat with your reading, and read someone else's."
+   }
+  },
+  {
+   "tipo": "fecho",
+   "pt": {
+    "titulo": "Próxima aula",
+    "sub": "Risco primeiro · lote e stop",
+    "fala": "Amanhã, na aula seis, falamos da coisa mais importante de todas. Risco. Vais aprender a calcular o tamanho da posição e a pôr o stop antes de pensar no lucro. Eu sou a AIDA, mentora IA da MoreThanMoney. Conteúdo educativo, não é consultoria financeira."
+   },
+   "en": {
+    "titulo": "Next lesson",
+    "sub": "Risk first · lot and stop",
+    "fala": "Tomorrow, in lesson six, we talk about the most important thing of all. Risk. You will learn to calculate position size and place the stop before thinking about profit. I am AIDA, AI mentor of MoreThanMoney. Educational content, not financial advice."
+   }
+  }
+ ]
+}

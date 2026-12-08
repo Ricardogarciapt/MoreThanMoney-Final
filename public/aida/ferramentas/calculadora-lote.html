@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora de lote · AIDA</title>
+<style>
+body{margin:0;background:#050810;color:#e8e9ee;font-family:Inter,system-ui,Arial,sans-serif;display:flex;justify-content:center;padding:28px 16px}
+.c{max-width:460px;width:100%}
+.k{color:#D2A63C;letter-spacing:2px;font-size:12px;font-weight:700;text-transform:uppercase}
+h1{font-size:26px;margin:6px 0 4px;color:#fff}p.s{color:#9aa0ab;font-size:14px;margin:0 0 18px}
+label{display:block;font-size:13px;color:#cfd3dc;margin:14px 0 6px}
+input{width:100%;box-sizing:border-box;background:#0d1220;border:1px solid #2a3142;border-radius:10px;color:#fff;font-size:18px;padding:12px}
+input:focus{outline:none;border-color:#D2A63C}
+.r{margin-top:22px;border:1px solid #D2A63C;border-radius:14px;padding:16px;background:rgba(210,166,60,.08)}
+.r b{display:block;font-size:34px;color:#E9C46A}.r span{color:#cfd3dc;font-size:14px}
+.n{font-size:12px;color:#7d8597;margin-top:18px;line-height:1.5}
+.l{float:right;color:#D2A63C;font-size:13px;text-decoration:none;border:1px solid #2a3142;border-radius:8px;padding:4px 8px}
+</style></head><body><div class="c">
+<a class="l" id="tr" href="#"></a>
+<div class="k" id="k"></div><h1 id="h"></h1><p class="s" id="s"></p>
+<label id="l1"></label><input id="conta" type="number" inputmode="decimal" value="1000">
+<label id="l2"></label><input id="risco" type="number" inputmode="decimal" value="1" step="0.1">
+<label id="l3"></label><input id="pips" type="number" inputmode="decimal" value="50">
+<label id="l4"></label><input id="vpip" type="number" inputmode="decimal" value="10">
+<div class="r"><span id="r1"></span><b id="lote">0,20</b><span id="r2"></span></div>
+<p class="n" id="n"></p>
+</div>
+<script>
+const en=new URLSearchParams(location.search).get('lang')==='en'
+const T=en?{k:'AIDA · AI mentor · Lesson 6',h:'Lot size calculator',s:'Risk first: the lot is the last thing you decide.',l1:'Account balance',l2:'Risk per trade (%)',l3:'Stop distance (pips)',l4:'Pip value per 1 standard lot (check your platform)',r1:'Lot size',r2:'Amount at risk: ',n:'Educational content, not financial advice. Pip value changes from market to market and broker to broker: always confirm it on the platform and practise on a simulated account.',tr:'PT'}
+:{k:'AIDA · Mentora IA · Aula 6',h:'Calculadora de lote',s:'Risco primeiro: o lote é a última coisa a decidir.',l1:'Saldo da conta',l2:'Risco por operação (%)',l3:'Distância do stop (pips)',l4:'Valor do pip por 1 lote padrão (confirma na plataforma)',r1:'Tamanho do lote',r2:'Valor em risco: ',n:'Conteúdo educativo, não é consultoria financeira. O valor do pip muda de mercado para mercado e de corretora para corretora: confirma-o sempre na plataforma e pratica em conta simulada.',tr:'EN'}
+for(const k in T){const e=document.getElementById(k);if(e)e.textContent=T[k]}
+document.documentElement.lang=en?'en':'pt'
+document.getElementById('tr').href='?lang='+(en?'pt':'en')
+const f=(x,d)=>x.toLocaleString(en?'en-GB':'pt-PT',{minimumFractionDigits:d,maximumFractionDigits:d})
+function calc(){const c=+conta.value,r=+risco.value,p=+pips.value,v=+vpip.value
+const risk=c*r/100,lot=p>0&&v>0?risk/(p*v):0
+document.getElementById('lote').textContent=f(Math.floor(lot*100)/100,2)
+document.getElementById('r2').textContent=T.r2+f(risk,2)}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));calc()
+</script></body></html>
