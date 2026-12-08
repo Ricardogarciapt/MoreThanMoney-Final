@@ -14,7 +14,7 @@
  *  4. SAÍDAS PASSAM SEMPRE. Rota em pausa, filtros ou máximo de abertas só impedem ABRIR.
  */
 import {
-  calcularLote, chaveEvento, clientIdDaCopia, decidirSimboloDestino, distanciaDoSl, mapearSimbolo, motivoFiltro, pctDoEvento,
+  ajustarStopsAoPreco, calcularLote, chaveEvento, clientIdDaCopia, decidirSimboloDestino, distanciaDoSl, mapearSimbolo, motivoFiltro, pctDoEvento,
   planoParcial, precoDeReferencia, REGRA_POR_OMISSAO, stopsNoDestino, type LeituraSimbolosDestino,
 } from './calculo'
 import { modoEfectivo, type Interruptores } from './regras'
@@ -368,10 +368,29 @@ async function modificar(ev: EventoCopia, rota: RotaCopia, copia: CopiaPosicao, 
   }
   if (!copia.destino_posicao_id) return { resultado: 'saltado', acaoPretendida: nada('cópia sem posição no destino'), modo }
   if (!podeEscrever(op)) return { resultado: 'erro', acaoPretendida: acao, erro: KILL, repetir: true, modo }
+  // 08/12: o SL ancorado à entrada da cópia pode já estar do lado errado do preço da corretora
+  // («Invalid stops»). Lê-se o preço do destino e decide-se: enviar, usar o nível da mestre ou fechar.
+  const ctx = escritor && copia.destino_simbolo ? await escritor.contexto(copia.destino_simbolo, direcao).catch(() => null) : null
+  const ajuste = ajustarStopsAoPreco({ direcao, sl: stops.sl, tp: stops.tp, slMestre: num(p.sl), bid: ctx?.bid ?? null, ask: ctx?.ask ?? null })
+  if (ajuste.acao === 'fechar') {
+    const acaoFecho: AcaoDestino = { tipo: 'fechar', posicao: copia.destino_posicao_id }
+    const pedidoFecho = { ...pedido, ...acaoFecho, motivo: ajuste.motivo, bid: ctx?.bid ?? null, ask: ctx?.ask ?? null }
+    try {
+      const { ms } = await cronometrar(() => escritor!.fechar(copia.destino_posicao_id!, null))
+      await loja.atualizarCopia(copia.id, { estado: 'fechada', fechado_pct: 1 })
+      await registar(op, { rota, ev, tipo: 'fechar', modo, estado: 'ok', pedido: pedidoFecho, latenciaCorretoraMs: ms })
+      return { resultado: 'ok', acaoPretendida: acaoFecho, acaoReal: { fechado: 'tudo', motivo: ajuste.motivo, latenciaMs: ms }, modo }
+    } catch (e) {
+      await registar(op, { rota, ev, tipo: 'fechar', modo, estado: 'erro', pedido: pedidoFecho, erro: e instanceof Error ? e.message : String(e) })
+      throw e
+    }
+  }
+  const slEnviar = ajuste.sl
+  const pedidoFinal = ajuste.nota ? { ...pedido, sl: slEnviar, nota: ajuste.nota } : pedido
   try {
-    const { ms } = await cronometrar(() => escritor!.modificar(copia.destino_posicao_id!, stops.sl, stops.tp))
-    await registar(op, { rota, ev, tipo: 'modificar', modo, estado: 'ok', pedido, latenciaCorretoraMs: ms })
-    return { resultado: 'ok', acaoPretendida: acao, acaoReal: { sl: stops.sl, tp: stops.tp, latenciaMs: ms }, modo }
+    const { ms } = await cronometrar(() => escritor!.modificar(copia.destino_posicao_id!, slEnviar, stops.tp))
+    await registar(op, { rota, ev, tipo: 'modificar', modo, estado: 'ok', pedido: pedidoFinal, latenciaCorretoraMs: ms })
+    return { resultado: 'ok', acaoPretendida: acao, acaoReal: { sl: slEnviar, tp: stops.tp, latenciaMs: ms }, modo }
   } catch (e) {
     await registar(op, { rota, ev, tipo: 'modificar', modo, estado: 'erro', pedido, erro: e instanceof Error ? e.message : String(e) })
     throw e

@@ -431,3 +431,37 @@ export function precoDeReferencia(ctx: Pick<ContextoDestino, 'bid' | 'ask'>, dir
   const v = direcao === 'buy' ? ctx.ask : ctx.bid
   return v != null && v > 0 ? v : null
 }
+
+/**
+ * SL DA MODIFICAÇÃO CONTRA O PREÇO DA CORRETORA (dono, 08/12). O SL que se envia ao destino é a
+ * distância da mestre aplicada à entrada REAL da cópia (`stopsNoDestino`). Quando a cópia entrou a
+ * um preço diferente e o trailing da mestre é curto, esse SL cai do lado errado do preço da
+ * corretora e a ordem é recusada («Invalid stops»): a cópia ficava com o SL antigo e saía muito
+ * depois da mestre, a pior preço. Regra:
+ *   1. SL ainda válido no preço do destino → envia-se como está;
+ *   2. já ultrapassado → tenta-se o nível ABSOLUTO da mestre, se esse ainda for válido;
+ *   3. os dois ultrapassados → a mestre já estaria fora: fecha-se a cópia a mercado.
+ * Sem preço do destino não se decide nada (envia-se como antes).
+ */
+export type AjusteStops =
+  | { acao: 'modificar'; sl: number | null; tp: number | null; nota?: string }
+  | { acao: 'fechar'; motivo: string }
+
+export function ajustarStopsAoPreco(p: {
+  direcao: Direcao
+  sl: number | null
+  tp: number | null
+  slMestre: number | null
+  bid: number | null
+  ask: number | null
+}): AjusteStops {
+  // Um SL de compra dispara no bid; um de venda, no ask.
+  const ref = p.direcao === 'buy' ? p.bid : p.ask
+  if (p.sl == null || ref == null || !(ref > 0)) return { acao: 'modificar', sl: p.sl, tp: p.tp }
+  const ultrapassado = (sl: number) => (p.direcao === 'buy' ? sl >= ref : sl <= ref)
+  if (!ultrapassado(p.sl)) return { acao: 'modificar', sl: p.sl, tp: p.tp }
+  if (p.slMestre != null && p.slMestre > 0 && !ultrapassado(p.slMestre)) {
+    return { acao: 'modificar', sl: p.slMestre, tp: p.tp, nota: `SL ancorado (${p.sl}) já ultrapassado no destino (${ref}); usado o nível da mestre` }
+  }
+  return { acao: 'fechar', motivo: `SL da mestre já ultrapassado no preço da corretora (${ref}): fecha com a mestre` }
+}

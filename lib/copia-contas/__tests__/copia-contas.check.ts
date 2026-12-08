@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict'
 import {
   calcularLote, chaveEvento, clientIdDaCopia, decidirSimboloDestino, mapearSimbolo, motivoFiltro, pctDoEvento, planoParcial,
-  stopsNoDestino,
+  ajustarStopsAoPreco, stopsNoDestino,
 } from '../calculo'
 import { colapsarModificacoes, diffPosicoes, proximaSondagemMs, proximaTentativa, reconciliarArranque } from '../diff'
 import { processarEventoCopia, type EscritorDestino, type LojaCopia } from '../motor'
@@ -486,6 +486,22 @@ caso('live: leitura nula do destino num parcial → repetir, nada concluído', a
   assert.equal([...copias.values()][0].estado, 'aberta')
   assert.equal([...copias.values()][0].fechado_pct, 0)
 })
+
+casos.push(t('SL da modificação contra o preço da corretora (08/12, «Invalid stops»)', () => {
+  // venda do Ivo a 08/12 08:28: entrada 3778,42 (mestre 3784,78); SL ancorado 3773,10 com o ask a 3779
+  const a = ajustarStopsAoPreco({ direcao: 'sell', sl: 3773.1, tp: null, slMestre: 3779.48, bid: 3778.7, ask: 3779.0 })
+  assert.deepEqual(a, { acao: 'modificar', sl: 3779.48, tp: null, nota: a.acao === 'modificar' ? a.nota : undefined })
+  assert.ok(a.acao === 'modificar' && a.nota)
+  // os dois já ultrapassados → fecha
+  assert.equal(ajustarStopsAoPreco({ direcao: 'sell', sl: 3773.1, tp: null, slMestre: 3776.65, bid: 3780.8, ask: 3781.1 }).acao, 'fechar')
+  // compra: SL acima do bid → ultrapassado; nível da mestre válido
+  const b = ajustarStopsAoPreco({ direcao: 'buy', sl: 3790, tp: 3800, slMestre: 3780, bid: 3785, ask: 3785.3 })
+  assert.ok(b.acao === 'modificar' && b.sl === 3780 && b.tp === 3800)
+  // SL válido → igual
+  assert.deepEqual(ajustarStopsAoPreco({ direcao: 'buy', sl: 3780, tp: null, slMestre: 3781, bid: 3785, ask: 3785.3 }), { acao: 'modificar', sl: 3780, tp: null })
+  // sem preço → igual (não decide)
+  assert.deepEqual(ajustarStopsAoPreco({ direcao: 'sell', sl: 1, tp: null, slMestre: null, bid: null, ask: null }), { acao: 'modificar', sl: 1, tp: null })
+}))
 
 async function main() {
   for (const c of casos) {

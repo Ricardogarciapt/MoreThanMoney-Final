@@ -170,6 +170,17 @@ export function loteDaSubscricaoAuto(s: SubscricaoAuto, c: ContaAuto, opts: { lo
     const v = pos(s.lote_fixo ?? c.lote_valor) ?? 0.01
     return v <= 50 ? { ok: true, lote: { ...base, modo_lote: 'fixo', valor: v, origem: 'mtm-auto lote fixo' } } : { ok: false, motivo: 'lote fixo inválido' }
   }
+  /**
+   * PROPORCIONAL À MESTRE (dono, 08/12): a conta copia TODAS as trades da mestre, sinais e manuais,
+   * com o mesmo risco: lote = lote da mestre × equity da conta ÷ saldo da mestre (× multiplicador).
+   * Não precisa de SL na origem, ao contrário do risco % (que recusava as manuais sem SL).
+   */
+  if (modo === 'proportional' || modo === 'proporcional') {
+    const m = pos(modoSub ? s.multiplicador : c.multiplicador) ?? 1
+    return m <= 10
+      ? { ok: true, lote: { ...base, modo_lote: 'proporcional_saldo', valor: m, origem: 'mtm-auto proporcional à mestre' } }
+      : { ok: false, motivo: 'multiplicador proporcional inválido (0–10)' }
+  }
   const mult = pos(modoSub === 'multiplicador' ? s.multiplicador : c.multiplicador) ?? 1
   const risco = pos(s.risco_pct ?? c.risco_pct)
   if (!risco) return { ok: false, motivo: 'sem risco % na subscrição nem na conta' }

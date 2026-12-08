@@ -70,6 +70,15 @@ caso('MTM Auto: multiplicador multiplica o RISCO e o tecto manda', () => {
   assert.equal(f.ok && f.lote.valor, 0.05)
   assert.equal(loteDaSubscricaoAuto({ simbolos: ['XAUUSD'] }, { simbolos_permitidos: ['EURUSD'], risco_pct: 1 }).ok, false)
 })
+caso('MTM Auto: proporcional à mestre (08/12) → proporcional_saldo, sem precisar de SL', () => {
+  const c = loteDaSubscricaoAuto({}, { modo_lote: 'proportional', risco_pct: 1 })
+  assert.equal(c.ok && c.lote.modo_lote, 'proporcional_saldo')
+  assert.equal(c.ok && c.lote.valor, 1)
+  const s = loteDaSubscricaoAuto({ modo_risco: 'proporcional', multiplicador: 2 }, { modo_lote: 'risk_percent', risco_pct: 1 })
+  assert.equal(s.ok && s.lote.modo_lote, 'proporcional_saldo')
+  assert.equal(s.ok && s.lote.valor, 2)
+  assert.equal(loteDaSubscricaoAuto({ modo_risco: 'proporcional', multiplicador: 50 }, {}).ok, false)
+})
 caso('valor do tick → risco % certo num par com lucro noutra moeda (USDJPY numa conta USD)', () => {
   // tick 0,001 vale 0,6667 USD por lote (100 000 JPY × 0,001 / 150) → 1,0 de preço = 666,7 USD/lote
   const v = valorPorPrecoDoTick(0.6667, 0.001)
@@ -440,9 +449,14 @@ caso('motor: live abre com risco 1% (5 000 × 1% / (5 × 100) = 0,10), re-ancora
   assert.deepEqual(regs.map((x) => `${x.tipo}:${x.estado}${x.sufixo ? ':' + x.sufixo : ''}`), ['abrir:enviando', 'abrir:ok', 'modificar:ok:reancorar'])
   assert.ok((regs[1].latenciaCorretoraMs ?? -1) >= 0)
   assert.equal([...copias.values()][0].preco_destino, 2002.5)
-  // o BE da mestre (+2 pips) sobre a entrada REAL do cliente: 2002,5 + 0,2
+  // o BE da mestre (+2 pips) sobre a entrada REAL do cliente daria 2002,5 + 0,2 = 2002,7, mas o bid da
+  // corretora está a 2001: esse SL seria recusado («Invalid stops», 08/12) → vai o nível da mestre
   await processarEventoCopia(evt(2, 'modify', { symbol: 'XAUUSD', direcao: 'buy', preco: 2000, sl: 2000.2, tp: 2010 }), ROTA, loja, c.e, { interruptores: LIVE, ganchos: g })
-  assert.equal(c.log[2], 'modificar D1 sl=2002.7 tp=2012.5')
+  assert.equal(c.log[2], 'modificar D1 sl=2000.2 tp=2012.5')
+  // SL da mestre também acima do bid → fecha a cópia a mercado em vez de deixar o SL antigo
+  await processarEventoCopia(evt(3, 'modify', { symbol: 'XAUUSD', direcao: 'buy', preco: 2000, sl: 2001.2, tp: 2010 }), ROTA, loja, c.e, { interruptores: LIVE, ganchos: g })
+  assert.ok(c.log[3].startsWith('fechar D1'), c.log[3])
+  assert.equal([...copias.values()][0].estado, 'fechada')
 })
 caso('motor: a guarda de ABERTURA bloqueia abrir, mas nunca parciais/fechos de uma posição já aberta', async () => {
   const { loja } = lojaMem()
