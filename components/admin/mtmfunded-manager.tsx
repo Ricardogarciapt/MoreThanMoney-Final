@@ -7,8 +7,11 @@ import ContasDoUtilizador, { type NumerosLinha } from './contas-do-utilizador'
 import { fmtDinheiro, fmtFlutuante } from '@/lib/format/dinheiro'
 import {
   Loader2, Power, Trophy, Users, Wallet, AlertTriangle, Award,
-  Shield, RefreshCw, Mail, KeyRound, Ban, Check, Package, Plus, Banknote, ExternalLink,
+  Shield, RefreshCw, Mail, KeyRound, Ban, Check, Package, Plus, Banknote, ExternalLink, Trash2,
 } from 'lucide-react'
+import ModalApagarConta from '@/components/mtmfunded/modal-apagar-conta'
+import EtiquetasLigacao from '@/components/mtmfunded/etiquetas-ligacao'
+import type { Ligacao } from '@/lib/mtmfunded/ligacoes-contas'
 
 /**
  * Painel de admin do MTM Funded e dos torneios.
@@ -447,6 +450,8 @@ function Contas({ accao, ocupado, setAviso }: { accao: Accao; ocupado: string | 
   const [fResultado, setFResultado] = useState('')
   const [fGrupo, setFGrupo] = useState('')
   const [donoAberto, setDonoAberto] = useState<{ id: string; nome: string } | null>(null)
+  /** A conta que o admin pediu para apagar (o diálogo diz o que vai junto e o que bloqueia). */
+  const [apagarDe, setApagarDe] = useState<Record<string, unknown> | null>(null)
   // Os números vêm prontos do servidor (lib/mtmfunded/numeros-conta.ts) — os mesmos do WebTrader do
   // dono: saldo, equity, % sobre a equity e o estado com a pausa do admin. Nada se recalcula aqui.
   const num = (c: Record<string, unknown>) => (c.numeros ?? null) as NumerosLinha | null
@@ -460,7 +465,7 @@ function Contas({ accao, ocupado, setAviso }: { accao: Accao; ocupado: string | 
       const dono = c.dono as { nome?: string; email?: string; username?: string | null } | null
       const metricas = c.metricas as Record<string, unknown> | null
       if (q) {
-        const texto = [dono?.nome, dono?.email, dono?.username, c.mt5_login, c.servidor, c.id, c.etiqueta, (c.mestre as { rotulo?: string } | null)?.rotulo].map((v) => String(v ?? '').toLowerCase()).join(' ')
+        const texto = [dono?.nome, dono?.email, dono?.username, c.mt5_login, c.servidor, c.id, c.etiqueta, (c.mestre as { rotulo?: string } | null)?.rotulo, ...((c.ligacoes as Ligacao[] | null) ?? []).map((l) => l.rotulo)].map((v) => String(v ?? '').toLowerCase()).join(' ')
         if (!texto.includes(q)) return false
       }
       if (fTipo && tipoCurto(c.tipo as string, metricas) !== fTipo) return false
@@ -470,6 +475,8 @@ function Contas({ accao, ocupado, setAviso }: { accao: Accao; ocupado: string | 
       if (fGrupo === 'segue' && !num(c)?.segueEstrategia) return false
       if (fGrupo === 'clientes' && (num(c)?.contaCasa || num(c)?.contaReal || num(c)?.segueEstrategia || c.mestre)) return false
       if (fGrupo === 'mestres' && !c.mestre) return false
+      if (fGrupo === 'mestres_rota' && !c.mestreDeRota) return false
+      if (fGrupo === 'sem_ligacoes' && !(Array.isArray(c.ligacoes) && c.ligacoes.length === 0)) return false
       if (fMotor && (fMotor === 'sim' ? c.motor !== 'sim' : c.motor === 'sim')) return false
       if (fResultado) {
         const { pct } = saldoEPct(c)
@@ -490,6 +497,24 @@ function Contas({ accao, ocupado, setAviso }: { accao: Accao; ocupado: string | 
   return (
     <>
     {aberta && <ContaModal contaId={aberta} aoFechar={fecharModal} aoMudar={puxar} />}
+    {apagarDe && (() => {
+      const c = apagarDe
+      const n = num(c)
+      return (
+        <ModalApagarConta
+          conta={{
+            id: String(c.id), tipo: String(c.tipo ?? ''), login: (c.mt5_login as string) ?? null, servidor: (c.servidor as string) ?? null,
+            saldoInicial: c.saldo_inicial == null ? null : Number(c.saldo_inicial),
+            capital: n?.saldo ?? null, equity: n?.equity ?? null,
+            metricas: (c.metricas ?? {}) as Record<string, unknown>,
+            etiquetaDoDono: typeof c.etiqueta === 'string' && c.etiqueta ? c.etiqueta : null,
+          }}
+          onde="/admin (lista de contas MTM Funded)"
+          aoFechar={() => setApagarDe(null)}
+          aoApagar={() => { setApagarDe(null); setAviso('Conta apagada.'); puxar() }}
+        />
+      )
+    })()}
     {donoAberto && <ContasDoUtilizador userId={donoAberto.id} nome={donoAberto.nome} aoFechar={() => setDonoAberto(null)} aoAbrirConta={(id) => { setDonoAberto(null); setAberta(id) }} />}
     <div className="mb-3 flex flex-wrap items-center gap-2">
       <input
@@ -518,6 +543,8 @@ function Contas({ accao, ocupado, setAviso }: { accao: Accao; ocupado: string | 
         <option value="segue">Seguem uma estratégia</option>
         <option value="casa">Contas da casa</option>
         <option value="mestres">Mestres de estratégia (motor)</option>
+        <option value="mestres_rota">Mestres de rota (há contas a copiar)</option>
+        <option value="sem_ligacoes">Sem ligações (só WebTrader)</option>
       </select>
       <select value={fResultado} onChange={(e) => setFResultado(e.target.value)} className={seletor} aria-label="Resultado">
         <option value="">Qualquer resultado</option>
@@ -530,7 +557,7 @@ function Contas({ accao, ocupado, setAviso }: { accao: Accao; ocupado: string | 
           className="text-xs text-[#D2A63C] hover:underline">Limpar</button>
       )}
     </div>
-    <Tabela cabecalhos={['Dono', 'Tipo', 'Login', 'Servidor', 'Capital', 'Equity', 'Estado', 'Acções']}>
+    <Tabela cabecalhos={['Dono', 'Tipo', 'Login', 'Ligada a', 'Servidor', 'Capital', 'Equity', 'Estado', 'Acções']}>
       {visiveis.map((c) => {
         const dono = c.dono as { nome: string; email: string; username?: string | null } | null
         const pedido = c.pedido as { estado: string; erro?: string; tentativas: number } | null
@@ -560,6 +587,10 @@ function Contas({ accao, ocupado, setAviso }: { accao: Accao; ocupado: string | 
                 const m = c.mestre as { rotulo: string; modo: string }
                 return <p className="mt-0.5 font-sans"><span className="rounded bg-[#D2A63C]/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#E9C46A]" title={`Conta SIM da casa: o motor das mestres copia-a para os clientes (${m.modo}). Não é conta de cliente.`}>{m.rotulo}</span></p>
               })()}
+            </td>
+            <td className="max-w-[260px] px-3 py-2">
+              {/* A que sistema está ligada; «Mestre de rota» = há contas a copiar desta (apagar parte-lhes a cópia). */}
+              <EtiquetasLigacao ligacoes={c.ligacoes as Ligacao[] | null} />
             </td>
             <td className="px-3 py-2 text-xs text-gray-500">{(c.servidor as string) ?? '—'}</td>
             {(() => {
@@ -633,12 +664,17 @@ function Contas({ accao, ocupado, setAviso }: { accao: Accao; ocupado: string | 
                     <Ban className="h-3 w-3" />
                   </IconeBotao>
                 )}
+                <IconeBotao
+                  titulo={c.mestreDeRota || c.mestre ? 'Apagar a conta — ATENÇÃO: é mestre, há contas a copiar desta (o diálogo diz o que falta desligar primeiro)' : 'Apagar a conta (mostra antes o que vai junto)'}
+                  perigo ocupado={false} onClick={() => setApagarDe(c)}>
+                  <Trash2 className="h-3 w-3" />
+                </IconeBotao>
               </div>
             </td>
           </tr>
         )
       })}
-      {!visiveis.length && <tr><td colSpan={7} className="px-3 py-6 text-center text-sm text-gray-500">Sem contas.</td></tr>}
+      {!visiveis.length && <tr><td colSpan={9} className="px-3 py-6 text-center text-sm text-gray-500">Sem contas.</td></tr>}
     </Tabela>
     </>
   )
