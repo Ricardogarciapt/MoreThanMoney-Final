@@ -172,7 +172,7 @@ function Conteudo({ t }: { t: TraderBase }) {
    * (Buy Limit abaixo do Ask, Sell Limit acima do Bid; Stop ao contrário). O preço exato afina-se no
    * ticket ou arrastando a linha no gráfico.
    */
-  const { tipo: tipoOrdem, setTipo: setTipoOrdem, pips: distPips, setPips: setDistPips } = useTipoSimples()
+  const { tipo: tipoOrdem, setTipo: setTipoOrdem, pips: distPips, setPips: setDistPips, sl: slPips, tp: tpPips, setNivel } = useTipoSimples()
   const precoDoLado = (lado: "buy" | "sell"): number | null => {
     if (!preco) return null
     if (tipoOrdem === "mercado") return lado === "buy" ? preco.ask : preco.bid
@@ -181,7 +181,13 @@ function Conteudo({ t }: { t: TraderBase }) {
     return arredAosDigitos((lado === "buy" ? preco.ask : preco.bid) + afastar * d, s.digits)
   }
   const carregar = (lado: "buy" | "sell") => {
-    const tipo = tipoOrdem === "mercado" ? { tipo: "mercado" as const, entrada: null } : { tipo: tipoOrdem, entrada: precoDoLado(lado) }
+    const fixo = (n: number) => (n > 0 ? { modo: "pips" as const, valor: n } : null)
+    const tipo = tipoOrdem === "mercado"
+      // Ao voltar a Mercado, o SL/TP da pendente anterior não passa para a ordem a mercado.
+      ? { tipo: "mercado" as const, entrada: null, ...(k.r.tipo !== "mercado" ? { sl: null, tp: null, fixos: { sl: null, tp: null } } : {}) }
+      : { tipo: tipoOrdem, entrada: precoDoLado(lado), sl: null, tp: null, fixos: { sl: fixo(slPips), tp: fixo(tpPips) } }
+    // SL/TP de uma pendente (pedido do Ricardo, 09/12): em pips a partir da ENTRADA da pendente, já
+    // resolvidos para o lado certo pelo rascunho (fixos em pips). 0 = sem SL/TP. Afinam-se no ticket.
     if (umClique.ligado) {
       if (k.aEnviar || umClique.ocupado || envio) return
       k.set({ lado, visivel: true, ...tipo })
@@ -266,6 +272,19 @@ function Conteudo({ t }: { t: TraderBase }) {
           {k.erros.margem && <span className="text-rose-300"> · insuficiente</span>}
         </span>
       </div>
+      {tipoOrdem !== "mercado" && (
+        <div className="flex items-center gap-2 pb-1 text-[11.5px] text-zinc-400">
+          {([["sl", "SL", slPips], ["tp", "TP", tpPips]] as const).map(([campo, nome, v]) => (
+            <div key={campo} className="flex shrink-0 items-center rounded-md border border-[#2A2E39]" aria-label={`${nome} em pips a partir da entrada`}>
+              <span className={`pl-2 text-[11px] font-semibold ${campo === "sl" ? "text-rose-300" : "text-emerald-300"}`}>{nome}</span>
+              <button type="button" onClick={() => setNivel(campo, passoNivel(v, -1))} aria-label={`menos pips no ${nome}`} className="grid h-[30px] w-7 place-items-center text-zinc-300">−</button>
+              <span className="min-w-[52px] text-center font-mono text-[11.5px] text-zinc-100">{v > 0 ? `${v} pips` : "sem"}</span>
+              <button type="button" onClick={() => setNivel(campo, passoNivel(v, 1))} aria-label={`mais pips no ${nome}`} className="grid h-[30px] w-7 place-items-center text-zinc-300">+</button>
+            </div>
+          ))}
+          <span className="ml-auto truncate text-[10.5px] text-zinc-500">a contar da entrada</span>
+        </div>
+      )}
       <div className="grid grid-cols-[1fr_1.35fr_1fr] items-stretch gap-1.5">
         <button disabled={semPreco || ocupado} onClick={() => carregar("sell")} aria-label={`Vender${nomeTipo} ${t.volume} ${s.symbol}${umClique.ligado ? " (num clique)" : ""}`} className="flex min-h-[52px] flex-col items-center justify-center rounded-xl bg-[#F23645] px-1 text-white active:brightness-90 disabled:bg-white/[0.06] disabled:text-zinc-500">
           <span className="font-mono text-[15px] font-semibold leading-tight">{px(precoDoLado("sell"), s.digits)}</span>
@@ -415,21 +434,32 @@ function Conteudo({ t }: { t: TraderBase }) {
 
 const CHAVE_TIPO_SIMPLES = "mtmfunded_simples_tipo"
 /** Mercado/Limit/Stop e a distância em pips da barra de ordem do SIMPLE, guardados no dispositivo. */
+/** Degraus do SL/TP em pips no SIMPLE: 0 (sem) · 5 em 5 até 50 · 10 em 10 até 200 · 50 em 50. */
+function passoNivel(v: number, dir: 1 | -1): number {
+  const passo = (x: number) => (x < 50 ? 5 : x < 200 ? 10 : 50)
+  if (dir > 0) return Math.min(5000, v + passo(v))
+  return Math.max(0, v - passo(Math.max(0, v - 1)))
+}
+
 function useTipoSimples() {
   const [tipo, setTipoEstado] = useState<"mercado" | "limit" | "stop">("mercado")
   const [pips, setPipsEstado] = useState(10)
+  const [niveis, setNiveis] = useState<{ sl: number; tp: number }>({ sl: 0, tp: 0 })
   useEffect(() => {
     try {
-      const v = JSON.parse(localStorage.getItem(CHAVE_TIPO_SIMPLES) || "null") as { tipo?: string; pips?: number } | null
+      const v = JSON.parse(localStorage.getItem(CHAVE_TIPO_SIMPLES) || "null") as { tipo?: string; pips?: number; sl?: number; tp?: number } | null
       if (v?.tipo === "limit" || v?.tipo === "stop" || v?.tipo === "mercado") setTipoEstado(v.tipo)
       if (typeof v?.pips === "number" && v.pips >= 1 && v.pips <= 5000) setPipsEstado(Math.round(v.pips))
+      const ok = (x: unknown) => (typeof x === "number" && x >= 0 && x <= 5000 ? Math.round(x) : 0)
+      setNiveis({ sl: ok(v?.sl), tp: ok(v?.tp) })
     } catch { /* sem armazenamento */ }
   }, [])
-  const guardar = (t: string, p: number) => { try { localStorage.setItem(CHAVE_TIPO_SIMPLES, JSON.stringify({ tipo: t, pips: p })) } catch { /* ok */ } }
+  const guardar = (t: string, p: number, n: { sl: number; tp: number }) => { try { localStorage.setItem(CHAVE_TIPO_SIMPLES, JSON.stringify({ tipo: t, pips: p, ...n })) } catch { /* ok */ } }
   return {
-    tipo, pips,
-    setTipo: (t: "mercado" | "limit" | "stop") => { setTipoEstado(t); guardar(t, pips) },
-    setPips: (p: number) => { const n = Math.max(1, Math.min(5000, Math.round(p))); setPipsEstado(n); guardar(tipo, n) },
+    tipo, pips, sl: niveis.sl, tp: niveis.tp,
+    setTipo: (t: "mercado" | "limit" | "stop") => { setTipoEstado(t); guardar(t, pips, niveis) },
+    setPips: (p: number) => { const n = Math.max(1, Math.min(5000, Math.round(p))); setPipsEstado(n); guardar(tipo, n, niveis) },
+    setNivel: (campo: "sl" | "tp", v: number) => { const n = { ...niveis, [campo]: Math.max(0, Math.min(5000, Math.round(v))) }; setNiveis(n); guardar(tipo, pips, n) },
   }
 }
 
