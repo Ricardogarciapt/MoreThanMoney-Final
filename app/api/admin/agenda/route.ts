@@ -3,6 +3,7 @@ import { soGestao } from '@/lib/backoffice-sessao'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { minutosDoRelogio } from '@/lib/agenda/horas'
 import { avisarConvidado } from '@/lib/agenda/avisos'
+import { horasDoTipo, type TipoDeChamada } from '@/lib/agenda/servidor'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,15 +39,32 @@ export const GET = soGestao('bo.gestao_crm', async () => {
       const { google_refresh_token, ...resto } = a as Record<string, unknown>
       return { ...resto, google_ligado: Boolean(google_refresh_token) }
     }),
-    tipos: tipos ?? [],
+    tipos: await Promise.all((tipos ?? []).map(async (t) => ({ ...t, livres_14d: await livresEm14Dias(t as unknown as TipoDeChamada) }))),
     marcacoes: marcacoes ?? [],
   })
 })
 
+/**
+ * QUANTAS HORAS O VISITANTE VÊ, por assunto, nos próximos 14 dias. É o número que faltou a 9/12:
+ * o /agendar dizia «não há horas livres» e o painel não dava sinal nenhum (o anfitrião com horas
+ * estava desligado e o outro tinha uma janela de 15 minutos para chamadas de 30).
+ */
+async function livresEm14Dias(t: TipoDeChamada): Promise<number | null> {
+  if (!t.ativo) return null
+  try {
+    const de = new Date()
+    const r = await horasDoTipo(t, de, new Date(de.getTime() + 14 * 86_400_000))
+    return r.reduce((n, a) => n + a.horas.length, 0)
+  } catch {
+    return null
+  }
+}
+
 /** As janelas, validadas antes de tocarem na base. Uma janela ao contrário é uma agenda sem horas. */
-function janelasValidas(v: unknown): Array<{ dia: number; inicio: string; fim: string }> | { erro: string } {
+type JanelaGravada = { dia: number; inicio: string; fim: string; so_alto_valor?: true }
+function janelasValidas(v: unknown): JanelaGravada[] | { erro: string } {
   if (!Array.isArray(v)) return { erro: 'as janelas têm de ser uma lista' }
-  const out: Array<{ dia: number; inicio: string; fim: string }> = []
+  const out: JanelaGravada[] = []
   for (const j of v.slice(0, 40)) {
     const dia = Number((j as { dia?: unknown }).dia)
     const inicio = String((j as { inicio?: unknown }).inicio ?? '')
@@ -56,7 +74,8 @@ function janelasValidas(v: unknown): Array<{ dia: number; inicio: string; fim: s
     const b = minutosDoRelogio(fim)
     if (a == null || b == null) return { erro: `hora inválida em «${inicio}–${fim}» (usa HH:MM)` }
     if (b <= a) return { erro: `«${inicio}–${fim}» acaba antes de começar` }
-    out.push({ dia, inicio, fim })
+    // A marca «só fecho» tem de sobreviver à gravação: perdê-la abria a noite do Ricardo a todos.
+    out.push((j as { so_alto_valor?: unknown }).so_alto_valor === true ? { dia, inicio, fim, so_alto_valor: true } : { dia, inicio, fim })
   }
   return out
 }
