@@ -98,11 +98,17 @@ export async function GET(request: NextRequest) {
     // clientes. O painel mostra-as com o emblema «Mestre · <estratégia>» e tira-as dos «Clientes».
     const { lerMestresPorConta } = await import('@/lib/mestres/servidor/painel-leitura')
     const mestres = await lerMestresPorConta().catch(() => new Map())
+    // A que sistema está ligada cada conta, e se é MESTRE DE ROTA (há contas a copiar desta).
+    const { lerLigacoesDasContas } = await import('@/lib/mtmfunded/ligacoes-contas')
+    const ligacoes = await lerLigacoesDasContas(db, data.map((c) => ({ id: String(c.id), segue_estrategia: c.segue_estrategia }))).catch(() => null)
 
     return NextResponse.json({
       contas: data.map((c) => ({
         ...c,
         mestre: mestres.get(String(c.id)) ?? null,
+        ligacoes: ligacoes?.get(String(c.id))?.ligacoes ?? null,
+        mestreDeRota: ligacoes?.get(String(c.id))?.mestreDeRota ?? false,
+        rotasLive: ligacoes?.get(String(c.id))?.rotasLive ?? 0,
         dono: c.user_id ? nomes.get(c.user_id as string) ?? null : null,
         // A password NUNCA sai daqui. O admin vê que ela existe, não qual é: um painel que
         // a mostra é um painel que a deixa num screenshot, num ecrã partilhado, num print.

@@ -83,9 +83,13 @@ export default async function PaginaPainel({ variante }: { variante: VariantePai
   const { data: contas } = await db
     .from('mtm_trading_accounts')
     // `etiqueta` (113) = a etiqueta do DONO, a mesma coluna que o lápis do WebTrader grava.
-    .select('id, tipo, mt5_login, servidor, saldo_inicial, alavancagem, estado, metricas, quebrou_regra, quebrada_em, qrcode_url, etiqueta, created_at, motor, sim_saldo, sim_equity')
+    .select('id, tipo, mt5_login, servidor, saldo_inicial, alavancagem, estado, metricas, quebrou_regra, quebrada_em, qrcode_url, etiqueta, created_at, motor, sim_saldo, sim_equity, segue_estrategia')
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
+
+  // A que sistema está ligada cada conta (mestre de rota, cópia, T2T, app MTM Auto…).
+  const { lerLigacoesDasContas } = await import('@/lib/mtmfunded/ligacoes-contas')
+  const ligacoes = await lerLigacoesDasContas(db, (contas ?? []).map((c) => ({ id: String(c.id), segue_estrategia: c.segue_estrategia }))).catch(() => null)
 
   const { data: certificados } = await db
     .from('mtm_certificates')
@@ -165,6 +169,7 @@ export default async function PaginaPainel({ variante }: { variante: VariantePai
         etiquetaDoDono: etiquetaDaLinha(c),
         // Conta MESTRE de uma estratégia do MTM Auto: é da casa, não é para negociar aqui.
         mestre: ehContaMestre(c),
+        ...(ligacoes ? { ligacoes: ligacoes.get(String(c.id))?.ligacoes ?? [] } : {}),
       }))}
       certificados={(certificados ?? []).map((c) => ({
         codigo: c.codigo as string,
