@@ -22,6 +22,7 @@ export function sinalDoTrendShot(r: ResultadoTrendShot | null, symbol: string): 
     entrada: s.entrada,
     sl: s.sl,
     tp,
+    tps: s.tps.filter((_, k) => !u.tpTocado[k]),
     em: s.t,
     ativo: true,
   }

@@ -26,6 +26,7 @@ import { TF_VIZINHOS, buscarAntigas, buscarRecentes, fresco, lerDerivado, lerDis
 import type { VelaC } from "@/lib/webtrader/velas"
 import { AccaoCancelada, useUmClique } from "./um-clique"
 import { calcularTrendShot } from "@/lib/estudos/trendshot/motor"
+import { calcularDefy, type ResultadoDefy } from "@/lib/estudos/defy/motor"
 import { calcularRocketNova } from "@/lib/estudos/rocketnova/motor"
 import { calcularPremium } from "@/lib/estudos/premium-scanner/motor"
 import { focarPosicao, useFocoPosicao } from "./foco-posicao"
@@ -201,6 +202,10 @@ export default function GraficoLeve(props: GraficoProps & {
     /** Cada resultado novo (null ao desligar) — alimenta o «Usar este sinal». */
     aoCalcular?: (r: ResultadoTrendShot | null) => void
   } | null
+  /** DEFY calculada no gráfico, em qualquer activo (null/undefined = desligado) — lib/estudos/defy. */
+  defy?: {
+    aoCalcular?: (r: ResultadoDefy | null) => void
+  } | null
   /** RocketNova desenhado no gráfico (null/undefined = desligado) — lib/estudos/rocketnova. */
   rocketnova?: {
     aoCalcular?: (r: ResultadoRocketNova | null) => void
@@ -327,6 +332,11 @@ export default function GraficoLeve(props: GraficoProps & {
   const trendshotLigado = Boolean(props.trendshot)
   const aoCalcularTSRef = useRef(props.trendshot?.aoCalcular)
   aoCalcularTSRef.current = props.trendshot?.aoCalcular
+  const dfRef = useRef<import("@/lib/estudos/defy/lightweight").DefyLW | null>(null)
+  const [dfPronto, setDfPronto] = useState(false)
+  const defyLigado = Boolean(props.defy)
+  const aoCalcularDFRef = useRef(props.defy?.aoCalcular)
+  aoCalcularDFRef.current = props.defy?.aoCalcular
   const rnRef = useRef<import("@/lib/estudos/rocketnova/lightweight").RocketNovaLW | null>(null)
   const [rnPronto, setRnPronto] = useState(false)
   const rocketnovaLigado = Boolean(props.rocketnova)
@@ -696,10 +706,15 @@ export default function GraficoLeve(props: GraficoProps & {
     // O sinal activo do estudo: só referência visual (ténue, não arrasta, não fecha).
     const sa = props.sinalAtivo
     if (sa) {
-      const niveis: Array<["entrada" | "sl" | "tp", number | null, string]> = [["entrada", sa.entrada, "entrada"], ["sl", sa.sl, "SL"], ["tp", sa.tp, "TP"]]
-      for (const [campo, nivel, nome] of niveis) {
+      // Todos os alvos do sinal (TP1, TP2, TP3…), não só o primeiro (pedido do Ricardo, 09/12).
+      const alvos = sa.tps && sa.tps.length ? sa.tps : sa.tp != null ? [sa.tp] : []
+      const niveis: Array<["entrada" | "sl" | "tp", number | null, string, string]> = [
+        ["entrada", sa.entrada, "entrada", "entrada"], ["sl", sa.sl, "SL", "sl"],
+        ...alvos.map((tp, k) => ["tp", tp, alvos.length > 1 ? `TP${k + 1}` : "TP", `tp${k + 1}`] as ["tp", number, string, string]),
+      ]
+      for (const [campo, nivel, nome, id] of niveis) {
         if (nivel == null) continue
-        out.push({ chave: `sinal:${sa.id}:${campo}`, preco: nivel, cor: `${sa.estudo.cor}99`, corpo: `${sa.estudo.curto} ${sa.direcao === "buy" ? "▲" : "▼"} ${nome}`, arrastavel: false, tracejada: true, dono: { tipo: "sinal", id: sa.id, campo } })
+        out.push({ chave: `sinal:${sa.id}:${id}`, preco: nivel, cor: `${sa.estudo.cor}99`, corpo: `${sa.estudo.curto} ${sa.direcao === "buy" ? "▲" : "▼"} ${nome}`, arrastavel: false, tracejada: true, dono: { tipo: "sinal", id: sa.id, campo } })
       }
     }
     // O rascunho da ordem (ticket ⇄ gráfico). Níveis inválidos ficam vermelhos com «⚠».
@@ -946,6 +961,36 @@ export default function GraficoLeve(props: GraficoProps & {
     if (tsRef.current) aoCalcularTSRef.current?.(tsRef.current.update(snapshot))
     else if (props.soSinal) aoCalcularTSRef.current?.(calcularTrendShot(snapshot, { simbolo: simbolo.symbol }))
   }, [tsPronto, versaoVelas, historicoCompleto, estadoVelas])
+
+  // ── DEFY ── (bandas, confluências e gestão: cálculo leve, sem Web Worker)
+  useEffect(() => {
+    if (!pronto || !defyLigado) return
+    if (props.soSinal) {
+      setDfPronto(true)
+      return () => { setDfPronto(false); aoCalcularDFRef.current?.(null) }
+    }
+    let vivo = true
+    import("@/lib/estudos/defy/lightweight").then((mod) => {
+      if (!vivo || !graficoRef.current || !serieRef.current) return
+      dfRef.current = mod.anexarDefy(graficoRef.current, serieRef.current, { etiquetasEixo: !props.compacto })
+      setDfPronto(true)
+    }).catch(() => { /* sem estudo — o gráfico continua */ })
+    return () => {
+      vivo = false
+      try { dfRef.current?.remove() } catch { /* o gráfico já foi removido */ }
+      dfRef.current = null
+      setDfPronto(false)
+      aoCalcularDFRef.current?.(null)
+    }
+  }, [pronto, defyLigado, simbolo.symbol, tf, props.soSinal]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!dfPronto || estadoVelas === "a_carregar") return
+    const snapshot = velasRef.current.slice()
+    if (snapshot.length < 120) return
+    if (dfRef.current) aoCalcularDFRef.current?.(dfRef.current.update(snapshot))
+    else if (props.soSinal) aoCalcularDFRef.current?.(calcularDefy(snapshot))
+  }, [dfPronto, versaoVelas, historicoCompleto, estadoVelas])
 
   // ── RocketNova ── (EMAs, estrelas e Rocket Candles: cálculo leve, sem Web Worker)
   useEffect(() => {

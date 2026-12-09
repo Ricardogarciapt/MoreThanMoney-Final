@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import type { PrecoVivo } from "./api"
+import { buscarRecentes } from "./armazem-velas"
 
 /**
  * PREÇOS AO VIVO só dos símbolos que estão no ecrã — UM pedido por página, por muitos que peçam.
@@ -148,9 +149,42 @@ export function semearPrecos(lista: PrecoVivo[]) {
  * avisa quando algum muda de estado.
  */
 let relogioFrescura: ReturnType<typeof setInterval> | null = null
+/**
+ * RECURSO ÀS VELAS DO GRÁFICO (09/12, pedido do Ricardo): um activo que o motor não está a ler (ou
+ * cujo motor falhou) mostrava o bid/ask vazio ou parado. Passa a mostrar o fecho da última vela M1
+ * das referências do gráfico (Binance/Yahoo, rota /velas), com o spread do último tick conhecido.
+ * Fica marcado NÃO fresco: o servidor continua a só executar ao preço do motor, por isso a ordem
+ * não sai a um preço de referência — mas o trader vê onde está o mercado. Contas reais com feed
+ * directo da corretora (MT4/MT5/TradeLocker) já trazem os preços dela (use-feed-conta).
+ */
+const RECURSO_VELHO_MS = 15_000
+const RECURSO_CADA_MS = 10_000
+let ultimoRecurso = 0
+function recursoVelas() {
+  if (Date.now() - ultimoRecurso < RECURSO_CADA_MS) return
+  ultimoRecurso = Date.now()
+  const chave = chaveGlobal()
+  if (!chave) return
+  for (const s of chave.split(",").slice(0, 12)) {
+    const p = precosGlobais[s]
+    if (p && Date.now() - Date.parse(p.em) < RECURSO_VELHO_MS) continue
+    void buscarRecentes(s, "M1", 3).then((serie) => {
+      const v = serie.velas[serie.velas.length - 1]
+      if (!v || !Number.isFinite(v.c)) return
+      const em = Math.min(Date.now(), (v.t + 60) * 1000)
+      const antes = precosGlobais[s]
+      if (antes && Date.parse(antes.em) >= em) return
+      const spread = antes ? Math.max(0, antes.ask - antes.bid) : 0
+      precosGlobais[s] = { symbol: s, bid: v.c, ask: v.c + spread, em: new Date(em).toISOString(), fresco: false }
+      avisar()
+    }).catch(() => { /* sem velas — fica como estava */ })
+  }
+}
+
 function ligarRelogioFrescura() {
   if (relogioFrescura || typeof window === "undefined") return
   relogioFrescura = setInterval(() => {
+    recursoVelas()
     let mudou = false
     for (const [sym, p] of Object.entries(precosGlobais)) {
       const agora = ehFresco(Date.parse(p.em))

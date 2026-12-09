@@ -5,7 +5,7 @@ import { Lock, Zap, Eye, EyeOff, Maximize2, Minimize2 } from "lucide-react"
 import { useModoWebtrader } from "./modo-webtrader"
 import { useAuth } from "@/contexts/auth-context"
 import { scannersPermitidos } from "@/lib/mtmfunded/acesso"
-import { ESTRATEGIAS_WEBTRADER, ESTUDOS_WEBTRADER, type ChaveEstudoWebtrader } from "@/lib/scanners/estudos"
+import { ESTRATEGIAS_WEBTRADER, ESTUDOS_WEBTRADER, saidasDaEstrategia, type ChaveEstudoWebtrader } from "@/lib/scanners/estudos"
 import SeletorTf from "./seletor-tf"
 import type { Direcao } from "@/lib/mtmfunded/simulado/matematica"
 import { px } from "./api"
@@ -28,6 +28,8 @@ import { sinalDoPremium } from "./premium-estudo"
 import type { ResultadoPremium } from "@/lib/estudos/premium-scanner/motor"
 import { sinalDoRocketNova } from "./rocketnova-estudo"
 import type { ResultadoRocketNova } from "@/lib/estudos/rocketnova/motor"
+import { sinalDoDefy } from "./defy-estudo"
+import type { ResultadoDefy } from "@/lib/estudos/defy/motor"
 
 export type { PosicaoGrafico, OrdemGrafico, Ferramenta } from "./grafico-tipos"
 
@@ -208,11 +210,14 @@ export default function FundedGrafico(props: GraficoProps) {
   const [resultadoTS, setResultadoTS] = useState<ResultadoTrendShot | null>(null)
   const psLocal = ativos.includes("PremiumScanner")
   const [resultadoPS, setResultadoPS] = useState<ResultadoPremium | null>(null)
+  // DEFY (09/12): calculada no gráfico para TODOS os activos; o webhook só existe em alguns.
+  const dfLocal = ativos.includes("Defy")
+  const [resultadoDF, setResultadoDF] = useState<ResultadoDefy | null>(null)
   const rnLocal = ativos.includes("RocketNova")
   const [resultadoRN, setResultadoRN] = useState<ResultadoRocketNova | null>(null)
   const estudosSetas = useMemo(
-    () => ativos.filter((c) => !(senseiLocal && c === "Sensei") && !(gkLocal && c === "Goldkiller") && !(msLocal && c === "MTMScanner") && !(tsLocal && c === "TrendShot") && !(psLocal && c === "PremiumScanner") && !(rnLocal && c === "RocketNova")),
-    [ativos, senseiLocal, gkLocal, msLocal, tsLocal, psLocal, rnLocal],
+    () => ativos.filter((c) => !(senseiLocal && c === "Sensei") && !(gkLocal && c === "Goldkiller") && !(msLocal && c === "MTMScanner") && !(tsLocal && c === "TrendShot") && !(psLocal && c === "PremiumScanner") && !(rnLocal && c === "RocketNova") && !(dfLocal && c === "Defy")),
+    [ativos, senseiLocal, gkLocal, msLocal, tsLocal, psLocal, rnLocal, dfLocal],
   )
   const segTf = TIMEFRAMES.find((t) => t.chave === tf)?.seg
   const { sinais, ultimoAtivo: ultimoAlerta, tfsComSinais } = useSinaisEstudos(simbolo.symbol, estudosSetas, segTf)
@@ -225,9 +230,10 @@ export default function FundedGrafico(props: GraficoProps) {
   const sinalMS = useMemo(() => (msLocal ? sinalDoMTMScanner(resultadoMS, simbolo.symbol) : null), [msLocal, resultadoMS, simbolo.symbol])
   const sinalTS = useMemo(() => (tsLocal ? sinalDoTrendShot(resultadoTS, simbolo.symbol) : null), [tsLocal, resultadoTS, simbolo.symbol])
   const sinalPS = useMemo(() => (psLocal ? sinalDoPremium(resultadoPS, simbolo.symbol) : null), [psLocal, resultadoPS, simbolo.symbol])
+  const sinalDF = useMemo(() => (dfLocal ? sinalDoDefy(resultadoDF, simbolo.symbol) : null), [dfLocal, resultadoDF, simbolo.symbol])
   const sinalRN = useMemo(() => (rnLocal ? sinalDoRocketNova(resultadoRN, simbolo.symbol) : null), [rnLocal, resultadoRN, simbolo.symbol])
   // O sinal em jogo: o mais recente entre a trade ativa do Sensei, a viragem do GoldKiller, o B/S do MTM Scanner, o cruzamento do TrendShot e o último alerta ativo.
-  const ultimoAtivo = [sinalSensei, sinalGK, sinalMS, sinalTS, sinalPS, sinalRN, ultimoAlerta].reduce<typeof ultimoAlerta>((melhor, x) => (x && (!melhor || x.em > melhor.em) ? x : melhor), null)
+  const ultimoAtivo = [sinalSensei, sinalGK, sinalMS, sinalTS, sinalPS, sinalRN, sinalDF, ultimoAlerta].reduce<typeof ultimoAlerta>((melhor, x) => (x && (!melhor || x.em > melhor.em) ? x : melhor), null)
   const configSensei = useMemo(
     () => (senseiLocal ? { inputs: inputsSensei, paineis: !simples, aoCalcular: setResultadoSensei } : null),
     [senseiLocal, simples, JSON.stringify(inputsSensei)], // eslint-disable-line react-hooks/exhaustive-deps
@@ -243,14 +249,24 @@ export default function FundedGrafico(props: GraficoProps) {
   )
 
   const configTS = useMemo(() => (tsLocal ? { aoCalcular: setResultadoTS } : null), [tsLocal])
+  const configDF = useMemo(() => (dfLocal ? { aoCalcular: setResultadoDF } : null), [dfLocal])
   const configPS = useMemo(() => (psLocal ? { aoCalcular: setResultadoPS } : null), [psLocal])
   const configRN = useMemo(() => (rnLocal ? { aoCalcular: setResultadoRN } : null), [rnLocal])
 
   const usarSinal = () => {
     // Só pré-preenche: nunca envia, nem com a negociação num clique ligada.
     if (!ultimoAtivo || !rascunho) return
-    const local = ultimoAtivo.id.startsWith("sensei-local:") || ultimoAtivo.id.startsWith("goldkiller-local:") || ultimoAtivo.id.startsWith("mtmscanner-local:") || ultimoAtivo.id.startsWith("trendshot-local:") || ultimoAtivo.id.startsWith("premium-local:") || ultimoAtivo.id.startsWith("rocketnova-local:")
-    rascunho.aplicar({ lado: ultimoAtivo.direcao, entrada: ultimoAtivo.entrada, sl: ultimoAtivo.sl, tp: ultimoAtivo.tp, origem: "scanner", ideiaRef: local ? null : ultimoAtivo.id, escolhido: false })
+    const local = ultimoAtivo.id.startsWith("sensei-local:") || ultimoAtivo.id.startsWith("goldkiller-local:") || ultimoAtivo.id.startsWith("mtmscanner-local:") || ultimoAtivo.id.startsWith("trendshot-local:") || ultimoAtivo.id.startsWith("premium-local:") || ultimoAtivo.id.startsWith("rocketnova-local:") || ultimoAtivo.id.startsWith("defy-local:")
+    // Todas as saídas do sinal (09/12): o TP final é o último alvo e os anteriores vão como parciais,
+    // com as proporções da estratégia (saidasDaEstrategia). Assim o ticket copia o sinal inteiro.
+    const alvos = ultimoAtivo.tps && ultimoAtivo.tps.length ? ultimoAtivo.tps : ultimoAtivo.tp != null ? [ultimoAtivo.tp] : []
+    const tpFinal = alvos.length ? alvos[alvos.length - 1] : null
+    rascunho.aplicar({ lado: ultimoAtivo.direcao, entrada: ultimoAtivo.entrada, sl: ultimoAtivo.sl, tp: tpFinal, origem: "scanner", ideiaRef: local ? null : ultimoAtivo.id, escolhido: false })
+    const pcts = saidasDaEstrategia(ultimoAtivo.estudo.chave, alvos.length)
+    rascunho.setAvancado({
+      aberto: alvos.length > 1, tpsModo: "preco",
+      tps: alvos.length > 1 ? alvos.map((p, k) => ({ valor: px(p, simbolo.digits), pct: String(pcts[k]) })) : [],
+    })
   }
 
   const spread = preco ? Math.round((preco.ask - preco.bid) * Math.pow(10, simbolo.digits)) : null
@@ -349,7 +365,7 @@ export default function FundedGrafico(props: GraficoProps) {
       <GraficoLeve {...props}
         negocios={verNegocios && !simples ? props.negocios : []} linhaAsk={verAsk && !simples} tipoGrafico={simples ? "velas" : tipoGrafico} eventos={verEventos && !simples ? eventos : []} preencher={encher}
         sinais={simples ? (ultimoAtivo ? [ultimoAtivo] : []) : sinais} sinalAtivo={simples ? ultimoAtivo : ultimoAlerta}
-        soSinal={simples} indicadores={[]} legenda={!simples} sensei={configSensei} goldkiller={configGK} mtmscanner={configMS} trendshot={configTS} premium={configPS} rocketnova={configRN} tf={tf} modo={modo} setModo={setModo} />
+        soSinal={simples} indicadores={[]} legenda={!simples} sensei={configSensei} goldkiller={configGK} mtmscanner={configMS} trendshot={configTS} defy={configDF} premium={configPS} rocketnova={configRN} tf={tf} modo={modo} setModo={setModo} />
       </div>
     </div>
   )

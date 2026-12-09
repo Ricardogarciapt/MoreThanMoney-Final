@@ -117,3 +117,20 @@ export const ESTRATEGIAS_WEBTRADER: ReadonlyArray<{ chave: "PremiumScanner" | "T
 
 export type EstudoWebtrader = (typeof ESTUDOS_WEBTRADER)[number]
 export type ChaveEstudoWebtrader = EstudoWebtrader["chave"]
+
+/**
+ * Proporções das saídas parciais ao copiar um sinal no WebTrader («Usar este sinal»), as mesmas das
+ * mestres MTM Auto: Premium 75/10/15 (mtmauto_providers.saidas_pct de premium-ouro); as outras usam o
+ * padrão da conta-espelho, 50/25 e o resto no último alvo (CONFIG_PADRAO). Normalizado ao número de
+ * alvos do sinal; soma sempre 100.
+ */
+const SAIDAS_PCT: Partial<Record<ChaveEstudoWebtrader, number[]>> = { PremiumScanner: [75, 10, 15] }
+export function saidasDaEstrategia(chave: ChaveEstudoWebtrader, nAlvos: number): number[] {
+  if (nAlvos <= 0) return []
+  const base = (SAIDAS_PCT[chave] ?? [50, 25, 25]).slice(0, nAlvos)
+  while (base.length < nAlvos) base.push(0)
+  const soma = base.reduce((a, b) => a + b, 0)
+  const pcts = soma > 0 ? base.map((p) => Math.round((p / soma) * 100)) : base.map(() => Math.round(100 / nAlvos))
+  pcts[pcts.length - 1] = 100 - pcts.slice(0, -1).reduce((a, b) => a + b, 0)
+  return pcts
+}

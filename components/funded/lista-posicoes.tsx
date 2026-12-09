@@ -102,8 +102,10 @@ export default function ListaPosicoes(p: Props) {
         </div>
         <span className="ml-auto flex items-center gap-2 text-zinc-400">
           {aCarregar && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {historico.length} trades · {ganhas} ganhas ·{" "}
-          <b className={`font-mono ${total >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{total >= 0 ? "+" : ""}{usd(total)} $</b>
+          {/* Uma só string por nó: com a tradução do browser ligada, nós de texto soltos deixavam de
+              actualizar (o resumo ficava nas 100 «Recentes» ao mudar para «Último dia»). */}
+          <span>{`${historico.length} trades · ${ganhas} ganhas · `}</span>
+          <b className={`font-mono ${total >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{`${total >= 0 ? "+" : ""}${usd(total)} $`}</b>
           {periodo !== 0 && doPeriodo?.limite && <span className="text-amber-300">(primeiras 1 000)</span>}
         </span>
       </div>
