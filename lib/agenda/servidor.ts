@@ -118,6 +118,26 @@ function regrasDe(a: Anfitriao, tipo: TipoDeChamada): RegrasDoAnfitriao {
  * que o de não deixar marcar nada — e está dito aqui para não ser uma surpresa.
  */
 export async function ocupadoDoAnfitriao(a: Anfitriao, de: Date, ate: Date): Promise<Intervalo[]> {
+  const out = await ocupadoProprio(a, de, ate)
+
+  /**
+   * A MESMA PESSOA EM DOIS ANFITRIÕES. O Ricardo atende como «Ricardo Garcia» (agenda pessoal) e
+   * como «MoreThanMoney Team» (agenda profissional). Sem isto, uma marcação num anfitrião deixava a
+   * mesma hora livre no outro — e a mesma pessoa ficava com duas chamadas à mesma hora (9/12).
+   * O elo é o educador: anfitriões com o mesmo `lms_educador_id` são a mesma pessoa.
+   */
+  if (a.lms_educador_id) {
+    const { data: irmaos } = await db().from('agenda_anfitrioes').select('*')
+      .eq('lms_educador_id', a.lms_educador_id).neq('id', a.id)
+    for (const irmao of (irmaos ?? []) as unknown as Anfitriao[]) {
+      out.push(...(await ocupadoProprio(irmao, de, ate, false)))
+    }
+  }
+  return out
+}
+
+/** O ocupado de UM anfitrião: marcações, bloqueios, aulas (opcional) e Google. */
+async function ocupadoProprio(a: Anfitriao, de: Date, ate: Date, comAulas = true): Promise<Intervalo[]> {
   const [{ data: marcadas }, { data: bloqueios }] = await Promise.all([
     db().from('agenda_marcacoes').select('inicio, fim')
       .eq('anfitriao_id', a.id).eq('estado', 'marcada')
@@ -135,7 +155,7 @@ export async function ocupadoDoAnfitriao(a: Anfitriao, de: Date, ate: Date): Pro
   }
 
   // As aulas ao vivo que esta pessoa dá contam como ocupado (16/11: «nunca por cima das aulas»).
-  if (a.lms_educador_id) {
+  if (comAulas && a.lms_educador_id) {
     try {
       out.push(...(await aulasDoEducador(a.lms_educador_id, de, ate)))
     } catch (e) {

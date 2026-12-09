@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { CalendarClock, Check, ExternalLink, Link2, Loader2, Plus, X } from "lucide-react"
 
-type Janela = { dia: number; inicio: string; fim: string }
+type Janela = { dia: number; inicio: string; fim: string; so_alto_valor?: boolean }
 type Anfitriao = {
   id: string; nome: string; email: string; telefone: string | null; fuso: string; zoom_url: string | null
   janelas: Janela[]; intervalo_min: number; antecedencia_horas: number; horizonte_dias: number
@@ -24,6 +24,8 @@ type Anfitriao = {
 type Tipo = {
   id: string; slug: string; nome: string; descricao: string | null; para_quem: string | null
   duracao_min: number; local: string; ativo: boolean; ordem: number; anfitrioes: string[]; pipeline_estado: string
+  /** Horas que o visitante vê nos próximos 14 dias (null = assunto desligado ou erro). */
+  livres_14d?: number | null
 }
 type Marcacao = {
   id: string; anfitriao_id: string; nome: string; email: string; telefone: string | null; inicio: string; estado: string
@@ -142,8 +144,37 @@ export default function AgendaAdmin() {
                 <span className={`block h-4 w-4 rounded-full bg-black transition-transform ${t.ativo ? "translate-x-[18px]" : "translate-x-0.5"}`} />
               </button>
               <div className="min-w-[200px] flex-1">
-                <p className="text-[13.5px] text-zinc-100">{t.nome}</p>
+                <p className="text-[13.5px] text-zinc-100">
+                  {t.nome}
+                  {t.ativo && typeof t.livres_14d === "number" && (
+                    t.livres_14d > 0
+                      ? <span className="ml-2 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[11px] text-emerald-300">{t.livres_14d} horas livres em 14 dias</span>
+                      : <span className="ml-2 rounded bg-rose-500/15 px-1.5 py-0.5 text-[11px] text-rose-300">⚠ sem horas livres: confirma quem atende e as janelas</span>
+                  )}
+                </p>
                 <p className="text-[11.5px] text-zinc-500">/agendar?t={t.slug} · nasce em «{t.pipeline_estado}»</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="text-zinc-500">atende:</span>
+                  {dados.anfitrioes.filter((a) => a.ativo || t.anfitrioes?.includes(a.id)).map((a) => {
+                    const lista = t.anfitrioes ?? []
+                    const marcado = lista.length === 0 || lista.includes(a.id)
+                    return (
+                      <button
+                        key={a.id} type="button" disabled={aGravar === t.id}
+                        title={lista.length === 0 ? "Lista vazia = todos os anfitriões ligados" : undefined}
+                        onClick={() => {
+                          const base = lista.length === 0 ? dados.anfitrioes.filter((x) => x.ativo).map((x) => x.id) : lista
+                          const nova = marcado ? base.filter((id) => id !== a.id) : [...base, a.id]
+                          if (nova.length === 0) { setErro("Um assunto precisa de pelo menos uma pessoa a atender."); return }
+                          void agir({ accao: "tipo", id: t.id, anfitrioes: nova }, t.id)
+                        }}
+                        className={`rounded-full border px-2 py-0.5 ${marcado ? "border-[#D2A63C]/50 bg-[#D2A63C]/10 text-[#E9C46A]" : "border-white/10 text-zinc-500"} ${a.ativo ? "" : "line-through"}`}
+                      >
+                        {a.nome}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
               <label className="flex items-center gap-1.5 text-[11.5px] text-zinc-500">
                 duração
@@ -275,6 +306,9 @@ function Anfitri({ a, aGravar, agir }: { a: Anfitriao; aGravar: string | null; a
         >
           <span className={`block h-4 w-4 rounded-full bg-black transition-transform ${a.ativo ? "translate-x-[18px]" : "translate-x-0.5"}`} />
         </button>
+        <span className={`text-[11.5px] ${a.ativo ? "text-emerald-300" : "text-rose-300"}`}>
+          {a.ativo ? "a receber marcações" : "desligado: não aparece no /agendar"}
+        </span>
         <input defaultValue={a.nome} onBlur={(e) => e.target.value !== a.nome && void agir({ accao: "anfitriao", id: a.id, nome: e.target.value }, a.id)} className={`${CAMPO} w-40`} />
         <input defaultValue={a.email} onBlur={(e) => e.target.value !== a.email && void agir({ accao: "anfitriao", id: a.id, email: e.target.value }, a.id)} className={`${CAMPO} w-56`} />
         <input defaultValue={a.fuso} onBlur={(e) => e.target.value !== a.fuso && void agir({ accao: "anfitriao", id: a.id, fuso: e.target.value }, a.id)} className={`${CAMPO} w-40`} title="Fuso (ex.: Europe/Lisbon)" />
@@ -331,6 +365,13 @@ function Anfitri({ a, aGravar, agir }: { a: Anfitriao; aGravar: string | null; a
               <input value={j.inicio} onChange={(e) => mudar(i, "inicio", e.target.value)} placeholder="15:00" className={`${CAMPO} w-20 tabular-nums`} />
               <span className="text-zinc-600">→</span>
               <input value={j.fim} onChange={(e) => mudar(i, "fim", e.target.value)} placeholder="18:30" className={`${CAMPO} w-20 tabular-nums`} />
+              <label className="flex items-center gap-1 text-[11px] text-zinc-500" title="Só a «Conversa com o Ricardo» (fecho de alto valor) usa esta janela">
+                <input type="checkbox" checked={j.so_alto_valor === true} onChange={(e) => { setJanelas((x) => x.map((y, k) => (k === i ? { ...y, so_alto_valor: e.target.checked } : y))); setSujo(true) }} />
+                só fecho
+              </label>
+              {duracaoMin(j) !== null && (duracaoMin(j) as number) < 30 && (
+                <span className="text-[11px] text-amber-300">⚠ {duracaoMin(j)} min: não cabe uma chamada de 30</span>
+              )}
               <button type="button" onClick={() => { setJanelas((x) => x.filter((_, k) => k !== i)); setSujo(true) }} className="text-zinc-600 hover:text-rose-300">
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -357,4 +398,11 @@ function Anfitri({ a, aGravar, agir }: { a: Anfitriao; aGravar: string | null; a
       </div>
     </div>
   )
+}
+
+/** Minutos de uma janela, ou null se a hora ainda estiver a meio de ser escrita. */
+function duracaoMin(j: Janela): number | null {
+  const m = (h: string) => { const r = /^(\d{1,2}):(\d{2})$/.exec(h.trim()); return r ? Number(r[1]) * 60 + Number(r[2]) : null }
+  const a = m(j.inicio), b = m(j.fim)
+  return a == null || b == null ? null : b - a
 }
