@@ -5,6 +5,7 @@ import { hasDcaCronRunToday, markDcaCronRun } from '@/lib/cron-dca-guard'
 import { isCategoryEnabled, normalizeNotificationPreferences } from '@/lib/notification-preferences'
 import { formatDcaChatPost } from '@/lib/dca-post-formatter'
 import { resolveSystemUserId } from '@/lib/system-chat-user'
+import { internalApiHeaders } from "@/lib/internal-api"
 
 /**
  * CRON: publicação diária DCA Inteligente nos canais #cripto e #etf-stocks
@@ -121,7 +122,7 @@ async function publishDcaForType(
     try {
       await fetch(`${siteUrl}/api/notifications/send-push`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
         body: JSON.stringify({
           all: true,
           skipInApp: true,

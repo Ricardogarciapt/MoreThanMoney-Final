@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { isCronAuthorized } from '@/lib/cron-auth'
+import { internalApiHeaders } from "@/lib/internal-api"
 
 const supabase = getSupabaseAdmin()
 
@@ -67,7 +68,7 @@ async function sendNotification(userId: string, alert: any, currentPrice: number
       const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.morethanmoney.pt').trim()
       const pushResponse = await fetch(`${siteUrl}/api/notifications/send-push`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
         body: JSON.stringify({
           userId,
           skipInApp: true,

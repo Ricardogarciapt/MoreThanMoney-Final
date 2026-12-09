@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { isCronAuthorized } from '@/lib/cron-auth'
 import { hasDcaCronRunToday, markDcaCronRun } from '@/lib/cron-dca-guard'
 import { isCategoryEnabled, normalizeNotificationPreferences } from '@/lib/notification-preferences'
+import { internalApiHeaders } from "@/lib/internal-api"
 
 const supabase = getSupabaseAdmin()
 
@@ -23,7 +24,7 @@ async function sendPushNotification(userId: string, title: string, body: string,
     // Enviar notificação via API interna
     const response = await fetch(`${(process.env.NEXT_PUBLIC_SITE_URL || 'https://www.morethanmoney.pt').trim()}/api/notifications/send-push`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
       body: JSON.stringify({
         userId,
         skipInApp: true,

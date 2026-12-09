@@ -1,6 +1,7 @@
 import { getSiteOrigin } from '@/lib/site-url'
 import { tapToTradeEnabledChannels } from '@/lib/mtmcopy/tap-to-trade-channels'
 import { destinoDaMensagem } from '@/lib/notificacao-destino'
+import { internalApiHeaders } from "@/lib/internal-api"
 
 type ChatChannelNotifyOptions = {
   channelSlug: string
@@ -41,7 +42,7 @@ export async function notifyChatChannelMessage(
 
   const res = await fetch(`${siteUrl}/api/notifications/send-push`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
     body: JSON.stringify({
       all: true,
       excludeUserId: options.excludeUserId,

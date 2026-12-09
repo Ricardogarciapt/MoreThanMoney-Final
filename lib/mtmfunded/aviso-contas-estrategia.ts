@@ -3,6 +3,7 @@ import {
   brandedMailAttachments, createMailTransporter, getEmailLogoSrc, getSiteUrl, mailFrom, prepareBrandedEmailHtml,
 } from '@/lib/mail-transport'
 import type { ResultadoUtilizador } from './contas-estrategia'
+import { internalApiHeaders } from "@/lib/internal-api"
 
 /**
  * O AVISO DAS CONTAS DE ACOMPANHAMENTO — email + notificação (push e sino), uma vez por conta.
@@ -120,7 +121,7 @@ export async function avisarContasDeEstrategia(r: ResultadoUtilizador, saldo: nu
     const n = porAvisar.length
     const resp = await fetch(`${getSiteOrigin()}/api/notifications/send-push`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
       body: JSON.stringify({
         userId: r.userId,
         title: 'Contas de acompanhamento atribuídas',

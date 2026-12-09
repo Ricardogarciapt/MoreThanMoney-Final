@@ -5,6 +5,7 @@ import { canWriteChannel, type ChatChannelConfig } from "@/lib/chat-channel-perm
 import { awardXp } from "@/lib/xp-service"
 import { getSiteOrigin } from "@/lib/site-url"
 import { mencionaAida, responderMencaoAida } from "@/lib/aida/mencao"
+import { internalApiHeaders } from "@/lib/internal-api"
 
 const CHANNEL_META: Record<string, { emoji: string; display: string }> = {
   trading:    { emoji: "📈", display: "#Trading" },
@@ -28,7 +29,7 @@ function dispatchChatPush(
 
   fetch(`${getSiteOrigin()}/api/notifications/send-push`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...internalApiHeaders() },
     body: JSON.stringify({
       all: true,
       excludeUserId: senderId,

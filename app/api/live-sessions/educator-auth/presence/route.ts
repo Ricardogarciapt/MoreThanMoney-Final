@@ -7,6 +7,7 @@ import { getLmsIngestServerUrl } from "@/lib/lms-stream-ingest"
 import { DEFAULT_RESTREAM_INGEST_URL, normalizeRestreamIngestUrl } from "@/lib/lms-restream"
 import { normalizeIngestProvider } from "@/lib/lms-stream-options"
 import { decidirEstadoDaSala, normalizarTituloGravacao, podeOperarSala } from "@/lib/lms-sala-introducao"
+import { internalApiHeaders } from "@/lib/internal-api"
 
 const supabase = getSupabaseAdmin()
 
@@ -154,7 +155,7 @@ export async function POST(request: NextRequest) {
       const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.morethanmoney.pt"
       fetch(`${siteUrl}/api/notifications/send-push`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...internalApiHeaders() },
         body: JSON.stringify({
           all: true,
           title: "🔴 Estamos em Direto!",

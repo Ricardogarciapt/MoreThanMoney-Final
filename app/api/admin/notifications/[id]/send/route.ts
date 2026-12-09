@@ -163,7 +163,7 @@ export async function POST(
           const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.morethanmoney.pt'
           const pushResponse = await fetch(`${siteUrl}/api/notifications/send-push`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
             body: JSON.stringify({
               userId: user.id,
               title: notification.title,

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import nodemailer from "nodemailer"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
-import { isInternalApiRequest } from "@/lib/internal-api"
+import { isInternalApiRequest, internalApiHeaders } from "@/lib/internal-api"
 import { mailFrom, prepareBrandedEmailHtml, brandedMailAttachments } from "@/lib/mail-transport"
 import { buildRenewalEmail } from "@/lib/renewal-emails"
 import { classificarRenovacao, lerEstadoStripe } from "@/lib/cobranca/renovacao"
@@ -230,7 +230,7 @@ export async function GET(request: NextRequest) {
         // Enviar push notification
         const pushRes = await fetch(`${siteUrl}/api/notifications/send-push`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...internalApiHeaders() },
           body: JSON.stringify({
             userId: user.id,
             title,

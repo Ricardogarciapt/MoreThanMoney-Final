@@ -9,6 +9,7 @@ import { urlDoChat, urlDoTapToTrade } from '@/lib/notificacao-destino'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { atualizarDesfechosDoCanal } from '@/lib/mtmcopy/signal-outcomes'
 import { after } from 'next/server'
+import { internalApiHeaders } from "@/lib/internal-api"
 
 /** Encerra mesmo a ideia — o mesmo teste do motor de desfechos. */
 const TERMINAL_RE =
@@ -68,7 +69,7 @@ async function postPush(body: Record<string, unknown>): Promise<PushResult> {
   try {
     const res = await fetch(`${getSiteOrigin()}/api/notifications/send-push`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
       body: JSON.stringify(body),
     })
     if (!res.ok) {

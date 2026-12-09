@@ -68,6 +68,7 @@ import { stopNaoFoiTocado } from "@/lib/sinais/stop-tocado"
 import { simboloAceite } from "@/lib/sinais/sensei-simbolos"
 import { RR_MINIMO, alvoComRRMinimo } from "@/lib/sinais/saida-tp1"
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { internalApiHeaders } from "@/lib/internal-api"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -419,7 +420,7 @@ async function pushSignalSubscribers(
 
   await fetch(`${getSiteOrigin()}/api/notifications/send-push`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...internalApiHeaders() },
     body: JSON.stringify({
       userIds: targets,
       title,
