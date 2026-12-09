@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { chamarIAGratis } from '@/lib/ia/chamar'
 import { blocoFramework } from '@/lib/framework-mtm'
-import { lerPagina, lerSessao } from '@/lib/skool/cliente'
+import { lerComentarios, lerPagina, lerSessao } from '@/lib/skool/cliente'
 import bootcamps from '@/lib/skool/conteudo/bootcamps-scanners.json'
 
 /**
@@ -274,7 +274,7 @@ export async function responderComentarios(e: EstadoComunidade, comentar: Coment
   const recentes = (pp.postTrees ?? [])
     .map((t: any) => t.post)
     .filter((p: any) => p?.name && Number(p?.metadata?.comments ?? 0) > 0)
-    .slice(0, 8)
+    .slice(0, 15)
 
   let feitos = 0
   for (const post of recentes) {
@@ -282,6 +282,8 @@ export async function responderComentarios(e: EstadoComunidade, comentar: Coment
     const { pageProps: pq } = await lerPagina(`${s.grupo}/${encodeURIComponent(post.name)}`)
     const arvore = pq.postTree ?? pq.postModal
     if (!arvore?.post) continue
+    // A página já não traz os comentários (12/2026): lê-os da API quando vêm vazios.
+    if (!arvore.children?.length) arvore.children = await lerComentarios(String(arvore.post.id))
     const contexto = `${arvore.post.metadata?.title ?? ''}\n${String(arvore.post.metadata?.content ?? '').slice(0, 800)}`
     const todos: Comentario[] = []
     juntarComentarios(String(arvore.post.id), contexto, arvore.children, todos)

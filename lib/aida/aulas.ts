@@ -91,14 +91,16 @@ export async function avisarAulasAida(db: SupabaseClient, agora: Date = new Date
     const erros: string[] = []
     let avisadas = 0
     for (const aula of proximas) {
-      const texto = textoAvisoAula(aula.titulo, aula.educadorNome)
+      // App: só português (a app traduz). Skool: PT+EN no mesmo post.
+      const textoApp = textoAvisoAulaPT(aula.titulo, aula.educadorNome)
+      const textoSkool = textoAvisoAula(aula.titulo, aula.educadorNome)
 
       const kApp = chaveAviso(aula.chave, 'app')
       if (!(await jaAvisado(db, kApp))) {
         const { error } = await db.from('chat_messages').insert({
           channel_slug: CANAL_BOM_DIA,
           user_id: userId,
-          content: texto,
+          content: textoApp,
           image_url: null,
           link_url: null,
           link_preview: null,
@@ -114,7 +116,7 @@ export async function avisarAulasAida(db: SupabaseClient, agora: Date = new Date
 
       const kSkool = chaveAviso(aula.chave, 'skool')
       if (!(await jaAvisado(db, kSkool))) {
-        const erroSkool = await avisarNoSkool(texto)
+        const erroSkool = await avisarNoSkool(textoSkool)
         if (erroSkool) erros.push(`skool ${aula.chave}: ${erroSkool}`)
         else await marcarAvisado(db, kSkool)
       }

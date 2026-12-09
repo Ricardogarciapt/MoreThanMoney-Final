@@ -8,16 +8,24 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { chamarIAGratis } from '@/lib/ia/chamar'
-import { devePromoverAulas, linhaPromocaoAulas } from '@/lib/aida/promocao'
+import { linhaPromocaoAulas, PLAYLIST_MARIA_COSTA, SALA_MARIA_COSTA } from '@/lib/aida/promocao'
 import { resolveAidaUserId } from '@/lib/aida/perfil'
 import { CANAL_BOM_DIA, horaLisboa, notificarAida } from '@/lib/aida/bom-dia'
-import { idiomaDaConversa, NOME_IDIOMA, type IdiomaAida } from '@/lib/aida/idioma'
+import { IDIOMA_CHAT_APP, NOME_IDIOMA, type IdiomaAida } from '@/lib/aida/idioma'
 
 export const MARCA_INTERACAO = '🤖 AIDA · '
-/** Horas (Lisboa) em que a AIDA pode intervir. */
-export const HORAS_INTERACAO = [10, 13, 16, 19]
-/** Não volta a intervir antes de passarem estas horas desde a última mensagem dela. */
-const INTERVALO_MIN_H = 2
+/**
+ * Janela (Lisboa) em que a AIDA pode intervir: das 9h às 21h, em QUALQUER hora do cron horário.
+ * Até 09/12 eram só 10h, 13h, 16h e 19h: uma falha da IA nessa hora perdia o momento do dia
+ * inteiro (≈1 em cada 4 falhava). Agora, se falhar, tenta na hora seguinte.
+ */
+export const JANELA_INTERACAO = { de: 9, ate: 21 }
+/** Não volta a intervir antes de passar este tempo desde a última mensagem dela (≈ de 2 em 2 horas). */
+const INTERVALO_MIN_H = 1.75
+/** Se ninguém lhe respondeu, espera mais antes de voltar a falar (não fala sozinha). */
+const INTERVALO_SEM_RESPOSTA_H = 4
+/** Promoção das aulas: uma vez por dia, a partir desta hora. */
+const HORA_PROMOCAO = 15
 
 export const SISTEMA_AIDA = `És a AIDA (Artificial Intelligence Development Assistant), uma assistente de inteligência artificial da comunidade MoreThanMoney.
 Regras:
@@ -72,7 +80,24 @@ export function sistemaAidaPara(idioma: IdiomaAida): string {
 /** Janela do dia em que a AIDA pode intervir. Puro. */
 export function podeIntervir(agora: Date): boolean {
   const h = horaLisboa(agora)
-  return h >= 7 && h < 22 && HORAS_INTERACAO.includes(h)
+  return h >= JANELA_INTERACAO.de && h <= JANELA_INTERACAO.ate
+}
+
+/** Momento do dia em palavras, para a AIDA não dizer «bom dia» às 19h. Puro. */
+export function momentoDoDia(hora: number): string {
+  if (hora < 12) return `São ${hora}h da manhã em Lisboa. Podes cumprimentar com «bom dia» se fizer sentido.`
+  if (hora < 20) return `São ${hora}h da tarde em Lisboa. NÃO digas «bom dia»; se cumprimentares, usa «boa tarde».`
+  return `São ${hora}h da noite em Lisboa. NÃO digas «bom dia» nem «boa tarde»; se cumprimentares, usa «boa noite».`
+}
+
+/** Quantas das mensagens mais recentes (da mais nova para a mais antiga) são da própria AIDA, seguidas. Puro. */
+export function aidaSeguidas(mensagens: { content: string | null }[]): number {
+  let n = 0
+  for (const m of mensagens) {
+    if (String(m.content ?? '').startsWith(MARCA_INTERACAO)) n++
+    else break
+  }
+  return n
 }
 
 /** Constrói o pedido à IA com as últimas mensagens do canal. Puro. */
@@ -113,10 +138,18 @@ export async function correrInteracaoAida(db: SupabaseClient, agora: Date = new 
       .order('created_at', { ascending: false })
       .limit(12)
 
-    // Responde no idioma de quem escreveu por último. A promoção das aulas fica só em português.
-    const idioma = idiomaDaConversa(recentes ?? [], MARCA_INTERACAO)
-    const promover = idioma === 'pt' && devePromoverAulas(horaLisboaDe(agora))
+    // Se as duas últimas mensagens do canal já são dela e ninguém respondeu, não fala sozinha:
+    // espera mais tempo antes de voltar a puxar pela conversa.
+    if (aidaSeguidas(recentes ?? []) >= 2 && ultimaData && agora.getTime() - ultimaData < INTERVALO_SEM_RESPOSTA_H * 3_600_000) {
+      return { estado: 'a_espera_de_resposta' }
+    }
+
+    // Na app a AIDA escreve sempre em português (regra do Ricardo, 7/12). A promoção das aulas fica só em português.
+    const idioma: IdiomaAida = IDIOMA_CHAT_APP
+    const hora = horaLisboaDe(agora)
+    const promover = idioma === 'pt' && hora >= HORA_PROMOCAO && !(await jaPromoveuHoje(db, agora))
     const pedido =
+      `${momentoDoDia(hora)}\n\n` +
       contextoParaAida(recentes ?? []) +
       (promover ? '\n\nNesta intervenção podes falar, em 1 frase educativa e sem exagero, das aulas da Maria Costa (She Is Faceless). Não digas que és IA a vender nada.' : '') +
       (idioma === 'pt' ? '' : `\n\nEscreve a mensagem em ${NOME_IDIOMA[idioma]}.`)
@@ -131,7 +164,7 @@ export async function correrInteracaoAida(db: SupabaseClient, agora: Date = new 
 
     let texto = resposta.texto.trim()
     if (!texto || texto === 'SILENCIO') return { estado: 'silencio' }
-    if (promover) texto = `${texto}\n\n${linhaPromocaoAulas(agora.getDate() + (horaLisboaDe(agora) === 16 ? 1 : 0))}`
+    if (promover) texto = `${texto}\n\n${linhaPromocaoAulas(agora.getDate())}`
 
     const userId = await resolveAidaUserId(db)
     const { data: msg, error } = await db.from('chat_messages').insert({
@@ -156,4 +189,23 @@ export async function correrInteracaoAida(db: SupabaseClient, agora: Date = new 
 /** Hora em Lisboa de uma data (a corrida agenda-se por hora local). */
 function horaLisboaDe(agora: Date): number {
   return Number(new Intl.DateTimeFormat('pt-PT', { hour: 'numeric', hour12: false, timeZone: 'Europe/Lisbon' }).format(agora))
+}
+
+/** Já houve hoje (Lisboa) uma linha de promoção das aulas no canal? Uma por dia chega. */
+async function jaPromoveuHoje(db: SupabaseClient, agora: Date): Promise<boolean> {
+  const inicio = new Date(agora.getTime() - horaLisboaDe(agora) * 3_600_000 - agora.getUTCMinutes() * 60_000)
+  const { data } = await db
+    .from('chat_messages')
+    .select('id')
+    .eq('channel_slug', CANAL_BOM_DIA)
+    .like('content', `${MARCA_INTERACAO}%`)
+    .or(`content.ilike.%${idDoLink(SALA_MARIA_COSTA)}%,content.ilike.%${idDoLink(PLAYLIST_MARIA_COSTA)}%`)
+    .gte('created_at', inicio.toISOString())
+    .limit(1)
+  return Boolean(data?.length)
+}
+
+/** Último pedaço identificável de um link (sem «?», «=» nem «/», que partem o filtro do PostgREST). Puro. */
+function idDoLink(url: string): string {
+  return url.split(/[/=?]/).filter(Boolean).pop() ?? url
 }

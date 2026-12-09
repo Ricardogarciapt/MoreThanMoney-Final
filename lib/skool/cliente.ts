@@ -154,6 +154,32 @@ export async function idDoGrupo(): Promise<string> {
   return id
 }
 
+/** Um nó da árvore de comentários, já no formato da página (camelCase). */
+export type NoComentario = { post: any; children?: NoComentario[] }
+
+/** Converte um nó da API (snake_case) para o formato que a página usava (userId, user.firstName). Puro. */
+export function normalizarNoComentario(no: any): NoComentario | null {
+  const p = no?.post
+  if (!p?.id) return null
+  const user = p.user ? { ...p.user, id: p.user.id ?? p.user_id, firstName: p.user.firstName ?? p.user.first_name, lastName: p.user.lastName ?? p.user.last_name } : undefined
+  return {
+    post: { ...p, userId: p.userId ?? p.user_id, createdAt: p.createdAt ?? p.created_at, rootId: p.rootId ?? p.root_id, parentId: p.parentId ?? p.parent_id, user },
+    children: ((no.children ?? []) as any[]).map(normalizarNoComentario).filter(Boolean) as NoComentario[],
+  }
+}
+
+/**
+ * Comentários de um post. Desde dezembro de 2026 o Skool deixou de os pôr na página do post
+ * (`postTree.children` vem vazio mesmo com comentários): passam a vir de
+ * `GET api2.skool.com/posts/{id}/comments?group-id=…`. Sem isto a AIDA e as respostas da equipa
+ * nunca viam um único comentário (diagnóstico de 09/12/2026).
+ */
+export async function lerComentarios(postId: string): Promise<NoComentario[]> {
+  const gid = await idDoGrupo()
+  const j = (await chamarApi('GET', `posts/${encodeURIComponent(postId)}/comments?group-id=${encodeURIComponent(gid)}&limit=50`)) as any
+  return ((j?.post_tree?.children ?? []) as any[]).map(normalizarNoComentario).filter(Boolean) as NoComentario[]
+}
+
 /** Encurta texto longo para as respostas não comerem o contexto do modelo. */
 export function curto(t: unknown, max = 400): string {
   const s = typeof t === 'string' ? t : t == null ? '' : JSON.stringify(t)

@@ -12,7 +12,7 @@ import { chamarIAGratis } from '@/lib/ia/chamar'
 import { resolveAidaUserId } from '@/lib/aida/perfil'
 import { CANAL_BOM_DIA, notificarAida } from '@/lib/aida/bom-dia'
 import { MARCA_INTERACAO, sistemaAidaPara } from '@/lib/aida/interacao'
-import { idiomaDaMensagem, NOME_IDIOMA, type IdiomaAida } from '@/lib/aida/idioma'
+import { idiomaDaMensagem, IDIOMA_CHAT_APP, NOME_IDIOMA, type IdiomaAida } from '@/lib/aida/idioma'
 import { respostaDeAnalise } from '@/lib/aida/analise'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 
@@ -108,7 +108,8 @@ async function responderMencaoAidaInterno(
       return { estado: 'analise' }
     }
 
-    const idioma = idiomaDaMensagem(p.texto)
+    // Menções na app respondem sempre em português (regra do Ricardo, 7/12).
+    const idioma: IdiomaAida = IDIOMA_CHAT_APP
     const resposta = await chamarIAGratis({
       sistema: sistemaAidaPara(idioma),
       mensagens: [{ role: 'user', content: pedidoDeMencao(p.nome, p.texto, recentes ?? [], idioma) }],
