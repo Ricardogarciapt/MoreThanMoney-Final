@@ -8,12 +8,12 @@
  * Se a sessão do Skool tiver caído (cookie expirado), devolve um erro e não faz nada.
  */
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { chamarApi, idDoGrupo, lerPagina, lerSessao } from "@/lib/skool/cliente"
+import { chamarApi, idDoGrupo, lerComentarios, lerPagina, lerSessao } from "@/lib/skool/cliente"
 import { mencionaAida, gerarRespostaMencaoAidaTelegram } from "@/lib/aida/mencao"
 
 const CHAVE_VISTAS = "aida_skool_mencoes_vistas"
 const MAX_VISTAS = 400
-const MAX_POSTS = 8
+const MAX_POSTS = 15
 const MAX_RESPOSTAS_POR_CORRIDA = 3
 
 type NoPost = { post?: any; children?: NoPost[] }
@@ -45,7 +45,7 @@ export async function correrMencoesSkoolAida(db: SupabaseClient): Promise<{ esta
     const grupo = sessao.grupo
     const { ids: vistas, primeiraVez } = await lerVistas(db)
     const { pageProps: lista } = await lerPagina(`${grupo}?s=newest-cm`)
-    const posts = ((lista.postTrees ?? []) as any[]).map((t) => t.post).filter(Boolean).slice(0, MAX_POSTS)
+    const posts = ((lista.postTrees ?? []) as any[]).map((t) => t.post).filter((p) => p && Number(p?.metadata?.comments ?? 0) > 0).slice(0, MAX_POSTS)
 
     for (const post of posts) {
       if (respostas >= MAX_RESPOSTAS_POR_CORRIDA) break
@@ -53,7 +53,9 @@ export async function correrMencoesSkoolAida(db: SupabaseClient): Promise<{ esta
         const { pageProps: pp } = await lerPagina(`${grupo}/${encodeURIComponent(String(post.name))}`)
         const arvore = pp.postTree ?? pp.postModal ?? null
         if (!arvore?.post) continue
-        const comentarios = achatar(arvore.children)
+        // A página já não traz os comentários (12/2026): lê-os da API.
+        const filhos = arvore.children?.length ? arvore.children : await lerComentarios(String(arvore.post.id))
+        const comentarios = achatar(filhos)
         for (const c of comentarios) {
           if (respostas >= MAX_RESPOSTAS_POR_CORRIDA) break
           const id = String(c?.id ?? "")

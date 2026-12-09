@@ -20,14 +20,15 @@ const TEXTO_DE_CONTA =
 
 /**
  * Passa ao seguinte?
- *  · 401/402/403 (chave/crédito/permissão), 404 (modelo que já não existe), 408/409/425/429
+ *  · 401/402/403 (chave/crédito/permissão), 404/410 (modelo que já não existe ou foi descontinuado), 408/409/425/429
  *    (ritmo/concorrência), 5xx (o fornecedor caiu) → SIM.
  *  · 400 → só se o texto denunciar conta/crédito/modelo; senão é pedido mal formado → NÃO.
  *  · 422 → pedido mal formado → NÃO.
  */
 export function passavelPorStatus(status: number, corpo: string): boolean {
   if (status === 400 || status === 422) return TEXTO_DE_CONTA.test(corpo)
-  if ([401, 402, 403, 404, 408, 409, 425, 429].includes(status)) return true
+  // 410 (09/12/2026): um modelo descontinuado na NVIDIA parou a cadeia inteira (~6 mil falhas em 2 dias).
+  if ([401, 402, 403, 404, 408, 409, 410, 425, 429].includes(status)) return true
   if (status >= 500) return true
   return TEXTO_DE_CONTA.test(corpo)
 }

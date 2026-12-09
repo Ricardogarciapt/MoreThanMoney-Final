@@ -268,7 +268,10 @@ export async function correrBomDiaAida(db: SupabaseClient, agora: Date = new Dat
  */
 export async function bomDiaSkool(db: SupabaseClient, agora: Date = new Date()): Promise<{ estado: string; erro?: string }> {
   try {
-    if (horaLisboa(agora) !== HORA_BOM_DIA) return { estado: 'fora_da_hora' }
+    // Das 7h às 11h: se o Skool falhar às 7h, tenta de novo na hora seguinte (até 09/12 só tentava às 7h
+    // e estava parado desde 25/11 sem ninguém ver o erro).
+    const h = horaLisboa(agora)
+    if (h < HORA_BOM_DIA || h > HORA_BOM_DIA + 4) return { estado: 'fora_da_hora' }
     const dia = diaLisboa(agora)
     const { data: marca } = await db.from('site_settings').select('value').eq('key', 'aida_skool_ultimo_bom_dia').maybeSingle()
     if (marca?.value === dia) return { estado: 'ja_publicado' }
@@ -286,6 +289,9 @@ export async function bomDiaSkool(db: SupabaseClient, agora: Date = new Date()):
     await db.from('site_settings').upsert({ key: 'aida_skool_ultimo_bom_dia', value: dia })
     return { estado: 'publicado' }
   } catch (e) {
-    return { estado: 'sem_sessao_ou_erro', erro: e instanceof Error ? e.message : String(e) }
+    const erro = e instanceof Error ? e.message : String(e)
+    // Fica à vista no painel (site_settings) para não voltar a falhar em silêncio durante semanas.
+    await db.from('site_settings').upsert({ key: 'aida_skool_bom_dia_erro', value: { em: agora.toISOString(), erro: erro.slice(0, 500) } }, { onConflict: 'key' }).then(() => null, () => null)
+    return { estado: 'sem_sessao_ou_erro', erro }
   }
 }

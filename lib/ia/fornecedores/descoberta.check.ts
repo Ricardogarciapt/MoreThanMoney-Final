@@ -12,6 +12,8 @@ import { gemini, _esquecerDescobertaParaTestes as esquecerGemini } from './gemin
 import { groq, _esquecerDescobertaParaTestes as esquecerGroq } from './groq'
 import { ehErroDeModelo, escolherModeloDaLista, modeloSugeridoNoErro } from './descoberta'
 import { ErroFornecedor } from '../tipos'
+import { passavelPorStatus } from './comum'
+import assert410 from 'node:assert'
 
 let falhas = 0
 function certo(c: boolean, oQue: string) {
@@ -190,3 +192,11 @@ async function main() {
 }
 
 void main()
+
+// 09/12/2026: modelo descontinuado (410 Gone na NVIDIA) passa ao seguinte e marca o modelo como morto,
+// em vez de parar a cadeia inteira como «pedido mal formado».
+{
+  assert410.strictEqual(passavelPorStatus(410, '{"title":"Gone"}'), true, '410 tem de passar ao fornecedor seguinte')
+  assert410.strictEqual(ehErroDeModelo(new ErroFornecedor('nvidia', '410 Gone', true, 410)), true, '410 = modelo morto')
+  console.log('✓ 410 passa ao seguinte e marca o modelo como morto')
+}

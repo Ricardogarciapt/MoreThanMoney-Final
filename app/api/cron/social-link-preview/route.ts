@@ -27,16 +27,21 @@ export async function GET(request: NextRequest) {
       janela: 200,
       maximo: 20,
     })
+    // AIDA na app PRIMEIRO (09/12): é rápida e não pode ficar à espera do Skool nem do YouTube,
+    // que podem gastar o tempo todo da função. Bom dia às 07h; interação das 9h às 21h.
+    const bomDia = await correrBomDiaAida(getSupabaseAdmin())
+    const interacao = await correrInteracaoAida(getSupabaseAdmin())
     // Ciclo do Skool encadeado aqui (vercel.json no tecto de 100 crons). Nunca deixa cair o backfill.
     await renovarSeNecessario().catch(() => null)
     const skool = await correrCicloSkool().catch((e) => ({ ok: false, erro: e instanceof Error ? e.message : String(e) }))
     // Canais de YouTube curados → feed da app (24/11). Erro nunca derruba o backfill nem o Skool.
     const canaisYoutube = await correrCanaisYoutube(getSupabaseAdmin()).catch((e) => [{ erro: e instanceof Error ? e.message : String(e) }])
-    // Bom dia da AIDA às 07h de Lisboa, uma vez por dia (24/11). Nunca derruba o resto.
-    const bomDia = await correrBomDiaAida(getSupabaseAdmin())
+    // Bom dia no Skool (das 7h às 11h, até conseguir). Nunca derruba o resto.
     const bomDiaNoSkool = await bomDiaSkool(getSupabaseAdmin())
-    // Interação da AIDA ao longo do dia (10h, 13h, 16h, 19h de Lisboa). Erro nunca derruba o cron.
-    const interacao = await correrInteracaoAida(getSupabaseAdmin())
+    // Estado da AIDA à vista (09/12): sem isto as falhas passavam semanas sem ninguém dar por elas.
+    const aida = { em: new Date().toISOString(), bomDia, bomDiaNoSkool, interacao }
+    console.log('[aida]', JSON.stringify(aida))
+    await getSupabaseAdmin().from('site_settings').upsert({ key: 'aida_estado', value: aida }, { onConflict: 'key' }).then(() => null, () => null)
     return NextResponse.json({ ok: true, ...resultado, skool, canaisYoutube, bomDia, bomDiaNoSkool, interacao })
   } catch (e) {
     console.error('[cron/social-link-preview]', e)

@@ -39,7 +39,7 @@ const TEXTO_DE_MODELO_MORTO =
 
 export function ehErroDeModelo(err: unknown): err is ErroFornecedor {
   if (!(err instanceof ErroFornecedor)) return false
-  if (err.status === 404) return true
+  if (err.status === 404 || err.status === 410) return true
   // Alguns fornecedores devolvem 400 com a frase; a frase manda, o status não.
   return TEXTO_DE_MODELO_MORTO.test(err.message)
 }
