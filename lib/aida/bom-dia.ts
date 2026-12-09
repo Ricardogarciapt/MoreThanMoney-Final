@@ -244,7 +244,8 @@ export async function correrBomDiaAida(db: SupabaseClient, agora: Date = new Dat
     const { data: msg, error } = await db.from('chat_messages').insert({
       channel_slug: CANAL_BOM_DIA,
       user_id: userId,
-      content: textoBomDiaBilingue(agora, alerta),
+      // App: só português (a app traduz). O Skool recebe a versão PT+EN, em bomDiaSkool.
+      content: textoBomDia(agora, alerta),
       image_url: null,
       link_url: null,
       link_preview: null,
@@ -252,7 +253,7 @@ export async function correrBomDiaAida(db: SupabaseClient, agora: Date = new Dat
       reply_to_id: null,
     }).select('id').single()
     if (error) return { estado: 'erro', erro: error.message }
-    await notificarAida(msg?.id, 'AIDA · Bom dia', 'Bom dia, comunidade MTM! ☀️ A AIDA está de volta. · Good morning, MTM community! AIDA is back.', userId)
+    await notificarAida(msg?.id, 'AIDA · Bom dia', 'Bom dia, comunidade MTM! ☀️ A AIDA está de volta.', userId)
     const festejados = await festejarAniversarios(db, agora, userId).catch(() => 0)
     return { estado: 'publicado', ...(festejados ? { aniversarios: festejados } : {}) }
   } catch (e) {

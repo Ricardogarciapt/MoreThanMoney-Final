@@ -11,7 +11,7 @@ import { chamarIAGratis } from '@/lib/ia/chamar'
 import { devePromoverAulas, linhaPromocaoAulas } from '@/lib/aida/promocao'
 import { resolveAidaUserId } from '@/lib/aida/perfil'
 import { CANAL_BOM_DIA, horaLisboa, notificarAida } from '@/lib/aida/bom-dia'
-import { idiomaDaConversa, NOME_IDIOMA, type IdiomaAida } from '@/lib/aida/idioma'
+import { IDIOMA_CHAT_APP, NOME_IDIOMA, type IdiomaAida } from '@/lib/aida/idioma'
 
 export const MARCA_INTERACAO = '🤖 AIDA · '
 /** Horas (Lisboa) em que a AIDA pode intervir. */
@@ -113,8 +113,8 @@ export async function correrInteracaoAida(db: SupabaseClient, agora: Date = new 
       .order('created_at', { ascending: false })
       .limit(12)
 
-    // Responde no idioma de quem escreveu por último. A promoção das aulas fica só em português.
-    const idioma = idiomaDaConversa(recentes ?? [], MARCA_INTERACAO)
+    // Na app a AIDA escreve sempre em português (regra do Ricardo, 7/12). A promoção das aulas fica só em português.
+    const idioma: IdiomaAida = IDIOMA_CHAT_APP
     const promover = idioma === 'pt' && devePromoverAulas(horaLisboaDe(agora))
     const pedido =
       contextoParaAida(recentes ?? []) +
