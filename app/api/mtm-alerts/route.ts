@@ -379,11 +379,18 @@ export async function GET(request: NextRequest) {
       error = res.error
     } else if (symbolFilter) {
       // Pesquisa por símbolo → feed cronológico direto.
-      const res = await admin
+      // ?estrategia=defy,aurum (gráfico do WebTrader): só os sinais dessas estratégias, para não
+      // ficarem afogados pelos de alto volume do mesmo símbolo. Chaves fora da lista são ignoradas.
+      const NOME_ESTRATEGIA: Record<string, string> = { defy: "defy", aurum: "aurum" }
+      const padroes = (searchParams.get("estrategia") || "").toLowerCase().split(",")
+        .map((k) => NOME_ESTRATEGIA[k.trim()]).filter(Boolean)
+      let q = admin
         .from("tradingview_signals")
         .select(SELECT)
         .or("signal_kind.is.null,signal_kind.eq.entry")
         .ilike("ticker", `%${symbolFilter}%`)
+      if (padroes.length) q = q.or(padroes.map((p) => `alert_name.ilike.%${p}%`).join(","))
+      const res = await q
         .order("received_at", { ascending: false })
         .limit(limit)
       data = res.data

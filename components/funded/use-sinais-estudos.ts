@@ -31,11 +31,24 @@ export interface SinalEstudo {
   tp: number | null
   em: number // unix s
   ativo: boolean
+  /** Temporalidade em que o sinal foi validado (segundos); null = desconhecida. */
+  tfSeg?: number | null
+}
+
+/** «5», «15», «60», «240», «D», «W» (TradingView) → segundos. */
+export function segDoTfAlerta(tf: unknown): number | null {
+  const t = String(tf ?? "").trim().toUpperCase().replace(/^M(?=\d)/, "")
+  if (!t) return null
+  if (/^\d+$/.test(t)) return Number(t) * 60
+  if (t === "D" || t === "1D") return 86_400
+  if (t === "W" || t === "1W") return 604_800
+  const h = t.match(/^H(\d+)$/) ?? t.match(/^(\d+)H$/)
+  return h ? Number(h[1]) * 3600 : null
 }
 
 const REFRESCO_MS = 60_000
 
-export function useSinaisEstudos(symbol: string | null, ativos: ChaveEstudoWebtrader[]) {
+export function useSinaisEstudos(symbol: string | null, ativos: ChaveEstudoWebtrader[], tfSeg?: number) {
   const [brutos, setBrutos] = useState<any[]>([])
   const ligado = ativos.length > 0 && Boolean(symbol)
 
@@ -45,7 +58,10 @@ export function useSinaisEstudos(symbol: string | null, ativos: ChaveEstudoWebtr
     const correr = async () => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return
       try {
-        const r = await fetch(`/api/mtm-alerts?symbol=${encodeURIComponent(symbol)}&limit=60`, {
+        // Só as estratégias ligadas: sem este filtro, os sinais de alto volume do mesmo símbolo
+        // (Sensei, Premium…) empurravam os da Defy e da Aurum Flow para fora dos últimos 60.
+        const chaves = ESTUDOS_WEBTRADER.filter((e) => ativos.includes(e.chave)).map((e) => e.alerta).join(",")
+        const r = await fetch(`/api/mtm-alerts?symbol=${encodeURIComponent(symbol)}&limit=100&estrategia=${encodeURIComponent(chaves)}`, {
           credentials: "include", cache: "no-store", headers: await authHeaders(),
         })
         if (!r.ok) return
@@ -56,9 +72,9 @@ export function useSinaisEstudos(symbol: string | null, ativos: ChaveEstudoWebtr
     correr()
     const iv = setInterval(correr, REFRESCO_MS)
     return () => { vivo = false; clearInterval(iv) }
-  }, [symbol, ligado])
+  }, [symbol, ligado, ativos.join(",")]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sinais = useMemo<SinalEstudo[]>(() => {
+  const todos = useMemo<SinalEstudo[]>(() => {
     if (!symbol) return []
     const out: SinalEstudo[] = []
     for (const a of brutos) {
@@ -76,13 +92,26 @@ export function useSinaisEstudos(symbol: string | null, ativos: ChaveEstudoWebtr
         sl: typeof a.stopLoss === "number" ? a.stopLoss : null,
         tp: Array.isArray(a.takeProfits) && typeof a.takeProfits[0] === "number" ? a.takeProfits[0] : null,
         em, ativo: estado === "active" || estado === "pending",
+        tfSeg: segDoTfAlerta(a.timeframe),
       })
     }
     return out.sort((x, y) => x.em - y.em)
   }, [brutos, symbol, ativos])
 
-  // O sinal «em jogo»: o mais recente ainda activo — é esse que ganha linhas e o botão «Usar este sinal».
-  const ultimoAtivo = useMemo(() => [...sinais].reverse().find((s) => s.ativo && s.entrada != null) ?? null, [sinais])
+  // Cada sinal desenha-se na temporalidade em que foi validado (pedido do Ricardo, 09/12): um sinal
+  // da Defy de 5m não aparece no gráfico de 1h. Os de temporalidade desconhecida aparecem sempre.
+  const sinaisDoTf = useMemo(
+    () => (tfSeg ? todos.filter((s) => s.tfSeg == null || s.tfSeg === tfSeg) : todos),
+    [todos, tfSeg],
+  )
+  // Temporalidades onde HÁ sinais deste símbolo, para o gráfico sugerir a mudança.
+  const tfsComSinais = useMemo(
+    () => Array.from(new Set(todos.map((s) => s.tfSeg).filter((x): x is number => x != null))).sort((a, b) => a - b),
+    [todos],
+  )
 
-  return { sinais, ultimoAtivo }
+  // O sinal «em jogo»: o mais recente ainda activo — é esse que ganha linhas e o botão «Usar este sinal».
+  const ultimoAtivo = useMemo(() => [...sinaisDoTf].reverse().find((s) => s.ativo && s.entrada != null) ?? null, [sinaisDoTf])
+
+  return { sinais: sinaisDoTf, ultimoAtivo, tfsComSinais }
 }
