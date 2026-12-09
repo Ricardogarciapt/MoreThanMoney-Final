@@ -31,7 +31,9 @@ export async function GET(request: NextRequest) {
     const { data, error } = await getSupabaseAdmin().from('funded_alertas').select('*')
       .eq('account_id', conta.id).order('ativo', { ascending: false }).order('criado_em', { ascending: false }).limit(100)
     if (error) throw new ErroOrdem(503, 'alertas indisponíveis (migração 072 por aplicar?)')
-    return NextResponse.json({ alertas: data ?? [] })
+    // Aviso de saída das trades (298): sem linha = ligado.
+    const { data: pref } = await getSupabaseAdmin().from('funded_avisos_conta').select('saidas').eq('account_id', conta.id).maybeSingle()
+    return NextResponse.json({ alertas: data ?? [], avisoSaidas: pref ? pref.saidas !== false : true })
   } catch (e) { return falhou(e) }
 }
 
@@ -69,5 +71,18 @@ export async function DELETE(request: NextRequest) {
     const { error } = await getSupabaseAdmin().from('funded_alertas').delete().eq('id', sp.get('id') ?? '').eq('account_id', conta.id)
     if (error) throw new ErroOrdem(500, 'não foi possível apagar o alerta')
     return NextResponse.json({ ok: true })
+  } catch (e) { return falhou(e) }
+}
+
+/** PATCH { accountId, avisoSaidas } — liga/desliga o push quando as trades da conta atingem a saída (298). */
+export async function PATCH(request: NextRequest) {
+  try {
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>
+    const { conta, modo } = await autorizarConta(request, String(b.accountId ?? ''))
+    if (modo !== 'master') throw new ErroOrdem(403, 'sessão investor — só leitura')
+    const { error } = await getSupabaseAdmin().from('funded_avisos_conta')
+      .upsert({ account_id: conta.id, saidas: b.avisoSaidas !== false, atualizado_em: new Date().toISOString() })
+    if (error) throw new ErroOrdem(503, 'não foi possível gravar (migração 298 por aplicar?)')
+    return NextResponse.json({ ok: true, avisoSaidas: b.avisoSaidas !== false })
   } catch (e) { return falhou(e) }
 }

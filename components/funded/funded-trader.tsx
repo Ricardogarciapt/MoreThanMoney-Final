@@ -3,14 +3,14 @@
 import dynamic from "next/dynamic"
 import { semCripto, ehSimboloCripto } from "@/lib/ios-sem-cripto"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { BarChart3, Bell, BookOpen, History, ListOrdered, Loader2, ScrollText, User, Wallet } from "lucide-react"
+import { BarChart3, Bell, History, ListOrdered, Loader2, ScrollText, User, Wallet } from "lucide-react"
 import PainelRegisto from "./painel-registo"
 import { type MapaPrecos, estadoDaConta } from "@/lib/mtmfunded/simulado/matematica"
 import { limitesDaConta, posicaoDaLinha, simbolosParaMedir } from "@/lib/mtmfunded/simulado/ordens"
 import { type SimboloFicha, type PrecoVivo, pedir, ordem, usd } from "./api"
 import { usePrecos } from "./use-precos"
 import { pctFormatada, resultadoDaConta } from "@/lib/portfolios/retorno"
-import { DiarioPortefolio, HistoricoPortefolio, MetricasPortefolio, type DadosPortefolio } from "./portefolio-conta"
+import { HistoricoPortefolio, MetricasPortefolio, type DadosPortefolio } from "./portefolio-conta"
 import { fichaDe } from "./pre-carga"
 import { aplicarEstadoDaOrdem, assinaturaEstado, intervaloDeSondagem, juntarLeve, precisaDeEstadoCheio } from "./estado-leve"
 import type { Prefill } from "./funded-ticket"
@@ -23,7 +23,6 @@ import { useDiario } from "./funded-diario"
 import { AvisosConta, negociosSimulados, ordensSimuladas, posicoesSimuladas, type Estado, type PainelTrader, type Trader } from "./trader-contexto"
 import FundedTicket from "./funded-ticket"
 import ListaPosicoes from "./lista-posicoes"
-import FundedDiario from "./funded-diario"
 import FundedAlertas from "./funded-alertas"
 import PainelConta from "./painel-conta"
 import LayoutSimples from "./layout-simples"
@@ -66,8 +65,6 @@ export default function FundedTrader({ accountId, prefill, simboloInicial, altur
   const { modo } = useModoWebtrader()
   const alertas = useAlertas(accountId)
   const diario = useDiario(accountId)
-  /** A trade cuja nota o Diário abre quando se vem do histórico (📖). */
-  const [focoDiario, setFocoDiario] = useState<string | null>(null)
 
   /** Última resposta INTEIRA (com histórico e desempenho) — a régua da releitura leve. */
   const ultimoCheio = useRef<{ em: number; assinatura: string } | null>(null)
@@ -301,7 +298,6 @@ export default function FundedTrader({ accountId, prefill, simboloInicial, altur
       vista={vista} posicoes={dados.posicoes} ordens={dados.ordens} historico={dados.historico} simbolos={fichas} precos={mapa}
       podeNegociar={podeNegociar} denso={denso} accountId={accountId} simboloAtual={simbolo?.symbol}
       executar={executar} onSelecionarSimbolo={(x) => { void selecionarPorNome(x); fechar() }}
-      onNota={(id) => { setFocoDiario(id); irPara("diario") }} notas={diario.comTrade}
     />
   )
   /**
@@ -315,7 +311,6 @@ export default function FundedTrader({ accountId, prefill, simboloInicial, altur
     ? [
         { chave: "historico", nome: "Movimentos", icone: History, contagem: carteira.resumo.movimentos, principal: true, conteudo: () => <HistoricoPortefolio d={carteira} /> },
         { chave: "estatisticas", nome: "Métricas", icone: BarChart3, principal: true, conteudo: () => <MetricasPortefolio d={carteira} /> },
-        { chave: "diario", nome: "Diário", icone: BookOpen, conteudo: () => <DiarioPortefolio d={carteira} /> },
         { chave: "conta", nome: "A minha conta", icone: User, conteudo: () => <PainelConta t={t} /> },
       ]
     : [
@@ -325,10 +320,6 @@ export default function FundedTrader({ accountId, prefill, simboloInicial, altur
     {
       chave: "estatisticas", nome: "Estatísticas", icone: BarChart3,
       conteudo: () => <FundedEstatisticas accountId={accountId} equity={vivo.equity} regras={{ limites: vivo.limites, regras: dados.regras, saldoInicial: dados.conta.saldoInicial, equity: vivo.equity, diasNegociados: dados.conta.diasNegociados }} />,
-    },
-    {
-      chave: "diario", nome: "Diário", icone: BookOpen,
-      conteudo: () => <FundedDiario accountId={accountId} historico={dados.historico} podeEscrever={dados.modo === "master"} diario={diario} focoTrade={focoDiario} onFoco={setFocoDiario} />,
     },
     {
       chave: "alertas", nome: "Alertas", icone: Bell, contagem: (alertas.alertas ?? []).filter((a) => a.ativo).length,

@@ -14,7 +14,6 @@ import type { ResultadoPremium } from "@/lib/estudos/premium-scanner/motor"
 import type { InputsSensei, ResultadoSensei, Vela } from "@/lib/estudos/sensei/tipos"
 import { type Direcao, lucroUsd, spreadEmPreco } from "@/lib/mtmfunded/simulado/matematica"
 import { px, usd } from "./api"
-import DesenhosGrafico from "./desenhos-grafico"
 import { type GraficoProps, type Tf, type TipoGrafico, TV, inicioDaVela, marcasDosNegocios, pontoDoTipo } from "./grafico-tipos"
 import { TF_SEG_GRAFICO } from "@/lib/webtrader/timeframes"
 import PainelFerramenta from "./painel-ferramenta"
@@ -377,7 +376,9 @@ export default function GraficoLeve(props: GraficoProps & {
         // arrasto a escala CONGELA: se acompanhasse a linha, o preço debaixo do dedo fugia.
         autoscaleInfoProvider: (original: () => any): any => {
           const base = original()
-          const niveis = linhasRef.current.map((l) => l.preco).filter((p) => Number.isFinite(p) && p > 0)
+          // «Scale price chart only» (09/12, pedido do Ricardo): os níveis das ESTRATÉGIAS (sinais, TPs
+          // parciais, alertas) não esticam a escala — só as velas e as linhas que são do utilizador.
+          const niveis = linhasRef.current.filter((l) => l.dono?.tipo !== "sinal").map((l) => l.preco).filter((p) => Number.isFinite(p) && p > 0)
           const r = !base || !niveis.length ? base : {
             ...base,
             priceRange: {
@@ -1386,9 +1387,7 @@ export default function GraficoLeve(props: GraficoProps & {
         onContextMenu={aoMenuContexto}
       >
         <div ref={caixaRef} className="absolute inset-0" />
-        {pronto && !props.compacto && graficoRef.current && serieRef.current && (
-          <DesenhosGrafico chart={graficoRef.current} serie={serieRef.current} symbol={simbolo.symbol} />
-        )}
+        {/* A barra de desenho lateral saiu (09/12, pedido do Ricardo): o gráfico fica só Lightweight Charts. */}
         {/* Sobreposição: só as etiquetas (as linhas e as zonas estão no canvas do gráfico). Não
             apanha toques — quem os apanha é a caixa por cima, na fase de captura. Só os botões das
             etiquetas («×») são clicáveis. */}

@@ -1,12 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { TrendingUp, TrendingDown, Lock, Zap, Eye, EyeOff, Maximize2, Minimize2, Layers, Activity } from "lucide-react"
+import { Lock, Zap, Eye, EyeOff, Maximize2, Minimize2 } from "lucide-react"
 import { useModoWebtrader } from "./modo-webtrader"
-import { INDICADORES, type ChaveIndicador } from "@/lib/webtrader/indicadores"
 import { useAuth } from "@/contexts/auth-context"
 import { scannersPermitidos } from "@/lib/mtmfunded/acesso"
-import { ESTUDOS_WEBTRADER, type ChaveEstudoWebtrader } from "@/lib/scanners/estudos"
+import { ESTRATEGIAS_WEBTRADER, ESTUDOS_WEBTRADER, type ChaveEstudoWebtrader } from "@/lib/scanners/estudos"
+import SeletorTf from "./seletor-tf"
 import type { Direcao } from "@/lib/mtmfunded/simulado/matematica"
 import { px } from "./api"
 import { type GraficoProps, type Tf, type TipoGrafico, TIMEFRAMES, TIPOS_GRAFICO, TV } from "./grafico-tipos"
@@ -62,20 +62,11 @@ export type { PosicaoGrafico, OrdemGrafico, Ferramenta } from "./grafico-tipos"
  */
 
 const CHAVE_ESTUDOS = "mtmfunded_estudos"
-const GRUPOS_TF = [
-  ["Minutos", ["M1", "M2", "M3", "M5", "M10", "M15", "M30"]],
-  ["Horas", ["H1", "H2", "H4", "H6", "H8", "H12"]],
-  ["Dias", ["D1", "W1", "MN"]],
-] as const
-const TF_RAPIDOS: Tf[] = ["M5", "M15", "H1", "H4"]
 const CHAVE_NEGOCIOS = "mtmfunded_grafico_negocios"
 const CHAVE_ASK = "mtmfunded_grafico_ask"
 const CHAVE_TIPO = "mtmfunded_grafico_tipo"
 const CHAVE_EVENTOS = "mtmfunded_grafico_eventos"
 const CHAVE_TF = "mtmfunded_tf"
-const CHAVE_INDICADORES = "mtmfunded_indicadores"
-/** As temporalidades à mão no SIMPLE — chega para quem negoceia os sinais; o PRO tem a lista toda. */
-const TF_SIMPLES: Tf[] = ["M1", "M5", "M15", "H1", "H4", "D1"]
 
 /** Ecrã inteiro do gráfico: `api` (Fullscreen API do documento + ocupar a janela) ou `janela` (só ocupar a janela). */
 function useEcraInteiro() {
@@ -138,13 +129,6 @@ export default function FundedGrafico(props: GraficoProps) {
    */
   const { modo: modoWT } = useModoWebtrader()
   const simples = modoWT === "simples"
-  const [indicadores, setIndicadores] = useState<ChaveIndicador[]>([])
-  useEffect(() => { setIndicadores(ler<ChaveIndicador[]>(CHAVE_INDICADORES + (props.chaveTf ?? ""), []).filter((c) => INDICADORES.some((i) => i.chave === c))) }, [props.chaveTf])
-  const alternarIndicador = (c: ChaveIndicador) => {
-    const novo = indicadores.includes(c) ? indicadores.filter((x) => x !== c) : [...indicadores, c]
-    setIndicadores(novo)
-    guardar(CHAVE_INDICADORES + (props.chaveTf ?? ""), novo)
-  }
   // A ferramenta Long/Short vive no rascunho (partilhada com o ticket); sem rascunho, fica local.
   const [modoLocal, setModoLocal] = useState<Direcao | null>(null)
   const rascunho = useRascunhoOpcional()
@@ -183,7 +167,9 @@ export default function FundedGrafico(props: GraficoProps) {
 
   useEffect(() => {
     // Uma estratégia de cada vez (pedido do Ricardo, 22/11): de uma lista antiga com várias fica a última.
-    setEstudos(ler<ChaveEstudoWebtrader[]>(CHAVE_ESTUDOS, ["Goldkiller"]).slice(-1))
+    const guardados = ler<ChaveEstudoWebtrader[]>(CHAVE_ESTUDOS, ["PremiumScanner"]).slice(-1)
+    // Uma estratégia que saiu do menu (Sensei, GoldKiller…) dá lugar ao Premium.
+    setEstudos(guardados.length && !ESTRATEGIAS_WEBTRADER.some((e) => e.chave === guardados[0]) ? ["PremiumScanner"] : guardados)
     const guardado = ler<string | null>(CHAVE_TF + (props.chaveTf ?? ""), null)
     if (guardado && TIMEFRAMES.some((t) => t.chave === guardado)) setTfEstado(guardado as Tf)
   }, [])
@@ -192,7 +178,10 @@ export default function FundedGrafico(props: GraficoProps) {
   // Quem pode usar que estudos — a mesma regra das páginas do MTM Funded e dos torneios.
   const permitidos = useMemo(() => {
     const lista = scannersPermitidos(user ?? null)
-    return ESTUDOS_WEBTRADER.filter((e) => lista === null || lista.some((p) => p.toLowerCase() === e.acesso.toLowerCase()))
+    // Só as quatro estratégias do WebTrader (09/12, pedido do Ricardo), pela ordem e com os nomes dele.
+    return ESTRATEGIAS_WEBTRADER
+      .map(({ chave, nome }) => ({ ...ESTUDOS_WEBTRADER.find((e) => e.chave === chave)!, rotulo: nome }))
+      .filter((e) => lista === null || lista.some((p) => p.toLowerCase() === e.acesso.toLowerCase()))
   }, [user])
   const ativos = useMemo(
     () => estudos.filter((c) => permitidos.some((p) => p.chave === c)),
@@ -299,110 +288,24 @@ export default function FundedGrafico(props: GraficoProps) {
         {podeNegociar && rascunho && <div className="ml-auto flex h-7 [@media(pointer:coarse)]:h-auto"><InterruptorUmClique /></div>}
       </div>
 
-      {/* Linha 2 — timeframes, estudos (setas), ferramentas */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b px-2 py-1 text-[12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ borderColor: TV.borda }}>
-        {/* Temporalidades num dropdown (pedido do Ricardo, 22/11): a fila de 16 botões tapava os estudos.
-            Ficam à mão só os quatro mais usados, e só em ecrãs largos. */}
-        <select aria-label="Temporalidade" value={tf} onChange={(e) => setTf(e.target.value as Tf)}
-          className="shrink-0 rounded border bg-transparent px-1.5 py-1 text-[11.5px] font-semibold" style={{ borderColor: TV.borda, color: TV.azul, colorScheme: "dark" }}>
-          {GRUPOS_TF.map(([grupo, chaves]) => (
-            <optgroup key={grupo} label={grupo}>
-              {TIMEFRAMES.filter((t) => (chaves as readonly string[]).includes(t.chave)).map((t) => <option key={t.chave} value={t.chave}>{t.rotulo}</option>)}
-            </optgroup>
-          ))}
-        </select>
-        {TF_RAPIDOS.map((c) => (
-          <button key={c} onClick={() => setTf(c)} className="hidden shrink-0 rounded px-2 py-1 font-medium hover:bg-white/5 sm:block" style={{ color: tf === c ? TV.azul : TV.texto }}>
-            {TIMEFRAMES.find((t) => t.chave === c)?.rotulo}
-          </button>
-        ))}
+      {/* Linha 2 (09/12, pedido do Ricardo): temporalidades favoritas + menu com todas, tipo de gráfico,
+          a estratégia num menu e «Mostrar gráfico». Indicadores, camadas, ecrã inteiro e Long/Short
+          saíram daqui (a posição longa/curta desenha-se a partir do ticket). */}
+      <div className="flex items-center gap-1.5 overflow-x-auto border-b px-2 py-1 text-[12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ borderColor: TV.borda }}>
+        <SeletorTf tf={tf} setTf={setTf} />
         <select aria-label="Tipo de gráfico" value={tipoGrafico} onChange={(e) => { const v = e.target.value as TipoGrafico; setTipoGrafico(v); guardar(CHAVE_TIPO, v) }}
-          className="ml-1 shrink-0 rounded border bg-transparent px-1.5 py-1 text-[11.5px]" style={{ borderColor: TV.borda, color: TV.texto, colorScheme: "dark" }}>
+          className="min-h-[30px] shrink-0 rounded border bg-transparent px-1.5 text-[11.5px]" style={{ borderColor: TV.borda, color: TV.texto, colorScheme: "dark" }}>
           {TIPOS_GRAFICO.map(([k, nome]) => <option key={k} value={k}>{nome}</option>)}
         </select>
-        <span className="mx-1 h-4 w-px shrink-0" style={{ background: TV.borda }} />
-        {permitidos.length === 0 ? (
-          <span className="flex shrink-0 items-center gap-1 text-[11px]" style={{ color: TV.textoFraco }}><Lock className="h-3 w-3" /> Estudos MTM para membros</span>
-        ) : permitidos.map((e) => {
-          const on = ativos.includes(e.chave)
-          const completo = true
-          // O Premium Scanner mede em dólares do ouro: fora do XAU não desenha nada (parecia avariado).
-          const soOuro = e.chave === "PremiumScanner" && !/XAU/i.test(simbolo.symbol)
-          return (
-            <span key={e.chave} className="flex shrink-0 items-center gap-1">
-              <button onClick={() => alternarEstudo(e.chave)} disabled={soOuro && !on} title={soOuro ? "O Premium Scanner só funciona no ouro (XAUUSD)" : completo ? (e.chave === "Sensei" ? "MTM Sensei completo no gráfico (DEMAs, cloud, estrutura, OB, sinais e painéis)" : e.chave === "Goldkiller" ? "MTM GoldKiller completo no gráfico (níveis HLCC4, faixas, BUY/SELL)" : e.chave === "MTMScanner" ? "MTM Scanner V3.5 completo no gráfico (DEMAs, POC, B/S, Entry/Stop/TP, estrutura)" : e.chave === "PremiumScanner" ? "Premium Scanner no gráfico (ouro, sessões Ásia/Londres/NY, zona em recuo, SL e TP1–4)" : e.chave === "RocketNova" ? "RocketNova no gráfico (EMA 20/50/238, estrela de lançamento, Entry/SL/TP1–4)" : "TrendShot no gráfico (EMA 20/50/238, sinais no cruzamento dentro do horário 08–21, Entry/SL/TP1–4)") : `Setas dos sinais ${e.rotulo} no gráfico`} className="flex shrink-0 items-center gap-1 rounded border px-2 py-0.5 text-[11px]"
-                style={on ? { borderColor: e.cor, color: e.cor, background: `${e.cor}1f` } : { borderColor: TV.borda, color: TV.textoFraco, opacity: soOuro ? 0.45 : 1 }}>
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: on ? e.cor : TV.textoFraco }} /> {e.rotulo}
-              </button>
-              {completo && on && e.chave === "Sensei" && <PopoverInputsSensei inputs={inputsSensei} definir={definirSensei} repor={reporSensei} cor={e.cor} />}
-              {completo && on && e.chave === "Goldkiller" && <PopoverInputsGoldKiller inputs={inputsGK} definir={definirGK} repor={reporGK} cor={e.cor} />}
-              {completo && on && e.chave === "MTMScanner" && <PopoverInputsMTMScanner inputs={inputsMS} definir={definirMS} repor={reporMS} cor={e.cor} />}
-            </span>
-          )
-        })}
-        <div className="ml-auto flex shrink-0 gap-1 pl-2">
-          {/* Indicadores clássicos do TradingView (médias, Bollinger, VWAP, RSI, MACD) — lib/webtrader/indicadores.ts */}
-          <details className="relative">
-            <summary className={`${botao} cursor-pointer list-none text-[11px] [&::-webkit-details-marker]:hidden`} title="Indicadores: médias, Bollinger, VWAP, RSI, MACD"
-              style={indicadores.length ? { borderColor: TV.azul, color: "#fff" } : { borderColor: TV.borda, color: TV.textoFraco }}>
-              <Activity className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Indicadores{indicadores.length ? ` · ${indicadores.length}` : ""}</span>
-            </summary>
-            <div className="absolute right-0 z-50 mt-1 w-64 space-y-0.5 rounded-md border p-1.5 shadow-xl" style={{ background: TV.fundo, borderColor: TV.borda }}>
-              {INDICADORES.map((i) => {
-                const on = indicadores.includes(i.chave)
-                return (
-                  <button key={i.chave} type="button" onClick={() => alternarIndicador(i.chave)} title={i.descricao} aria-pressed={on}
-                    className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[11.5px] hover:bg-white/5" style={{ color: on ? "#fff" : TV.textoFraco }}>
-                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: on ? i.cor : "transparent", border: `1px solid ${i.cor}` }} />
-                    <span className="flex-1">{i.nome}</span>
-                    <span className="text-[10px]" style={{ color: TV.textoFraco }}>{i.painel ? "painel" : "no gráfico"}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </details>
-          {/* Negociações, Ask e Notícias saíram da barra das estratégias para este menu (pedido do Ricardo, 22/11). */}
-          <details className="relative">
-            <summary className={`${botao} cursor-pointer list-none text-[11px] [&::-webkit-details-marker]:hidden`} title="Camadas do gráfico: negociações, linha Ask e notícias"
-              style={verNegocios || verAsk || verEventos ? { borderColor: TV.azul, color: "#fff" } : { borderColor: TV.borda, color: TV.textoFraco }}>
-              <Layers className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Camadas</span>
-            </summary>
-            <div className="absolute right-0 z-50 mt-1 w-56 space-y-0.5 rounded-md border p-1.5 shadow-xl" style={{ background: TV.fundo, borderColor: TV.borda }}>
-              {([["Negociações", verNegocios, () => { setVerNegocios(!verNegocios); guardar(CHAVE_NEGOCIOS, !verNegocios) }, "Mostrar no gráfico as últimas 100 negociações deste símbolo"],
-             ["Ask", verAsk, () => { setVerAsk(!verAsk); guardar(CHAVE_ASK, !verAsk) }, "Mostrar a linha do preço Ask (as velas são o Bid)"],
-             ["Notícias", verEventos, () => { setVerEventos(!verEventos); guardar(CHAVE_EVENTOS, !verEventos) }, "Eventos do calendário económico (impacto médio e alto) das moedas deste ativo"]] as const).map(([nome, on, alternar, titulo]) => (
-            <button key={nome} type="button" onClick={alternar} title={titulo} aria-pressed={on} className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-[11.5px] hover:bg-white/5"
-              style={{ color: on ? "#fff" : TV.textoFraco }}>
-              {nome} <span style={{ color: on ? TV.azul : TV.textoFraco }}>{on ? "ligado" : "desligado"}</span>
-            </button>
-          ))}
-            </div>
-          </details>
-          <button type="button" onClick={() => (cheio ? sair() : void entrar())} className={botao}
-            title={cheio ? "Sair do ecrã inteiro (Esc)" : "Gráfico em ecrã inteiro"} aria-label={cheio ? "sair do ecrã inteiro" : "gráfico em ecrã inteiro"} aria-pressed={Boolean(cheio)}
-            style={cheio ? { borderColor: TV.azul, color: "#fff", background: "rgba(41,98,255,0.2)" } : { borderColor: TV.borda, color: TV.texto }}>
-            {cheio ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+        <span className="mx-0.5 h-4 w-px shrink-0" style={{ background: TV.borda }} />
+        <SeletorEstrategia permitidos={permitidos} ativos={ativos} alternarEstudo={alternarEstudo} simbolo={simbolo.symbol} />
+        {!cheio && (
+          <button type="button" onClick={() => setVisivel(!visivel)} className={`${botao} ml-auto min-h-[30px]`}
+            title={visivel ? "Esconder o gráfico (fica o painel das posições)" : "Mostrar gráfico"} aria-label="mostrar gráfico" aria-pressed={visivel}
+            style={visivel ? { borderColor: TV.borda, color: TV.texto } : { borderColor: TV.azul, color: "#fff", background: "rgba(41,98,255,0.2)" }}>
+            {visivel ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />} <span className="hidden sm:inline">Mostrar gráfico</span>
           </button>
-          {!cheio && (
-            <button type="button" onClick={() => setVisivel(!visivel)} className={botao}
-              title={visivel ? "Esconder o gráfico (fica o painel das posições)" : "Mostrar gráfico"} aria-label="mostrar gráfico" aria-pressed={visivel}
-              style={visivel ? { borderColor: TV.borda, color: TV.texto } : { borderColor: TV.azul, color: "#fff", background: "rgba(41,98,255,0.2)" }}>
-              {visivel ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />} <span className="hidden sm:inline">Mostrar gráfico</span>
-            </button>
-          )}
-        {podeNegociar && comFerramenta && (
-          <>
-            <button onClick={() => setModo(modo === "buy" ? null : "buy")} className="flex items-center gap-1 rounded border px-2 py-1"
-              style={modo === "buy" ? { borderColor: TV.tp, background: "rgba(8,153,129,0.2)", color: "#fff" } : { borderColor: TV.borda, color: TV.tp }}>
-              <TrendingUp className="h-3.5 w-3.5" /> Posição longa
-            </button>
-            <button onClick={() => setModo(modo === "sell" ? null : "sell")} className="flex items-center gap-1 rounded border px-2 py-1"
-              style={modo === "sell" ? { borderColor: TV.sl, background: "rgba(242,54,69,0.2)", color: "#fff" } : { borderColor: TV.borda, color: TV.sl }}>
-              <TrendingDown className="h-3.5 w-3.5" /> Posição curta
-            </button>
-          </>
         )}
-        </div>
       </div>
 
       </>)}
@@ -432,7 +335,7 @@ export default function FundedGrafico(props: GraficoProps) {
       <GraficoLeve {...props}
         negocios={verNegocios && !simples ? props.negocios : []} linhaAsk={verAsk && !simples} tipoGrafico={simples ? "velas" : tipoGrafico} eventos={verEventos && !simples ? eventos : []} preencher={encher}
         sinais={simples ? (ultimoAtivo ? [ultimoAtivo] : []) : sinais} sinalAtivo={simples ? ultimoAtivo : ultimoAlerta}
-        soSinal={simples} indicadores={simples ? [] : indicadores} legenda={!simples} sensei={configSensei} goldkiller={configGK} mtmscanner={configMS} trendshot={configTS} premium={configPS} rocketnova={configRN} tf={tf} modo={modo} setModo={setModo} />
+        soSinal={simples} indicadores={[]} legenda={!simples} sensei={configSensei} goldkiller={configGK} mtmscanner={configMS} trendshot={configTS} premium={configPS} rocketnova={configRN} tf={tf} modo={modo} setModo={setModo} />
       </div>
     </div>
   )
@@ -453,32 +356,8 @@ function BarraSimples({ tf, setTf, permitidos, ativos, alternarEstudo, simbolo, 
   const ativo = permitidos.find((e) => e.chave === ativos[0])
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto border-b px-2 py-1 text-[12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ borderColor: TV.borda }}>
-      <div role="radiogroup" aria-label="Temporalidade" className="flex shrink-0 rounded-md border p-0.5" style={{ borderColor: TV.borda }}>
-        {(TF_SIMPLES.includes(tf) ? TF_SIMPLES : [...TF_SIMPLES, tf]).map((c) => (
-          <button key={c} type="button" role="radio" aria-checked={tf === c} onClick={() => setTf(c)}
-            className="min-h-[30px] rounded px-2 text-[11.5px] font-semibold" style={tf === c ? { background: "rgba(210,166,60,0.18)", color: "#E9C46A" } : { color: TV.textoFraco }}>
-            {TIMEFRAMES.find((t) => t.chave === c)?.rotulo ?? c}
-          </button>
-        ))}
-      </div>
-      {permitidos.length === 0 ? (
-        <span className="flex shrink-0 items-center gap-1 text-[11px]" style={{ color: TV.textoFraco }}><Lock className="h-3 w-3" /> Sinais MTM para membros</span>
-      ) : (
-        <label className="flex shrink-0 items-center gap-1 rounded-md border px-1.5" style={{ borderColor: ativo ? ativo.cor : TV.borda }}>
-          <span className="h-1.5 w-1.5 rounded-full" style={{ background: ativo ? ativo.cor : TV.textoFraco }} />
-          <select aria-label="Estratégia cujo sinal se mostra" value={ativo?.chave ?? ""} onChange={(e) => {
-              const v = e.target.value as ChaveEstudoWebtrader | ""
-              if (!v) { if (ativo) alternarEstudo(ativo.chave) } else if (v !== ativo?.chave) alternarEstudo(v)
-            }}
-            className="min-h-[30px] bg-transparent text-[11.5px] font-semibold outline-none" style={{ color: ativo ? ativo.cor : TV.textoFraco, colorScheme: "dark" }}>
-            <option value="">Sem sinal</option>
-            {permitidos.map((e) => {
-              const soOuro = e.chave === "PremiumScanner" && !/XAU/i.test(simbolo)
-              return <option key={e.chave} value={e.chave} disabled={soOuro}>{e.rotulo}{soOuro ? " (só ouro)" : ""}</option>
-            })}
-          </select>
-        </label>
-      )}
+      <SeletorTf tf={tf} setTf={setTf} dourado />
+      <SeletorEstrategia permitidos={permitidos} ativos={ativos} alternarEstudo={alternarEstudo} simbolo={simbolo} rotuloVazio="Sem sinal" />
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {umClique && <div className="flex h-7 [@media(pointer:coarse)]:h-auto"><InterruptorUmClique /></div>}
         <button type="button" onClick={() => (cheio ? sair() : void entrar())} className="grid h-8 w-8 place-items-center rounded border"
@@ -488,5 +367,33 @@ function BarraSimples({ tf, setTf, permitidos, ativos, alternarEstudo, simbolo, 
         </button>
       </div>
     </div>
+  )
+}
+
+/** A estratégia num menu (09/12): uma de cada vez — Premium, Trendshot, Aurum Flow, Defy. */
+function SeletorEstrategia({ permitidos, ativos, alternarEstudo, simbolo, rotuloVazio = "Sem estratégia" }: {
+  permitidos: ReadonlyArray<{ chave: ChaveEstudoWebtrader; rotulo: string; cor: string }>
+  ativos: ChaveEstudoWebtrader[]; alternarEstudo: (c: ChaveEstudoWebtrader) => void
+  simbolo: string; rotuloVazio?: string
+}) {
+  if (permitidos.length === 0) {
+    return <span className="flex shrink-0 items-center gap-1 text-[11px]" style={{ color: TV.textoFraco }}><Lock className="h-3 w-3" /> Estratégias MTM para membros</span>
+  }
+  const ativo = permitidos.find((e) => e.chave === ativos[0])
+  return (
+    <label className="flex shrink-0 items-center gap-1 rounded-md border px-1.5" style={{ borderColor: ativo ? ativo.cor : TV.borda }}>
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: ativo ? ativo.cor : TV.textoFraco }} />
+      <select aria-label="Estratégia no gráfico" value={ativo?.chave ?? ""} onChange={(e) => {
+          const v = e.target.value as ChaveEstudoWebtrader | ""
+          if (!v) { if (ativo) alternarEstudo(ativo.chave) } else if (v !== ativo?.chave) alternarEstudo(v)
+        }}
+        className="min-h-[30px] bg-transparent text-[11.5px] font-semibold outline-none" style={{ color: ativo ? ativo.cor : TV.textoFraco, colorScheme: "dark" }}>
+        <option value="">{rotuloVazio}</option>
+        {permitidos.map((e) => {
+          const soOuro = e.chave === "PremiumScanner" && !/XAU/i.test(simbolo)
+          return <option key={e.chave} value={e.chave} disabled={soOuro}>{e.rotulo}{soOuro ? " (só ouro)" : ""}</option>
+        })}
+      </select>
+    </label>
   )
 }

@@ -98,7 +98,22 @@ export const ESTUDOS_WEBTRADER = [
   { chave: "RocketNova", rotulo: "RocketNova", alerta: "rocketnova", acesso: "RocketNova", curto: "RN", cor: "#D2A63C" },
   // Quantum by MTM (08/11): as setas dos sinais por webhook; o estudo publicado troca o de terceiros quando existir.
   { chave: "Sinergy", rotulo: "Quantum", alerta: "quantum", acesso: "Quantum", curto: "QT", cor: "#3B7DDD" },
+  // Aurum Flow e DEFY (09/12): as estratégias do MTM Auto no WebTrader — entradas, SL e TP dos sinais
+  // reais (webhook), desenhados no gráfico. O cálculo local entra quando o estudo for portado.
+  { chave: "AurumFlow", rotulo: "Aurum Flow", alerta: "aurum", acesso: "AurumFlow", curto: "AF", cor: "#F59E0B" },
+  { chave: "Defy", rotulo: "Defy", alerta: "defy", acesso: "Defy", curto: "DF", cor: "#22D3EE" },
 ] as const
+
+/**
+ * As ESTRATÉGIAS do WebTrader (09/12, pedido do Ricardo): só estas quatro aparecem no menu do gráfico,
+ * pela ordem e com os nomes dele. O Premium é o Premium Scanner (cálculo local no ouro).
+ */
+export const ESTRATEGIAS_WEBTRADER: ReadonlyArray<{ chave: "PremiumScanner" | "TrendShot" | "AurumFlow" | "Defy"; nome: string }> = [
+  { chave: "PremiumScanner", nome: "Premium" },
+  { chave: "TrendShot", nome: "Trendshot" },
+  { chave: "AurumFlow", nome: "Aurum Flow" },
+  { chave: "Defy", nome: "Defy" },
+]
 
 export type EstudoWebtrader = (typeof ESTUDOS_WEBTRADER)[number]
 export type ChaveEstudoWebtrader = EstudoWebtrader["chave"]
