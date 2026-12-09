@@ -1,7 +1,9 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { TrendingUp, TrendingDown, Lock, Zap, Eye, EyeOff, Maximize2, Minimize2, Layers } from "lucide-react"
+import { TrendingUp, TrendingDown, Lock, Zap, Eye, EyeOff, Maximize2, Minimize2, Layers, Activity } from "lucide-react"
+import { useModoWebtrader } from "./modo-webtrader"
+import { INDICADORES, type ChaveIndicador } from "@/lib/webtrader/indicadores"
 import { useAuth } from "@/contexts/auth-context"
 import { scannersPermitidos } from "@/lib/mtmfunded/acesso"
 import { ESTUDOS_WEBTRADER, type ChaveEstudoWebtrader } from "@/lib/scanners/estudos"
@@ -71,6 +73,9 @@ const CHAVE_ASK = "mtmfunded_grafico_ask"
 const CHAVE_TIPO = "mtmfunded_grafico_tipo"
 const CHAVE_EVENTOS = "mtmfunded_grafico_eventos"
 const CHAVE_TF = "mtmfunded_tf"
+const CHAVE_INDICADORES = "mtmfunded_indicadores"
+/** As temporalidades à mão no SIMPLE — chega para quem negoceia os sinais; o PRO tem a lista toda. */
+const TF_SIMPLES: Tf[] = ["M1", "M5", "M15", "H1", "H4", "D1"]
 
 /** Ecrã inteiro do gráfico: `api` (Fullscreen API do documento + ocupar a janela) ou `janela` (só ocupar a janela). */
 function useEcraInteiro() {
@@ -125,6 +130,21 @@ function guardar(chave: string, v: unknown) {
 export default function FundedGrafico(props: GraficoProps) {
   const { simbolo, preco, podeNegociar } = props
   const { user } = useAuth()
+  /**
+   * SIMPLE (09/12, pedido do Ricardo): o gráfico mostra só o SINAL ACTIVO da estratégia escolhida
+   * neste timeframe — entrada, SL, TP e a seta — e não o estudo inteiro (médias, níveis, painéis).
+   * A barra encolhe para temporalidade + estratégia + ecrã inteiro: o símbolo e o preço já estão
+   * na barra de cima do SIMPLE, e o resto (tipo de gráfico, camadas, ferramenta Long/Short) é do PRO.
+   */
+  const { modo: modoWT } = useModoWebtrader()
+  const simples = modoWT === "simples"
+  const [indicadores, setIndicadores] = useState<ChaveIndicador[]>([])
+  useEffect(() => { setIndicadores(ler<ChaveIndicador[]>(CHAVE_INDICADORES + (props.chaveTf ?? ""), []).filter((c) => INDICADORES.some((i) => i.chave === c))) }, [props.chaveTf])
+  const alternarIndicador = (c: ChaveIndicador) => {
+    const novo = indicadores.includes(c) ? indicadores.filter((x) => x !== c) : [...indicadores, c]
+    setIndicadores(novo)
+    guardar(CHAVE_INDICADORES + (props.chaveTf ?? ""), novo)
+  }
   // A ferramenta Long/Short vive no rascunho (partilhada com o ticket); sem rascunho, fica local.
   const [modoLocal, setModoLocal] = useState<Direcao | null>(null)
   const rascunho = useRascunhoOpcional()
@@ -215,8 +235,8 @@ export default function FundedGrafico(props: GraficoProps) {
   // O sinal em jogo: o mais recente entre a trade ativa do Sensei, a viragem do GoldKiller, o B/S do MTM Scanner, o cruzamento do TrendShot e o último alerta ativo.
   const ultimoAtivo = [sinalSensei, sinalGK, sinalMS, sinalTS, sinalPS, sinalRN, ultimoAlerta].reduce<typeof ultimoAlerta>((melhor, x) => (x && (!melhor || x.em > melhor.em) ? x : melhor), null)
   const configSensei = useMemo(
-    () => (senseiLocal ? { inputs: inputsSensei, paineis: true, aoCalcular: setResultadoSensei } : null),
-    [senseiLocal, JSON.stringify(inputsSensei)], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (senseiLocal ? { inputs: inputsSensei, paineis: !simples, aoCalcular: setResultadoSensei } : null),
+    [senseiLocal, simples, JSON.stringify(inputsSensei)], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   const configGK = useMemo(
@@ -253,7 +273,13 @@ export default function FundedGrafico(props: GraficoProps) {
       style={{ background: TV.fundo, borderColor: TV.borda, color: TV.texto, ...(cheio ? { paddingTop: "env(safe-area-inset-top, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)", paddingLeft: "env(safe-area-inset-left, 0px)", paddingRight: "env(safe-area-inset-right, 0px)" } : {}) }}
       data-grafico-cheio={cheio || undefined}
     >
-      {/* Linha 1 — símbolo, bid/spread/ask, ⚡ */}
+      {/* Linha 1 — símbolo, bid/spread/ask, ⚡ (no SIMPLE não: a barra de cima já diz o símbolo e o preço) */}
+      {simples ? (
+        <BarraSimples
+          tf={tf} setTf={setTf} permitidos={permitidos} ativos={ativos} alternarEstudo={alternarEstudo} simbolo={simbolo.symbol}
+          cheio={cheio} entrar={entrar} sair={sair} umClique={podeNegociar && Boolean(rascunho)}
+        />
+      ) : (<>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b px-2.5 py-1.5" style={{ borderColor: TV.borda }}>
         <div className="flex min-w-0 items-baseline gap-2">
           <span className="text-[14px] font-bold text-white">{simbolo.symbol}</span>
@@ -315,6 +341,26 @@ export default function FundedGrafico(props: GraficoProps) {
           )
         })}
         <div className="ml-auto flex shrink-0 gap-1 pl-2">
+          {/* Indicadores clássicos do TradingView (médias, Bollinger, VWAP, RSI, MACD) — lib/webtrader/indicadores.ts */}
+          <details className="relative">
+            <summary className={`${botao} cursor-pointer list-none text-[11px] [&::-webkit-details-marker]:hidden`} title="Indicadores: médias, Bollinger, VWAP, RSI, MACD"
+              style={indicadores.length ? { borderColor: TV.azul, color: "#fff" } : { borderColor: TV.borda, color: TV.textoFraco }}>
+              <Activity className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Indicadores{indicadores.length ? ` · ${indicadores.length}` : ""}</span>
+            </summary>
+            <div className="absolute right-0 z-50 mt-1 w-64 space-y-0.5 rounded-md border p-1.5 shadow-xl" style={{ background: TV.fundo, borderColor: TV.borda }}>
+              {INDICADORES.map((i) => {
+                const on = indicadores.includes(i.chave)
+                return (
+                  <button key={i.chave} type="button" onClick={() => alternarIndicador(i.chave)} title={i.descricao} aria-pressed={on}
+                    className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[11.5px] hover:bg-white/5" style={{ color: on ? "#fff" : TV.textoFraco }}>
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: on ? i.cor : "transparent", border: `1px solid ${i.cor}` }} />
+                    <span className="flex-1">{i.nome}</span>
+                    <span className="text-[10px]" style={{ color: TV.textoFraco }}>{i.painel ? "painel" : "no gráfico"}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </details>
           {/* Negociações, Ask e Notícias saíram da barra das estratégias para este menu (pedido do Ricardo, 22/11). */}
           <details className="relative">
             <summary className={`${botao} cursor-pointer list-none text-[11px] [&::-webkit-details-marker]:hidden`} title="Camadas do gráfico: negociações, linha Ask e notícias"
@@ -359,6 +405,13 @@ export default function FundedGrafico(props: GraficoProps) {
         </div>
       </div>
 
+      </>)}
+
+      {simples && ativos.length > 0 && !ultimoAtivo && (
+        <div className="border-b px-2.5 py-1 text-[11px]" style={{ borderColor: TV.borda, color: TV.textoFraco }}>
+          {permitidos.find((e) => e.chave === ativos[0])?.rotulo}: sem sinal activo em {TIMEFRAMES.find((t) => t.chave === tf)?.rotulo ?? tf} — muda de temporalidade ou espera pela próxima vela.
+        </div>
+      )}
       {ultimoAtivo && comFerramenta && podeNegociar && (
         <div className="flex flex-wrap items-center gap-2 border-b px-2.5 py-1.5 text-[11.5px]" style={{ borderColor: TV.borda, background: `${ultimoAtivo.estudo.cor}10` }}>
           <Zap className="h-3.5 w-3.5" style={{ color: ultimoAtivo.estudo.cor }} />
@@ -376,7 +429,63 @@ export default function FundedGrafico(props: GraficoProps) {
       <div className={mostrar ? "contents" : "hidden"}>
       {/* A trade ativa do Sensei já tem as linhas ENTRY/SL/EXIT do próprio estudo e o GoldKiller os
           seus níveis: só o alerta (não o sinal local) leva as linhas ténues de referência. */}
-      <GraficoLeve {...props} negocios={verNegocios ? props.negocios : []} linhaAsk={verAsk} tipoGrafico={tipoGrafico} eventos={verEventos ? eventos : []} preencher={encher} sinais={sinais} sinalAtivo={ultimoAlerta} sensei={configSensei} goldkiller={configGK} mtmscanner={configMS} trendshot={configTS} premium={configPS} rocketnova={configRN} tf={tf} modo={modo} setModo={setModo} />
+      <GraficoLeve {...props}
+        negocios={verNegocios && !simples ? props.negocios : []} linhaAsk={verAsk && !simples} tipoGrafico={simples ? "velas" : tipoGrafico} eventos={verEventos && !simples ? eventos : []} preencher={encher}
+        sinais={simples ? (ultimoAtivo ? [ultimoAtivo] : []) : sinais} sinalAtivo={simples ? ultimoAtivo : ultimoAlerta}
+        soSinal={simples} indicadores={simples ? [] : indicadores} legenda={!simples} sensei={configSensei} goldkiller={configGK} mtmscanner={configMS} trendshot={configTS} premium={configPS} rocketnova={configRN} tf={tf} modo={modo} setModo={setModo} />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * A barra do gráfico no SIMPLE: temporalidades em pastilhas, UMA estratégia num menu (o sinal dela
+ * é o que se vê), a negociação num clique e o ecrã inteiro. Nada mais.
+ */
+function BarraSimples({ tf, setTf, permitidos, ativos, alternarEstudo, simbolo, cheio, entrar, sair, umClique }: {
+  tf: Tf; setTf: (t: Tf) => void
+  permitidos: ReadonlyArray<{ chave: ChaveEstudoWebtrader; rotulo: string; cor: string }>
+  ativos: ChaveEstudoWebtrader[]; alternarEstudo: (c: ChaveEstudoWebtrader) => void
+  simbolo: string
+  cheio: false | "api" | "janela"; entrar: () => Promise<void>; sair: () => void
+  umClique: boolean
+}) {
+  const ativo = permitidos.find((e) => e.chave === ativos[0])
+  return (
+    <div className="flex items-center gap-1.5 overflow-x-auto border-b px-2 py-1 text-[12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ borderColor: TV.borda }}>
+      <div role="radiogroup" aria-label="Temporalidade" className="flex shrink-0 rounded-md border p-0.5" style={{ borderColor: TV.borda }}>
+        {(TF_SIMPLES.includes(tf) ? TF_SIMPLES : [...TF_SIMPLES, tf]).map((c) => (
+          <button key={c} type="button" role="radio" aria-checked={tf === c} onClick={() => setTf(c)}
+            className="min-h-[30px] rounded px-2 text-[11.5px] font-semibold" style={tf === c ? { background: "rgba(210,166,60,0.18)", color: "#E9C46A" } : { color: TV.textoFraco }}>
+            {TIMEFRAMES.find((t) => t.chave === c)?.rotulo ?? c}
+          </button>
+        ))}
+      </div>
+      {permitidos.length === 0 ? (
+        <span className="flex shrink-0 items-center gap-1 text-[11px]" style={{ color: TV.textoFraco }}><Lock className="h-3 w-3" /> Sinais MTM para membros</span>
+      ) : (
+        <label className="flex shrink-0 items-center gap-1 rounded-md border px-1.5" style={{ borderColor: ativo ? ativo.cor : TV.borda }}>
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: ativo ? ativo.cor : TV.textoFraco }} />
+          <select aria-label="Estratégia cujo sinal se mostra" value={ativo?.chave ?? ""} onChange={(e) => {
+              const v = e.target.value as ChaveEstudoWebtrader | ""
+              if (!v) { if (ativo) alternarEstudo(ativo.chave) } else if (v !== ativo?.chave) alternarEstudo(v)
+            }}
+            className="min-h-[30px] bg-transparent text-[11.5px] font-semibold outline-none" style={{ color: ativo ? ativo.cor : TV.textoFraco, colorScheme: "dark" }}>
+            <option value="">Sem sinal</option>
+            {permitidos.map((e) => {
+              const soOuro = e.chave === "PremiumScanner" && !/XAU/i.test(simbolo)
+              return <option key={e.chave} value={e.chave} disabled={soOuro}>{e.rotulo}{soOuro ? " (só ouro)" : ""}</option>
+            })}
+          </select>
+        </label>
+      )}
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        {umClique && <div className="flex h-7 [@media(pointer:coarse)]:h-auto"><InterruptorUmClique /></div>}
+        <button type="button" onClick={() => (cheio ? sair() : void entrar())} className="grid h-8 w-8 place-items-center rounded border"
+          title={cheio ? "Sair do ecrã inteiro (Esc)" : "Gráfico em ecrã inteiro"} aria-label={cheio ? "sair do ecrã inteiro" : "gráfico em ecrã inteiro"} aria-pressed={Boolean(cheio)}
+          style={{ borderColor: TV.borda, color: TV.texto }}>
+          {cheio ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+        </button>
       </div>
     </div>
   )

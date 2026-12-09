@@ -1,5 +1,6 @@
 "use client"
 
+import { focarPosicao, useFocoPosicao } from "./foco-posicao"
 import { memo, useState } from "react"
 import { ArrowLeftRight, BookOpen, Loader2, Pencil, Settings2, X } from "lucide-react"
 import { type MapaPrecos, lucroUsd, precoDeFecho } from "@/lib/mtmfunded/simulado/matematica"
@@ -175,7 +176,9 @@ export default function ListaPosicoes(p: Props) {
           key={pos.id} pos={pos} s={p.simbolos[pos.symbol]} precos={p.precos} denso={p.denso} podeNegociar={p.podeNegociar}
           ocupado={ocupado} edicao={edicao && edicao.id === pos.id ? edicao.modo : null}
           onEditar={(modo) => { setErro(null); setEdicao(modo ? { id: pos.id, modo } : null) }}
-          onSelecionar={() => p.onSelecionarSimbolo(pos.symbol)}
+          // Tocar na posição abre o símbolo no gráfico com ESTA posição em foco: as linhas dela
+          // realçadas, prontas a arrastar (TP/SL), e as outras esbatidas.
+          onSelecionar={() => { focarPosicao(String(pos.id)); p.onSelecionarSimbolo(pos.symbol) }}
           correr={correr} umCliqueLigado={umClique.ligado}
         />
       ))}
@@ -206,10 +209,11 @@ const LinhaPosicao = memo(function LinhaPosicao({ pos, s, precos, denso, podeNeg
   const est = estadoGestaoAuto(g, pos.direcao, Number(pos.preco_entrada), atual)
   const vol = Number(pos.volume)
   const nome = `${pos.symbol} ${vol}`
+  const emFoco = useFocoPosicao() === String(pos.id)
   const auto = podeNegociar && s ? <BotoesGestaoAuto pos={pos} s={s} precoFecho={atual} ocupado={ocupado} correr={correr} /> : null
 
   return (
-    <div className={`border-t border-white/5 px-3 ${denso ? "py-1.5 text-[12px]" : "py-2.5 text-[12.5px]"}`}>
+    <div className={`border-t border-white/5 px-3 ${denso ? "py-1.5 text-[12px]" : "py-2.5 text-[12.5px]"} ${emFoco ? "bg-[#D2A63C]/[0.07] shadow-[inset_2px_0_0_#D2A63C]" : ""}`}>
       <div className="flex items-center gap-2">
         <button className="min-w-0 flex-1 text-left" onClick={onSelecionar}>
           <p className="truncate">
