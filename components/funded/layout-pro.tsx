@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic"
 import { useRef, useState } from "react"
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelHandle } from "react-resizable-panels"
-import { CalendarDays, Loader2, Receipt } from "lucide-react"
+import { CalendarDays, ChevronDown, Loader2, Receipt, Search } from "lucide-react"
 import FundedWatchlist from "./funded-watchlist"
 import MultiGrafico from "./multi-grafico"
 import LayoutSimples from "./layout-simples"
@@ -163,10 +163,17 @@ function metricasDaConta(t: TraderBase) {
 }
 
 function BarraPro({ t, onF9 }: { t: TraderBase; onF9: () => void }) {
-  // O resumo da conta vai para a linha dos separadores de baixo (metricasDaConta). O símbolo não se
-  // repete aqui (09/12): está na barra do gráfico; aqui fica o estado do mercado e o sentimento.
+  // O resumo da conta vai para a linha dos separadores de baixo (metricasDaConta). O seletor de ativo
+  // fica aqui (09/12, pedido do Ricardo): com a lista da direita recolhida, não havia onde mudar.
+  const [lista, setLista] = useState(false)
   return (
     <div className="flex shrink-0 items-center gap-3 overflow-x-auto border-b border-[#2A2E39] bg-[#1E222D] px-2.5 py-1 text-[11.5px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {t.simbolo && (
+        <button type="button" onClick={() => setLista(true)} aria-label="Procurar ativo"
+          className="flex shrink-0 items-center gap-1.5 rounded border border-[#2A2E39] px-2 py-1 font-semibold text-white hover:border-[#D2A63C]/60">
+          <Search className="h-3.5 w-3.5 text-zinc-400" />{t.simbolo.symbol}<ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
+        </button>
+      )}
       {t.simbolo && (
         <span className="flex shrink-0 items-center gap-2">
           <EstadoMercado simbolo={t.simbolo} />
@@ -176,6 +183,13 @@ function BarraPro({ t, onF9 }: { t: TraderBase; onF9: () => void }) {
       <div className="ml-auto flex shrink-0 items-center gap-0.5">
         <Atalhos podeNegociar={t.podeNegociar} onF9={onF9} onLayout={() => {}} />
       </div>
+      {lista && (
+        <div className="fixed inset-0 z-[900] bg-black/50" onClick={() => setLista(false)} role="dialog" aria-modal="true" aria-label="Procurar ativo">
+          <div className="absolute left-2 top-14 flex h-[min(70vh,640px)] w-[min(440px,calc(100vw-16px))] flex-col overflow-hidden rounded-lg border border-[#2A2E39] bg-[#131722] p-1 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <FundedWatchlist precos={t.vivos} selecionado={t.simbolo?.symbol ?? ""} onSelecionar={(x) => { t.selecionar(x); setLista(false) }} onVisiveis={t.setVisiveis} focarPesquisa preencher />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

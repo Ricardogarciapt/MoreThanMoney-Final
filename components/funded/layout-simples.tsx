@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { ehAppNativaPorUA } from "@/lib/app-nativa"
 import { BarChart3, CandlestickChart, ChevronDown, Layers, List, Loader2, Search, User, X, type LucideIcon } from "lucide-react"
 import { normalizarVolume } from "@/lib/mtmfunded/simulado/matematica"
+import { valorDoPip } from "@/lib/mtmfunded/simulado/ordens"
 import { arredAosDigitos } from "@/lib/webtrader/formato"
 import { px, usd } from "./api"
 import AnelMargem from "./anel-margem"
@@ -182,9 +183,10 @@ function Conteudo({ t }: { t: TraderBase }) {
   }
   const carregar = (lado: "buy" | "sell") => {
     const fixo = (n: number) => (n > 0 ? { modo: "pips" as const, valor: n } : null)
+    // SL/TP da barra (em pips a partir da entrada) valem para os três tipos (09/12): a mercado a
+    // entrada é o ask/bid do momento; numa pendente é o preço da pendente.
     const tipo = tipoOrdem === "mercado"
-      // Ao voltar a Mercado, o SL/TP da pendente anterior não passa para a ordem a mercado.
-      ? { tipo: "mercado" as const, entrada: null, ...(k.r.tipo !== "mercado" ? { sl: null, tp: null, fixos: { sl: null, tp: null } } : {}) }
+      ? { tipo: "mercado" as const, entrada: null, sl: null, tp: null, fixos: { sl: fixo(slPips), tp: fixo(tpPips) } }
       : { tipo: tipoOrdem, entrada: precoDoLado(lado), sl: null, tp: null, fixos: { sl: fixo(slPips), tp: fixo(tpPips) } }
     // SL/TP de uma pendente (pedido do Ricardo, 09/12): em pips a partir da ENTRADA da pendente, já
     // resolvidos para o lado certo pelo rascunho (fixos em pips). 0 = sem SL/TP. Afinam-se no ticket.
@@ -248,6 +250,8 @@ function Conteudo({ t }: { t: TraderBase }) {
 
   // A margem que esta ordem prende, antes de carregar: a mesma conta do ticket (rascunho), não outra.
   const margemOrdem = k.resumo.margem
+  // Valor de 1 pip para o lote escolhido (o mesmo cálculo do ticket), para mostrar o risco/ganho em $.
+  const valorPipBarra = preco ? valorDoPip(s, t.volume, (preco.bid + preco.ask) / 2, k.precos) : null
   // Barra de ordem à maneira das apps de corretora: a margem por cima; VENDER (bid) | lotes | COMPRAR
   // (ask) com o preço grande e o lado por baixo; o lote escreve-se à mão (LoteEditavel).
   const nomeTipo = tipoOrdem === "mercado" ? "" : tipoOrdem === "limit" ? " Limit" : " Stop"
@@ -263,7 +267,7 @@ function Conteudo({ t }: { t: TraderBase }) {
         {tipoOrdem !== "mercado" && (
           <div className="flex shrink-0 items-center rounded-md border border-[#2A2E39]" aria-label="Distância ao preço, em pips">
             <button type="button" onClick={() => setDistPips(Math.max(1, distPips - (distPips > 10 ? 5 : 1)))} aria-label="menos pips" className="grid h-[30px] w-7 place-items-center text-zinc-300">−</button>
-            <span className="min-w-[52px] text-center font-mono text-[11.5px] text-zinc-100">{distPips} pips</span>
+            <CampoPips valor={distPips} minimo={1} rotulo="distância" deposPreco={(v) => (preco ? Math.abs(v - (preco.bid + preco.ask) / 2) / s.pip_size : null)} onMudar={setDistPips} />
             <button type="button" onClick={() => setDistPips(distPips + (distPips >= 10 ? 5 : 1))} aria-label="mais pips" className="grid h-[30px] w-7 place-items-center text-zinc-300">+</button>
           </div>
         )}
@@ -272,19 +276,29 @@ function Conteudo({ t }: { t: TraderBase }) {
           {k.erros.margem && <span className="text-rose-300"> · insuficiente</span>}
         </span>
       </div>
-      {tipoOrdem !== "mercado" && (
-        <div className="flex items-center gap-2 pb-1 text-[11.5px] text-zinc-400">
-          {([["sl", "SL", slPips], ["tp", "TP", tpPips]] as const).map(([campo, nome, v]) => (
-            <div key={campo} className="flex shrink-0 items-center rounded-md border border-[#2A2E39]" aria-label={`${nome} em pips a partir da entrada`}>
-              <span className={`pl-2 text-[11px] font-semibold ${campo === "sl" ? "text-rose-300" : "text-emerald-300"}`}>{nome}</span>
-              <button type="button" onClick={() => setNivel(campo, passoNivel(v, -1))} aria-label={`menos pips no ${nome}`} className="grid h-[30px] w-7 place-items-center text-zinc-300">−</button>
-              <span className="min-w-[52px] text-center font-mono text-[11.5px] text-zinc-100">{v > 0 ? `${v} pips` : "sem"}</span>
-              <button type="button" onClick={() => setNivel(campo, passoNivel(v, 1))} aria-label={`mais pips no ${nome}`} className="grid h-[30px] w-7 place-items-center text-zinc-300">+</button>
-            </div>
-          ))}
-          <span className="ml-auto truncate text-[10.5px] text-zinc-500">a contar da entrada</span>
-        </div>
-      )}
+      {/* SL e TP (09/12): escrevem-se em pips OU em preço (um preço converte-se na distância à entrada);
+          ao lado, o risco e o ganho em $ para o lote escolhido. */}
+      <div className="flex flex-wrap items-center gap-2 pb-1 text-[11.5px] text-zinc-400">
+        {([["sl", "SL", slPips], ["tp", "TP", tpPips]] as const).map(([campo, nome, v]) => (
+          <div key={campo} className="flex shrink-0 items-center rounded-md border border-[#2A2E39]" aria-label={`${nome} em pips ou preço, a partir da entrada`}>
+            <span className={`pl-2 text-[11px] font-semibold ${campo === "sl" ? "text-rose-300" : "text-emerald-300"}`}>{nome}</span>
+            <button type="button" onClick={() => setNivel(campo, passoNivel(v, -1))} aria-label={`menos pips no ${nome}`} className="grid h-[30px] w-7 place-items-center text-zinc-300">−</button>
+            <CampoPips valor={v} minimo={0} rotulo={nome} deposPreco={(x) => {
+              // O lado só se sabe ao tocar em Vender/Comprar: a distância conta-se do preço médio
+              // (mais a distância da pendente, quando há), e afina-se depois no ticket ou no gráfico.
+              if (!preco) return null
+              const meio = (preco.bid + preco.ask) / 2
+              const d = Math.abs(x - meio) / s.pip_size
+              return tipoOrdem === "mercado" ? d : Math.max(0, d - distPips)
+            }} onMudar={(n) => setNivel(campo, n)} />
+            <button type="button" onClick={() => setNivel(campo, passoNivel(v, 1))} aria-label={`mais pips no ${nome}`} className="grid h-[30px] w-7 place-items-center text-zinc-300">+</button>
+            {v > 0 && valorPipBarra != null && (
+              <span className={`pr-2 font-mono text-[10.5px] ${campo === "sl" ? "text-rose-300/80" : "text-emerald-300/80"}`}>{campo === "sl" ? "−" : "+"}{usd(v * valorPipBarra)} $</span>
+            )}
+          </div>
+        ))}
+        <span className="ml-auto truncate text-[10.5px] text-zinc-500">pips ou preço · a contar da entrada</span>
+      </div>
       <div className="grid grid-cols-[1fr_1.35fr_1fr] items-stretch gap-1.5">
         <button disabled={semPreco || ocupado} onClick={() => carregar("sell")} aria-label={`Vender${nomeTipo} ${t.volume} ${s.symbol}${umClique.ligado ? " (num clique)" : ""}`} className="flex min-h-[52px] flex-col items-center justify-center rounded-xl bg-[#F23645] px-1 text-white active:brightness-90 disabled:bg-white/[0.06] disabled:text-zinc-500">
           <span className="font-mono text-[15px] font-semibold leading-tight">{px(precoDoLado("sell"), s.digits)}</span>
@@ -526,5 +540,40 @@ function Folha({ titulo, onFechar, children }: { titulo: string; onFechar: () =>
         <div ref={f.conteudo} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3">{children}</div>
       </div>
     </div>
+  )
+}
+
+/**
+ * Campo de pips do SIMPLE que também aceita um PREÇO (09/12, pedido do Ricardo): escreve-se «25» (pips)
+ * ou «3765.40» (preço) e, ao confirmar, um valor com casas decimais que não seja uma distância plausível
+ * converte-se em pips pela função `deposPreco`. 0 ou vazio = sem (quando o mínimo é 0).
+ */
+function CampoPips({ valor, minimo, rotulo, deposPreco, onMudar }: {
+  valor: number; minimo: number; rotulo: string; deposPreco: (preco: number) => number | null; onMudar: (pips: number) => void
+}) {
+  const [texto, setTexto] = useState<string | null>(null)
+  const confirmar = () => {
+    if (texto == null) return
+    const bruto = texto.trim().replace(",", ".")
+    setTexto(null)
+    if (!bruto) { if (minimo === 0) onMudar(0); return }
+    const n = Number(bruto)
+    if (!Number.isFinite(n) || n < 0) return
+    // Preço: tem casas decimais e, lido como distância, não faria sentido (> 5000 pips) — ou passa de 5000.
+    const pareceAPreco = (/[.]/.test(bruto) && n >= 1) || n > 5000
+    const pips = pareceAPreco ? deposPreco(n) : n
+    if (pips == null || !Number.isFinite(pips)) return
+    onMudar(Math.max(minimo, Math.min(5000, Math.round(pips))))
+  }
+  return (
+    <input
+      inputMode="decimal" aria-label={`${rotulo}: pips ou preço`}
+      value={texto ?? (valor > 0 ? `${valor} pips` : "sem")}
+      onFocus={(e) => { setTexto(valor > 0 ? String(valor) : ""); requestAnimationFrame(() => e.target.select()) }}
+      onChange={(e) => setTexto(e.target.value)}
+      onBlur={confirmar}
+      onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") { setTexto(null); (e.target as HTMLInputElement).blur() } }}
+      className="h-[30px] w-[64px] bg-transparent text-center font-mono text-[11.5px] text-zinc-100 outline-none focus:bg-white/5"
+    />
   )
 }

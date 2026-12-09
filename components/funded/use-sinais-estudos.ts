@@ -29,6 +29,8 @@ export interface SinalEstudo {
   entrada: number | null
   sl: number | null
   tp: number | null
+  /** Todos os alvos do sinal, por ordem (TP1, TP2, TP3…). `tp` é o primeiro. */
+  tps?: number[]
   em: number // unix s
   ativo: boolean
   /** Temporalidade em que o sinal foi validado (segundos); null = desconhecida. */
@@ -91,6 +93,7 @@ export function useSinaisEstudos(symbol: string | null, ativos: ChaveEstudoWebtr
         entrada: typeof a.entry === "number" ? a.entry : null,
         sl: typeof a.stopLoss === "number" ? a.stopLoss : null,
         tp: Array.isArray(a.takeProfits) && typeof a.takeProfits[0] === "number" ? a.takeProfits[0] : null,
+        tps: Array.isArray(a.takeProfits) ? a.takeProfits.filter((x: unknown): x is number => typeof x === "number" && Number.isFinite(x)) : undefined,
         em, ativo: estado === "active" || estado === "pending",
         tfSeg: segDoTfAlerta(a.timeframe),
       })

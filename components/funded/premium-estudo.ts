@@ -22,6 +22,7 @@ export function sinalDoPremium(r: ResultadoPremium | null, symbol: string): Sina
     entrada: s.entrada,
     sl: s.sl,
     tp: s.tps.find((_, k) => !u.tpTocado[k]) ?? null,
+    tps: s.tps.filter((_, k) => !u.tpTocado[k]),
     em: s.t,
     ativo: true,
   }
