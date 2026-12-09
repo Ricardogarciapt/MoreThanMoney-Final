@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { ehAppNativaPorUA } from "@/lib/app-nativa"
 import { BarChart3, CandlestickChart, ChevronDown, Layers, List, Loader2, Search, User, X, type LucideIcon } from "lucide-react"
 import { normalizarVolume } from "@/lib/mtmfunded/simulado/matematica"
+import { arredAosDigitos } from "@/lib/webtrader/formato"
 import { px, usd } from "./api"
 import AnelMargem from "./anel-margem"
 import LoteEditavel from "./lote-editavel"
@@ -165,14 +166,29 @@ function Conteudo({ t }: { t: TraderBase }) {
   }
 
   const passo = s.volume_step || 0.01
+  /**
+   * TIPO DE ORDEM no SIMPLE (09/12, pedido do Ricardo): Mercado, Limit ou Stop, sem sair da barra.
+   * Numa pendente escolhe-se só a DISTÂNCIA em pips; o preço de cada lado sai dela e é sempre válido
+   * (Buy Limit abaixo do Ask, Sell Limit acima do Bid; Stop ao contrário). O preço exato afina-se no
+   * ticket ou arrastando a linha no gráfico.
+   */
+  const { tipo: tipoOrdem, setTipo: setTipoOrdem, pips: distPips, setPips: setDistPips } = useTipoSimples()
+  const precoDoLado = (lado: "buy" | "sell"): number | null => {
+    if (!preco) return null
+    if (tipoOrdem === "mercado") return lado === "buy" ? preco.ask : preco.bid
+    const d = distPips * s.pip_size
+    const afastar = tipoOrdem === "limit" ? (lado === "buy" ? -1 : 1) : (lado === "buy" ? 1 : -1)
+    return arredAosDigitos((lado === "buy" ? preco.ask : preco.bid) + afastar * d, s.digits)
+  }
   const carregar = (lado: "buy" | "sell") => {
+    const tipo = tipoOrdem === "mercado" ? { tipo: "mercado" as const, entrada: null } : { tipo: tipoOrdem, entrada: precoDoLado(lado) }
     if (umClique.ligado) {
       if (k.aEnviar || umClique.ocupado || envio) return
-      k.set({ lado, visivel: true })
+      k.set({ lado, visivel: true, ...tipo })
       setEnvio(lado)
       return
     }
-    k.set({ lado, visivel: true, escolhido: false })
+    k.set({ lado, visivel: true, escolhido: false, ...tipo })
     setFolha("ticket")
   }
   // Num clique: o lado muda primeiro, a ordem sai no render seguinte já com os níveis desse lado.
@@ -228,21 +244,37 @@ function Conteudo({ t }: { t: TraderBase }) {
   const margemOrdem = k.resumo.margem
   // Barra de ordem à maneira das apps de corretora: a margem por cima; VENDER (bid) | lotes | COMPRAR
   // (ask) com o preço grande e o lado por baixo; o lote escreve-se à mão (LoteEditavel).
+  const nomeTipo = tipoOrdem === "mercado" ? "" : tipoOrdem === "limit" ? " Limit" : " Stop"
   const botoes = t.podeNegociar && (
     <div className="shrink-0 border-t border-[#2A2E39] bg-[#131722] px-2 pb-1.5 pt-1">
-      <div className="flex items-center justify-center gap-1 pb-1 text-[11.5px] text-zinc-400">
-        Margem inicial: <span className="font-mono font-semibold text-zinc-100">{margemOrdem == null ? "—" : `~${usd(margemOrdem)} $`}</span>
-        {k.erros.margem && <span className="text-rose-300">· insuficiente</span>}
+      <div className="flex items-center gap-2 pb-1 text-[11.5px] text-zinc-400">
+        <div role="radiogroup" aria-label="Tipo de ordem" className="flex shrink-0 rounded-md border border-[#2A2E39] p-0.5">
+          {([["mercado", "Mercado"], ["limit", "Limit"], ["stop", "Stop"]] as const).map(([v, nome]) => (
+            <button key={v} type="button" role="radio" aria-checked={tipoOrdem === v} onClick={() => setTipoOrdem(v)}
+              className={`min-h-[30px] rounded px-2.5 text-[11.5px] font-semibold ${tipoOrdem === v ? "bg-[#D2A63C]/20 text-[#E9C46A]" : "text-zinc-400"}`}>{nome}</button>
+          ))}
+        </div>
+        {tipoOrdem !== "mercado" && (
+          <div className="flex shrink-0 items-center rounded-md border border-[#2A2E39]" aria-label="Distância ao preço, em pips">
+            <button type="button" onClick={() => setDistPips(Math.max(1, distPips - (distPips > 10 ? 5 : 1)))} aria-label="menos pips" className="grid h-[30px] w-7 place-items-center text-zinc-300">−</button>
+            <span className="min-w-[52px] text-center font-mono text-[11.5px] text-zinc-100">{distPips} pips</span>
+            <button type="button" onClick={() => setDistPips(distPips + (distPips >= 10 ? 5 : 1))} aria-label="mais pips" className="grid h-[30px] w-7 place-items-center text-zinc-300">+</button>
+          </div>
+        )}
+        <span className="ml-auto truncate">
+          Margem <span className="font-mono font-semibold text-zinc-100">{margemOrdem == null ? "—" : `~${usd(margemOrdem)} $`}</span>
+          {k.erros.margem && <span className="text-rose-300"> · insuficiente</span>}
+        </span>
       </div>
       <div className="grid grid-cols-[1fr_1.35fr_1fr] items-stretch gap-1.5">
-        <button disabled={semPreco || ocupado} onClick={() => carregar("sell")} aria-label={`Vender ${t.volume} ${s.symbol}${umClique.ligado ? " (num clique)" : ""}`} className="flex min-h-[52px] flex-col items-center justify-center rounded-xl bg-[#F23645] px-1 text-white active:brightness-90 disabled:bg-white/[0.06] disabled:text-zinc-500">
-          <span className="font-mono text-[15px] font-semibold leading-tight">{px(preco?.bid, s.digits)}</span>
-          <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">Vender</span>
+        <button disabled={semPreco || ocupado} onClick={() => carregar("sell")} aria-label={`Vender${nomeTipo} ${t.volume} ${s.symbol}${umClique.ligado ? " (num clique)" : ""}`} className="flex min-h-[52px] flex-col items-center justify-center rounded-xl bg-[#F23645] px-1 text-white active:brightness-90 disabled:bg-white/[0.06] disabled:text-zinc-500">
+          <span className="font-mono text-[15px] font-semibold leading-tight">{px(precoDoLado("sell"), s.digits)}</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">Vender{nomeTipo}</span>
         </button>
         <LoteEditavel volume={t.volume} passo={passo} simbolo={s.symbol} normalizar={(v) => normalizarVolume(s, Math.max(s.volume_min, v))} onMudar={t.setVolume} />
-        <button disabled={semPreco || ocupado} onClick={() => carregar("buy")} aria-label={`Comprar ${t.volume} ${s.symbol}${umClique.ligado ? " (num clique)" : ""}`} className="flex min-h-[52px] flex-col items-center justify-center rounded-xl bg-[#089981] px-1 text-white active:brightness-90 disabled:bg-white/[0.06] disabled:text-zinc-500">
-          <span className="font-mono text-[15px] font-semibold leading-tight">{px(preco?.ask, s.digits)}</span>
-          <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">Comprar</span>
+        <button disabled={semPreco || ocupado} onClick={() => carregar("buy")} aria-label={`Comprar${nomeTipo} ${t.volume} ${s.symbol}${umClique.ligado ? " (num clique)" : ""}`} className="flex min-h-[52px] flex-col items-center justify-center rounded-xl bg-[#089981] px-1 text-white active:brightness-90 disabled:bg-white/[0.06] disabled:text-zinc-500">
+          <span className="font-mono text-[15px] font-semibold leading-tight">{px(precoDoLado("buy"), s.digits)}</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">Comprar{nomeTipo}</span>
         </button>
       </div>
     </div>
@@ -379,6 +411,26 @@ function Conteudo({ t }: { t: TraderBase }) {
       )}
     </>
   )
+}
+
+const CHAVE_TIPO_SIMPLES = "mtmfunded_simples_tipo"
+/** Mercado/Limit/Stop e a distância em pips da barra de ordem do SIMPLE, guardados no dispositivo. */
+function useTipoSimples() {
+  const [tipo, setTipoEstado] = useState<"mercado" | "limit" | "stop">("mercado")
+  const [pips, setPipsEstado] = useState(10)
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(CHAVE_TIPO_SIMPLES) || "null") as { tipo?: string; pips?: number } | null
+      if (v?.tipo === "limit" || v?.tipo === "stop" || v?.tipo === "mercado") setTipoEstado(v.tipo)
+      if (typeof v?.pips === "number" && v.pips >= 1 && v.pips <= 5000) setPipsEstado(Math.round(v.pips))
+    } catch { /* sem armazenamento */ }
+  }, [])
+  const guardar = (t: string, p: number) => { try { localStorage.setItem(CHAVE_TIPO_SIMPLES, JSON.stringify({ tipo: t, pips: p })) } catch { /* ok */ } }
+  return {
+    tipo, pips,
+    setTipo: (t: "mercado" | "limit" | "stop") => { setTipoEstado(t); guardar(t, pips) },
+    setPips: (p: number) => { const n = Math.max(1, Math.min(5000, Math.round(p))); setPipsEstado(n); guardar(tipo, n) },
+  }
 }
 
 /**
