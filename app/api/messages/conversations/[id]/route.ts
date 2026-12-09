@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
+import { internalApiHeaders } from "@/lib/internal-api"
 
 export async function GET(
   request: NextRequest,
@@ -195,7 +196,7 @@ export async function POST(
 
     fetch(`${request.nextUrl.origin}/api/notifications/send-push`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
       body: JSON.stringify({
         userId: otherUserId,
         title: `💬 Nova mensagem de ${session.user.user_metadata?.full_name || 'Alguém'}`,

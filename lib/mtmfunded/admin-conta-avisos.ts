@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   brandedMailAttachments, createMailTransporter, getEmailLogoSrc, getSiteUrl, mailFrom, prepareBrandedEmailHtml,
 } from '@/lib/mail-transport'
+import { internalApiHeaders } from "@/lib/internal-api"
 
 /**
  * OS AVISOS QUE O ADMIN MANDA AO DONO DE UMA CONTA — email e push, a partir do modal.
@@ -80,7 +81,7 @@ export async function notificarDono(p: {
       const { getSiteOrigin } = await import('@/lib/site-url')
       const r = await fetch(`${getSiteOrigin()}/api/notifications/send-push`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
         body: JSON.stringify({
           userId: p.userId, title: titulo, body: corpo.slice(0, 180),
           url: '/app-mobile?tab=funded', data: { type: 'mtmfunded_admin_aviso', url: '/app-mobile?tab=funded' },

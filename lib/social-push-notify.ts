@@ -1,5 +1,6 @@
 import { getSiteOrigin } from '@/lib/site-url'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
+import { internalApiHeaders } from "@/lib/internal-api"
 
 const SOCIAL_URL = '/app-mobile?tab=social'
 
@@ -27,7 +28,7 @@ export function dispatchSocialPush(payload: PushPayload): void {
 
   void fetch(`${siteUrl}/api/notifications/send-push`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
     body: JSON.stringify({
       userId: payload.userId,
       userIds: payload.userIds,

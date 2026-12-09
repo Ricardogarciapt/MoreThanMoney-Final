@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { canWriteChannel, type ChatChannelConfig } from '@/lib/chat-channel-permissions'
 import { getSiteOrigin } from '@/lib/site-url'
+import { internalApiHeaders } from "@/lib/internal-api"
 
 const supabase = getSupabaseAdmin()
 
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
       (messageId ? `&msg=${encodeURIComponent(messageId)}` : '')
     const pushRes = await fetch(`${siteUrl}/api/notifications/send-push`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
       body: JSON.stringify({
         all: true,
         excludeUserId: authData.user.id,

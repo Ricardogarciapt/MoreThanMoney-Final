@@ -4,6 +4,7 @@ import { getLmsIngestServerUrl } from "@/lib/lms-stream-ingest"
 import { DEFAULT_RESTREAM_INGEST_URL, normalizeRestreamIngestUrl } from "@/lib/lms-restream"
 import { normalizeIngestProvider, normalizePlaybackMode } from "@/lib/lms-stream-options"
 import { RECUSA_SALA_NUNCA_AO_VIVO, salaNuncaVaiAoVivo } from "@/lib/lms-sala-introducao"
+import { internalApiHeaders } from "@/lib/internal-api"
 
 const supabase = getSupabaseAdmin()
 
@@ -24,7 +25,7 @@ async function sendLiveNotification(stream: {
   try {
     await fetch(`${siteUrl}/api/notifications/send-push`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...internalApiHeaders() },
       body: JSON.stringify({
         all: true,
         title: "🔴 Estamos em Direto!",

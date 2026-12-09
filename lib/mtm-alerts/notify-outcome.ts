@@ -1,6 +1,7 @@
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import { outcomeFrom } from "@/lib/mtmcopy/trade-outcome"
 import { urlDoChat } from "@/lib/notificacao-destino"
+import { internalApiHeaders } from "@/lib/internal-api"
 
 /**
  * Notifica o desfecho de uma trade (SL/TP/BE/fecho) APENAS a:
@@ -124,7 +125,7 @@ export async function notifySignalOutcome(opts: {
   try {
     await fetch(`${siteOrigin()}/api/notifications/send-push`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...internalApiHeaders() },
       body: JSON.stringify({
         userIds,
         title,

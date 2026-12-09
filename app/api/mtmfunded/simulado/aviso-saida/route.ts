@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
+import { internalApiHeaders } from "@/lib/internal-api"
 
 export const dynamic = 'force-dynamic'
 
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
   try {
     await fetch(`${origem}/api/notifications/send-push`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
       body: JSON.stringify({
         userIds: [conta.user_id],
         title: `${meta.emoji} ${p.symbol} · ${meta.nome}`,

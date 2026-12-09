@@ -4,6 +4,7 @@ import { cookies } from "next/headers"
 import { getSupabaseAdmin } from "@/lib/admin-api-helpers"
 import { getEducatorCookieName, verifyEducatorToken } from "@/lib/lms-educator-auth"
 import { generateMtmIngestStreamKey } from "@/lib/lms-stream-keys"
+import { internalApiHeaders } from "@/lib/internal-api"
 
 /**
  * Proxy de signaling WHIP para o Studio de streaming INTERNO (F2).
@@ -255,7 +256,7 @@ export async function PATCH(request: NextRequest) {
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.morethanmoney.pt"
     fetch(`${siteUrl}/api/notifications/send-push`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...internalApiHeaders() },
       body: JSON.stringify({
         all: true,
         title: "🔴 Estamos em Direto!",

@@ -10,6 +10,8 @@ import { canalDeSinaisPago } from '@/lib/direito-sinais'
 import { filtrarComDireitoSinaisPagos } from '@/lib/direito-sinais-servidor'
 import { lerContaFirebase } from '@/lib/firebase-conta'
 import { agruparPorIdioma, traduzirPush } from '@/lib/push-traducao'
+import { isInternalApiRequest } from '@/lib/internal-api'
+import { requireAdmin } from '@/lib/admin-api-helpers'
 
 const supabase = getSupabaseAdmin()
 
@@ -328,6 +330,13 @@ async function entregarGrupo(
 
 // POST: Enviar notificação push + in-app
 export async function POST(request: NextRequest) {
+  // Só chamadas servidor-a-servidor (x-internal-token) ou um admin com sessão. Antes qualquer
+  // pessoa podia mandar um push com all=true a todos os membros.
+  if (!isInternalApiRequest(request)) {
+    const negado = await requireAdmin(request)
+    if (negado) return negado
+  }
+
   try {
     const admin = await getFirebaseAdmin()
     const payload: PushNotificationPayload = await request.json()

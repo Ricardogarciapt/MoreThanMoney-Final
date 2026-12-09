@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
+import { internalApiHeaders } from "@/lib/internal-api"
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -126,7 +127,7 @@ async function avisarAlerta(alertaId: string) {
   try {
     await fetch(`${origem}/api/notifications/send-push`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
       body: JSON.stringify({
         userIds: [a.user_id],
         title: titulo,
