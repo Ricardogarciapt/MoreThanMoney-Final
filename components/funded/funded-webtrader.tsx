@@ -335,17 +335,17 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
         {contexto === "app" && <VoltarApp />}
         {contexto === "app" && <img src="/icon-192x192.png" alt="MTM" className="hidden h-6 w-6 shrink-0 rounded sm:block" />}
         {todas.length > 0 && (
-          <div className="relative min-w-0">
+          <div className="relative min-w-0 shrink overflow-hidden">
             <button ref={botaoSeletor} onClick={() => { if (seletorAberto) fecharSeletor(); else { setErroEtiqueta(null); setSeletorAberto(true) } }} aria-expanded={seletorAberto} aria-haspopup="listbox"
-              className="flex min-w-0 items-center gap-1.5 rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-left text-[12px]">
+              className="flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-left text-[12px]">
               {atual ? (
                 <>
                   <span className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-bold text-black" style={{ background: atual.real ? COR_PLATAFORMA[atual.real.plataforma] : "#D2A63C" }}>{atual.real ? atual.etiqueta : pastilhaDaConta(atual)}</span>
                   {atual.real && <span className="shrink-0 text-[10px] font-bold text-rose-300">REAL</span>}
-                  {atual.mestre && <span className="shrink-0 text-[10px] font-bold text-sky-300">MESTRE</span>}
+                  {atual.mestre && <span className="hidden shrink-0 text-[10px] font-bold text-sky-300 sm:inline">MESTRE</span>}
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: corDoEstado(atual.estadoCurto) }} />
-                  {atual.etiquetaDoDono && <span className="max-w-[120px] truncate text-[11.5px] font-semibold text-[#E9C46A]">{atual.etiquetaDoDono}</span>}
-                  <span className="truncate font-mono">{atual.login ?? "—"}</span>
+                  {atual.etiquetaDoDono && <span className="hidden max-w-[120px] truncate text-[11.5px] font-semibold text-[#E9C46A] sm:inline">{atual.etiquetaDoDono}</span>}
+                  <span className="min-w-0 truncate font-mono">{atual.login ?? "—"}</span>
                   {atual.modo === "investor" && <span className="text-[10.5px] text-sky-300">investor</span>}
                 </>
               ) : <span className="text-zinc-400">Escolhe uma conta</span>}
