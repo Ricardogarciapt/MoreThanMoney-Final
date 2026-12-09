@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Bell, BellOff, Loader2, Trash2 } from "lucide-react"
 import type { PrecoVivo, SimboloFicha } from "./api"
 import { pedir, px } from "./api"
@@ -16,9 +16,21 @@ export interface AlertaLinha { id: string; symbol: string; condicao: "acima" | "
 
 export function useAlertas(accountId: string) {
   const [alertas, setAlertas] = useState<AlertaLinha[] | null>(null)
+  const [avisoSaidas, setAvisoSaidas] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
+  // Alertas que estavam activos na leitura anterior: os que deixaram de estar DISPARARAM agora —
+  // com o WebTrader aberto, avisa-se também no próprio aparelho (além do push do motor).
+  const ativosAntes = useRef<Set<string> | null>(null)
   const carregar = useCallback(async () => {
-    try { const d = await pedir<{ alertas: AlertaLinha[] }>(`/api/mtmfunded/simulado/alertas?accountId=${accountId}`, {}, accountId); setAlertas(d.alertas.map((a) => ({ ...a, preco: Number(a.preco) }))); setErro(null) }
+    try {
+      const d = await pedir<{ alertas: AlertaLinha[]; avisoSaidas?: boolean }>(`/api/mtmfunded/simulado/alertas?accountId=${accountId}`, {}, accountId)
+      const lista = d.alertas.map((a) => ({ ...a, preco: Number(a.preco) }))
+      if (ativosAntes.current) {
+        for (const a of lista) if (!a.ativo && ativosAntes.current.has(a.id)) avisarNoAparelho(`🔔 ${a.symbol} ${a.condicao === "acima" ? "subiu a" : "desceu a"} ${a.preco}`, a.nota || "Alerta de preço do WebTrader.", `funded_alerta_${a.id}`)
+      }
+      ativosAntes.current = new Set(lista.filter((a) => a.ativo).map((a) => a.id))
+      setAlertas(lista); setAvisoSaidas(d.avisoSaidas !== false); setErro(null)
+    }
     catch (e) { setErro((e as Error).message); setAlertas((a) => a ?? []) }
   }, [accountId])
   useEffect(() => {
@@ -27,7 +39,22 @@ export function useAlertas(accountId: string) {
     const iv = setInterval(() => { if (document.visibilityState !== "hidden") void carregar() }, 30_000)
     return () => clearInterval(iv)
   }, [carregar])
-  return { alertas, erro, carregar }
+  const gravarAvisoSaidas = async (v: boolean) => {
+    setAvisoSaidas(v)
+    try { await pedir("/api/mtmfunded/simulado/alertas", { method: "PATCH", body: JSON.stringify({ accountId, avisoSaidas: v }) }, accountId) }
+    catch (e) { setAvisoSaidas(!v); setErro((e as Error).message) }
+  }
+  return { alertas, erro, carregar, avisoSaidas, gravarAvisoSaidas }
+}
+
+/** Notificação do sistema no aparelho (quando a permissão já foi dada), pelo service worker se houver. */
+function avisarNoAparelho(titulo: string, corpo: string, tag: string) {
+  try {
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return
+    const opcoes = { body: corpo, tag, icon: "/icon-192x192.png" }
+    if (navigator.serviceWorker?.controller) void navigator.serviceWorker.ready.then((r) => r.showNotification(titulo, opcoes)).catch(() => new Notification(titulo, opcoes))
+    else new Notification(titulo, opcoes)
+  } catch { /* sem notificações neste aparelho */ }
 }
 
 export default function FundedAlertas({ accountId, simbolo, preco, podeCriar, estado, onSelecionarSimbolo }: {
@@ -82,6 +109,7 @@ export default function FundedAlertas({ accountId, simbolo, preco, podeCriar, es
         </div>
       )}
       {!podeCriar && <p className="text-[11px] text-zinc-500">Os alertas são do dono da conta (o push vai para o telemóvel dele).</p>}
+      {podeCriar && <AvisosAparelho estado={estado} />}
       {estado.erro && <p className="text-[11px] text-amber-300">{estado.erro}</p>}
       {estado.alertas == null ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#D2A63C]" /> : estado.alertas.length === 0 ? (
         <p className="p-3 text-center text-zinc-500">Sem alertas.</p>
@@ -101,6 +129,32 @@ export default function FundedAlertas({ accountId, simbolo, preco, podeCriar, es
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * Avisos (09/12, pedido do Ricardo): o push quando as trades que abriste ou aceitaste atingem a saída
+ * (SL, TP, TP parcial), e as notificações deste aparelho com o WebTrader aberto.
+ */
+function AvisosAparelho({ estado }: { estado: ReturnType<typeof useAlertas> }) {
+  const [permissao, setPermissao] = useState<string>("default")
+  useEffect(() => { try { setPermissao(typeof Notification === "undefined" ? "indisponivel" : Notification.permission) } catch { setPermissao("indisponivel") } }, [])
+  const pedirPermissao = async () => { try { setPermissao(await Notification.requestPermission()) } catch { /* ok */ } }
+  return (
+    <div className="space-y-1.5 rounded-lg border border-white/10 bg-black/30 p-2.5">
+      <label className="flex cursor-pointer items-start gap-2">
+        <input type="checkbox" checked={estado.avisoSaidas} onChange={(e) => void estado.gravarAvisoSaidas(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#D2A63C]" />
+        <span>
+          <span className="font-semibold text-white">Avisar quando as minhas trades atingem a saída</span>
+          <span className="block text-[10.5px] text-zinc-500">Push no telemóvel quando uma trade que abriste ou aceitaste fecha no SL, no TP ou num TP parcial. As cópias das contas-mestre não contam.</span>
+        </span>
+      </label>
+      {permissao === "default" && (
+        <button type="button" onClick={() => void pedirPermissao()} className="rounded-md border border-[#D2A63C]/50 px-2.5 py-1 text-[11px] text-[#E9C46A]">Ativar notificações neste aparelho</button>
+      )}
+      {permissao === "denied" && <p className="text-[10.5px] text-amber-300">As notificações estão bloqueadas neste browser: ativa-as nas definições do site para as receberes aqui.</p>}
+      {permissao === "granted" && <p className="text-[10.5px] text-emerald-300/80">Notificações ativas neste aparelho.</p>}
     </div>
   )
 }

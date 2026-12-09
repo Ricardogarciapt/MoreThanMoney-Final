@@ -1,21 +1,16 @@
 "use client"
 
-import dynamic from "next/dynamic"
 import { estadoEmFrase } from "@/lib/webtrader/textos"
 import { useEffect, useState } from "react"
-import { Award, Banknote, BarChart3, BookOpen, History, KeyRound, LayoutGrid, Loader2, Share2 } from "lucide-react"
+import { Award, Banknote, KeyRound, LayoutGrid, Loader2, Share2 } from "lucide-react"
 import { barrasDaConta } from "@/lib/mtmfunded/numeros-conta"
 import { authHeaders } from "@/lib/auth-token"
-import FundedDesempenho from "./funded-desempenho"
-import FundedDiario from "./funded-diario"
-import { DiarioPortefolio, HistoricoPortefolio, MetricasPortefolio, type DadosPortefolio } from "./portefolio-conta"
-import ListaPosicoes from "./lista-posicoes"
+import type { DadosPortefolio } from "./portefolio-conta"
 import CredenciaisConta from "./credenciais-conta"
 import PartilharAuditoria from "./partilhar-auditoria"
 import { InterruptorUmClique } from "./um-clique"
 import { EtiquetaConta, type Trader } from "./trader-contexto"
 import { usd } from "./api"
-const FundedEstatisticas = dynamic(() => import("./funded-estatisticas"), { ssr: false })
 
 /**
  * A MINHA ÁREA · A MINHA CONTA MTM FUNDED — tudo o que é da conta seleccionada, num só painel.
@@ -31,11 +26,10 @@ const FundedEstatisticas = dynamic(() => import("./funded-estatisticas"), { ssr:
  * Valores em USD da própria conta simulada (só o dono ou quem tem a password a vê). Sem promessas.
  */
 
-type Seccao = "resumo" | "metricas" | "diario" | "historico" | "credenciais" | "partilhar" | "levantamentos"
+type Seccao = "resumo" | "credenciais" | "partilhar" | "levantamentos"
 
 export default function MinhaConta({ t }: { t: Trader }) {
   const [seccao, setSeccao] = useState<Seccao>("resumo")
-  const [foco, setFoco] = useState<string | null>(null)
   const d = t.dados
   const c = d.conta
   const dono = d.modo === "master"
@@ -48,8 +42,9 @@ export default function MinhaConta({ t }: { t: Trader }) {
   const carteira = (d as { portefolio?: DadosPortefolio | null }).portefolio ?? null
 
   const seccoes: Array<[Seccao, string, typeof LayoutGrid]> = [
-    ["resumo", "Resumo", LayoutGrid], ["metricas", "Métricas", BarChart3], ["diario", "Diário", BookOpen],
-    ["historico", "Histórico", History], ["credenciais", "Credenciais", KeyRound],
+    // Métricas, Diário e Histórico saíram daqui (09/12, pedido do Ricardo): repetiam os separadores de
+    // baixo (Histórico, Estatísticas). Ficam só as coisas que são da CONTA.
+    ["resumo", "Resumo", LayoutGrid], ["credenciais", "Credenciais", KeyRound],
     ...(carteira ? [] : [["partilhar", "Partilhar", Share2] as [Seccao, string, typeof LayoutGrid]]),
     ...(funded && dono ? [["levantamentos", "Levantamentos", Banknote] as [Seccao, string, typeof LayoutGrid]] : []),
   ]
@@ -73,13 +68,6 @@ export default function MinhaConta({ t }: { t: Trader }) {
           {c.aceitaT2T && <span className="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300">aceita Tap to Trade</span>}
           {!dono && <span className="rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] text-sky-300">investor · só leitura</span>}
         </div>
-        {/* Numa carteira, «Saldo» é o CONTRIBUÍDO e «Equity» o valor de mercado: os rótulos de
-            negociação diziam a coisa errada sobre dinheiro que não está em posições abertas. */}
-        <div className="mt-2 grid grid-cols-3 gap-1.5">
-          <Numero rotulo={carteira ? "Contribuído" : "Saldo"} valor={`${usd(d.estado.saldo)} $`} />
-          <Numero rotulo={carteira ? "Valor de mercado" : "Equity"} valor={`${usd(t.vivo.equity)} $`} cor={t.vivo.flutuante >= 0 ? "text-emerald-300" : "text-rose-300"} />
-          <Numero rotulo={carteira ? "Resultado" : "Flutuante"} valor={`${usd(t.vivo.flutuante)} $`} cor={t.vivo.flutuante >= 0 ? "text-emerald-300" : "text-rose-300"} />
-        </div>
       </div>
 
       <div role="tablist" aria-label="A minha conta" className="-mx-0.5 flex gap-1 overflow-x-auto px-0.5 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -92,28 +80,6 @@ export default function MinhaConta({ t }: { t: Trader }) {
       </div>
 
       {seccao === "resumo" && <Resumo t={t} />}
-      {seccao === "metricas" && carteira && <MetricasPortefolio d={carteira} />}
-      {seccao === "metricas" && !carteira && (
-        <div className="space-y-2">
-          <FundedEstatisticas accountId={t.accountId} equity={t.vivo.equity} semRegras
-            regras={{ limites: t.vivo.limites, regras: d.regras, saldoInicial: c.saldoInicial, equity: t.vivo.equity, diasNegociados: c.diasNegociados }} />
-          <div className="rounded-lg border border-white/10 bg-[#0d0d0d] p-3"><FundedDesempenho d={d.desempenho} estrategia={c.segueEstrategia?.nome} /></div>
-        </div>
-      )}
-      {seccao === "diario" && carteira && <DiarioPortefolio d={carteira} />}
-      {seccao === "diario" && !carteira && <FundedDiario accountId={t.accountId} historico={d.historico} podeEscrever={dono} diario={t.diario} focoTrade={foco} onFoco={setFoco} />}
-      {seccao === "historico" && carteira && <HistoricoPortefolio d={carteira} />}
-      {seccao === "historico" && !carteira && (
-        <div className="rounded-lg border border-white/10">
-          <ListaPosicoes
-            vista="historico" posicoes={d.posicoes} ordens={d.ordens} historico={d.historico} simbolos={t.fichas} precos={t.mapa}
-            podeNegociar={false} denso={false} accountId={t.accountId} simboloAtual={t.simbolo?.symbol}
-            executar={t.executar} onSelecionarSimbolo={(x) => void t.selecionarPorNome(x)}
-            onNota={(id) => { setFoco(id); setSeccao("diario") }} notas={t.diario.comTrade}
-          />
-          <p className="px-2.5 py-1.5 text-[10.5px] text-zinc-500">As últimas 100 partes fechadas. As métricas contam a conta inteira.</p>
-        </div>
-      )}
       {seccao === "credenciais" && (
         <div className="rounded-lg border border-white/10 bg-[#0d0d0d] p-2.5">
           <CredenciaisConta contaId={t.accountId} login={c.login == null ? null : String(c.login)} servidor={c.servidor == null ? null : String(c.servidor)} podeGerir={dono} />
@@ -171,17 +137,16 @@ function Resumo({ t }: { t: Trader }) {
         <p className="text-[10.5px] text-zinc-500">Medido sobre a equity (as posições abertas contam). Os mesmos números que o suporte vê.</p>
       </div>
 
-      <div className={`${cartao} space-y-1`}>
-        <p className="text-[12.5px] font-semibold text-white">{(d as { portefolio?: unknown }).portefolio ? "A carteira agora" : "Conta ao vivo"}</p>
-        {/* Numa carteira, «Dias negociados» é 0 e «Saldo inicial» são os 1 000 $ do arranque — dois
-            números que não dizem nada sobre ela. O que diz está em Métricas. */}
-        {[...t.metricas, ...((d as { portefolio?: unknown }).portefolio ? [] : [
-          ["Dias negociados", String(c.diasNegociados)] as [string, string],
-          ["Saldo inicial", `${c.saldoInicial.toLocaleString("pt-PT")} $`] as [string, string],
-        ])].map(([k, v, cor]) => (
-          <div key={k} className="flex justify-between gap-2 text-[11.5px]"><span className="text-zinc-500">{k}</span><span className={`font-mono ${cor ?? "text-white"}`}>{v}</span></div>
-        ))}
-      </div>
+      {/* Os números ao vivo (saldo, equity, margem…) já estão na barra da conta: aqui só o que lá não
+          está. Numa carteira os dois não dizem nada sobre ela (dias = 0, saldo inicial = arranque). */}
+      {!(d as { portefolio?: unknown }).portefolio && (
+        <div className={`${cartao} space-y-1`}>
+          <p className="text-[12.5px] font-semibold text-white">Conta</p>
+          {([["Dias negociados", String(c.diasNegociados)], ["Saldo inicial", `${c.saldoInicial.toLocaleString("pt-PT")} $`]] as const).map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-2 text-[11.5px]"><span className="text-zinc-500">{k}</span><span className="font-mono text-white">{v}</span></div>
+          ))}
+        </div>
+      )}
 
       {(c.etiqueta === "F1" || c.etiqueta === "F2" || c.etiqueta === "Torneio") && (
         <div className={`${cartao} flex items-start gap-2`}>

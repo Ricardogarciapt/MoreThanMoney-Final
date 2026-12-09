@@ -1,13 +1,14 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelHandle } from "react-resizable-panels"
-import { CalendarDays, Columns2, Loader2, Rows2, Square, Grid2x2, Receipt } from "lucide-react"
+import { CalendarDays, Loader2, Receipt } from "lucide-react"
 import FundedWatchlist from "./funded-watchlist"
 import MultiGrafico from "./multi-grafico"
+import LayoutSimples from "./layout-simples"
 import PainelInferior from "./painel-inferior"
-import Atalhos, { type Layout } from "./atalhos"
+import Atalhos from "./atalhos"
 import { EstadoMercado, Sentimento } from "./estado-mercado"
 import { AplicarPrefill, FaixaPrefill, GraficoConta, ProvedorRascunho, type TraderBase } from "./trader-contexto"
 import { useGraficoVisivel } from "./grafico-visivel"
@@ -43,10 +44,7 @@ const CalendarioEconomico = dynamic(() => import("./calendario-economico"), { ss
  * rectângulo vazio do tamanho do gráfico.
  */
 
-const CHAVE_LAYOUT = "mtmfunded_pro_layout"
-
 export default function LayoutPro({ t }: { t: TraderBase }) {
-  const [layout, setLayoutEstado] = useState<Layout>("1")
   const [lateral, setLateral] = useState<"ticket" | "calendario">("ticket")
   const ticketRef = useRef<ImperativePanelHandle>(null)
   const direitaRef = useRef<ImperativePanelHandle>(null)
@@ -55,9 +53,13 @@ export default function LayoutPro({ t }: { t: TraderBase }) {
   const estreito = !tabletOuMais
   const tablet = tabletOuMais && !largo
   const [graficoVisivel] = useGraficoVisivel()
-  useEffect(() => { try { const v = localStorage.getItem(CHAVE_LAYOUT) as Layout | null; if (v && ["1", "2h", "2v", "4"].includes(v)) setLayoutEstado(v) } catch { /* ok */ } }, [])
-  const setLayout = (l: Layout) => { setLayoutEstado(l); try { localStorage.setItem(CHAVE_LAYOUT, l) } catch { /* ok */ } }
 
+  /**
+   * TELEMÓVEL (09/12, pedido do Ricardo): o PRO empilhado em painéis de arrastar ficava estranho e
+   * o arrasto não era fluido. Abaixo de 768 px o PRO usa a estrutura do SIMPLE (gráfico, barra de
+   * ordem, gaveta que se arrasta com o dedo) com o gráfico do PRO (temporalidades, tipo, estratégia).
+   */
+  if (estreito) return <LayoutSimples t={t} />
   if (!t.simbolo) return <div className="grid flex-1 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-[#D2A63C]" /></div>
   const simbolo = t.simbolo
 
@@ -85,12 +87,14 @@ export default function LayoutPro({ t }: { t: TraderBase }) {
   )
 
   // Os gráficos (1/2/4). Escondidos: só as barras, sem altura fixa — quem fica com o espaço é o painel.
-  const graficos = (l: Layout) => (
-    <MultiGrafico t={t} layout={l} recolhido={!graficoVisivel} principal={<GraficoConta t={t} ficha={simbolo} preencher={graficoVisivel} />} />
+  // Um só gráfico (os botões 1/2/4 saíram a 09/12, pedido do Ricardo).
+  const graficos = () => (
+    <MultiGrafico t={t} layout="1" recolhido={!graficoVisivel} principal={<GraficoConta t={t} ficha={simbolo} preencher={graficoVisivel} />} />
   )
 
   const puxador = (vertical = false) => (
-    <PanelResizeHandle className={`group relative shrink-0 bg-[#2A2E39] transition-colors hover:bg-[#D2A63C]/60 data-[resize-handle-state=drag]:bg-[#D2A63C] ${vertical ? "h-1" : "w-1"}`} />
+    // A zona de agarrar é maior do que a linha (after: invisível, 12 px), para o arrasto não falhar.
+    <PanelResizeHandle hitAreaMargins={{ coarse: 16, fine: 6 }} className={`group relative shrink-0 bg-[#2A2E39] transition-colors hover:bg-[#D2A63C]/60 data-[resize-handle-state=drag]:bg-[#D2A63C] ${vertical ? "h-1 after:absolute after:inset-x-0 after:-inset-y-1.5" : "w-1 after:absolute after:inset-y-0 after:-inset-x-1.5"}`} />
   )
 
   // A coluna da direita: a lista por cima do ticket (como nas plataformas de corretora).
@@ -111,41 +115,18 @@ export default function LayoutPro({ t }: { t: TraderBase }) {
   return (
     <ProvedorRascunho t={t} ficha={simbolo} volume={t.volume} setVolume={t.setVolume}>
       <AplicarPrefill prefill={t.prefill} simboloInicial={t.simboloInicial} />
-      <BarraPro t={t} layout={layout} setLayout={setLayout} onF9={abrirTicket} semMetricas={!estreito} />
+      <BarraPro t={t} onF9={abrirTicket} />
       {t.avisos}
       <FaixaPrefill t={t} />
       <div className="min-h-0 flex-1">
-        {estreito ? (
-          graficoVisivel ? (
-            <PanelGroup direction="vertical" autoSaveId="mtmfunded-pro-estreito">
-              <Panel id="graficos" order={1} defaultSize={50} minSize={20}>
-                {graficos(layout === "4" ? "2v" : layout)}
-              </Panel>
-              {puxador(true)}
-              <Panel id="ticket" order={2} defaultSize={25} minSize={8} collapsible ref={ticketRef}>{lateralConteudo}</Panel>
-              {puxador(true)}
-              <Panel id="baixo" order={3} defaultSize={25} minSize={8}><PainelInferior paineis={t.paineis} chaveGuardar={t.chavePaineis} denso={false} /></Panel>
-            </PanelGroup>
-          ) : (
-            <div className="flex h-full min-h-0 flex-col">
-              <div className="shrink-0">{graficos(layout === "4" ? "2v" : layout)}</div>
-              <div className="min-h-0 flex-1">
-                <PanelGroup direction="vertical" autoSaveId="mtmfunded-pro-estreito-sem-grafico">
-                  <Panel id="ticket" order={1} defaultSize={45} minSize={10} collapsible ref={ticketRef}>{lateralConteudo}</Panel>
-                  {puxador(true)}
-                  <Panel id="baixo" order={2} defaultSize={55} minSize={10}><PainelInferior paineis={t.paineis} chaveGuardar={t.chavePaineis} denso={false} /></Panel>
-                </PanelGroup>
-              </div>
-            </div>
-          )
-        ) : (
+        {(
           // Gráfico em cima à esquerda; à direita a lista por cima do ticket; o painel de baixo com a
           // largura toda. Ids de guardar novos: os tamanhos da arrumação antiga não servem nesta.
           graficoVisivel ? (
             <PanelGroup direction="vertical" autoSaveId={tablet ? "mtmfunded-pro2-v-tablet" : "mtmfunded-pro2-v"}>
               <Panel id="cima" order={1} defaultSize={60} minSize={20}>
                 <PanelGroup direction="horizontal" autoSaveId={tablet ? "mtmfunded-pro2-h-tablet" : "mtmfunded-pro2-h"}>
-                  <Panel id="graficos" order={1} defaultSize={tablet ? 60 : 72} minSize={30}>{graficos(layout)}</Panel>
+                  <Panel id="graficos" order={1} defaultSize={tablet ? 60 : 72} minSize={30}>{graficos()}</Panel>
                   {puxador()}
                   {direita}
                 </PanelGroup>
@@ -158,7 +139,7 @@ export default function LayoutPro({ t }: { t: TraderBase }) {
           ) : (
             // Sem gráfico: fica só a barra dele e o painel de baixo sobe para o lugar, ao lado da coluna.
             <div className="flex h-full min-h-0 flex-col">
-              <div className="shrink-0">{graficos(layout)}</div>
+              <div className="shrink-0">{graficos()}</div>
               <div className="min-h-0 flex-1 border-t border-[#2A2E39]">
                 <PanelGroup direction="horizontal" autoSaveId={tablet ? "mtmfunded-pro2-sem-grafico-tablet" : "mtmfunded-pro2-sem-grafico"}>
                   <Panel id="baixo" order={1} defaultSize={tablet ? 60 : 72} minSize={30}>
@@ -181,37 +162,19 @@ function metricasDaConta(t: TraderBase) {
   return t.metricas.filter(([k]) => ["Saldo", "Equity", "Flutuante", "Margem", "Margem livre", "Nível margem", "Perda diária restante", "Perda máx. restante", "Objetivo", "Contribuído", "Valor de mercado", "Resultado", "Resultado %"].includes(k))
 }
 
-function BarraPro({ t, layout, setLayout, onF9, semMetricas }: { t: TraderBase; layout: Layout; setLayout: (l: Layout) => void; onF9: () => void; semMetricas: boolean }) {
-  // No PRO largo o resumo vai para a linha dos separadores de baixo (metricasDaConta): aqui só fica
-  // no estreito, onde o painel de baixo não tem espaço para ele.
-  const escolhidas = semMetricas ? [] : metricasDaConta(t)
-  const layouts: Array<[Layout, string, typeof Square]> = [["1", "1 gráfico (Alt+1)", Square], ["2h", "2 lado a lado (Alt+2)", Columns2], ["2v", "2 em pilha (Alt+3)", Rows2], ["4", "4 gráficos (Alt+4)", Grid2x2]]
+function BarraPro({ t, onF9 }: { t: TraderBase; onF9: () => void }) {
+  // O resumo da conta vai para a linha dos separadores de baixo (metricasDaConta). O símbolo não se
+  // repete aqui (09/12): está na barra do gráfico; aqui fica o estado do mercado e o sentimento.
   return (
     <div className="flex shrink-0 items-center gap-3 overflow-x-auto border-b border-[#2A2E39] bg-[#1E222D] px-2.5 py-1 text-[11.5px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <div className="flex shrink-0 items-center gap-3">
-        {escolhidas.map(([k, v, cor]) => (
-          <span key={k} className="flex shrink-0 flex-col leading-tight">
-            <span className="text-[9.5px] uppercase tracking-wide text-zinc-500">{k}</span>
-            <span className={`font-mono ${cor ?? "text-white"}`}>{v}</span>
-          </span>
-        ))}
-      </div>
       {t.simbolo && (
-        <span className="flex shrink-0 items-center gap-2 border-l border-white/10 pl-3">
-          <b className="text-white">{t.simbolo.symbol}</b>
+        <span className="flex shrink-0 items-center gap-2">
           <EstadoMercado simbolo={t.simbolo} />
           <Sentimento symbol={t.simbolo.symbol} />
         </span>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-0.5">
-        {layouts.map(([l, nome, Icone]) => (
-          <button key={l} onClick={() => setLayout(l)} title={nome} aria-label={nome} aria-pressed={layout === l}
-            className={`grid h-7 w-7 place-items-center rounded-md ${layout === l ? "bg-[#D2A63C]/20 text-[#D2A63C]" : "text-zinc-400 hover:bg-white/10 hover:text-white"}`}>
-            <Icone className="h-4 w-4" />
-          </button>
-        ))}
-        <span className="mx-1 h-4 w-px bg-white/10" />
-        <Atalhos podeNegociar={t.podeNegociar} onF9={onF9} onLayout={setLayout} />
+        <Atalhos podeNegociar={t.podeNegociar} onF9={onF9} onLayout={() => {}} />
       </div>
     </div>
   )

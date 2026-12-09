@@ -1,11 +1,11 @@
 "use client"
 
 import { focarPosicao, useFocoPosicao } from "./foco-posicao"
-import { memo, useState } from "react"
+import { memo, useEffect, useState } from "react"
 import { ArrowLeftRight, BookOpen, Loader2, Pencil, Settings2, X } from "lucide-react"
 import { type MapaPrecos, lucroUsd, precoDeFecho } from "@/lib/mtmfunded/simulado/matematica"
 import { gestaoDaLinha, temGestao, type FiltroLote } from "@/lib/mtmfunded/simulado/avancadas"
-import { type SimboloFicha, px, usd } from "./api"
+import { type SimboloFicha, pedir, px, usd } from "./api"
 import { AccaoCancelada, useUmClique } from "./um-clique"
 import { numeroDe } from "./avancado"
 import { BotoesGestaoAuto, tituloEtiqueta } from "./gestao-auto"
@@ -45,6 +45,9 @@ interface Props {
   notas?: Set<string>
 }
 
+type Periodo = 0 | 1 | 7 | 30 | 90 | 365
+const PERIODOS: Array<[Periodo, string]> = [[0, "Recentes"], [1, "Último dia"], [7, "Última semana"], [30, "Último mês"], [90, "3 meses"], [365, "Último ano"]]
+
 const MOTIVOS: Record<string, string> = {
   manual: "manual", sl: "stop loss", tp: "take profit", tp_parcial: "TP parcial", stop_out: "stop-out",
   regra_quebrada: "regra quebrada", fim_de_ciclo: "fim de ciclo", estrategia: "estratégia",
@@ -65,15 +68,50 @@ export default function ListaPosicoes(p: Props) {
       if (!(e instanceof AccaoCancelada)) setErro((e as Error).message)
     } finally { setOcupado(false) }
   }
+  // Filtro do histórico por período (09/12): «Recentes» são as 100 que já vêm com a conta; os outros
+  // períodos leem-se do servidor (até 1 000 partes).
+  const [periodo, setPeriodo] = useState<Periodo>(0)
+  const [doPeriodo, setDoPeriodo] = useState<{ dias: Periodo; linhas: Linha[]; limite: boolean } | null>(null)
+  const [aCarregar, setACarregar] = useState(false)
+  useEffect(() => {
+    if (p.vista !== "historico" || periodo === 0) return
+    let vivo = true
+    setACarregar(true)
+    pedir<{ historico: Linha[]; limite: boolean }>(`/api/mtmfunded/simulado/historico?accountId=${p.accountId}&dias=${periodo}`, {}, p.accountId)
+      .then((d) => { if (vivo) setDoPeriodo({ dias: periodo, linhas: d.historico ?? [], limite: Boolean(d.limite) }) })
+      .catch((e) => { if (vivo) setErro((e as Error).message) })
+      .finally(() => { if (vivo) setACarregar(false) })
+    return () => { vivo = false }
+  }, [p.vista, periodo, p.accountId, p.historico.length])
   const lote = (filtro: FiltroLote, nome: string) =>
     correr(`Fechar ${nome}`, "fechar_lote", { accountId: p.accountId, filtro, symbol: filtro === "simbolo" ? p.simboloAtual : undefined })
 
   // ── Histórico ──
   if (p.vista === "historico") {
-    if (!p.historico.length) return <Vazio texto="Ainda sem trades fechadas." />
-    return p.denso ? (
+    const historico = periodo === 0 ? p.historico : doPeriodo?.dias === periodo ? doPeriodo.linhas : []
+    const liquidoDe = (h: Linha) => Number(h.pnl ?? 0) + Number(h.swap ?? 0) - Number(h.comissao ?? 0)
+    const total = historico.reduce((a, h) => a + liquidoDe(h), 0)
+    const ganhas = historico.filter((h) => liquidoDe(h) > 0).length
+    const barra = (
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-white/5 px-2.5 py-1.5 text-[11px]">
+        <div role="radiogroup" aria-label="Período do histórico" className="flex flex-wrap gap-1">
+          {PERIODOS.map(([v, nome]) => (
+            <button key={v} type="button" role="radio" aria-checked={periodo === v} onClick={() => setPeriodo(v)}
+              className={`rounded-full border px-2.5 py-0.5 ${periodo === v ? "border-[#D2A63C] bg-[#D2A63C]/15 text-[#E9C46A]" : "border-white/10 text-zinc-400 hover:text-white"}`}>{nome}</button>
+          ))}
+        </div>
+        <span className="ml-auto flex items-center gap-2 text-zinc-400">
+          {aCarregar && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          {historico.length} trades · {ganhas} ganhas ·{" "}
+          <b className={`font-mono ${total >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{total >= 0 ? "+" : ""}{usd(total)} $</b>
+          {periodo !== 0 && doPeriodo?.limite && <span className="text-amber-300">(primeiras 1 000)</span>}
+        </span>
+      </div>
+    )
+    if (!historico.length) return <div>{barra}{erro && <p className="px-3 py-1 text-[11px] text-rose-300">{erro}</p>}<Vazio texto={aCarregar ? "A carregar…" : periodo === 0 ? "Ainda sem trades fechadas." : "Sem trades fechadas neste período."} /></div>
+    return <div>{barra}{p.denso ? (
       <Tabela cabecalho={["Fecho", "Símbolo", "Lado", "Vol.", "Entrada", "Saída", "Motivo", "Lucro", "Líquido", ""]}>
-        {p.historico.map((h) => {
+        {historico.map((h) => {
           const d = p.simbolos[h.symbol]?.digits ?? 5
           const liquido = Number(h.pnl ?? 0) + Number(h.swap ?? 0) - Number(h.comissao ?? 0)
           const raiz = String(h.mae_id ?? h.id)
@@ -95,7 +133,7 @@ export default function ListaPosicoes(p: Props) {
       </Tabela>
     ) : (
       <div className="divide-y divide-white/5">
-        {p.historico.map((h) => {
+        {historico.map((h) => {
           const d = p.simbolos[h.symbol]?.digits ?? 5
           const raiz = String(h.mae_id ?? h.id)
           return (
@@ -110,7 +148,7 @@ export default function ListaPosicoes(p: Props) {
           )
         })}
       </div>
-    )
+    )}</div>
   }
 
   // ── Ordens pendentes ──
