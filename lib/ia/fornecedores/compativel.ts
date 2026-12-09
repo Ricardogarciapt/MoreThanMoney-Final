@@ -208,8 +208,9 @@ export const nvidia = criarCompativel({
   nome: 'nvidia',
   prefixo: 'NVIDIA',
   urlChat: 'https://integrate.api.nvidia.com/v1/chat/completions',
-  interativo: ['meta/llama-3.3-70b-instruct', 'nvidia/llama-3.3-nemotron-super-49b-v1', 'meta/llama-3.1-8b-instruct'],
-  fundo: ['meta/llama-3.1-8b-instruct'],
+  // meta/llama-3.1-8b-instruct foi descontinuado (410 em produção, 07/12): fora das listas.
+  interativo: ['meta/llama-3.3-70b-instruct', 'nvidia/llama-3.3-nemotron-super-49b-v1'],
+  fundo: ['nvidia/llama-3.3-nemotron-super-49b-v1'],
 })
 /** Mistral — plano «Experiment» grátis (limite por minuto baixo, mensal largo). Chave em console.mistral.ai.
  *  FORA das cadeias desde 03/12/2026 (402 sem subscrição). Não voltar a pô-lo sem confirmar o plano. */
