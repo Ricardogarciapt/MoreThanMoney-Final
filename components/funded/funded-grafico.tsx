@@ -214,7 +214,12 @@ export default function FundedGrafico(props: GraficoProps) {
     () => ativos.filter((c) => !(senseiLocal && c === "Sensei") && !(gkLocal && c === "Goldkiller") && !(msLocal && c === "MTMScanner") && !(tsLocal && c === "TrendShot") && !(psLocal && c === "PremiumScanner") && !(rnLocal && c === "RocketNova")),
     [ativos, senseiLocal, gkLocal, msLocal, tsLocal, psLocal, rnLocal],
   )
-  const { sinais, ultimoAtivo: ultimoAlerta } = useSinaisEstudos(simbolo.symbol, estudosSetas)
+  const segTf = TIMEFRAMES.find((t) => t.chave === tf)?.seg
+  const { sinais, ultimoAtivo: ultimoAlerta, tfsComSinais } = useSinaisEstudos(simbolo.symbol, estudosSetas, segTf)
+  // Estratégias de sinais (Defy, Aurum Flow): se não há nada nesta temporalidade mas há noutras,
+  // o gráfico diz onde foram validados e muda com um toque.
+  const tfsSugeridos = estudosSetas.length && !sinais.length
+    ? TIMEFRAMES.filter((t) => tfsComSinais.includes(t.seg)) : []
   const sinalSensei = useMemo(() => (senseiLocal ? sinalDoSensei(resultadoSensei, simbolo.symbol) : null), [senseiLocal, resultadoSensei, simbolo.symbol])
   const sinalGK = useMemo(() => (gkLocal ? sinalDoGoldKiller(resultadoGK, simbolo.symbol) : null), [gkLocal, resultadoGK, simbolo.symbol])
   const sinalMS = useMemo(() => (msLocal ? sinalDoMTMScanner(resultadoMS, simbolo.symbol) : null), [msLocal, resultadoMS, simbolo.symbol])
@@ -310,7 +315,16 @@ export default function FundedGrafico(props: GraficoProps) {
 
       </>)}
 
-      {simples && ativos.length > 0 && !ultimoAtivo && (
+      {tfsSugeridos.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 border-b px-2.5 py-1 text-[11px]" style={{ borderColor: TV.borda, color: TV.textoFraco }}>
+          {permitidos.find((e) => e.chave === estudosSetas[0])?.rotulo}: sinais validados em
+          {tfsSugeridos.map((t) => (
+            <button key={t.chave} type="button" onClick={() => setTf(t.chave as Tf)}
+              className="rounded border px-1.5 py-0.5 font-semibold text-[#E9C46A]" style={{ borderColor: TV.borda }}>{t.rotulo}</button>
+          ))}
+        </div>
+      )}
+      {simples && ativos.length > 0 && !ultimoAtivo && tfsSugeridos.length === 0 && (
         <div className="border-b px-2.5 py-1 text-[11px]" style={{ borderColor: TV.borda, color: TV.textoFraco }}>
           {permitidos.find((e) => e.chave === ativos[0])?.rotulo}: sem sinal activo em {TIMEFRAMES.find((t) => t.chave === tf)?.rotulo ?? tf} — muda de temporalidade ou espera pela próxima vela.
         </div>
