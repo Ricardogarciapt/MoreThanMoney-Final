@@ -26,6 +26,12 @@ import { VELAS_PRIMEIRA_JANELA } from "./pre-carga"
 import { TF_VIZINHOS, buscarAntigas, buscarRecentes, fresco, lerDerivado, lerDisco, lerMemoria, preBuscar, tocarVelaViva } from "./armazem-velas"
 import type { VelaC } from "@/lib/webtrader/velas"
 import { AccaoCancelada, useUmClique } from "./um-clique"
+import { calcularTrendShot } from "@/lib/estudos/trendshot/motor"
+import { calcularRocketNova } from "@/lib/estudos/rocketnova/motor"
+import { calcularPremium } from "@/lib/estudos/premium-scanner/motor"
+import { focarPosicao, useFocoPosicao } from "./foco-posicao"
+import { aplicarIndicadores, type ChaveIndicador, type SeriesIndicadores } from "@/lib/webtrader/indicadores"
+import LegendaOhlc, { type Ohlc } from "./legenda-ohlc"
 
 /**
  * O GRÁFICO DOS WEB TRADERS — Lightweight Charts v5 (o motor open-source do TradingView, pacote
@@ -139,6 +145,11 @@ function guardarEstudo(k: string, v: unknown) {
   while (CACHE_ESTUDOS.size > 18) CACHE_ESTUDOS.delete(CACHE_ESTUDOS.keys().next().value as string)
 }
 
+/** Puxar a linha de uma posição: para o lado do lucro é o TP, para o da perda é o SL. */
+export function campoDoPuxao(direcao: Direcao, entrada: number, preco: number): "sl" | "tp" {
+  return (direcao === "buy" ? preco > entrada : preco < entrada) ? "tp" : "sl"
+}
+
 type Dono =
   | { tipo: "pos"; id: string; campo: "sl" | "tp" | "entrada" }
   | { tipo: "ord"; id: string; campo: "sl" | "tp" | "preco" }
@@ -199,6 +210,16 @@ export default function GraficoLeve(props: GraficoProps & {
   premium?: {
     aoCalcular?: (r: ResultadoPremium | null) => void
   } | null
+  /**
+   * SÓ O SINAL (modo SIMPLE, 09/12): o estudo calcula-se igual, mas não se desenha nada dele — nem
+   * médias, nem níveis, nem painéis. O gráfico fica limpo e mostra só o sinal activo deste timeframe
+   * (as linhas de entrada/SL/TP e a seta), que o FundedGrafico passa em `sinalAtivo`/`sinais`.
+   */
+  soSinal?: boolean
+  /** Indicadores clássicos (modo PRO): médias e Bollinger por cima das velas; RSI e MACD em painéis. */
+  indicadores?: ChaveIndicador[]
+  /** Legenda O/H/L/C da vela debaixo da mira, como no TradingView (modo PRO). */
+  legenda?: boolean
 }) {
   const { simbolo, preco, precos, volume, posicoes, ordens, podeNegociar, tf, modo, setModo } = props
   const [estadoVelas, setEstadoVelas] = useState<"a_carregar" | "historico" | "ao_vivo" | "erro">("a_carregar")
@@ -626,21 +647,33 @@ export default function GraficoLeve(props: GraficoProps & {
   const valorDe = (chave: string, base: number) => (rascunho[chave] ?? base)
   const dolares = (v: number | null) => (v == null ? "— $" : `${v >= 0 ? "+" : ""}${usd(v)} $`)
 
+  const foco = useFocoPosicao()
   const linhas: Linha[] = useMemo(() => {
     const out: Linha[] = []
+    // Com uma posição em foco (tocada na lista ou no gráfico), as outras ficam esbatidas.
+    const haFoco = foco != null && posicoes.some((q) => q.id === foco)
     for (const p of posicoes) {
-      const cor = p.direcao === "buy" ? TV.compra : TV.venda
+      const esbatida = haFoco && p.id !== foco
+      const cor = `${p.direcao === "buy" ? TV.compra : TV.venda}${esbatida ? "66" : ""}`
       // Lucro ao vivo pelo preço de fecho (bid para compras, ask para vendas), como o TradingView.
       const saida = preco ? (p.direcao === "buy" ? preco.bid : preco.ask) : null
       const lucro = saida == null ? null : lucroUsd(simbolo, p.direcao, p.volume, p.preco_entrada, saida, precos)
-      out.push({ chave: `pos:${p.id}:entrada`, preco: p.preco_entrada, cor, corpo: `${p.direcao === "buy" ? "Long" : "Short"} ${dolares(lucro)}`, qtd: String(p.volume), arrastavel: false, fecho: podeNegociar ? "fechar" : undefined, dono: { tipo: "pos", id: p.id, campo: "entrada" } })
+      // A linha da posição ARRASTA-SE (como no TradingView): puxar para o lado do lucro cria/move o
+      // TP, para o lado da perda o SL. A entrada não muda — uma posição aberta não muda de preço.
+      out.push({ chave: `pos:${p.id}:entrada`, preco: p.preco_entrada, cor, corpo: `${p.direcao === "buy" ? "Long" : "Short"} ${dolares(lucro)}`, qtd: String(p.volume), arrastavel: podeNegociar, fecho: podeNegociar ? "fechar" : undefined, dono: { tipo: "pos", id: p.id, campo: "entrada" } })
+      const puxado = rascunho[`pos:${p.id}:entrada`]
+      if (puxado != null) {
+        const campo = campoDoPuxao(p.direcao, p.preco_entrada, puxado)
+        const valor = lucroUsd(simbolo, p.direcao, p.volume, p.preco_entrada, puxado, precos)
+        out.push({ chave: `pos:${p.id}:puxao`, preco: puxado, cor: campo === "sl" ? TV.sl : TV.tp, corpo: `${campo === "sl" ? "Novo SL" : "Novo TP"} ${dolares(valor)}`, qtd: String(p.volume), arrastavel: false, tracejada: true, dono: { tipo: "sinal", id: `puxao:${p.id}`, campo } })
+      }
       for (const campo of ["sl", "tp"] as const) {
         const chave = `pos:${p.id}:${campo}`
         const base = p[campo]
         if (base == null && rascunho[chave] == null) continue
         const nivel = valorDe(chave, base ?? 0)
         const valor = lucroUsd(simbolo, p.direcao, p.volume, p.preco_entrada, nivel, precos)
-        out.push({ chave, preco: nivel, cor: campo === "sl" ? TV.sl : TV.tp, corpo: `${campo.toUpperCase()} ${dolares(valor)}`, qtd: String(p.volume), arrastavel: podeNegociar, tracejada: true, fecho: podeNegociar ? "remover" : undefined, dono: { tipo: "pos", id: p.id, campo } })
+        out.push({ chave, preco: nivel, cor: `${campo === "sl" ? TV.sl : TV.tp}${esbatida ? "66" : ""}`, corpo: `${campo.toUpperCase()} ${dolares(valor)}`, qtd: String(p.volume), arrastavel: podeNegociar, tracejada: true, fecho: podeNegociar ? "remover" : undefined, dono: { tipo: "pos", id: p.id, campo } })
       }
     }
     for (const o of ordens) {
@@ -679,7 +712,7 @@ export default function GraficoLeve(props: GraficoProps & {
       if (k.tp != null) out.push({ chave: "tool:tp", preco: k.tp, cor: erros.tp ? invalido : TV.tp, corpo: `${erros.tp ? "⚠ " : ""}Alvo ${resumo.pipsTp ?? "—"} pips · ${resumo.ganho != null && resumo.ganho >= 0 ? "+" : ""}${usd(resumo.ganho)} $${resumo.ganhoPct != null ? ` (${resumo.ganhoPct}%)` : ""}${resumo.rr ? ` · R:R ${resumo.rr}` : ""}`, arrastavel: true, tracejada: Boolean(erros.tp), dono: { tipo: "tool", campo: "tp" } })
     }
     return out
-  }, [posicoes, ordens, k.mostrar, k.entrada, k.sl, k.tp, k.r, k.erros, k.resumo, rascunho, podeNegociar, simbolo, volume, precos, preco, props.sinalAtivo, props.alertas]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [posicoes, ordens, k.mostrar, k.entrada, k.sl, k.tp, k.r, k.erros, k.resumo, rascunho, podeNegociar, simbolo, volume, precos, preco, props.sinalAtivo, props.alertas, foco]) // eslint-disable-line react-hooks/exhaustive-deps
   linhasRef.current = linhas
 
   // Setas dos sinais dos estudos, na vela em que chegaram (arredondada ao timeframe).
@@ -759,6 +792,11 @@ export default function GraficoLeve(props: GraficoProps & {
   // Anexar/retirar o adaptador (séries das DEMAs, primitivo de desenho, marcadores) com o estudo.
   useEffect(() => {
     if (!pronto || !senseiLigado) return
+    // Só o sinal: calcula-se sem anexar nada ao gráfico (o resultado vai direto para o «aoCalcular»).
+    if (props.soSinal) {
+      setSenseiPronto(true)
+      return () => { setSenseiPronto(false); setSenseiR(null); aoCalcularRef.current?.(null) }
+    }
     let vivo = true
     import("@/lib/estudos/sensei/lightweight").then((mod) => {
       if (!vivo || !graficoRef.current || !serieRef.current) return
@@ -782,7 +820,7 @@ export default function GraficoLeve(props: GraficoProps & {
     }
   // Símbolo/timeframe na chave: o gráfico já não se recria ao trocar, e os desenhos do estudo anterior
   // (DEMAs noutra escala de preço, noutros tempos) ficariam por cima das velas novas até recalcular.
-  }, [pronto, senseiLigado, simbolo.symbol, tf])
+  }, [pronto, senseiLigado, simbolo.symbol, tf, props.soSinal]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Recalcular: com velas novas (histórico ou vela FECHADA) e quando mudam os inputs — nunca por tick.
   const inputsSensei = props.sensei?.inputs
@@ -803,7 +841,11 @@ export default function GraficoLeve(props: GraficoProps & {
         c = await calcular(snapshot, inputs, extra)
         if (c) guardarEstudo(kc, c)
       }
-      if (!vivo || !c || !senseiRef.current) return
+      if (!vivo || !c) return
+      if (!senseiRef.current) {
+        if (props.soSinal) { setSenseiR(c.r); aoCalcularRef.current?.(c.r) }
+        return
+      }
       senseiRef.current.aplicar(snapshot, c.r)
       setSenseiMs({ ms: Math.round(c.ms), onde: c.onde, velas: snapshot.length })
       // barcolor(): as velas de sinal pintadas na própria série (uma vez por vela fechada, não por tick).
@@ -826,6 +868,10 @@ export default function GraficoLeve(props: GraficoProps & {
   // ── MTM GoldKiller ──
   useEffect(() => {
     if (!pronto || !goldkillerLigado) return
+    if (props.soSinal) {
+      setGkPronto(true)
+      return () => { setGkPronto(false); setGkR(null); aoCalcularGKRef.current?.(null) }
+    }
     let vivo = true
     import("@/lib/estudos/goldkiller/lightweight").then((mod) => {
       if (!vivo || !graficoRef.current || !serieRef.current) return
@@ -844,7 +890,7 @@ export default function GraficoLeve(props: GraficoProps & {
       setGkR(null)
       aoCalcularGKRef.current?.(null)
     }
-  }, [pronto, goldkillerLigado, simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pronto, goldkillerLigado, simbolo.symbol, tf, props.soSinal]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const inputsGK = props.goldkiller?.inputs
   const chaveInputsGK = inputsGK ? JSON.stringify(inputsGK) : ""
@@ -859,7 +905,11 @@ export default function GraficoLeve(props: GraficoProps & {
       const kc = chaveEstudo("gk", simbolo.symbol, tf, chaveInputsGK, snapshot)
       let c = CACHE_ESTUDOS.get(kc) as Awaited<ReturnType<typeof calcularGK>> | undefined
       if (!c) { c = await calcularGK(snapshot, inputs); if (c) guardarEstudo(kc, c) }
-      if (!vivo || !c || !gkRef.current) return
+      if (!vivo || !c) return
+      if (!gkRef.current) {
+        if (props.soSinal) { setGkR(c.r); aoCalcularGKRef.current?.(c.r) }
+        return
+      }
       gkRef.current.aplicar(snapshot, c.r)
       setGkMs({ ms: Math.round(c.ms), onde: c.onde, velas: snapshot.length })
     })()
@@ -869,6 +919,10 @@ export default function GraficoLeve(props: GraficoProps & {
   // ── TrendShot ── (EMAs: cálculo leve, sem Web Worker)
   useEffect(() => {
     if (!pronto || !trendshotLigado) return
+    if (props.soSinal) {
+      setTsPronto(true)
+      return () => { setTsPronto(false); aoCalcularTSRef.current?.(null) }
+    }
     let vivo = true
     import("@/lib/estudos/trendshot/lightweight").then((mod) => {
       if (!vivo || !graficoRef.current || !serieRef.current) return
@@ -882,18 +936,23 @@ export default function GraficoLeve(props: GraficoProps & {
       setTsPronto(false)
       aoCalcularTSRef.current?.(null)
     }
-  }, [pronto, trendshotLigado, simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pronto, trendshotLigado, simbolo.symbol, tf, props.soSinal]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!tsPronto || !tsRef.current || estadoVelas === "a_carregar") return
+    if (!tsPronto || estadoVelas === "a_carregar") return
     const snapshot = velasRef.current.slice()
     if (snapshot.length < 60) return
-    aoCalcularTSRef.current?.(tsRef.current.update(snapshot))
+    if (tsRef.current) aoCalcularTSRef.current?.(tsRef.current.update(snapshot))
+    else if (props.soSinal) aoCalcularTSRef.current?.(calcularTrendShot(snapshot, { simbolo: simbolo.symbol }))
   }, [tsPronto, versaoVelas, historicoCompleto, estadoVelas])
 
   // ── RocketNova ── (EMAs, estrelas e Rocket Candles: cálculo leve, sem Web Worker)
   useEffect(() => {
     if (!pronto || !rocketnovaLigado) return
+    if (props.soSinal) {
+      setRnPronto(true)
+      return () => { setRnPronto(false); aoCalcularRNRef.current?.(null) }
+    }
     let vivo = true
     import("@/lib/estudos/rocketnova/lightweight").then((mod) => {
       if (!vivo || !graficoRef.current || !serieRef.current) return
@@ -907,18 +966,23 @@ export default function GraficoLeve(props: GraficoProps & {
       setRnPronto(false)
       aoCalcularRNRef.current?.(null)
     }
-  }, [pronto, rocketnovaLigado, simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pronto, rocketnovaLigado, simbolo.symbol, tf, props.soSinal]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!rnPronto || !rnRef.current || estadoVelas === "a_carregar") return
+    if (!rnPronto || estadoVelas === "a_carregar") return
     const snapshot = velasRef.current.slice()
     if (snapshot.length < 60) return
-    aoCalcularRNRef.current?.(rnRef.current.update(snapshot))
+    if (rnRef.current) aoCalcularRNRef.current?.(rnRef.current.update(snapshot))
+    else if (props.soSinal) aoCalcularRNRef.current?.(calcularRocketNova(snapshot, { simbolo: simbolo.symbol }))
   }, [rnPronto, versaoVelas, historicoCompleto, estadoVelas])
 
   // ── Premium Scanner ── (voto de 5 e níveis fixos: cálculo leve, sem Web Worker)
   useEffect(() => {
     if (!pronto || !premiumLigado) return
+    if (props.soSinal) {
+      setPsPronto(true)
+      return () => { setPsPronto(false); aoCalcularPSRef.current?.(null) }
+    }
     let vivo = true
     import("@/lib/estudos/premium-scanner/lightweight").then((mod) => {
       if (!vivo || !graficoRef.current || !serieRef.current) return
@@ -932,18 +996,23 @@ export default function GraficoLeve(props: GraficoProps & {
       setPsPronto(false)
       aoCalcularPSRef.current?.(null)
     }
-  }, [pronto, premiumLigado, simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pronto, premiumLigado, simbolo.symbol, tf, props.soSinal]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!psPronto || !psRef.current || estadoVelas === "a_carregar") return
+    if (!psPronto || estadoVelas === "a_carregar") return
     const snapshot = velasRef.current.slice()
     if (snapshot.length < 220) return
-    aoCalcularPSRef.current?.(psRef.current.update(snapshot))
+    if (psRef.current) aoCalcularPSRef.current?.(psRef.current.update(snapshot))
+    else if (props.soSinal) aoCalcularPSRef.current?.(calcularPremium(snapshot, simbolo.symbol))
   }, [psPronto, versaoVelas, historicoCompleto, estadoVelas])
 
   // ── MTM Scanner ──
   useEffect(() => {
     if (!pronto || !mtmscannerLigado) return
+    if (props.soSinal) {
+      setMsPronto(true)
+      return () => { setMsPronto(false); setMsR(null); aoCalcularMSRef.current?.(null) }
+    }
     let vivo = true
     import("@/lib/estudos/mtmscanner/lightweight").then((mod) => {
       if (!vivo || !graficoRef.current || !serieRef.current) return
@@ -961,7 +1030,7 @@ export default function GraficoLeve(props: GraficoProps & {
       setMsR(null)
       aoCalcularMSRef.current?.(null)
     }
-  }, [pronto, mtmscannerLigado, simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pronto, mtmscannerLigado, simbolo.symbol, tf, props.soSinal]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const inputsMS = props.mtmscanner?.inputs
   const chaveInputsMS = inputsMS ? JSON.stringify(inputsMS) : ""
@@ -977,12 +1046,62 @@ export default function GraficoLeve(props: GraficoProps & {
       const kc = chaveEstudo("ms", simbolo.symbol, tf, chaveInputsMS, snapshot)
       let c = CACHE_ESTUDOS.get(kc) as Awaited<ReturnType<typeof calcularMS>> | undefined
       if (!c) { c = await calcularMS(snapshot, inputs); if (c) guardarEstudo(kc, c) }
-      if (!vivo || !c || !msRef.current) return
+      if (!vivo || !c) return
+      if (!msRef.current) {
+        if (props.soSinal) { setMsR(c.r); aoCalcularMSRef.current?.(c.r) }
+        return
+      }
       msRef.current.aplicar(snapshot, c.r)
       setMsMs({ ms: Math.round(c.ms), onde: c.onde, velas: snapshot.length })
     })()
     return () => { vivo = false }
   }, [msPronto, versaoVelas, historicoCompleto, chaveInputsMS, simbolo.symbol, simbolo.digits, tf]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Indicadores clássicos (PRO) ──
+  // Recalculam-se com velas novas e, com a vela viva a mexer, no máximo uma vez por segundo.
+  const indicadoresRef = useRef<SeriesIndicadores | null>(null)
+  const chavesIndicadores = (props.indicadores ?? []).join(",")
+  const ultimoIndicadoresRef = useRef(0)
+  const desenharIndicadores = useCallback(() => {
+    const chart = graficoRef.current
+    if (!chart) return
+    if (!indicadoresRef.current) indicadoresRef.current = { chart: null, assinatura: "", series: new Map() }
+    const estado = indicadoresRef.current
+    if (!chavesIndicadores && !estado.assinatura) return
+    ultimoIndicadoresRef.current = Date.now()
+    carregarLW().then((LW) => {
+      if (graficoRef.current !== chart) return
+      aplicarIndicadores(LW, chart, velasRef.current, (chavesIndicadores ? chavesIndicadores.split(",") : []) as ChaveIndicador[], estado, simbolo.digits)
+    }).catch(() => { /* sem indicadores — o gráfico continua */ })
+  }, [chavesIndicadores, simbolo.digits])
+  useEffect(() => {
+    if (!pronto || estadoVelas === "a_carregar") return
+    desenharIndicadores()
+  }, [pronto, desenharIndicadores, versaoVelas, historicoCompleto, estadoVelas, simbolo.symbol, tf])
+  useEffect(() => {
+    if (!pronto || !chavesIndicadores || estadoVelas === "a_carregar") return
+    if (Date.now() - ultimoIndicadoresRef.current < 1000) return
+    desenharIndicadores()
+  }, [preco]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Legenda O/H/L/C (PRO) ──
+  const [ohlc, setOhlc] = useState<Ohlc | null>(null)
+  useEffect(() => {
+    const chart = graficoRef.current
+    if (!pronto || !chart || !props.legenda) { setOhlc(null); return }
+    const daVela = (t: number | null) => {
+      const arr = velasRef.current
+      if (!arr.length) return null
+      let i = arr.length - 1
+      if (t != null) { i = arr.findIndex((v) => v.t === t); if (i < 0) return null }
+      const v = arr[i]
+      return { o: v.o, h: v.h, l: v.l, c: v.c, anterior: i > 0 ? arr[i - 1].c : null }
+    }
+    const mover = (param: any) => setOhlc(daVela(param?.time != null ? Number(param.time) : null))
+    try { chart.subscribeCrosshairMove(mover) } catch { /* ok */ }
+    setOhlc(daVela(null))
+    return () => { try { chart.unsubscribeCrosshairMove(mover) } catch { /* gráfico removido */ } }
+  }, [pronto, props.legenda, versaoVelas, estadoVelas, simbolo.symbol, tf])
 
   // As zonas da ferramenta (primitiva no canvas).
   useEffect(() => {
@@ -1154,6 +1273,7 @@ export default function GraficoLeve(props: GraficoProps & {
     e.stopPropagation()
     bloquearPan(true)
     const dono = l.dono
+    if (dono.tipo === "pos") focarPosicao(dono.id)
     const timer = setTimeout(() => {
       // Pressão longa sem arrastar = menu (fechar/cancelar), como o botão direito no desktop.
       if (dragRef.current && !dragRef.current.moveu && dono.tipo !== "tool") {
@@ -1214,8 +1334,10 @@ export default function GraficoLeve(props: GraficoProps & {
       if (dono.tipo === "pos") {
         const p = posicoes.find((q) => q.id === dono.id)
         if (!p) return limpar()
-        await accao(`Mover ${dono.campo === "entrada" ? "entrada" : dono.campo.toUpperCase()} de ${simbolo.symbol} para ${px(novo, simbolo.digits)}`,
-          () => props.onModificarPosicao(p.id, dono.campo === "sl" ? novo : p.sl, dono.campo === "tp" ? novo : p.tp))
+        // Puxar a linha da posição: o lado decide se é o TP ou o SL que se põe/move.
+        const campo = dono.campo === "entrada" ? campoDoPuxao(p.direcao, p.preco_entrada, novo) : dono.campo
+        await accao(`${p[campo] == null ? "Pôr" : "Mover"} ${campo.toUpperCase()} de ${simbolo.symbol} em ${px(novo, simbolo.digits)}`,
+          () => props.onModificarPosicao(p.id, campo === "sl" ? novo : p.sl, campo === "tp" ? novo : p.tp))
       } else if (dono.tipo === "ord") {
         const o = ordens.find((q) => q.id === dono.id)
         if (!o) return limpar()
@@ -1319,7 +1441,7 @@ export default function GraficoLeve(props: GraficoProps & {
             </button>
           </>
         )}
-        {goldkillerLigado && gkR && (
+        {goldkillerLigado && gkR && !props.soSinal && (
           <div
             data-goldkiller-ms={gkMs?.ms}
             title={gkMs ? `GoldKiller: ${gkMs.velas} velas calculadas em ${gkMs.ms} ms (${gkMs.onde === "worker" ? "Web Worker" : "thread principal"})` : undefined}
@@ -1331,7 +1453,7 @@ export default function GraficoLeve(props: GraficoProps & {
             />
           </div>
         )}
-        {mtmscannerLigado && msR && (
+        {mtmscannerLigado && msR && !props.soSinal && (
           <div
             data-mtmscanner-ms={msMs?.ms}
             title={msMs ? `MTM Scanner: ${msMs.velas} velas calculadas em ${msMs.ms} ms (${msMs.onde === "worker" ? "Web Worker" : "thread principal"})` : undefined}
@@ -1341,6 +1463,12 @@ export default function GraficoLeve(props: GraficoProps & {
               compacto={props.compacto}
               topo={(senseiLigado && props.sensei?.paineis !== false && !props.compacto && senseiR ? 30 : 6) + (goldkillerLigado && gkR ? (props.compacto ? 18 : 34) : 0)}
             />
+          </div>
+        )}
+        {props.legenda && <LegendaOhlc v={ohlc} digitos={simbolo.digits} symbol={simbolo.symbol} tf={tf} />}
+        {podeNegociar && !modo && foco != null && posicoes.some((q) => q.id === foco) && (
+          <div className="pointer-events-none absolute bottom-8 left-1/2 z-[6] -translate-x-1/2 whitespace-nowrap rounded px-3 py-1 text-[11px]" style={{ background: TV.painel, color: TV.texto, border: "1px solid rgba(210,166,60,0.5)" }}>
+            Arrasta a linha da posição: para o lucro põe o TP, para a perda o SL
           </div>
         )}
         {modo && (

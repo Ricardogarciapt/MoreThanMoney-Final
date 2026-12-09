@@ -125,7 +125,9 @@ function Conteudo({ t }: { t: TraderBase }) {
   const [graficoVisivel] = useGraficoVisivel()
   const [sep, setSep] = useState(0)
   const principais = t.paineis.filter((x) => x.principal)
-  const extras = [...t.paineis.filter((x) => !x.principal), { chave: CALENDARIO, nome: "Calendário" }]
+  // «A minha conta» já abre no toque na equity (e na secção Conta) e o «Registo» é ferramenta do PRO:
+  // no «Mais» do SIMPLE eram a mesma coisa duas vezes (09/12).
+  const extras = [...t.paineis.filter((x) => !x.principal && x.chave !== "conta" && x.chave !== "registo"), { chave: CALENDARIO, nome: "Calendário" }]
   const [mais, setMais] = useState<string>(extras[0].chave)
   const [envio, setEnvio] = useState<"buy" | "sell" | null>(null)
   const faixa = useRef<HTMLDivElement>(null)
