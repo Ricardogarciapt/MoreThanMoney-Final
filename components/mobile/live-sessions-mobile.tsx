@@ -51,6 +51,7 @@ import {
 import { notifyXpFromResponse } from "@/lib/xp-client"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/hooks/use-toast"
+import { pedirUpgradeNativo } from "@/lib/upgrade-nativo"
 import { supabase } from "@/lib/supabase"
 import { TextoAuto } from "@/components/mobile/texto-auto"
 import { comLegendasYouTube } from "@/lib/i18n/youtube-legendas"
@@ -132,6 +133,7 @@ export default function LiveSessionsMobile({
     const ua = typeof navigator !== "undefined" ? navigator.userAgent : ""
     const isIOSNative = /MTMNativeApp/i.test(ua) && /iPhone|iPad|iPod/i.test(ua)
     if (isIOSNative) {
+      pedirUpgradeNativo("premium")
       toast({ title: t("live.premiumContentTitle"), description: t("live.premiumContentDesc") })
       return
     }
