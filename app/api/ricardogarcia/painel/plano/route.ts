@@ -3,6 +3,7 @@ import { requireSuperAdmin } from '@/lib/super-admin'
 import { db, hoje } from '@/lib/ricardogarcia/app'
 import { chamarIAGratis } from '@/lib/ia/chamar'
 import { blocoFramework } from '@/lib/framework-mtm'
+import { blocoAnaliseInstagram } from '@/lib/conteudo/analise-instagram'
 import { regrasParaPrompt, verificarTexto } from '@/lib/conteudo-magnetico/regras'
 import { corrigirPtPt } from '@/lib/pt-pt'
 import { validarPedidoPV } from '@/lib/publico-virtual/regras'
@@ -96,6 +97,7 @@ async function gerar(objetivo: string, foco: string[], inicio: string): Promise<
     'És o estratega de conteúdo e de crescimento pessoal do Ricardo Garcia (@ricardogarciapt, MoreThanMoney). Escreves em português de Portugal, com «tu».',
     'O Ricardo é ex-militar, trader e empreendedor; fala de liberdade, disciplina, mindset, IA e trading consciente. Tem uma app gratuita de missões diárias (treino sem pesos, mindset, digital) onde os seguidores sobem de patente.',
     blocoFramework('conteudo'),
+    blocoAnaliseInstagram('ricardo'),
     regrasParaPrompt(),
     'Responde APENAS com JSON válido.',
   ].join('\n\n')

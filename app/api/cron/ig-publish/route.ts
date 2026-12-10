@@ -37,6 +37,7 @@ import { publicarReelNoYoutube } from "@/lib/youtube/shorts-reel"
 import { garantirLinhasDoDia } from "@/lib/carrossel-diario/linhas"
 import { auditarInstagram, CHAVE_AUDITORIA } from "@/lib/instagram/auditoria"
 import { idInstagramMentora, mentoraDoMarcador, MENTORAS } from "@/lib/mentoras/instagram"
+import { eDuplicado } from "@/lib/instagram/duplicados"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 300
@@ -240,6 +241,27 @@ export async function GET(request: NextRequest) {
         .eq("id", row.id)
       results.push({ id: row.id, status: "draft", reason: "funil sem reel de teste" })
       continue
+    }
+
+    // 10/12 (análise IG): o mesmo reel (vídeo ou gancho) não sai duas vezes na mesma conta em 24 h.
+    // A reserva de um reel de teste (reserva_de) é a excepção intencional.
+    if (row.media_type === "REELS" && !row.reserva_de) {
+      const { data: recentes } = await supabase
+        .from("social_scheduled_posts")
+        .select("media_urls, caption")
+        .eq("ig_account_id", row.ig_account_id)
+        .in("status", ["published", "publishing"])
+        .neq("id", row.id)
+        .gte("updated_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString())
+        .limit(60)
+      if (recentes && eDuplicado(row, recentes)) {
+        await supabase
+          .from("social_scheduled_posts")
+          .update({ status: "cancelled", error: "Duplicado: o mesmo reel (vídeo ou gancho) já saiu nesta conta nas últimas 24 h.", updated_at: new Date().toISOString() })
+          .eq("id", row.id)
+        results.push({ id: row.id, status: "cancelled", reason: "duplicado 24 h" })
+        continue
+      }
     }
 
     const attempts = (row.attempts ?? 0) + 1
