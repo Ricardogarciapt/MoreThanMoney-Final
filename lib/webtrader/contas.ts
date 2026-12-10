@@ -31,6 +31,7 @@ import { decidirAcessoMt5, lerRefConta, type ContaMetaApiDoUtilizador } from './
 import { ErroCorretora, type AdaptadorCorretora, type PlataformaWT } from './corretoras/tipos'
 import { lerSessaoTL } from './tradelocker-sessao'
 import { etiquetaDaLinha } from '@/lib/contas/etiqueta'
+import { resolverContaCliente, type ContaClienteResolvida } from './contas-clientes'
 
 /** ⚠ Candidato a morto (05/10) — ver lib/webtrader/tradelocker-sessao.ts (ninguém emite a sessão). */
 export const CABECALHO_SESSAO_TL = 'x-webtrader-tl'
@@ -227,9 +228,18 @@ export async function resolverAdaptador(request: Request, plataforma: Plataforma
  */
 export async function resolverAdaptadorComDono(
   request: Request, plataforma: PlataformaWT, refBruta: unknown,
-): Promise<{ adaptador: AdaptadorCorretora; userId: string | null }> {
+): Promise<{ adaptador: AdaptadorCorretora; userId: string | null; cliente?: ContaClienteResolvida }> {
   const ref = lerRefConta(plataforma, refBruta)
   if (!ref) throw new ErroCorretora(400, 'conta inválida')
+
+  // Conta MT5 de um CLIENTE, aberta pelo super admin (10/12) — permissão e regra do cliente no servidor.
+  if (ref.plataforma === 'mt5' && ref.origem === 'cliente') {
+    const userId = await userIdDoPedido(request)
+    if (!userId) throw new ErroCorretora(401, 'Entra com a tua conta MTM.')
+    const cliente = await resolverContaCliente(userId, ref.base, ref.id)
+    const token = await chaveDaContaMt(cliente.donoId, ref.base, ref.id)
+    return { adaptador: adaptadorMt5(cliente.metaapiId, { podeNegociar: !cliente.leitura }, depsDaChave(token)), userId, cliente }
+  }
 
   if (ref.plataforma === 'mtmfunded') {
     try {
@@ -258,6 +268,7 @@ export async function adaptadorDoDono(userId: string, plataforma: PlataformaWT, 
   const ref = lerRefConta(plataforma, refBruta)
   if (!ref) throw new ErroCorretora(400, 'conta inválida')
   if (ref.plataforma === 'mtmfunded') throw new ErroCorretora(400, 'Contas MTM Funded abrem pelo motor simulado.')
+  if (ref.plataforma === 'mt5' && ref.origem === 'cliente') throw new ErroCorretora(400, 'Contas de clientes só se operam com o WebTrader aberto pelo super admin.')
   return adaptadorReal(userId, ref, null)
 }
 
@@ -282,6 +293,7 @@ async function adaptadorReal(userId: string, ref: Exclude<ReturnType<typeof lerR
     return adaptadorTradeLocker(sessao, { podeNegociar: true })
   }
 
+  if (r.origem === 'cliente') throw new ErroCorretora(400, 'conta inválida')
   const { accountId, deps } = await autorizarMt5(userId, r.origem, r.id)
   return adaptadorMt5(accountId, { podeNegociar: true }, deps)
 }

@@ -20,6 +20,9 @@ export type RefConta =
   | { plataforma: 'tradelocker'; origem: 'auto'; id: string }
   | { plataforma: 'tradelocker'; origem: 'sessao'; id: string }
   | { plataforma: 'mt5'; origem: 'site' | 'auto' | 'wt'; id: string }
+  // 10/12 — conta MT5 de um CLIENTE aberta pelo super admin (`mt5:cliente-auto:<uuid>`). `base` diz
+  // em que tabela está a linha; a permissão (super admin) e a regra do cliente verificam-se no servidor.
+  | { plataforma: 'mt5'; origem: 'cliente'; base: 'site' | 'auto' | 'wt'; id: string }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -39,11 +42,20 @@ export function lerRefConta(plataforma: string, ref: unknown): RefConta | null {
   if (plataforma === 'mt5' && (origem === 'site' || origem === 'auto' || origem === 'wt') && UUID.test(id)) {
     return { plataforma, origem, id }
   }
+  const cli = /^cliente-(site|auto|wt)$/.exec(origem)
+  if (plataforma === 'mt5' && cli && UUID.test(id)) return { plataforma, origem: 'cliente', base: cli[1] as 'site' | 'auto' | 'wt', id }
   return null
 }
 
 export function refTexto(r: RefConta): string {
-  return r.plataforma === 'mtmfunded' ? `mtmfunded:${r.id}` : `${r.plataforma}:${r.origem}:${r.id}`
+  if (r.plataforma === 'mtmfunded') return `mtmfunded:${r.id}`
+  if (r.plataforma === 'mt5' && r.origem === 'cliente') return `mt5:cliente-${r.base}:${r.id}`
+  return `${r.plataforma}:${r.origem}:${r.id}`
+}
+
+/** A referência é de uma conta de CLIENTE aberta pelo super admin? (pura, para o servidor e o ecrã) */
+export function ehRefCliente(ref: unknown): boolean {
+  return /^mt5:cliente-(site|auto|wt):/.test(String(ref ?? ''))
 }
 
 export function plataformaValida(v: unknown): PlataformaWT | null {

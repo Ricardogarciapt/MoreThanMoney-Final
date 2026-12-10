@@ -188,6 +188,8 @@ export async function emitirCredenciaisFeed(userId: string, refBruta: unknown, c
   const plataforma = refTxt.split(':')[0]
   const ref = lerRefConta(plataforma, refTxt)
   if (!ref || ref.plataforma === 'mtmfunded') throw new ErroCorretora(400, 'O feed directo só existe em contas de corretora (MT4/MT5 e TradeLocker).')
+  // Contas de clientes abertas pelo super admin: sem feed directo (o ecrã fica no feed MTM e nas sondagens).
+  if (ref.plataforma === 'mt5' && ref.origem === 'cliente') throw new ErroCorretora(400, 'Sem feed directo nas contas de clientes.')
 
   // A sessão do separador TradeLocker muda de token: nunca se guarda em cache (o bilhete já é dela).
   const cacheavel = !(ref.plataforma === 'tradelocker' && ref.origem === 'sessao')

@@ -118,9 +118,9 @@ function main() {
 
   // ── as contas de cada lado ────────────────────────────────────────────────
   caso('contar: o número que vai nos botões', () => {
-    assert.deepEqual(contarPorTipo(lista), { minhas: 2, mestres: 2, todas: 4 })
-    assert.deepEqual(contarPorTipo([]), { minhas: 0, mestres: 0, todas: 0 })
-    assert.deepEqual(contarPorTipo([minha('a')]), { minhas: 1, mestres: 0, todas: 1 })
+    assert.deepEqual(contarPorTipo(lista), { minhas: 2, mestres: 2, todas: 4, clientes: 0 })
+    assert.deepEqual(contarPorTipo([]), { minhas: 0, mestres: 0, todas: 0, clientes: 0 })
+    assert.deepEqual(contarPorTipo([minha('a')]), { minhas: 1, mestres: 0, todas: 1, clientes: 0 })
   })
 
   // ── arrastar com o filtro ligado ──────────────────────────────────────────
@@ -212,6 +212,36 @@ function main() {
     })
     assert.equal(e.mestre, true)
     assert.equal(pastilhaDaConta(e), 'Funded · Wolf')
+  })
+
+  caso('contas de clientes (super admin) só vivem em «Clientes», e a escolhida nunca some', () => {
+    const lista = [
+      { id: 'minha-1', minha: true },
+      { id: 'mestre-1', mestre: true, minha: false },
+      { id: 'cli-1', minha: false, cliente: { nome: 'A' } },
+      { id: 'cli-2', minha: false, cliente: { nome: 'B' } },
+    ]
+    assert.deepEqual(filtrarEntradas(lista, 'clientes').map((e) => e.id), ['cli-1', 'cli-2'])
+    assert.deepEqual(filtrarEntradas(lista, 'todas').map((e) => e.id), ['minha-1', 'mestre-1'])
+    assert.deepEqual(filtrarEntradas(lista, 'minhas').map((e) => e.id), ['minha-1'])
+    assert.deepEqual(filtrarEntradas(lista, 'mestres').map((e) => e.id), ['mestre-1'])
+    assert.deepEqual(filtrarEntradas(lista, 'minhas', 'cli-2').map((e) => e.id), ['minha-1', 'cli-2'])
+    assert.deepEqual(contarPorTipo(lista), { minhas: 1, mestres: 1, todas: 2, clientes: 2 })
+    // Só minhas + clientes (sem mestres) também mostra a barra — é lá que está o botão.
+    assert.equal(filtrarEntradas([lista[0], lista[2]], 'clientes').length, 1)
+    assert.equal(normalizarFiltro('clientes'), 'clientes')
+  })
+
+  caso('montarSeletor: conta de cliente leva o nome, não é minha nem mestre e não se etiqueta', () => {
+    const [e] = montarSeletor({
+      funded: [],
+      reais: [{ ref: 'mt5:cliente-auto:00000000-0000-0000-0000-000000000001', plataforma: 'mt5', rotulo: null, etiquetaDoDono: 'Ana', login: '123', servidor: 'X-Live', demo: false, real: true, bloqueada: null, origem: 'cliente', cliente: { nome: 'Ana', leitura: false } }],
+    })
+    assert.equal(e.minha, false)
+    assert.equal(e.mestre, false)
+    assert.equal(e.podeEtiquetar, false)
+    assert.equal(e.etiquetaDoDono, 'Ana')
+    assert.deepEqual(e.cliente, { nome: 'Ana', leitura: false })
   })
 
   console.log(`\nfiltro-contas: ${n} verificações certas`)

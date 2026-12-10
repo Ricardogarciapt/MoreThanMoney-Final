@@ -145,7 +145,8 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
       else setErro((funded.reason as Error).message)
       // Sem contas reais não se perde o MTM Funded.
       if (sessaoMtm && reaisR.status === "fulfilled") {
-        listaReais = reaisR.value.contas
+        // As contas dos clientes (só chegam ao super admin) entram no fim, marcadas — vivem no botão «Clientes».
+        listaReais = [...reaisR.value.contas, ...reaisR.value.clientes]
         setCompraPermitida(reaisR.value.compraPermitida)
       }
     }
@@ -372,9 +373,11 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
                 <>
                   <span className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-bold text-black" style={{ background: atual.real ? COR_PLATAFORMA[atual.real.plataforma] : "#D2A63C" }}>{atual.real ? atual.etiqueta : pastilhaDaConta(atual)}</span>
                   {atual.real && <span className="shrink-0 text-[10px] font-bold text-rose-300">REAL</span>}
+                  {/* Conta de CLIENTE: o nome dele em destaque, sempre à vista, para não haver ordens na conta errada. */}
+                  {atual.cliente && <span className="max-w-[160px] shrink-0 truncate rounded bg-orange-500 px-1.5 py-0.5 text-[10.5px] font-extrabold uppercase text-black" title={`Conta do cliente ${atual.cliente.nome}`}>Cliente · {atual.cliente.nome}</span>}
                   {atual.mestre && <span className="hidden shrink-0 text-[10px] font-bold text-sky-300 sm:inline">MESTRE</span>}
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: corDoEstado(atual.estadoCurto) }} />
-                  {atual.etiquetaDoDono && <span className="hidden max-w-[120px] truncate text-[11.5px] font-semibold text-[#E9C46A] sm:inline">{atual.etiquetaDoDono}</span>}
+                  {atual.etiquetaDoDono && !atual.cliente && <span className="hidden max-w-[120px] truncate text-[11.5px] font-semibold text-[#E9C46A] sm:inline">{atual.etiquetaDoDono}</span>}
                   <span className="min-w-0 truncate font-mono">{atual.login ?? "—"}</span>
                   {atual.modo === "investor" && <span className="text-[10.5px] text-sky-300">investor</span>}
                 </>
@@ -417,7 +420,9 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
                       <span className={`rounded px-1 text-[9.5px] font-bold ${t.real.demo ? "bg-violet-500/20 text-violet-300" : "bg-sky-500/20 text-sky-300"}`}>{t.real.demo ? "DEMO" : "LIVE"}</span>
                       <span className="rounded px-1.5 text-[10.5px] font-bold" style={{ color: corDoEstado(t.estadoCurto) }}>{t.estadoCurto}</span>
                       <span className="font-mono">{t.login ?? "—"}</span>
-                      {t.etiquetaDoDono
+                      {t.cliente
+                        ? <span className="ml-auto max-w-[150px] truncate rounded bg-orange-500/20 px-1.5 text-[11px] font-bold text-orange-300" title={`Cliente: ${t.cliente.nome}`}>{t.cliente.nome}</span>
+                        : t.etiquetaDoDono
                         ? <span className="ml-auto max-w-[130px] truncate text-[11px] font-semibold text-[#E9C46A]" title={t.etiquetaDoDono}>{t.etiquetaDoDono}</span>
                         : <span className="ml-auto truncate text-[10.5px] text-zinc-500">{t.real.rotulo ?? t.real.servidor ?? ""}</span>}
                       {/* Equity como nas MTM Funded, da última leitura guardada da corretora — nunca partida a meio. */}
@@ -473,7 +478,11 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
             </PopoverAncorado>
           </div>
         )}
-        {emTrader && ativaReal ? (
+        {emTrader && atual?.cliente ? (
+          <span className="hidden min-w-0 items-center gap-1 truncate text-[10.5px] font-bold text-orange-300 md:flex">
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0" /> Conta do cliente {atual.cliente.nome} · {atual.login ?? "—"} · cada ordem fica registada
+          </span>
+        ) : emTrader && ativaReal ? (
           <span className="hidden min-w-0 items-center gap-1 truncate text-[10.5px] font-semibold text-rose-300 md:flex">
             <ShieldAlert className="h-3.5 w-3.5 shrink-0" /> Conta REAL · as ordens são executadas na tua corretora
           </span>
@@ -492,7 +501,11 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
           {contexto === "app" && (temSessaoMtm || todas.length > 0) && <SairWebtrader compacto />}
         </div>
       </div>
-      {emTrader && ativaReal ? (
+      {emTrader && atual?.cliente ? (
+        <p className="flex shrink-0 items-center gap-1 bg-orange-500/15 px-2 py-1 text-[11px] font-bold text-orange-300">
+          <ShieldAlert className="h-3.5 w-3.5 shrink-0" /> A operar na conta do cliente {atual.cliente.nome} ({atual.login ?? "—"}){atual.cliente.leitura ? " · só ver" : " · cada ordem fica registada"}
+        </p>
+      ) : emTrader && ativaReal ? (
         <p className="flex shrink-0 items-center gap-1 bg-rose-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-rose-300 md:hidden">
           <ShieldAlert className="h-3 w-3 shrink-0" /> Conta REAL · ordens executadas na tua corretora
         </p>
@@ -583,13 +596,15 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
  */
 function BarraFiltro({ filtro, contagem, escolher }: {
   filtro: FiltroContas
-  contagem: { minhas: number; mestres: number; todas: number }
+  contagem: { minhas: number; mestres: number; todas: number; clientes: number }
   escolher: (f: FiltroContas) => void
 }) {
   const botoes: Array<{ chave: FiltroContas; nome: string; quantas: number }> = [
     { chave: "minhas", nome: "As minhas", quantas: contagem.minhas },
     { chave: "mestres", nome: "Mestres", quantas: contagem.mestres },
     { chave: "todas", nome: "Todas", quantas: contagem.todas },
+    // Só o super admin tem contas de clientes (o servidor decide quem as recebe).
+    ...(contagem.clientes > 0 ? [{ chave: "clientes" as FiltroContas, nome: "Clientes", quantas: contagem.clientes }] : []),
   ]
   return (
     <div role="radiogroup" aria-label="Que contas mostrar" data-sem-arrasto

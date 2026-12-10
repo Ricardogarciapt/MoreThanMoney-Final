@@ -67,8 +67,10 @@ export interface ContaRealSeletor {
   demo: boolean
   real: boolean
   bloqueada: string | null
-  origem: 'ligador' | 'webtrader' | 'sessao'
+  origem: 'ligador' | 'webtrader' | 'sessao' | 'cliente'
   versao?: 'mt4' | 'mt5'
+  /** 10/12 — conta MT5 de um CLIENTE, só na lista do super admin (separador «Clientes»). */
+  cliente?: { nome: string; leitura: boolean }
   /** Última leitura guardada da corretora (216); ausente = nunca lida. */
   saldo?: number | null
   equity?: number | null
@@ -117,6 +119,8 @@ export interface EntradaSeletor {
    */
   contaRealDaCasa?: boolean
   real?: ContaRealSeletor
+  /** 10/12 — conta de um CLIENTE aberta pelo super admin: nunca é «minha» nem «mestre»; vive em «Clientes». */
+  cliente?: { nome: string; leitura: boolean } | null
 }
 
 /**
@@ -193,6 +197,15 @@ export function montarSeletor(f: {
     reais.push({ ref: s.ref, plataforma: 'tradelocker', rotulo: s.rotulo ?? null, etiquetaDoDono: null, login: s.login, servidor: s.servidor, demo: s.demo, real: true, bloqueada: null, origem: 'sessao' })
   }
   for (const r of reais) {
+    if (r.cliente) {
+      // Conta de cliente: a etiqueta é o NOME DO CLIENTE (não se edita), e não é minha nem mestre.
+      juntar({
+        id: r.ref, plataforma: r.plataforma, login: r.login, etiqueta: r.versao === 'mt4' ? 'MT4' : NOME[r.plataforma] ?? r.plataforma,
+        estadoCurto: r.cliente.leitura ? 'Só ver' : r.demo ? 'Demo' : 'Real', modo: r.cliente.leitura ? 'investor' : 'master', propria: true, real: r,
+        etiquetaDoDono: r.cliente.nome, podeEtiquetar: false, mestre: false, minha: false, cliente: r.cliente,
+      })
+      continue
+    }
     juntar({
       id: r.ref, plataforma: r.plataforma, login: r.login, etiqueta: r.versao === 'mt4' ? 'MT4' : NOME[r.plataforma] ?? r.plataforma,
       estadoCurto: r.bloqueada ? 'Bloqueada' : r.demo ? 'Demo' : 'Real', modo: 'master', propria: r.origem !== 'sessao', real: r,
@@ -209,6 +222,8 @@ export function montarSeletor(f: {
 export function contaInicial(entradas: EntradaSeletor[], atual: string | null | undefined, ultima: string | null | undefined): string | null {
   const abriveis = entradas.filter((e) => !e.real?.bloqueada).map((e) => e.id)
   if (atual && abriveis.includes(atual)) return atual
-  if (ultima && abriveis.includes(ultima)) return ultima
-  return abriveis[0] ?? null
+  // Uma conta de CLIENTE nunca abre sozinha ao entrar: só quando o super admin a escolhe no seletor.
+  const daCasa = entradas.filter((e) => !e.real?.bloqueada && !e.cliente).map((e) => e.id)
+  if (ultima && daCasa.includes(ultima)) return ultima
+  return daCasa[0] ?? null
 }
