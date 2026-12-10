@@ -16,6 +16,8 @@ for (const b of [geral, ricardo]) {
   assert.ok(!/skool|marceloferreira|alves\.trader|tradingacademy|airtrading|magali|timevaluers|alvarinho/i.test(b), 'sem plataforma dos cursos nem concorrentes')
 }
 assert.ok(ricardo.includes('PÚBLICO-ALVO: Portugal'), 'público-alvo PT')
+assert.ok(ricardo.includes('CONVERSÃO para Portugal') && ricardo.includes('morethanmoney.pt/agendar'), 'reels de conversão PT com agendar')
+assert.ok(!/Cascais|workshops? gratuitos?/i.test(ricardo), 'sem eventos por marcar')
 assert.ok(ricardo.length < 6000, 'bloco curto')
 assert.ok(CHECKLIST_PUBLICAR.length >= 9)
 assert.ok(capaCurta('O ÚLTIMO FIM DE ANO APERTADO') && !capaCurta('um dois três quatro cinco seis sete'))

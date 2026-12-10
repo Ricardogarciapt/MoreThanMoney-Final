@@ -9,6 +9,7 @@
  *  · narração e texto em português do Brasil: o Ricardo DECIDIU a 10/12 «PT-PT focado em Portugal» (bloco ricardo);
  *  · palavra em destaque a ouro e capa nova (o estilo de capa em vigor é Anton branco/ciano + faixa azul);
  *  · bio curta e link beacons.ai;
+ *  · via de alcance em PT-BR da secção clientes_portugueses (o Ricardo escolheu Portugal) e eventos presenciais por marcar;
  *  · números de prova social sem origem confirmada («win rate 76 %», «4 000 alunos»).
  *
  * Guarda: `npx tsx lib/conteudo/analise-instagram.check.ts`.
@@ -69,11 +70,14 @@ export function regrasNarracao(): string {
 function blocoRicardo(): string {
   const c = analise.o_que_funciona.ctas_por_objetivo
   const capas = analise.ganchos_capa
+  const pt = analise.clientes_portugueses
   const pilares = analise.temas.pilares.map((p) => `${p.nome} (${p.peso})`).join(' · ')
   return [
     'PERFIL @ricardogarciapt — FUNIL E PILARES (análise IG 10/12):',
     '· PÚBLICO-ALVO: Portugal (decisão do Ricardo, 10/12). Tudo em PT-PT, com a realidade portuguesa nos ganchos: subsídio de Natal, IRS, ordenado mínimo, renda da casa, recibos verdes, Lisboa e Porto, valores em euros. O alcance do Brasil não é o objectivo: queremos clientes portugueses.',
-    '· SISTEMA em TODOS os reels: o fecho de cada reel leva «Comenta SISTEMA no post fixado e recebes o plano grátis», com ganchos variados. Num reel de envio, dois passos: «envia ao teu parceiro E comenta SISTEMA».',
+    `· Reels de CONVERSÃO para Portugal (pelo menos 3 por semana): temas portugueses (${pt.temas_portugueses.slice(0, 5).map((t) => t.split(' — ')[0]).join('; ')}). O pedido final destes é «${c.chamadas}», não só SISTEMA. Ganchos de capa PT: ${pt.ganchos_pt.filter(capaCurta).map((t) => `«${t}»`).join(', ')}.`,
+    '· Prova local só verdadeira: testemunhos de alunos portugueses apenas com nome e cidade reais e autorizados; mostrar educadores portugueses da casa; nunca anunciar eventos presenciais que não estejam marcados.',
+    '· SISTEMA em todos os outros reels: o fecho de cada reel leva «Comenta SISTEMA no post fixado e recebes o plano grátis», com ganchos variados. Num reel de envio, dois passos: «envia ao teu parceiro E comenta SISTEMA».',
     `· Pedidos por objectivo: partilhas «${c.follows_e_partilhas}»; comentários «${c.comentarios}»; guardados «${c.guardados}»; funil «${c.funil}»; chamadas «${c.chamadas}». Um só por reel.`,
     `· Pilares (um tema por reel): ${pilares}.`,
     '· Território único: história real dele (Exército aos 19, 14 anos na GNR, regra escrita, dias aborrecidos). Nunca inventar factos da vida dele.',
