@@ -323,7 +323,29 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
   // 18 px no tablet/secretária (sem a linha do aviso) e cortava quando aparecia um erro.
   // Embutido na app-mobile há a navegação dela à volta.
   const app = contexto === "app"
-  const altura = app ? "100%" : "calc(100dvh - 200px)"
+  // Embutido na app-mobile: a altura certa é o ecrã MENOS o que está por cima do trader (cabeçalho,
+  // Scanner/Web trader, barra da conta, avisos) e MENOS a barra de baixo. O antigo
+  // «100dvh − 200 px» passava do fundo no iPhone: o fim da gaveta (histórico, posições) ficava
+  // abaixo da dobra e o scroll de dentro parecia acabar antes do fim.
+  const marcaTrader = useRef<HTMLDivElement>(null)
+  const [alturaEmbutido, setAlturaEmbutido] = useState<string>("calc(100dvh - 200px)")
+  useEffect(() => {
+    if (app) return
+    const medir = () => {
+      const el = marcaTrader.current
+      if (!el) return
+      const topo = el.getBoundingClientRect().top + window.scrollY
+      const barra = document.getElementById("app-mobile-bottom-tabs")
+      const emBaixo = barra && getComputedStyle(barra).display !== "none" ? barra.offsetHeight : 0
+      setAlturaEmbutido(`calc(100dvh - ${Math.round(topo + emBaixo + 8)}px - var(--mtm-fundo-livre, 0px))`)
+    }
+    medir()
+    const ro = new ResizeObserver(medir)
+    ro.observe(document.body)
+    window.addEventListener("resize", medir)
+    return () => { ro.disconnect(); window.removeEventListener("resize", medir) }
+  }, [app])
+  const altura = app ? "100%" : alturaEmbutido
 
   return (
     <div
@@ -475,6 +497,7 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
       {erro && <p className="shrink-0 px-2 py-1 text-[12px] text-rose-300">{erro}</p>}
 
       <div className={app ? "flex min-h-0 flex-1 flex-col overflow-y-auto" : undefined}>
+      <div ref={marcaTrader} aria-hidden />
       {ecraLogin ? (
         <EntrarWebtrader
           compraPermitida={compraPermitida}
