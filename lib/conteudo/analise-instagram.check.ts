@@ -11,10 +11,11 @@ assert.ok(geral.includes(String(ANALISE_IG.top_reels[0].views)), 'views do reel 
 assert.ok(ricardo.includes('SISTEMA') && !geral.includes('Comenta SISTEMA'), 'SISTEMA só no @ricardogarciapt')
 // O que é decisão do Ricardo não entra nos prompts.
 for (const b of [geral, ricardo]) {
-  assert.ok(!/brasil|pt-br|beacons|12:00|1–2 reels|dourado|76 ?%|4 ?000 alunos/i.test(b), 'sem decisões pendentes no prompt')
+  assert.ok(!/pt-br|português do brasil|beacons|12:00|1–2 reels|dourado|76 ?%|4 ?000 alunos/i.test(b), 'sem decisões pendentes no prompt')
   assert.ok(!/você|celular|tela\b/i.test(b), 'PT-PT')
   assert.ok(!/skool|marceloferreira|alves\.trader|tradingacademy|airtrading|magali|timevaluers|alvarinho/i.test(b), 'sem plataforma dos cursos nem concorrentes')
 }
+assert.ok(ricardo.includes('PÚBLICO-ALVO: Portugal'), 'público-alvo PT')
 assert.ok(ricardo.length < 6000, 'bloco curto')
 assert.ok(CHECKLIST_PUBLICAR.length >= 9)
 assert.ok(capaCurta('O ÚLTIMO FIM DE ANO APERTADO') && !capaCurta('um dois três quatro cinco seis sete'))
