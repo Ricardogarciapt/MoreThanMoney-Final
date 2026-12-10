@@ -200,7 +200,7 @@ export default function ListaPosicoes(p: Props) {
     <div>
       {p.podeNegociar && p.posicoes.length > 0 && (
         <BarraLote>
-          <span className={`mr-auto font-mono text-[12px] ${total >= 0 ? "text-emerald-300" : "text-rose-300"}`}>Flutuante {usd(total)} $</span>
+          <span className={`mr-auto font-mono text-[12px] ${total >= 0 ? "text-emerald-300" : "text-rose-300"}`}><span>Flutuante</span> <span translate="no" className="notranslate">{`${usd(total)} $`}</span></span>
           <BotaoLote disabled={ocupado} onClick={() => lote("todas", `as ${p.posicoes.length} posições`)}>Fechar todas</BotaoLote>
           <BotaoLote disabled={ocupado} onClick={() => lote("ganhadoras", "as ganhadoras")}>Ganhadoras</BotaoLote>
           <BotaoLote disabled={ocupado} onClick={() => lote("perdedoras", "as perdedoras")}>Perdedoras</BotaoLote>
