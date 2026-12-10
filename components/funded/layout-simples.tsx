@@ -278,11 +278,11 @@ function Conteudo({ t }: { t: TraderBase }) {
       </div>
       {/* SL e TP (09/12): escrevem-se em pips OU em preço (um preço converte-se na distância à entrada);
           ao lado, o risco e o ganho em $ para o lote escolhido. */}
-      <div className="flex flex-wrap items-center gap-2 pb-1 text-[11.5px] text-zinc-400">
+      <div translate="no" className="notranslate flex items-center gap-1.5 pb-1 text-[10.5px] text-zinc-400" title="pips ou preço · a contar da entrada">
         {([["sl", "SL", slPips], ["tp", "TP", tpPips]] as const).map(([campo, nome, v]) => (
-          <div key={campo} className="flex shrink-0 items-center rounded-md border border-[#2A2E39]" aria-label={`${nome} em pips ou preço, a partir da entrada`}>
-            <span className={`pl-2 text-[11px] font-semibold ${campo === "sl" ? "text-rose-300" : "text-emerald-300"}`}>{nome}</span>
-            <button type="button" onClick={() => setNivel(campo, passoNivel(v, -1))} aria-label={`menos pips no ${nome}`} className="grid h-[30px] w-7 place-items-center text-zinc-300">−</button>
+          <div key={campo} className="flex min-w-0 flex-1 items-center rounded-md border border-[#2A2E39]" aria-label={`${nome} em pips ou preço, a partir da entrada`}>
+            <span className={`pl-1.5 text-[10.5px] font-semibold ${campo === "sl" ? "text-rose-300" : "text-emerald-300"}`}>{nome}</span>
+            <button type="button" onClick={() => setNivel(campo, passoNivel(v, -1))} aria-label={`menos pips no ${nome}`} className="grid h-[28px] w-5 shrink-0 place-items-center text-zinc-300">−</button>
             <CampoPips valor={v} minimo={0} rotulo={nome} deposPreco={(x) => {
               // O lado só se sabe ao tocar em Vender/Comprar: a distância conta-se do preço médio
               // (mais a distância da pendente, quando há), e afina-se depois no ticket ou no gráfico.
@@ -291,13 +291,12 @@ function Conteudo({ t }: { t: TraderBase }) {
               const d = Math.abs(x - meio) / s.pip_size
               return tipoOrdem === "mercado" ? d : Math.max(0, d - distPips)
             }} onMudar={(n) => setNivel(campo, n)} />
-            <button type="button" onClick={() => setNivel(campo, passoNivel(v, 1))} aria-label={`mais pips no ${nome}`} className="grid h-[30px] w-7 place-items-center text-zinc-300">+</button>
+            <button type="button" onClick={() => setNivel(campo, passoNivel(v, 1))} aria-label={`mais pips no ${nome}`} className="grid h-[28px] w-5 shrink-0 place-items-center text-zinc-300">+</button>
             {v > 0 && valorPipBarra != null && (
-              <span className={`pr-2 font-mono text-[10.5px] ${campo === "sl" ? "text-rose-300/80" : "text-emerald-300/80"}`}>{campo === "sl" ? "−" : "+"}{usd(v * valorPipBarra)} $</span>
+              <span className={`ml-auto truncate pr-1.5 font-mono text-[10px] ${campo === "sl" ? "text-rose-300/80" : "text-emerald-300/80"}`}>{campo === "sl" ? "−" : "+"}{usd(v * valorPipBarra)} $</span>
             )}
           </div>
         ))}
-        <span className="ml-auto truncate text-[10.5px] text-zinc-500">pips ou preço · a contar da entrada</span>
       </div>
       <div className="grid grid-cols-[1fr_1.35fr_1fr] items-stretch gap-1.5">
         <button disabled={semPreco || ocupado} onClick={() => carregar("sell")} aria-label={`Vender${nomeTipo} ${t.volume} ${s.symbol}${umClique.ligado ? " (num clique)" : ""}`} className="flex min-h-[52px] flex-col items-center justify-center rounded-xl bg-[#F23645] px-1 text-white active:brightness-90 disabled:bg-white/[0.06] disabled:text-zinc-500">
@@ -573,7 +572,7 @@ function CampoPips({ valor, minimo, rotulo, deposPreco, onMudar }: {
       onChange={(e) => setTexto(e.target.value)}
       onBlur={confirmar}
       onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") { setTexto(null); (e.target as HTMLInputElement).blur() } }}
-      className="h-[30px] w-[64px] bg-transparent text-center font-mono text-[11.5px] text-zinc-100 outline-none focus:bg-white/5"
+      className="h-[28px] w-[56px] shrink-0 bg-transparent text-center font-mono text-[10.5px] text-zinc-100 outline-none focus:bg-white/5"
     />
   )
 }
