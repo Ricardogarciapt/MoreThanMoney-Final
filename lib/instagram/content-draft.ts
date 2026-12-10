@@ -9,6 +9,7 @@ import { canvaAutofillImage } from '@/lib/canva-connect'
 import { chamarIA, ErroIA, mensagemIndisponivel } from '@/lib/ia/chamar'
 import { blocoFramework } from '@/lib/framework-mtm'
 import { blocoFormatosVirais, blocoGanchos, blocoLegendaReel } from '@/lib/conteudo/ganchos'
+import { blocoAnaliseInstagram } from '@/lib/conteudo/analise-instagram'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { agenteDoPilar, marcarConteudo } from '@/lib/agentes/marca-conteudo'
 import { AG } from '@/lib/agentes/codigos'
@@ -196,7 +197,7 @@ export async function draftBatch(
       : '')
   const r = await chamar({
     tarefa: 'content-draft',
-    sistema: `${buildSystem(proofText, campanha)}\n\n${blocoFramework('conteudo')}\n\n${blocoGanchos()}\n\n${blocoLegendaReel()}\n\n${blocoFormatosVirais()}`,
+    sistema: `${buildSystem(proofText, campanha)}\n\n${blocoFramework('conteudo')}\n\n${blocoGanchos()}\n\n${blocoLegendaReel()}\n\n${blocoFormatosVirais()}\n\n${blocoAnaliseInstagram('geral')}`,
     mensagens: [{ role: 'user', content: user }],
     maxTokens: 2400,
     // `CONTENT_DRAFT_PREFERENCIA` ('rapido' | 'qualidade') substitui o antigo `CONTENT_DRAFT_MODEL`:

@@ -1,0 +1,26 @@
+{
+  "_nota": "Dicionário de pronúncia da voz (Fish/HeyGen/Piper). Só mexe no texto que vai para a síntese, nunca nas legendas. Ordem importa: expressões compostas antes das palavras soltas. Fonte: análise IG @ricardogarciapt 10/12/2026 (voz_narrada_ia.dicionario_fonetico) adaptada a PT-PT + regras de 22/11. Lido por lib/voz/nucleo.ts e pelos motores Python/Node (video/motor, reels-funil).",
+  "regras": [
+    ["\\bDCA\\b", "dê cê á", "g"],
+    ["\\bGarcia\\b", "Gârcia", "g"],
+    ["\\bMore ?Than ?Money\\b", "mór dan mâni", "gi"],
+    ["\\bMTM\\b", "ême tê ême", "g"],
+    ["\\bXAU ?/? ?USD\\b", "ouro dólar", "gi"],
+    ["\\bPU Prime\\b", "pê ú práime", "gi"],
+    ["\\bGNR\\b", "gê ene érre", "g"],
+    ["\\bSkool\\b", "skúl", "gi"],
+    ["\\bcopy ?trading\\b", "cópi trêidin", "gi"],
+    ["\\blive trading\\b", "láive trêidin", "gi"],
+    ["\\bstop ?loss\\b", "stóp lós", "gi"],
+    ["\\btake ?profit\\b", "têique prófit", "gi"],
+    ["\\bback ?office\\b", "béque ófice", "gi"],
+    ["\\bmindset\\b", "máindséte", "gi"],
+    ["\\bsetups\\b", "sétâps", "gi"],
+    ["\\bsetup\\b", "sétâp", "gi"],
+    ["\\bscanners\\b", "skâneres", "gi"],
+    ["\\bscanner\\b", "skâner", "gi"],
+    ["\\btrading\\b", "trêidin", "gi"],
+    ["\\btraders\\b", "trêideres", "gi"],
+    ["\\btrader\\b", "trêider", "gi"]
+  ]
+}

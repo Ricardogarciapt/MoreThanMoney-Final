@@ -5,6 +5,7 @@ import { MARCAS_CASA } from '@/lib/conteudo-magnetico/acesso'
 import { chamarIAGratis } from '@/lib/ia/chamar'
 import { blocoFramework } from '@/lib/framework-mtm'
 import { blocoGanchos } from '@/lib/conteudo/ganchos'
+import { blocoAnaliseInstagram } from '@/lib/conteudo/analise-instagram'
 import { regrasParaPrompt, verificarTexto } from '@/lib/conteudo-magnetico/regras'
 import { corrigirPtPt } from '@/lib/pt-pt'
 import { notaGancho } from '@/lib/estudio/nota'
@@ -52,6 +53,7 @@ export async function POST(request: NextRequest) {
     blocoFramework('conteudo'),
     regrasParaPrompt(),
     blocoGanchos(),
+    blocoAnaliseInstagram(peca.marca === 'ricardo-garcia' ? 'ricardo' : 'geral'),
     'Responde APENAS com JSON válido.',
   ].join('\n\n')
   const utilizador = [

@@ -7,6 +7,7 @@
 // (ver `resolverVoz`) e está trancada por guarda.
 
 import { createHash } from 'crypto'
+import pronuncia from './pronuncia.json'
 
 /** Voice ID canónico do clone "ricardogarcia" na Fish Audio. Não mudar sem mudar o clone. */
 export const VOZ_RICARDO = '1e0fa8b490c744acba94da72710e6db2'
@@ -111,10 +112,11 @@ export type TextoPreparado = { ok: true; partes: string[] }
  * A Fish lê o que lhe escrevemos: siglas soletradas à portuguesa e nomes reescritos com pistas de PT-PT
  * («â» fechado como em «câmara»). Só mexe no texto que vai para a síntese, nunca nas legendas.
  */
-const PRONUNCIA_PT: [RegExp, string][] = [
-  [/\bDCA\b/g, 'dê cê á'],
-  [/\bGarcia\b/g, 'Gârcia'],
-]
+// 10/12: dicionário alargado com a análise IG (MoreThanMoney, MTM, XAUUSD, stop loss, trading…) e
+// passado para JSON, para os motores Python/Node lerem a mesma lista (lib/voz/pronuncia.json).
+const PRONUNCIA_PT: [RegExp, string][] = (pronuncia.regras as [string, string, string][]).map(
+  ([re, por, flags]) => [new RegExp(re, flags), por],
+)
 export function pronunciaPtPt(texto: string): string {
   let t = texto || ''
   for (const [re, por] of PRONUNCIA_PT) t = t.replace(re, por)

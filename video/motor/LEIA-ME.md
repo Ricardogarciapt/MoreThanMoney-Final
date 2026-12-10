@@ -108,3 +108,29 @@ bash video/cinematico/render.sh Solucoes ricardo-garcia --voz=narracao/voz --slu
 bash video/cinematico/render.sh LandingRicardo ricardo-garcia --slug=landing   # vídeo da landing /ricardogarcia (avatar em MTM-Assets/stock/cinematico/landing-ricardo/raw.mp4)
 bash video/cinematico/render.sh Solucoes modelo-b2b --cliente='{"nome":"Estúdio Ana","cores":{"destaque":"#C0392B","destaque2":"#E74C3C"}}'
 ```
+
+## Análise do Instagram (10/12/2026): o que todos os motores seguem
+
+Fonte: `docs/instagram/analise-ricardogarciapt-2026-12-10.json` (números reais, única fonte; nunca inventar
+métricas). Nos prompts entra por `blocoAnaliseInstagram()` (`lib/conteudo/analise-instagram.ts`): lições
+medidas + retenção em todas as marcas; funil SISTEMA, pilares e capas só no @ricardogarciapt.
+
+**Checklist antes de entregar um reel** (`CHECKLIST_PUBLICAR`):
+1. Gancho escrito E dito nos primeiros 2 s, numa frase (nunca «Olá, eu sou…").
+2. Rosto do Ricardo nos primeiros 3 s sempre que possível e pelo menos uma vez no reel.
+3. Legendas queimadas, sincronizadas, até 3 palavras por linha, legíveis sem som.
+4. Zonas seguras: topo 15 % e fundo 20 % livres.
+5. Mudança visual a cada 3–5 s; nada de silêncio acima de 0,5 s; nenhum plano parado acima de 5 s.
+6. B-roll próprio, condiz com o tema e com a luz; não repetir o mesmo plano na mesma semana.
+7. Voz ouvida do início ao fim; erro → corrigir o guião e gerar de novo (nunca remendar).
+8. Capa com no máximo 6 palavras (`capaCurta`), legível no feed.
+9. Um só pedido (SISTEMA no @ricardogarciapt, palavra-chave da marca nas outras, ou agendar).
+10. Duração 15–60 s. Hashtags no máximo 5 (RG: #MoreThanMoney + 4 do tema).
+11. Não é republicação do mesmo reel hoje: o `ig-publish` cancela o mesmo vídeo ou gancho na mesma conta em 24 h (`lib/instagram/duplicados.ts`).
+
+**Voz:** dicionário de pronúncia em `lib/voz/pronuncia.json` (MoreThanMoney, MTM, XAUUSD, stop loss, trading…),
+lido por `lib/voz` e pelos motores Python/Node. Guião para voz: frases até 12 palavras, sem parênteses nem
+travessões, números e símbolos por extenso, máx. 60 palavras em 20 s e 120 em 45 s.
+
+**Fica como está até o Ricardo decidir (cartão de 10/12):** cadência (5/dia), PT-PT (não PT-BR), estilo de capa
+(Anton branco/ciano + faixa azul, sem ouro nas legendas), bio/links atuais, números de prova social sem origem.
