@@ -133,4 +133,5 @@ lido por `lib/voz` e pelos motores Python/Node. Guião para voz: frases até 12 
 travessões, números e símbolos por extenso, máx. 60 palavras em 20 s e 120 em 45 s.
 
 **Decidido pelo Ricardo (10/12): PT-PT focado em Portugal**, 5 reels/dia sem duplicados, ganchos com a realidade portuguesa (subsídio, IRS, ordenado, renda, euros). Mantêm-se: estilo de capa
+- Reels de conversão para Portugal (≥3/semana): salário mínimo, Euribor, IRS/subsídio, ficar vs emigrar, trading em Portugal; pedido final = agendar (morethanmoney.pt/agendar). Voz: Euribor → euríbor, IRS → i érre ésse (em `lib/voz/pronuncia.json`).
 (Anton branco/ciano + faixa azul, sem ouro nas legendas), bio/links atuais, números de prova social sem origem.

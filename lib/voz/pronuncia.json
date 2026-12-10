@@ -8,6 +8,8 @@
     ["\\bXAU ?/? ?USD\\b", "ouro dólar", "gi"],
     ["\\bPU Prime\\b", "pê ú práime", "gi"],
     ["\\bGNR\\b", "gê ene érre", "g"],
+    ["\\bEuribor\\b", "euríbor", "gi"],
+    ["\\bIRS\\b", "i érre ésse", "g"],
     ["\\bSkool\\b", "skúl", "gi"],
     ["\\bcopy ?trading\\b", "cópi trêidin", "gi"],
     ["\\blive trading\\b", "láive trêidin", "gi"],

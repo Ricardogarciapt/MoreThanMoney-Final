@@ -56,18 +56,34 @@
     "views_nao_seguidores_pct": 91,
     "views_nao_seguidores": 250746,
     "views_seguidores": 24054,
-    "interacoes_por_tipo": { "reels": 24425, "feed": 79, "story": 173, "ad": 26 },
+    "interacoes_por_tipo": {
+      "reels": 24425,
+      "feed": 79,
+      "story": 173,
+      "ad": 26
+    },
     "diagnostico_curto": "As Views e as interações dispararam, mas as visitas ao perfil caíram 41% e os toques no link da bio são só 3 em 28 dias. O tráfego viral não chega à bio nem ao link. Net followers continua negativo (-131) apesar do reel viral. 91% das Views vêm de não-seguidores: o conteúdo alcança, mas não converte em seguidores nem em cliques."
   },
   "top_reels": [
     {
-      "posicao": 1, "data": "2026-11-23 23:41", "url": "https://www.instagram.com/reel/DgGlTVJxOFs/",
+      "posicao": 1,
+      "data": "2026-11-23 23:41",
+      "url": "https://www.instagram.com/reel/DgGlTVJxOFs/",
       "tema": "Fim de ano apertado / família / dinheiro",
       "gancho_video": "Esse é o último fim de ano que a gente passa apertado. No próximo, a gente vai rir de tudo isso juntos. Manda isso pro seu parceiro",
       "gancho_legenda": "Este não é mais um fim de ano apertado. É o último.",
       "audio": "Don't tell your dreams - STOSLIV, LOVIXX",
-      "views": 170357, "viewers": 125020, "accounts_engaged": 10645, "likes": 7518, "comments": 64, "saves": 409, "reposts": 299, "follows": 135,
-      "avg_watch_s": 6, "skip_rate_pct": 44.9, "like_rate_pct": 6.0,
+      "views": 170357,
+      "viewers": 125020,
+      "accounts_engaged": 10645,
+      "likes": 7518,
+      "comments": 64,
+      "saves": 409,
+      "reposts": 299,
+      "follows": 135,
+      "avg_watch_s": 6,
+      "skip_rate_pct": 44.9,
+      "like_rate_pct": 6.0,
       "cta": "Envia isto ao teu parceiro ou à tua parceira de jornada",
       "reparticao": {
         "pais_views": "Brasil 89.4%, Portugal 5.5%, EUA 1.3%, Cabo Verde 0.5%, Angola 0.4%",
@@ -77,97 +93,202 @@
         "origem_views": "Separador Reels 84.9%, Explorar 10.8%, Stories 0.5%, Feed 0.4%, Perfil 0.2%",
         "pico": "1 dia 3 horas após publicação: 17.4% das Views"
       },
-      "etiquetas": ["graduated_trial", "crossposted_to_facebook"],
+      "etiquetas": [
+        "graduated_trial",
+        "crossposted_to_facebook"
+      ],
       "licao": "Um só reel fez 62% das Views dos 28 dias. Segunda pessoa, promessa de futuro melhor, família/parceiro, CTA de envio. Publicado em modo teste."
     },
     {
-      "posicao": 2, "data": "2026-11-24 19:50", "url": "https://www.instagram.com/reel/DgIvuUqRXMe/",
+      "posicao": 2,
+      "data": "2026-11-24 19:50",
+      "url": "https://www.instagram.com/reel/DgIvuUqRXMe/",
       "tema": "Mindset / manifestação",
       "gancho_video": "O que você pensa, você Manifesta. / O que você sente, você ATRAI. / O que você imagina, ganha FORMA.",
       "gancho_legenda": "O que tu pensas, tu manifestas. E a ciência explica porquê.",
       "audio": "n/d",
-      "views": 19416, "viewers": 14026, "accounts_engaged": 1639, "likes": 1428, "comments": 15, "saves": 179, "reposts": 123, "follows": 25,
-      "avg_watch_s": 8, "skip_rate_pct": 51.4, "like_rate_pct": 9.5, "save_rate_pct": 1.2,
+      "views": 19416,
+      "viewers": 14026,
+      "accounts_engaged": 1639,
+      "likes": 1428,
+      "comments": 15,
+      "saves": 179,
+      "reposts": 123,
+      "follows": 25,
+      "avg_watch_s": 8,
+      "skip_rate_pct": 51.4,
+      "like_rate_pct": 9.5,
+      "save_rate_pct": 1.2,
       "licao": "Maior tempo médio de visualização do top 10 (8s) e melhor save rate. Montagem rápida de viagens (Dubai, praia, avião, restaurante, rooftop, aeroporto). Sem diálogo falado; instrumental rock energético."
     },
     {
-      "posicao": 3, "data": "2026-11-23 23:28", "url": "https://www.instagram.com/reel/DgGj12ZRoub/",
+      "posicao": 3,
+      "data": "2026-11-23 23:28",
+      "url": "https://www.instagram.com/reel/DgGj12ZRoub/",
       "tema": "Problemas familiares / rua à noite",
       "gancho_video": "Quem nunca teve problemas familiares jamais vai entender por que a rua à noite, lá fora, parece um paraíso.",
       "gancho_legenda": "Quem nunca teve problemas familiares jamais vai entender por que a rua à noite, lá fora, parece um paraíso.",
       "audio": "Comptine d'un autre été - James Malikey",
-      "views": 12969, "viewers": 9492, "accounts_engaged": 1016, "likes": 863, "comments": 10, "saves": 153, "reposts": 98, "follows": 3,
-      "avg_watch_s": 6, "skip_rate_pct": 39.5, "like_rate_pct": 8.6, "save_rate_pct": 1.5,
+      "views": 12969,
+      "viewers": 9492,
+      "accounts_engaged": 1016,
+      "likes": 863,
+      "comments": 10,
+      "saves": 153,
+      "reposts": 98,
+      "follows": 3,
+      "avg_watch_s": 6,
+      "skip_rate_pct": 39.5,
+      "like_rate_pct": 8.6,
+      "save_rate_pct": 1.5,
       "licao": "Menor skip rate do top 5 (39.5%). Dor familiar + imagem de rua à noite retém. Poucos follows: emociona mas não converte sem CTA de funil."
     },
     {
-      "posicao": 4, "data": "2026-11-27 00:40", "url": "https://www.instagram.com/reel/DgOaWyyRtcT/",
+      "posicao": 4,
+      "data": "2026-11-27 00:40",
+      "url": "https://www.instagram.com/reel/DgOaWyyRtcT/",
       "tema": "Fé / Deus envia clientes",
       "gancho_video": "Vou te enviar tantos clientes, que vai ser impossível não saber que fui Eu. Ass: Deus. Envia para ti mesmo.",
       "gancho_legenda": "Vou enviar-te tantos clientes que vai ser impossível não saber que fui Eu.",
       "audio": "Self Aware - Temper City",
-      "views": 5549, "viewers": 4581, "accounts_engaged": 600, "likes": 505, "comments": 28, "saves": 31, "reposts": 21, "follows": 5,
-      "avg_watch_s": 5, "skip_rate_pct": 50.9, "like_rate_pct": 10.7, "comment_rate_pct": 0.6,
+      "views": 5549,
+      "viewers": 4581,
+      "accounts_engaged": 600,
+      "likes": 505,
+      "comments": 28,
+      "saves": 31,
+      "reposts": 21,
+      "follows": 5,
+      "avg_watch_s": 5,
+      "skip_rate_pct": 50.9,
+      "like_rate_pct": 10.7,
+      "comment_rate_pct": 0.6,
       "licao": "Maior like rate (10.7%) e maior comment rate (0.6%) do top 10. Fé + 'Escreve AMÉM' é o motor de comentários da conta."
     },
     {
-      "posicao": 5, "data": "2026-11-25 10:07", "url": "https://www.instagram.com/reel/DgKRzBpx0zA/",
+      "posicao": 5,
+      "data": "2026-11-25 10:07",
+      "url": "https://www.instagram.com/reel/DgKRzBpx0zA/",
       "tema": "Inspiração / segue a conta",
       "gancho_video": "Ninguém te lembrou hoje. Mas eu digo: És luz por onde passa e mereces viver tudo de mais lindo e incrível dessa vida",
       "gancho_legenda": "Segue @ricardogarciapt para inspiração, desenvolvimento pessoal, mentalidade e liberdade",
       "audio": "Dinner - Adam Klobi",
-      "views": 3806, "viewers": 2772, "accounts_engaged": 129, "likes": 96, "comments": 0, "saves": 3, "reposts": 1, "follows": 1,
-      "avg_watch_s": 4, "skip_rate_pct": 47.0, "like_rate_pct": 3.4,
+      "views": 3806,
+      "viewers": 2772,
+      "accounts_engaged": 129,
+      "likes": 96,
+      "comments": 0,
+      "saves": 3,
+      "reposts": 1,
+      "follows": 1,
+      "avg_watch_s": 4,
+      "skip_rate_pct": 47.0,
+      "like_rate_pct": 3.4,
       "licao": "CTA 'Segue' direto sem promessa concreta quase não converte (1 follow). 'Segue' sozinho é fraco; precisa de um motivo (guia, plano, sistema)."
     },
     {
-      "posicao": 6, "data": "2026-11-28 19:09", "url": "https://www.instagram.com/reel/DgS-IjcxsJf/",
+      "posicao": 6,
+      "data": "2026-11-28 19:09",
+      "url": "https://www.instagram.com/reel/DgS-IjcxsJf/",
       "tema": "Disciplina / atitude no trabalho",
       "gancho_video": "PARA TRABALHAR COMIGO, NÃO PRECISA AGRADAR. Precisa avisar. Vai atrasar? Avisa. Errou? Avisa.",
       "gancho_legenda": "Segue @ricardogarciapt se também valorizas pessoas com atitude, responsabilidade e palavra.",
       "audio": "DISCIPLINE - Flavia Tash",
-      "views": 2649, "viewers": 1700, "accounts_engaged": 70, "likes": 62, "comments": 0, "saves": 16, "reposts": 2, "follows": 0,
-      "avg_watch_s": 5, "skip_rate_pct": 54.3, "like_rate_pct": 3.6,
+      "views": 2649,
+      "viewers": 1700,
+      "accounts_engaged": 70,
+      "likes": 62,
+      "comments": 0,
+      "saves": 16,
+      "reposts": 2,
+      "follows": 0,
+      "avg_watch_s": 5,
+      "skip_rate_pct": 54.3,
+      "like_rate_pct": 3.6,
       "licao": "Tom duro de liderança. Skip alto (54.3%): o texto é longo demais para os primeiros 3 segundos."
     },
     {
-      "posicao": 7, "data": "2026-11-29 12:16", "url": "https://www.instagram.com/reel/DgUzr1qR0zC/",
+      "posicao": 7,
+      "data": "2026-11-29 12:16",
+      "url": "https://www.instagram.com/reel/DgUzr1qR0zC/",
       "tema": "Rotina / consistência",
       "gancho_video": "Porque só postas pela manhã e depois somes / A rotina:",
       "gancho_legenda": "Porque só postas de manhã e depois desapareces?",
       "audio": "Bring Me To Life - Evanescence",
-      "views": 2547, "viewers": 2209, "accounts_engaged": 112, "likes": 100, "comments": 0, "saves": 9, "reposts": 5, "follows": 0,
-      "avg_watch_s": 5, "skip_rate_pct": 32.6, "like_rate_pct": 4.5,
+      "views": 2547,
+      "viewers": 2209,
+      "accounts_engaged": 112,
+      "likes": 100,
+      "comments": 0,
+      "saves": 9,
+      "reposts": 5,
+      "follows": 0,
+      "avg_watch_s": 5,
+      "skip_rate_pct": 32.6,
+      "like_rate_pct": 4.5,
       "licao": "Menor skip rate do top 10 (32.6%). Pergunta direta ao espectador + rotina retém. Falta CTA de funil."
     },
     {
-      "posicao": 8, "data": "2026-11-28 19:00", "url": "https://www.instagram.com/reel/DgS9EMcR-78/",
+      "posicao": 8,
+      "data": "2026-11-28 19:00",
+      "url": "https://www.instagram.com/reel/DgS9EMcR-78/",
       "tema": "Força silenciosa / mindset",
       "gancho_video": "n/d (texto no vídeo não detetado)",
       "gancho_legenda": "Segue @ricardogarciapt se também acreditas que a verdadeira força não precisa de fazer barulho.",
       "audio": "Solitude (Felsmann + Tiley Reinterpretation) - M83",
-      "views": 2443, "viewers": 1711, "accounts_engaged": 128, "likes": 117, "comments": 0, "saves": 6, "reposts": 3, "follows": 1,
-      "avg_watch_s": 6, "skip_rate_pct": 50.9, "like_rate_pct": 6.8,
+      "views": 2443,
+      "viewers": 1711,
+      "accounts_engaged": 128,
+      "likes": 117,
+      "comments": 0,
+      "saves": 6,
+      "reposts": 3,
+      "follows": 1,
+      "avg_watch_s": 6,
+      "skip_rate_pct": 50.9,
+      "like_rate_pct": 6.8,
       "licao": "Sem texto no vídeo, o desempenho cai. O gancho tem de estar escrito no vídeo nos primeiros 2 segundos, não só na legenda."
     },
     {
-      "posicao": 9, "data": "2026-11-12 20:42", "url": "https://www.instagram.com/reel/Dfp79r2RrS9/",
+      "posicao": 9,
+      "data": "2026-11-12 20:42",
+      "url": "https://www.instagram.com/reel/Dfp79r2RrS9/",
       "tema": "Atualidade / autocontrolo (CEO NVIDIA)",
       "gancho_video": "Nvidia's CEO is proof that lack of self control is the downfall of any man's life.",
       "gancho_legenda": "As notícias sobre a vida pessoal do CEO da NVIDIA fizeram-me pensar no controlo",
       "audio": "HELICOPTER - A$AP Rocky",
-      "views": 2144, "viewers": 1307, "accounts_engaged": 60, "likes": 44, "comments": 0, "saves": 8, "reposts": 1, "follows": 1,
-      "avg_watch_s": 5, "skip_rate_pct": 35.1, "like_rate_pct": 3.3,
+      "views": 2144,
+      "viewers": 1307,
+      "accounts_engaged": 60,
+      "likes": 44,
+      "comments": 0,
+      "saves": 8,
+      "reposts": 1,
+      "follows": 1,
+      "avg_watch_s": 5,
+      "skip_rate_pct": 35.1,
+      "like_rate_pct": 3.3,
       "licao": "Atualidade em inglês afasta o público brasileiro. Gancho em inglês + tema distante do nicho = pouco alcance. Manter ganchos em português."
     },
     {
-      "posicao": 10, "data": "2026-11-24 19:34", "url": "https://www.instagram.com/reel/DgItxncRHUy/",
+      "posicao": 10,
+      "data": "2026-11-24 19:34",
+      "url": "https://www.instagram.com/reel/DgItxncRHUy/",
       "tema": "Balanço do ano / superação",
       "gancho_video": "Quando este ano acabar, não vou comemorar. Vou respeitar. Apanhei, quebrei, me reconstruí e aprendi.",
       "gancho_legenda": "Quando este ano acabar, não vou comemorar. Vou respeitar.",
       "audio": "Hold On - Chord Overstreet",
-      "views": 2140, "viewers": 1707, "accounts_engaged": 95, "likes": 80, "comments": 0, "saves": 12, "reposts": 9, "follows": 1,
-      "avg_watch_s": 5, "skip_rate_pct": 53.5, "like_rate_pct": 4.6,
+      "views": 2140,
+      "viewers": 1707,
+      "accounts_engaged": 95,
+      "likes": 80,
+      "comments": 0,
+      "saves": 12,
+      "reposts": 9,
+      "follows": 1,
+      "avg_watch_s": 5,
+      "skip_rate_pct": 53.5,
+      "like_rate_pct": 4.6,
       "licao": "História pessoal de superação funciona, mas o skip de 53.5% mostra que o gancho demora a chegar à promessa. Cortar a introdução."
     }
   ],
@@ -177,30 +298,108 @@
     "media_por_dia": 6.7,
     "problema_volume": "Volume excessivo e republicações do mesmo conteúdo em horas diferentes no mesmo dia (ex.: os 5 reels de 8 dez publicados duas vezes; 'A conta demo não é um jogo', 'Ninguém te vem buscar', 'Tenho uma regra escrita', 'Quarta-feira, meio da semana' existem em duas versões cada). Duplicados canibalizam o alcance e fazem a conta parecer spam. Regra: máximo 1–2 reels por dia, nunca republicar o mesmo reel no mesmo dia.",
     "destaques_recentes": [
-      {"data": "2026-12-08 10:38", "url": "https://www.instagram.com/reel/DgrztxOOtdS/", "gancho": "A verdade é que o trabalho pesado não aparece nos stories.", "views": 1948, "likes": 36, "follows": 1},
-      {"data": "2026-12-08 10:54", "url": "https://www.instagram.com/reel/Dgr1b-puzQC/", "gancho": "A Bíblia não diz 'muda de cidade e recomeça'. Diz mais: 'Sai.'", "views": 1326, "likes": 56, "follows": 1},
-      {"data": "2026-12-06 23:23", "url": "https://www.instagram.com/reel/DgoA2mjRTp0/", "gancho": "Se fosse fácil, todas as pessoas o fariam.", "views": 1785, "likes": 89, "saves": 20, "follows": 1},
-      {"data": "2026-12-01 19:53", "url": "https://www.instagram.com/reel/DgaxkugRfMw/", "gancho": "Segue @ricardogarciapt se estás a construir algo, mesmo quando ninguém parece acreditar.", "views": 1528, "likes": 84, "saves": 9, "follows": 1},
-      {"data": "2026-12-06 23:12", "url": "https://www.instagram.com/reel/DgoAWsMuEuA/", "gancho": "Nenhum vício é bom. Mas já experimentou cumprir aquilo que prometeu a si mesmo?", "views": 611, "likes": 29, "saves": 3},
-      {"data": "2026-12-02 22:05", "url": "https://www.instagram.com/reel/DgdpFAguZiO/", "gancho": "Segue @ricardogarciapt se acreditas que os maiores crescimentos acontecem quando ninguém está a ver.", "views": 320, "likes": 16}
+      {
+        "data": "2026-12-08 10:38",
+        "url": "https://www.instagram.com/reel/DgrztxOOtdS/",
+        "gancho": "A verdade é que o trabalho pesado não aparece nos stories.",
+        "views": 1948,
+        "likes": 36,
+        "follows": 1
+      },
+      {
+        "data": "2026-12-08 10:54",
+        "url": "https://www.instagram.com/reel/Dgr1b-puzQC/",
+        "gancho": "A Bíblia não diz 'muda de cidade e recomeça'. Diz mais: 'Sai.'",
+        "views": 1326,
+        "likes": 56,
+        "follows": 1
+      },
+      {
+        "data": "2026-12-06 23:23",
+        "url": "https://www.instagram.com/reel/DgoA2mjRTp0/",
+        "gancho": "Se fosse fácil, todas as pessoas o fariam.",
+        "views": 1785,
+        "likes": 89,
+        "saves": 20,
+        "follows": 1
+      },
+      {
+        "data": "2026-12-01 19:53",
+        "url": "https://www.instagram.com/reel/DgaxkugRfMw/",
+        "gancho": "Segue @ricardogarciapt se estás a construir algo, mesmo quando ninguém parece acreditar.",
+        "views": 1528,
+        "likes": 84,
+        "saves": 9,
+        "follows": 1
+      },
+      {
+        "data": "2026-12-06 23:12",
+        "url": "https://www.instagram.com/reel/DgoAWsMuEuA/",
+        "gancho": "Nenhum vício é bom. Mas já experimentou cumprir aquilo que prometeu a si mesmo?",
+        "views": 611,
+        "likes": 29,
+        "saves": 3
+      },
+      {
+        "data": "2026-12-02 22:05",
+        "url": "https://www.instagram.com/reel/DgdpFAguZiO/",
+        "gancho": "Segue @ricardogarciapt se acreditas que os maiores crescimentos acontecem quando ninguém está a ver.",
+        "views": 320,
+        "likes": 16
+      }
     ],
     "padrao": "Os reels com melhor desempenho recente são frases curtas de disciplina/fé com imagem forte, publicados entre as 10:00 e as 23:00. Os reels técnicos (corretora, custos, checklists) ficam entre 30 e 250 Views. Os carrosséis educativos ficam entre 84 e 229 Views. Conteúdo de fim de ano e mindset domina o topo; conteúdo técnico puro quase não sai da base de seguidores."
   },
   "audiencia": {
     "seguidores_paises": [
-      {"pais": "Índia", "pct": 56.4, "n": 3836},
-      {"pais": "Portugal", "pct": 12.3, "n": 836},
-      {"pais": "Brasil", "pct": 7.8, "n": 528},
-      {"pais": "Bangladesh", "pct": 1.6, "n": 107},
-      {"pais": "EUA", "pct": 1.5, "n": 101}
+      {
+        "pais": "Índia",
+        "pct": 56.4,
+        "n": 3836
+      },
+      {
+        "pais": "Portugal",
+        "pct": 12.3,
+        "n": 836
+      },
+      {
+        "pais": "Brasil",
+        "pct": 7.8,
+        "n": 528
+      },
+      {
+        "pais": "Bangladesh",
+        "pct": 1.6,
+        "n": 107
+      },
+      {
+        "pais": "EUA",
+        "pct": 1.5,
+        "n": 101
+      }
     ],
     "seguidores_cidades": "Delhi 137, Kolkata 66, Mumbai 59, São Paulo 49, Lisboa 48, Alpiarça 45, Almeirim 44",
     "seguidores_idade": [
-      {"faixa": "18-24", "pct": 39.4},
-      {"faixa": "25-34", "pct": 29.9},
-      {"faixa": "35-44", "pct": 12.4},
-      {"faixa": "13-17", "pct": 10.4},
-      {"faixa": "45-54", "pct": 5.4}
+      {
+        "faixa": "18-24",
+        "pct": 39.4
+      },
+      {
+        "faixa": "25-34",
+        "pct": 29.9
+      },
+      {
+        "faixa": "35-44",
+        "pct": 12.4
+      },
+      {
+        "faixa": "13-17",
+        "pct": 10.4
+      },
+      {
+        "faixa": "45-54",
+        "pct": 5.4
+      }
     ],
     "seguidores_genero": "Feminino 14.7%, Masculino 28.2%, Desconhecido 57.1%",
     "seguidores_linguas": "Inglês 38.4%, Hindi 26.5%, Português 19.3%, Árabe 2.9%, Espanhol 2.6%",
@@ -208,14 +407,37 @@
     "desfasamento_chave": "Quem segue NÃO é quem vê. Os seguidores são maioritariamente da Índia (56.4%) e só 12.3% de Portugal, mas quem vê os reels é esmagadoramente do Brasil (89.4%). Implicações: (1) texto no vídeo e narração em português do Brasil nos reels de alcance; (2) português europeu reservado para comunidade, lives e autoridade; (3) não otimizar para os seguidores atuais — otimizar para o público brasileiro 25-34 que realmente vê; (4) o funil SISTEMA e o agendamento têm de funcionar para o Brasil (fuso, moeda, idioma)."
   },
   "melhores_horas": {
-    "janelas_gerais": ["12:00–15:00", "15:00–18:00"],
+    "janelas_gerais": [
+      "12:00–15:00",
+      "15:00–18:00"
+    ],
     "pior_janela": "03:00–06:00",
     "top_5": [
-      {"dia": "Terça", "janela": "15:00–18:00", "seguidores_online": 725},
-      {"dia": "Quarta", "janela": "12:00–15:00", "seguidores_online": 716},
-      {"dia": "Quarta", "janela": "15:00–18:00", "seguidores_online": 712},
-      {"dia": "Terça", "janela": "12:00–15:00", "seguidores_online": 711},
-      {"dia": "Segunda", "janela": "12:00–15:00", "seguidores_online": 710}
+      {
+        "dia": "Terça",
+        "janela": "15:00–18:00",
+        "seguidores_online": 725
+      },
+      {
+        "dia": "Quarta",
+        "janela": "12:00–15:00",
+        "seguidores_online": 716
+      },
+      {
+        "dia": "Quarta",
+        "janela": "15:00–18:00",
+        "seguidores_online": 712
+      },
+      {
+        "dia": "Terça",
+        "janela": "12:00–15:00",
+        "seguidores_online": 711
+      },
+      {
+        "dia": "Segunda",
+        "janela": "12:00–15:00",
+        "seguidores_online": 710
+      }
     ],
     "hora_fixa_recomendada": "12:00–13:00 Lisboa todos os dias (pico da conta e hora fixa dos concorrentes que mais crescem). Publicar sempre à mesma hora: o algoritmo e a audiência aprendem a esperar o reel."
   },
@@ -283,15 +505,87 @@
   "concorrencia": {
     "nota_metodo": "Views de terceiros indisponíveis no CLI — os top reels estão ordenados por gostos (proxy) e as Views ficam n/d. Cadência refere-se à amostra devolvida, não a contagem oficial. Nenhum número foi inventado.",
     "tabela": [
-      {"conta": "@ricardogarciapt", "pais": "PT", "seguidores": 8932, "cadencia_30d": "irregular", "top_reel_gostos": 7461, "funil_cta": "Comenta SISTEMA", "angulo": "Fé, família, mindset, trading"},
-      {"conta": "@marceloferreirafx", "pais": "BR", "seguidores": 259376, "cadencia_30d": "~1/dia às 13:00", "top_reel_gostos": 738, "funil_cta": "Prop firm Fimathe", "angulo": "Técnico (ciclos, PCM, ouro)"},
-      {"conta": "@alves.trader_", "pais": "BR", "seguidores": 138552, "cadencia_30d": "mais de 1/dia", "top_reel_gostos": 3861, "funil_cta": "Método pago ('Salva')", "angulo": "Técnico (SMC/ICT, XAUUSD)"},
-      {"conta": "@tradingacademybr", "pais": "BR", "seguidores": 75647, "cadencia_30d": "~1/dia às 07:00", "top_reel_gostos": 2249, "funil_cta": "Comenta TRADE/TRADER", "angulo": "Humor + ao vivo"},
-      {"conta": "@airtrading.portugal", "pais": "PT", "seguidores": 14745, "cadencia_30d": "~2–3/semana", "top_reel_gostos": 61, "funil_cta": "Workshops gratuitos", "angulo": "Educação + eventos"},
-      {"conta": "@escolatrading", "pais": "PT", "seguidores": 10945, "cadencia_30d": "~0 (parada)", "top_reel_gostos": 3, "funil_cta": "Site / Revista RISCO", "angulo": "Autoridade / aula"},
-      {"conta": "@alvarinho.neto", "pais": "BR", "seguidores": 6627, "cadencia_30d": "~3/semana", "top_reel_gostos": 140, "funil_cta": "Trade Desk (ferramenta)", "angulo": "Ferramenta + mesas prop"},
-      {"conta": "@magali.filipe", "pais": "PT", "seguidores": 5828, "cadencia_30d": "alta, repetitiva", "top_reel_gostos": 78, "funil_cta": "Comenta GOLD", "angulo": "Copy grátis + lifestyle"},
-      {"conta": "@timevaluers", "pais": "PT", "seguidores": 4426, "cadencia_30d": "0 (parada)", "top_reel_gostos": 452, "funil_cta": "Linktree", "angulo": "Mindset / fé"}
+      {
+        "conta": "@ricardogarciapt",
+        "pais": "PT",
+        "seguidores": 8932,
+        "cadencia_30d": "irregular",
+        "top_reel_gostos": 7461,
+        "funil_cta": "Comenta SISTEMA",
+        "angulo": "Fé, família, mindset, trading"
+      },
+      {
+        "conta": "@marceloferreirafx",
+        "pais": "BR",
+        "seguidores": 259376,
+        "cadencia_30d": "~1/dia às 13:00",
+        "top_reel_gostos": 738,
+        "funil_cta": "Prop firm Fimathe",
+        "angulo": "Técnico (ciclos, PCM, ouro)"
+      },
+      {
+        "conta": "@alves.trader_",
+        "pais": "BR",
+        "seguidores": 138552,
+        "cadencia_30d": "mais de 1/dia",
+        "top_reel_gostos": 3861,
+        "funil_cta": "Método pago ('Salva')",
+        "angulo": "Técnico (SMC/ICT, XAUUSD)"
+      },
+      {
+        "conta": "@tradingacademybr",
+        "pais": "BR",
+        "seguidores": 75647,
+        "cadencia_30d": "~1/dia às 07:00",
+        "top_reel_gostos": 2249,
+        "funil_cta": "Comenta TRADE/TRADER",
+        "angulo": "Humor + ao vivo"
+      },
+      {
+        "conta": "@airtrading.portugal",
+        "pais": "PT",
+        "seguidores": 14745,
+        "cadencia_30d": "~2–3/semana",
+        "top_reel_gostos": 61,
+        "funil_cta": "Workshops gratuitos",
+        "angulo": "Educação + eventos"
+      },
+      {
+        "conta": "@escolatrading",
+        "pais": "PT",
+        "seguidores": 10945,
+        "cadencia_30d": "~0 (parada)",
+        "top_reel_gostos": 3,
+        "funil_cta": "Site / Revista RISCO",
+        "angulo": "Autoridade / aula"
+      },
+      {
+        "conta": "@alvarinho.neto",
+        "pais": "BR",
+        "seguidores": 6627,
+        "cadencia_30d": "~3/semana",
+        "top_reel_gostos": 140,
+        "funil_cta": "Trade Desk (ferramenta)",
+        "angulo": "Ferramenta + mesas prop"
+      },
+      {
+        "conta": "@magali.filipe",
+        "pais": "PT",
+        "seguidores": 5828,
+        "cadencia_30d": "alta, repetitiva",
+        "top_reel_gostos": 78,
+        "funil_cta": "Comenta GOLD",
+        "angulo": "Copy grátis + lifestyle"
+      },
+      {
+        "conta": "@timevaluers",
+        "pais": "PT",
+        "seguidores": 4426,
+        "cadencia_30d": "0 (parada)",
+        "top_reel_gostos": 452,
+        "funil_cta": "Linktree",
+        "angulo": "Mindset / fé"
+      }
     ],
     "padroes": [
       "Cadência fixa vence tamanho: Marcelo publica ~1/dia às 13:00 e Trading Academy ~1/dia às 07:00. O Ricardo publica de forma irregular — é a maior diferença operacional.",
@@ -319,18 +613,102 @@
     ]
   },
   "ideias_reels": [
-    {"id": 1, "pilar": "Fim de ano / família", "gancho": "Este é o último fim de ano apertado. O próximo, vamos rir disto juntos.", "formato": "Reel 20s, texto no vídeo + áudio trending, CTA: envia ao parceiro E comenta SISTEMA", "cta": "Comenta SISTEMA no post fixado", "porque": "É a fórmula do reel de 170 mil Views — repetir o ângulo com uma variação nova, não copiar o mesmo vídeo."},
-    {"id": 2, "pilar": "Fé", "gancho": "Há orações que a gente não faz por hábito. Faz por fé.", "formato": "Reel 20s, oração narrada + montagem da jornada (Exército, GNR, mesa de trading, comunidade MTM)", "cta": "Escreve AMÉM", "porque": "Áudio de oração da Bárbara Lourenço já preparado; fé é o motor de comentários da conta."},
-    {"id": 3, "pilar": "Trading prático numerado", "gancho": "3 coisas antes da tua 1.ª operação. A 3.ª é a que mais gente ignora.", "formato": "Reel 30s numerado (1, 2, 3 no ecrã), gráfico real, CTA: guarda", "cta": "Guarda este reel + Comenta SISTEMA", "porque": "Formato do Alves (melhor rácio do grupo) aplicado ao tema que já existe no reel 3 de 08/12."},
-    {"id": 4, "pilar": "Scanners MTM em ação", "gancho": "O scanner avisou antes do gráfico. Vê o que aconteceu a seguir.", "formato": "Reel 30–45s, ecrã do scanner + antes/depois do sinal, sem promessas de lucro", "cta": "Comenta SCANNER para veres como funciona", "porque": "Nenhum concorrente PT mostra a ferramenta a funcionar; é a demonstração de produto mais direta da MTM."},
-    {"id": 5, "pilar": "Humor", "gancho": "O erro de trader da semana: afastar o stop loss e chamar-lhe 'estratégia'.", "formato": "Reel 15s leve, 1x por semana, tom de brincadeira identificável", "cta": "Partilha com aquele amigo", "porque": "Humor tem ~10x os gostos dos reels técnicos na Trading Academy."},
-    {"id": 6, "pilar": "Disciplina / história pessoal", "gancho": "Aos 19 entrei no Exército. Trouxe de lá uma regra que uso todos os dias no trading.", "formato": "Reel 25s, foto/vídeo de arquivo + narração, regra escrita no ecrã", "cta": "Comenta DISCIPLINA", "porque": "História pessoal + disciplina é o território único do Ricardo; nenhum concorrente tem Exército/GNR."},
-    {"id": 7, "pilar": "Corretora / custos", "gancho": "Há um custo que pagas em todas as operações e quase ninguém vê.", "formato": "Reel 30s, 3 perguntas antes de abrir conta, ecrã com os números", "cta": "Comenta CORRETORA para receberes o guia", "porque": "Tema recorrente nos reels de 08/12 com 85–130 Views — precisa de gancho mais forte e de CTA de funil, não só de informação."},
-    {"id": 8, "pilar": "Mindset / manifestação", "gancho": "O que tu pensas, tu manifestas. E a ciência explica porquê.", "formato": "Reel 20s, 3 frases ritmadas no ecrã + montagem de viagens, instrumental energético", "cta": "Guarda para reveres amanhã de manhã", "porque": "2.º melhor reel da conta (19 416 Views, 8s de visualização média, save rate 1.2%)."},
-    {"id": 9, "pilar": "Prova social", "gancho": "4 000 alunos? Não. Isto é o que os scanners da MTM fizeram esta semana.", "formato": "Reel 30s com números reais da semana (sinais, alertas, win rate 76% dos Alertas MTM)", "cta": "Comenta SISTEMA para começares grátis", "porque": "Concorrentes usam números em quase todos os ganchos; o Ricardo raramente o faz."},
-    {"id": 10, "pilar": "Família / rua à noite", "gancho": "Quem nunca teve problemas em casa não entende por que a rua à noite parece um paraíso.", "formato": "Reel 20s, imagem de rua à noite, música de piano, texto lento", "cta": "Envia a quem precisa de ouvir isto", "porque": "3.º melhor reel (12 969 Views) e menor skip do top 5 — dor identificável retém."},
-    {"id": 11, "pilar": "Rotina", "gancho": "Ninguém filma os dias aborrecidos. São esses que mudam tudo.", "formato": "Reel 20s, rotina real (treino, mesa, estudo), sem filtros", "cta": "Guarda para quando a motivação faltar", "porque": "Tema dos reels de 08/12; 'dias aborrecidos' é frase da casa e já foi usada no ciclo de retribuição."},
-    {"id": 12, "pilar": "Pergunta / comunidade", "gancho": "Quanto arriscas em cada operação? Se não sabes responder na hora, este reel é para ti.", "formato": "Reel 25s, pergunta + resposta prática em 3 passos", "cta": "Responde nos comentários com o teu número", "porque": "Perguntas diretas geram comentários; o reel de 10 dez com este gancho ainda não tinha métricas — é o teste mais recente a acompanhar."}
+    {
+      "id": 1,
+      "pilar": "Fim de ano / família",
+      "gancho": "Este é o último fim de ano apertado. O próximo, vamos rir disto juntos.",
+      "formato": "Reel 20s, texto no vídeo + áudio trending, CTA: envia ao parceiro E comenta SISTEMA",
+      "cta": "Comenta SISTEMA no post fixado",
+      "porque": "É a fórmula do reel de 170 mil Views — repetir o ângulo com uma variação nova, não copiar o mesmo vídeo."
+    },
+    {
+      "id": 2,
+      "pilar": "Fé",
+      "gancho": "Há orações que a gente não faz por hábito. Faz por fé.",
+      "formato": "Reel 20s, oração narrada + montagem da jornada (Exército, GNR, mesa de trading, comunidade MTM)",
+      "cta": "Escreve AMÉM",
+      "porque": "Áudio de oração da Bárbara Lourenço já preparado; fé é o motor de comentários da conta."
+    },
+    {
+      "id": 3,
+      "pilar": "Trading prático numerado",
+      "gancho": "3 coisas antes da tua 1.ª operação. A 3.ª é a que mais gente ignora.",
+      "formato": "Reel 30s numerado (1, 2, 3 no ecrã), gráfico real, CTA: guarda",
+      "cta": "Guarda este reel + Comenta SISTEMA",
+      "porque": "Formato do Alves (melhor rácio do grupo) aplicado ao tema que já existe no reel 3 de 08/12."
+    },
+    {
+      "id": 4,
+      "pilar": "Scanners MTM em ação",
+      "gancho": "O scanner avisou antes do gráfico. Vê o que aconteceu a seguir.",
+      "formato": "Reel 30–45s, ecrã do scanner + antes/depois do sinal, sem promessas de lucro",
+      "cta": "Comenta SCANNER para veres como funciona",
+      "porque": "Nenhum concorrente PT mostra a ferramenta a funcionar; é a demonstração de produto mais direta da MTM."
+    },
+    {
+      "id": 5,
+      "pilar": "Humor",
+      "gancho": "O erro de trader da semana: afastar o stop loss e chamar-lhe 'estratégia'.",
+      "formato": "Reel 15s leve, 1x por semana, tom de brincadeira identificável",
+      "cta": "Partilha com aquele amigo",
+      "porque": "Humor tem ~10x os gostos dos reels técnicos na Trading Academy."
+    },
+    {
+      "id": 6,
+      "pilar": "Disciplina / história pessoal",
+      "gancho": "Aos 19 entrei no Exército. Trouxe de lá uma regra que uso todos os dias no trading.",
+      "formato": "Reel 25s, foto/vídeo de arquivo + narração, regra escrita no ecrã",
+      "cta": "Comenta DISCIPLINA",
+      "porque": "História pessoal + disciplina é o território único do Ricardo; nenhum concorrente tem Exército/GNR."
+    },
+    {
+      "id": 7,
+      "pilar": "Corretora / custos",
+      "gancho": "Há um custo que pagas em todas as operações e quase ninguém vê.",
+      "formato": "Reel 30s, 3 perguntas antes de abrir conta, ecrã com os números",
+      "cta": "Comenta CORRETORA para receberes o guia",
+      "porque": "Tema recorrente nos reels de 08/12 com 85–130 Views — precisa de gancho mais forte e de CTA de funil, não só de informação."
+    },
+    {
+      "id": 8,
+      "pilar": "Mindset / manifestação",
+      "gancho": "O que tu pensas, tu manifestas. E a ciência explica porquê.",
+      "formato": "Reel 20s, 3 frases ritmadas no ecrã + montagem de viagens, instrumental energético",
+      "cta": "Guarda para reveres amanhã de manhã",
+      "porque": "2.º melhor reel da conta (19 416 Views, 8s de visualização média, save rate 1.2%)."
+    },
+    {
+      "id": 9,
+      "pilar": "Prova social",
+      "gancho": "4 000 alunos? Não. Isto é o que os scanners da MTM fizeram esta semana.",
+      "formato": "Reel 30s com números reais da semana (sinais, alertas, win rate 76% dos Alertas MTM)",
+      "cta": "Comenta SISTEMA para começares grátis",
+      "porque": "Concorrentes usam números em quase todos os ganchos; o Ricardo raramente o faz."
+    },
+    {
+      "id": 10,
+      "pilar": "Família / rua à noite",
+      "gancho": "Quem nunca teve problemas em casa não entende por que a rua à noite parece um paraíso.",
+      "formato": "Reel 20s, imagem de rua à noite, música de piano, texto lento",
+      "cta": "Envia a quem precisa de ouvir isto",
+      "porque": "3.º melhor reel (12 969 Views) e menor skip do top 5 — dor identificável retém."
+    },
+    {
+      "id": 11,
+      "pilar": "Rotina",
+      "gancho": "Ninguém filma os dias aborrecidos. São esses que mudam tudo.",
+      "formato": "Reel 20s, rotina real (treino, mesa, estudo), sem filtros",
+      "cta": "Guarda para quando a motivação faltar",
+      "porque": "Tema dos reels de 08/12; 'dias aborrecidos' é frase da casa e já foi usada no ciclo de retribuição."
+    },
+    {
+      "id": 12,
+      "pilar": "Pergunta / comunidade",
+      "gancho": "Quanto arriscas em cada operação? Se não sabes responder na hora, este reel é para ti.",
+      "formato": "Reel 25s, pergunta + resposta prática em 3 passos",
+      "cta": "Responde nos comentários com o teu número",
+      "porque": "Perguntas diretas geram comentários; o reel de 10 dez com este gancho ainda não tinha métricas — é o teste mais recente a acompanhar."
+    }
   ],
   "especificacao_edicao_motor_mtm": {
     "nota": "Instruções para o motor de conteúdo da MTM (Videocliper / agente Claude) editar os reels para ficarem o mais próximo possível do que é pedido aqui. Cada reel deve passar por esta checklist antes de publicar.",
@@ -453,24 +831,88 @@
   },
   "ganchos_capa": {
     "nota": "Texto para a capa do reel: máximo 6 palavras, legível no feed. Agrupados por pilar. Variar o gancho mesmo com o mesmo CTA (a repetição sem variedade esgota o alcance — ver @magali.filipe).",
-    "fim_de_ano_dinheiro": ["O ÚLTIMO FIM DE ANO APERTADO", "DAQUI A UM ANO, ONDE VAIS ESTAR?", "O TEU SUBSÍDIO JÁ TEM DONO?", "DEZEMBRO NÃO PERDOA. PREPARA-TE.", "O QUE MUDOU MESMO ESTE ANO?"],
-    "fe_mindset": ["ESCREVE AMÉM", "DEUS JÁ ESTÁ A TRABALHAR", "O QUE TU PENSAS, TU MANIFESTAS", "A FÉ NÃO É HÁBITO. É DECISÃO.", "SÓ PRECISAS DE MAIS UMA TENTATIVA"],
-    "familia": ["MANDA ISTO AO TEU PARCEIRO", "QUEM NUNCA TEVE PROBLEMAS EM CASA...", "A RUA À NOITE PARECE UM PARAÍSO", "NINGUÉM TE VEM BUSCAR"],
-    "disciplina_historia": ["AOS 19, NO EXÉRCITO, APRENDI ISTO", "NINGUÉM FILMA OS DIAS ABORRECIDOS", "14 ANOS NA GNR. UMA REGRA.", "A DISCIPLINA VENCE A MOTIVAÇÃO"],
-    "trading_pratico": ["3 COISAS ANTES DA 1.ª OPERAÇÃO", "O CUSTO QUE NÃO VÊS NA CORRETORA", "QUANTO ARRISCAS EM CADA OPERAÇÃO?", "O SCANNER AVISOU ANTES DO GRÁFICO", "3 PERGUNTAS À CORRETORA"],
-    "humor": ["O ERRO DE TRADER DA SEMANA", "AFASTOU O STOP. CHAMOU-LHE ESTRATÉGIA.", "PARA O ANO É QUE É... OUTRA VEZ"]
+    "fim_de_ano_dinheiro": [
+      "O ÚLTIMO FIM DE ANO APERTADO",
+      "DAQUI A UM ANO, ONDE VAIS ESTAR?",
+      "O TEU SUBSÍDIO JÁ TEM DONO?",
+      "DEZEMBRO NÃO PERDOA. PREPARA-TE.",
+      "O QUE MUDOU MESMO ESTE ANO?"
+    ],
+    "fe_mindset": [
+      "ESCREVE AMÉM",
+      "DEUS JÁ ESTÁ A TRABALHAR",
+      "O QUE TU PENSAS, TU MANIFESTAS",
+      "A FÉ NÃO É HÁBITO. É DECISÃO.",
+      "SÓ PRECISAS DE MAIS UMA TENTATIVA"
+    ],
+    "familia": [
+      "MANDA ISTO AO TEU PARCEIRO",
+      "QUEM NUNCA TEVE PROBLEMAS EM CASA...",
+      "A RUA À NOITE PARECE UM PARAÍSO",
+      "NINGUÉM TE VEM BUSCAR"
+    ],
+    "disciplina_historia": [
+      "AOS 19, NO EXÉRCITO, APRENDI ISTO",
+      "NINGUÉM FILMA OS DIAS ABORRECIDOS",
+      "14 ANOS NA GNR. UMA REGRA.",
+      "A DISCIPLINA VENCE A MOTIVAÇÃO"
+    ],
+    "trading_pratico": [
+      "3 COISAS ANTES DA 1.ª OPERAÇÃO",
+      "O CUSTO QUE NÃO VÊS NA CORRETORA",
+      "QUANTO ARRISCAS EM CADA OPERAÇÃO?",
+      "O SCANNER AVISOU ANTES DO GRÁFICO",
+      "3 PERGUNTAS À CORRETORA"
+    ],
+    "humor": [
+      "O ERRO DE TRADER DA SEMANA",
+      "AFASTOU O STOP. CHAMOU-LHE ESTRATÉGIA.",
+      "PARA O ANO É QUE É... OUTRA VEZ"
+    ]
   },
   "temas": {
     "nota": "Pilares de conteúdo com cadência semanal sugerida. Um só tema por reel. Um só CTA por reel.",
     "pilares": [
-      {"nome": "Fim de ano / dinheiro / família", "peso": "2x por semana", "exemplo": "Último fim de ano apertado; subsídio de Natal; daqui a um ano onde vais estar"},
-      {"nome": "Fé / mindset", "peso": "2x por semana", "exemplo": "Escreve AMÉM; o que tu pensas tu manifestas; Deus envia clientes"},
-      {"nome": "Disciplina / história pessoal", "peso": "2x por semana", "exemplo": "Exército aos 19; 14 anos na GNR; dias aborrecidos; regra escrita"},
-      {"nome": "Trading prático numerado", "peso": "2x por semana", "exemplo": "3 coisas antes da 1.ª operação; 3 perguntas à corretora; quanto arriscas por operação"},
-      {"nome": "Scanners MTM em ação", "peso": "2x por semana", "exemplo": "O scanner avisou antes do gráfico; antes/depois do sinal"},
-      {"nome": "Corretora / custos", "peso": "1x por semana", "exemplo": "O custo que não vês; escolher corretora à pressa sai caro"},
-      {"nome": "Humor (erro de trader)", "peso": "1x por semana", "exemplo": "O erro de trader da semana; afastar o stop loss"},
-      {"nome": "Prova social / comunidade", "peso": "1x por semana", "exemplo": "Números reais da semana; alunos; lives e academias"}
+      {
+        "nome": "Fim de ano / dinheiro / família",
+        "peso": "2x por semana",
+        "exemplo": "Último fim de ano apertado; subsídio de Natal; daqui a um ano onde vais estar"
+      },
+      {
+        "nome": "Fé / mindset",
+        "peso": "2x por semana",
+        "exemplo": "Escreve AMÉM; o que tu pensas tu manifestas; Deus envia clientes"
+      },
+      {
+        "nome": "Disciplina / história pessoal",
+        "peso": "2x por semana",
+        "exemplo": "Exército aos 19; 14 anos na GNR; dias aborrecidos; regra escrita"
+      },
+      {
+        "nome": "Trading prático numerado",
+        "peso": "2x por semana",
+        "exemplo": "3 coisas antes da 1.ª operação; 3 perguntas à corretora; quanto arriscas por operação"
+      },
+      {
+        "nome": "Scanners MTM em ação",
+        "peso": "2x por semana",
+        "exemplo": "O scanner avisou antes do gráfico; antes/depois do sinal"
+      },
+      {
+        "nome": "Corretora / custos",
+        "peso": "1x por semana",
+        "exemplo": "O custo que não vês; escolher corretora à pressa sai caro"
+      },
+      {
+        "nome": "Humor (erro de trader)",
+        "peso": "1x por semana",
+        "exemplo": "O erro de trader da semana; afastar o stop loss"
+      },
+      {
+        "nome": "Prova social / comunidade",
+        "peso": "1x por semana",
+        "exemplo": "Números reais da semana; alunos; lives e academias"
+      }
     ]
   },
   "plano_1M_visualizacoes": {
@@ -487,10 +929,22 @@
       "Reels em modo teste para ganchos novos — o viral nasceu em modo teste."
     ],
     "marcos": [
-      {"semana": 1, "meta": "Cadência fixa 12:00, 1–2/dia, zero duplicados; SISTEMA em todos os reels; média de 5 000 Views/reel."},
-      {"semana": 2, "meta": "Primeiro reel acima de 50 000 Views com a fórmula do viral; skip rate abaixo de 42%."},
-      {"semana": 3, "meta": "Scanner em ação publicado 2x; humor 1x; 500 000 Views acumuladas em 28 dias."},
-      {"semana": 4, "meta": "1 000 000 Views em 28 dias; Net followers positivo pela primeira vez no período; Bio link taps acima de 50 em 28 dias."}
+      {
+        "semana": 1,
+        "meta": "Cadência fixa 12:00, 1–2/dia, zero duplicados; SISTEMA em todos os reels; média de 5 000 Views/reel."
+      },
+      {
+        "semana": 2,
+        "meta": "Primeiro reel acima de 50 000 Views com a fórmula do viral; skip rate abaixo de 42%."
+      },
+      {
+        "semana": 3,
+        "meta": "Scanner em ação publicado 2x; humor 1x; 500 000 Views acumuladas em 28 dias."
+      },
+      {
+        "semana": 4,
+        "meta": "1 000 000 Views em 28 dias; Net followers positivo pela primeira vez no período; Bio link taps acima de 50 em 28 dias."
+      }
     ],
     "kpis_semanais": [
       "Views por reel (média e mediana — a mediana é que mostra se a base subiu).",
@@ -509,5 +963,49 @@
     "Discrepância de contagem: 138 publicações no perfil vs 188 post_ids únicos em 28 dias.",
     "Vendas vindas do Instagram não são mensuráveis só com dados do Instagram — cruzar com beacons.ai/ricardogarciapt, morethanmoney.pt e contagem manual de comentários SISTEMA.",
     "Views de concorrentes indisponíveis — comparações de alcance usam gostos como proxy."
-  ]
+  ],
+  "clientes_portugueses": {
+    "objetivo": "Trazer mais clientes portugueses — não só alcance.",
+    "o_problema": "O conteúdo que viraliza chega ao Brasil: 89.4% das Views do reel viral são do Brasil e só 5.5% de Portugal. Os seguidores são 56.4% Índia e só 12.3% Portugal. Alcance brasileiro não é cliente português. O funil atual (SISTEMA + agendamento) não tem nenhuma versão pensada para Portugal.",
+    "estrategia_duas_vias": {
+      "via_1_alcance": "Reels de alcance em português do Brasil (família, fé, fim de ano) — trazem Views e seguidores. Não se espera que tragam clientes portugueses.",
+      "via_2_conversao_pt": "Reels de conversão em português europeu, com referências portuguesas, publicados às 12:00–13:00 Lisboa, com CTA para o agendamento ou SISTEMA. É esta via que traz clientes portugueses. Cadência mínima: 3 por semana."
+    },
+    "temas_portugueses": [
+      "Salário mínimo sobe. E tu? — o custo de vida em Portugal e o que muda com um sistema.",
+      "Euribor e prestação da casa — quanto custa não ter um plano.",
+      "IRS, subsídio de Natal e 13.º mês — onde vai o dinheiro.",
+      "Ficar em Portugal vs emigrar — construir cá sem depender só do salário.",
+      "Trading em Portugal: corretora regulada, impostos, o que é preciso para começar.",
+      "Exército e GNR — a disciplina que trouxe de lá, em português de Portugal.",
+      "Eventos presenciais em Lisboa/Cascais — workshops gratuitos como os da concorrência (AIR), mas com a comunidade MTM."
+    ],
+    "ganchos_pt": [
+      "O SALÁRIO MÍNIMO SOBE. E TU?",
+      "A EURIBOR MEXEU. E A TUA PRESTAÇÃO?",
+      "EM PORTUGAL, QUEM NÃO TEM SISTEMA FICA PARA TRÁS",
+      "APRENDI TRADING SEM SAIR DE PORTUGAL",
+      "QUERES APRENDER TRADING EM PORTUGUÊS DE PORTUGAL?",
+      "MARCA 20 MINUTOS COMIGO — APRESENTAÇÃO EM LISBOA"
+    ],
+    "voz_e_lingua": "Nos reels de conversão PT, narração em português europeu, com sotaque e expressões de Portugal. Na narração de IA, escrever o guião em pt-PT e rever a pronúncia de palavras como Euribor (euríbor), IRS (iérre-ésse), subsídio e nomes de cidades portuguesas.",
+    "prova_local": [
+      "Testemunhos de alunos portugueses (nome + cidade) nos reels e nos carrosséis.",
+      "Workshops presenciais gratuitos em Lisboa/Cascais — a AIR fá-lo e é o único concorrente PT com eventos regulares.",
+      "Lives em pt-PT com a comunidade portuguesa (a audiência de lives é diferente da dos reels virais).",
+      "Mostrar a equipa e os educadores portugueses (Ruben Pereira, Luis Pinto, Liliana Salgueiro)."
+    ],
+    "funil_pt": [
+      "CTA dos reels PT: 'Marca 20 minutos comigo aqui: morethanmoney.pt/agendar' — nunca só 'comenta SISTEMA' nos reels de conversão.",
+      "SISTEMA continua para o plano grátis, mas com follow-up em pt-PT e proposta de apresentação.",
+      "Responder a comentários e DMs portugueses em pt-PT, em menos de 24h.",
+      "Medir à parte: seguidores portugueses novos, visitas ao perfil de Portugal, agendamentos vindos do Instagram, presenças em eventos."
+    ],
+    "metricas_pt": [
+      "Seguidores de Portugal (hoje 12.3% — meta: subir 1 ponto percentual por mês).",
+      "Agendamentos via morethanmoney.pt/agendar com origem Instagram.",
+      "Comentários SISTEMA em pt-PT por semana.",
+      "Inscrições em workshops/lives em Portugal."
+    ]
+  }
 }
