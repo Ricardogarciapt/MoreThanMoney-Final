@@ -308,24 +308,32 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
   // Scanner/Web trader, barra da conta, avisos) e MENOS a barra de baixo. O antigo
   // «100dvh − 200 px» passava do fundo no iPhone: o fim da gaveta (histórico, posições) ficava
   // abaixo da dobra e o scroll de dentro parecia acabar antes do fim.
-  const marcaTrader = useRef<HTMLDivElement>(null)
+  const marcaEl = useRef<HTMLDivElement | null>(null)
   const [alturaEmbutido, setAlturaEmbutido] = useState<string>("calc(100dvh - 200px)")
+  const medirEmbutido = useCallback(() => {
+    if (contexto === "app") return
+    const el = marcaEl.current
+    if (!el) return
+    const topo = el.getBoundingClientRect().top + window.scrollY
+    const barra = document.getElementById("app-mobile-bottom-tabs")
+    const emBaixo = barra && getComputedStyle(barra).display !== "none" ? barra.offsetHeight : 0
+    setAlturaEmbutido(`calc(100dvh - ${Math.round(topo + emBaixo + 8)}px - var(--mtm-fundo-livre, 0px))`)
+  }, [contexto])
+  // A marca só existe depois de as contas chegarem: mede-se quando ela entra no DOM (ref de função)
+  // e outra vez quando o ecrã, o cabeçalho ou a barra de baixo mudam de tamanho.
+  const marcaTrader = useCallback((el: HTMLDivElement | null) => {
+    marcaEl.current = el
+    if (el) { medirEmbutido(); setTimeout(medirEmbutido, 400); setTimeout(medirEmbutido, 1500) }
+  }, [medirEmbutido])
   useEffect(() => {
     if (contexto === "app") return
-    const medir = () => {
-      const el = marcaTrader.current
-      if (!el) return
-      const topo = el.getBoundingClientRect().top + window.scrollY
-      const barra = document.getElementById("app-mobile-bottom-tabs")
-      const emBaixo = barra && getComputedStyle(barra).display !== "none" ? barra.offsetHeight : 0
-      setAlturaEmbutido(`calc(100dvh - ${Math.round(topo + emBaixo + 8)}px - var(--mtm-fundo-livre, 0px))`)
-    }
-    medir()
-    const ro = new ResizeObserver(medir)
-    ro.observe(document.body)
-    window.addEventListener("resize", medir)
-    return () => { ro.disconnect(); window.removeEventListener("resize", medir) }
-  }, [contexto])
+    const ro = new ResizeObserver(() => medirEmbutido())
+    ro.observe(document.documentElement)
+    const barra = document.getElementById("app-mobile-bottom-tabs")
+    if (barra) ro.observe(barra)
+    window.addEventListener("resize", medirEmbutido)
+    return () => { ro.disconnect(); window.removeEventListener("resize", medirEmbutido) }
+  }, [contexto, medirEmbutido])
   if (contas == null) return <Girar />
 
   const semContas = todas.length === 0
