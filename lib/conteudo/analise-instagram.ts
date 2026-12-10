@@ -6,7 +6,7 @@
  *
  * O que FICA DE FORA de propósito (são decisões do Ricardo, pedidas por cartão a 10/12):
  *  · cadência 1–2 reels/dia e hora fixa 12–13h (ele escolheu manter 5/dia a 10/12);
- *  · narração e texto em português do Brasil (a regra da casa é PT-PT com a voz clone);
+ *  · narração e texto em português do Brasil: o Ricardo DECIDIU a 10/12 «PT-PT focado em Portugal» (bloco ricardo);
  *  · palavra em destaque a ouro e capa nova (o estilo de capa em vigor é Anton branco/ciano + faixa azul);
  *  · bio curta e link beacons.ai;
  *  · números de prova social sem origem confirmada («win rate 76 %», «4 000 alunos»).
@@ -72,6 +72,7 @@ function blocoRicardo(): string {
   const pilares = analise.temas.pilares.map((p) => `${p.nome} (${p.peso})`).join(' · ')
   return [
     'PERFIL @ricardogarciapt — FUNIL E PILARES (análise IG 10/12):',
+    '· PÚBLICO-ALVO: Portugal (decisão do Ricardo, 10/12). Tudo em PT-PT, com a realidade portuguesa nos ganchos: subsídio de Natal, IRS, ordenado mínimo, renda da casa, recibos verdes, Lisboa e Porto, valores em euros. O alcance do Brasil não é o objectivo: queremos clientes portugueses.',
     '· SISTEMA em TODOS os reels: o fecho de cada reel leva «Comenta SISTEMA no post fixado e recebes o plano grátis», com ganchos variados. Num reel de envio, dois passos: «envia ao teu parceiro E comenta SISTEMA».',
     `· Pedidos por objectivo: partilhas «${c.follows_e_partilhas}»; comentários «${c.comentarios}»; guardados «${c.guardados}»; funil «${c.funil}»; chamadas «${c.chamadas}». Um só por reel.`,
     `· Pilares (um tema por reel): ${pilares}.`,

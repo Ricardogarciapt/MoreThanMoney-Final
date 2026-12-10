@@ -132,5 +132,5 @@ medidas + retenção em todas as marcas; funil SISTEMA, pilares e capas só no @
 lido por `lib/voz` e pelos motores Python/Node. Guião para voz: frases até 12 palavras, sem parênteses nem
 travessões, números e símbolos por extenso, máx. 60 palavras em 20 s e 120 em 45 s.
 
-**Fica como está até o Ricardo decidir (cartão de 10/12):** cadência (5/dia), PT-PT (não PT-BR), estilo de capa
+**Decidido pelo Ricardo (10/12): PT-PT focado em Portugal**, 5 reels/dia sem duplicados, ganchos com a realidade portuguesa (subsídio, IRS, ordenado, renda, euros). Mantêm-se: estilo de capa
 (Anton branco/ciano + faixa azul, sem ouro nas legendas), bio/links atuais, números de prova social sem origem.
