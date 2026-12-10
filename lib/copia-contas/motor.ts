@@ -19,6 +19,7 @@ import {
 } from './calculo'
 import { modoEfectivo, type Interruptores } from './regras'
 import { digitosSeguros, reancorar } from '../mestres/pips'
+import { acharPorImpressao, type CopiaPorConfirmar } from './impressao'
 import type { AcaoDestino, ContextoDestino, CopiaPosicao, Direcao, EventoCopia, ResultadoEvento, RotaCopia } from './tipos'
 
 export interface PosicaoDestinoLida {
@@ -27,6 +28,8 @@ export interface PosicaoDestinoLida {
   direcao: Direcao
   volume: number
   clientId?: string | null
+  /** hora de abertura na corretora (ISO) — para achar a cópia sem clientId (contas sem comentário) */
+  abertaEm?: string | null
 }
 
 export interface EscritorDestino {
@@ -48,6 +51,12 @@ export interface LojaCopia {
   abertasNaRota(rotaId: string): Promise<number>
   /** saldo/equity da conta de origem (proporcional_saldo) */
   saldoOrigem(rota: RotaCopia): Promise<number | null>
+  /**
+   * Cópias da MESMA conta de destino (todas as rotas): posições já ligadas e cópias ainda `enviando`.
+   * Sem isto não se procura pela impressão (só pelo clientId), para nunca reclamar a posição de outra
+   * cópia nem um trade manual do cliente.
+   */
+  vizinhasNoDestino?(rota: RotaCopia): Promise<{ reclamadas: string[]; pendentes: CopiaPorConfirmar[] }>
 }
 
 export interface OpcoesMotor {
@@ -338,6 +347,17 @@ async function recuperarEnvio(
   if (achada) {
     await loja.atualizarCopia(copia.id, { estado: 'aberta', destino_posicao_id: achada.id, destino_simbolo: achada.symbol })
     return { resultado: 'ok', acaoPretendida: nada('envio confirmado após reinício'), acaoReal: { positionId: achada.id }, modo: 'live' }
+  }
+  // 10/12: contas sem comentário nunca devolvem o clientId. Procura-se pela impressão (símbolo, direção,
+  // volume, hora) entre as posições que nenhuma outra cópia da conta reclamou. Ver impressao.ts.
+  const viz = loja.vizinhasNoDestino ? await loja.vizinhasNoDestino(rota).catch(() => null) : null
+  if (viz) {
+    const id = acharPorImpressao({ alvo: copia, pendentes: viz.pendentes, posicoes, reclamadas: new Set(viz.reclamadas) })
+    const pos = id ? posicoes.find((x) => x.id === id) : undefined
+    if (pos) {
+      await loja.atualizarCopia(copia.id, { estado: 'aberta', destino_posicao_id: pos.id, destino_simbolo: pos.symbol, erro: 'envio confirmado pela impressão (conta sem comentário, sem clientId)' })
+      return { resultado: 'ok', acaoPretendida: nada('envio confirmado pela impressão'), acaoReal: { positionId: pos.id }, modo: 'live' }
+    }
   }
   const enviado = copia.enviado_em
   const passou = enviado ? agora - Date.parse(enviado) : Infinity

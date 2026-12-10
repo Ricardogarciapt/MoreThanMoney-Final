@@ -79,6 +79,33 @@ assert.deepEqual(v.correcoes.map((x) => [x.copiaId, x.estado, x.destino_posicao_
   ['e', 'aberta', '20'],
 ])
 
+// ── vigia sem clientId (10/12, André: conta sem comentário) ──
+{
+  const base = { client_id: 'MTMC_x', destino_simbolo: 'XAUUSD.s', direcao: 'sell', volume_destino_abertura: '0.01', estado: 'erro', destino_posicao_id: null }
+  const v2 = vigiarCopias({
+    copias: [
+      { id: 'b', origem_posicao_id: 'MB', enviado_em: '2026-12-10T13:30:59.887Z', ...base },
+      { id: 'a', origem_posicao_id: 'MA', enviado_em: '2026-12-10T13:30:37.843Z', ...base },
+      { id: 'c', origem_posicao_id: 'MC', enviado_em: '2026-12-10T13:30:59.960Z', ...base },
+    ],
+    abertasNoDestino: [
+      { id: '901', clientId: null, symbol: 'XAUUSD.s', direcao: 'POSITION_TYPE_SELL', volume: 0.01, abertaEm: '2026-12-10T13:30:41Z' },
+      { id: '903', clientId: null, symbol: 'XAUUSD.s', direcao: 'POSITION_TYPE_SELL', volume: 0.01, abertaEm: '2026-12-10T13:31:03Z' },
+      { id: '777', clientId: null, symbol: 'XAUUSD.s', direcao: 'POSITION_TYPE_SELL', volume: 0.01, abertaEm: '2026-12-10T13:31:01Z' }, // já ligada
+    ],
+    deals: [
+      { positionId: '902', entryType: 'DEAL_ENTRY_IN', symbol: 'XAUUSD.s', type: 'DEAL_TYPE_SELL', volume: 0.01, time: '2026-12-10T13:31:02Z' },
+      { positionId: '902', entryType: 'DEAL_ENTRY_OUT', symbol: 'XAUUSD.s', type: 'DEAL_TYPE_BUY', volume: 0.01, time: '2026-12-10T14:05:00Z', price: 3800 },
+    ],
+    mestres: new Map([['MA', { estado: 'fechada', fechada_em: '2026-12-10T13:40:00Z' }], ['MC', { estado: 'aberta', fechada_em: null }]]),
+    agora: Date.parse('2026-12-10T14:30:00Z'),
+    reclamadas: ['777'],
+  })
+  const porId = Object.fromEntries(v2.correcoes.map((c) => [c.copiaId, [c.estado, c.destino_posicao_id]]))
+  assert.deepEqual(porId, { a: ['aberta', '901'], b: ['fechada', '902'], c: ['aberta', '903'] })
+  assert.deepEqual(v2.orfas.map((o) => o.positionId), ['901'])
+}
+
 // ── factos do auditor ──
 const fa = factosParaAuditor([
   { destino_chave: 'mt:a', simbolo: 'XAUUSD', pips_copia: 15, pips_mestre: 26.2, pips_sombra_b: 22, custo_entrada_pips: 4.2, saiu_antes: true, motivo: 'sl', fechada_em: '2026-11-17T01:53:10Z' },

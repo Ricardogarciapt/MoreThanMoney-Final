@@ -393,6 +393,25 @@ const loja = (rota: RotaCopia): LojaCopia => ({
     }
     return saldoDaOrigem(rota.origem_ref)
   },
+  // 10/12: para achar pela impressão uma cópia sem clientId (contas sem comentário) — ver lib/copia-contas/impressao.ts.
+  async vizinhasNoDestino(r) {
+    const { data: rs, error: e1 } = await db.from('copia_rotas').select('id').eq('destino_chave', r.destino_chave)
+    if (e1) throw new Error(`rotas do destino: ${e1.message}`)
+    const ids = [...new Set([r.id, ...(rs ?? []).map((x) => String(x.id))])]
+    const { data, error } = await db.from('copia_posicoes')
+      .select('id, estado, destino_posicao_id, destino_simbolo, direcao, volume_destino_abertura, enviado_em')
+      .in('rota_id', ids)
+      .in('estado', ['aberta', 'enviando'])
+    if (error) throw new Error(`cópias do destino: ${error.message}`)
+    const linhas = data ?? []
+    return {
+      reclamadas: linhas.filter((c) => c.destino_posicao_id != null).map((c) => String(c.destino_posicao_id)),
+      pendentes: linhas.filter((c) => c.estado === 'enviando' && c.destino_posicao_id == null).map((c) => ({
+        id: String(c.id), destino_simbolo: c.destino_simbolo, direcao: c.direcao,
+        volume_destino_abertura: c.volume_destino_abertura == null ? null : Number(c.volume_destino_abertura), enviado_em: c.enviado_em,
+      })),
+    }
+  },
 })
 
 /** O próximo evento por processar da mesma posição é outra modificação? Então esta foi substituída. */

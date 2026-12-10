@@ -52,7 +52,7 @@ export async function lerResultadosDasCopias(db: Db, opcoes: { horas?: number; e
       .not('destino_posicao_id', 'is', null)
       .gte('created_at', new Date(desde.getTime() - 7 * 86400_000).toISOString())
     const { data: vivas } = await db.from('copia_posicoes')
-      .select('id, estado, destino_posicao_id, client_id, origem_posicao_id, destino_simbolo, direcao')
+      .select('id, estado, destino_posicao_id, client_id, origem_posicao_id, destino_simbolo, direcao, volume_destino_abertura, enviado_em')
       .in('rota_id', d.rotas.map((r) => r.id))
       .in('estado', ['aberta', 'erro'])
       .gte('created_at', new Date(desde.getTime() - 7 * 86400_000).toISOString())
@@ -83,7 +83,10 @@ export async function lerResultadosDasCopias(db: Db, opcoes: { horas?: number; e
           : { data: [] as Array<{ id: string; estado: string | null; fechada_em: string | null }> }
         const v = vigiarCopias({
           copias: vivas.map((c) => ({ ...c, destino_posicao_id: c.destino_posicao_id == null ? null : String(c.destino_posicao_id) })),
-          abertasNoDestino: (abertas as Array<{ id: unknown; clientId?: string | null }>).map((x) => ({ id: String(x.id), clientId: x.clientId ?? null })),
+          abertasNoDestino: (abertas as Array<{ id: unknown; clientId?: string | null; symbol?: string; type?: string; volume?: number; time?: string }>).map((x) => ({
+            id: String(x.id), clientId: x.clientId ?? null, symbol: x.symbol ?? null, direcao: x.type ?? null, volume: x.volume ?? null, abertaEm: x.time ?? null,
+          })),
+          reclamadas: (copias ?? []).map((c) => String(c.destino_posicao_id)),
           deals,
           mestres: new Map((ms ?? []).map((m) => [String(m.id), { estado: m.estado ?? null, fechada_em: m.fechada_em ?? null }])),
           agora: ate.getTime(),
