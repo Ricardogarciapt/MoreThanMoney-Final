@@ -304,6 +304,28 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
 
   const atual = todas.find((t) => t.id === ativa)
 
+  // Embutido na app-mobile: a altura certa é o ecrã MENOS o que está por cima do trader (cabeçalho,
+  // Scanner/Web trader, barra da conta, avisos) e MENOS a barra de baixo. O antigo
+  // «100dvh − 200 px» passava do fundo no iPhone: o fim da gaveta (histórico, posições) ficava
+  // abaixo da dobra e o scroll de dentro parecia acabar antes do fim.
+  const marcaTrader = useRef<HTMLDivElement>(null)
+  const [alturaEmbutido, setAlturaEmbutido] = useState<string>("calc(100dvh - 200px)")
+  useEffect(() => {
+    if (contexto === "app") return
+    const medir = () => {
+      const el = marcaTrader.current
+      if (!el) return
+      const topo = el.getBoundingClientRect().top + window.scrollY
+      const barra = document.getElementById("app-mobile-bottom-tabs")
+      const emBaixo = barra && getComputedStyle(barra).display !== "none" ? barra.offsetHeight : 0
+      setAlturaEmbutido(`calc(100dvh - ${Math.round(topo + emBaixo + 8)}px - var(--mtm-fundo-livre, 0px))`)
+    }
+    medir()
+    const ro = new ResizeObserver(medir)
+    ro.observe(document.body)
+    window.addEventListener("resize", medir)
+    return () => { ro.disconnect(); window.removeEventListener("resize", medir) }
+  }, [contexto])
   if (contas == null) return <Girar />
 
   const semContas = todas.length === 0
@@ -323,28 +345,6 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
   // 18 px no tablet/secretária (sem a linha do aviso) e cortava quando aparecia um erro.
   // Embutido na app-mobile há a navegação dela à volta.
   const app = contexto === "app"
-  // Embutido na app-mobile: a altura certa é o ecrã MENOS o que está por cima do trader (cabeçalho,
-  // Scanner/Web trader, barra da conta, avisos) e MENOS a barra de baixo. O antigo
-  // «100dvh − 200 px» passava do fundo no iPhone: o fim da gaveta (histórico, posições) ficava
-  // abaixo da dobra e o scroll de dentro parecia acabar antes do fim.
-  const marcaTrader = useRef<HTMLDivElement>(null)
-  const [alturaEmbutido, setAlturaEmbutido] = useState<string>("calc(100dvh - 200px)")
-  useEffect(() => {
-    if (app) return
-    const medir = () => {
-      const el = marcaTrader.current
-      if (!el) return
-      const topo = el.getBoundingClientRect().top + window.scrollY
-      const barra = document.getElementById("app-mobile-bottom-tabs")
-      const emBaixo = barra && getComputedStyle(barra).display !== "none" ? barra.offsetHeight : 0
-      setAlturaEmbutido(`calc(100dvh - ${Math.round(topo + emBaixo + 8)}px - var(--mtm-fundo-livre, 0px))`)
-    }
-    medir()
-    const ro = new ResizeObserver(medir)
-    ro.observe(document.body)
-    window.addEventListener("resize", medir)
-    return () => { ro.disconnect(); window.removeEventListener("resize", medir) }
-  }, [app])
   const altura = app ? "100%" : alturaEmbutido
 
   return (
