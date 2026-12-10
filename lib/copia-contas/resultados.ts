@@ -13,6 +13,7 @@
  * fora — o número é um teto honesto, não uma promessa.
  */
 import { pipDe } from '../mestres/pips'
+import { acharPorImpressao, type PosicaoImpressao } from './impressao'
 
 export type Direcao = 'buy' | 'sell'
 
@@ -184,6 +185,8 @@ export interface CopiaViva {
   origem_posicao_id: string | null
   destino_simbolo?: string | null
   direcao?: string | null
+  volume_destino_abertura?: number | string | null
+  enviado_em?: string | null
 }
 
 export interface MestreLida { estado: string | null; fechada_em: string | null }
@@ -197,11 +200,13 @@ export interface VigiaCopias {
 
 export function vigiarCopias(p: {
   copias: CopiaViva[]
-  abertasNoDestino: Array<{ id: string; clientId: string | null }>
+  abertasNoDestino: Array<{ id: string; clientId: string | null; symbol?: string | null; direcao?: string | null; volume?: number | null; abertaEm?: string | null }>
   deals: DealMt[]
   mestres: Map<string, MestreLida>
   agora: number
   toleranciaMs?: number
+  /** ids de posição já ligados a cópias desta conta (para a procura pela impressão, sem clientId) */
+  reclamadas?: string[]
 }): VigiaCopias {
   const tol = p.toleranciaMs ?? 5 * 60_000
   const abertas = new Set(p.abertasNoDestino.map((x) => String(x.id)))
@@ -218,6 +223,20 @@ export function vigiarCopias(p: {
       out.orfas.push({ copiaId: c.id, positionId, simbolo: c.destino_simbolo ?? null, direcao: c.direcao ?? null, mestreFechadaEm: String(m!.fechada_em) })
     }
   }
+
+  // 10/12: contas sem comentário não devolvem o clientId → procura pela impressão (impressao.ts).
+  const reclamadas = new Set<string>([...(p.reclamadas ?? []), ...p.copias.filter((c) => c.destino_posicao_id).map((c) => String(c.destino_posicao_id))])
+  const semPosicao = p.copias.filter((c) => c.estado === 'erro' && !c.destino_posicao_id)
+  const comoPendente = (c: CopiaViva) => ({ id: c.id, destino_simbolo: c.destino_simbolo, direcao: c.direcao, volume_destino_abertura: c.volume_destino_abertura, enviado_em: c.enviado_em })
+  const abertasImp: PosicaoImpressao[] = p.abertasNoDestino.map((x) => ({ id: String(x.id), symbol: x.symbol, direcao: x.direcao, volume: x.volume, abertaEm: x.abertaEm }))
+  const fechadasImp: PosicaoImpressao[] = p.deals
+    .filter((d) => d.entryType === 'DEAL_ENTRY_IN' && d.positionId)
+    .map((d) => ({ id: String(d.positionId), symbol: d.symbol, direcao: d.type, volume: d.volume, abertaEm: d.time == null ? null : new Date(d.time).toISOString() }))
+  const todasImp = [...abertasImp, ...fechadasImp.filter((x) => fechos.has(x.id) && !abertas.has(x.id))]
+    .filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i)
+  const resolvidas = new Set<string>()
+  const pelaImpressao = (c: CopiaViva, posicoes: PosicaoImpressao[]) =>
+    acharPorImpressao({ alvo: comoPendente(c), pendentes: semPosicao.filter((x) => !resolvidas.has(x.id)).map(comoPendente), posicoes, reclamadas })
 
   for (const c of p.copias) {
     if (c.estado === 'aberta' && c.destino_posicao_id) {
@@ -236,6 +255,20 @@ export function vigiarCopias(p: {
       const pos = posPorCliente.get(String(c.client_id))
       if (pos && fechos.has(pos)) {
         out.correcoes.push({ copiaId: c.id, estado: 'fechada', destino_posicao_id: pos, nota: 'ordem encheu e fechou antes da confirmação — encontrada no histórico pelo clientId' })
+        continue
+      }
+    }
+    if (c.estado === 'erro' && !c.destino_posicao_id && !out.correcoes.some((x) => x.copiaId === c.id)) {
+      // abertas e já fechadas juntas: a ordem do emparelhamento tem de ver todas as que encheram
+      const id = pelaImpressao(c, todasImp)
+      if (!id) continue
+      reclamadas.add(id)
+      resolvidas.add(c.id)
+      if (abertas.has(id)) {
+        out.correcoes.push({ copiaId: c.id, estado: 'aberta', destino_posicao_id: id, nota: 'ordem encontrada pela impressão (conta sem comentário; estava dada como não encontrada)' })
+        verOrfa(c, id)
+      } else {
+        out.correcoes.push({ copiaId: c.id, estado: 'fechada', destino_posicao_id: id, nota: 'ordem encheu e já fechou — encontrada no histórico pela impressão (conta sem comentário)' })
       }
     }
   }

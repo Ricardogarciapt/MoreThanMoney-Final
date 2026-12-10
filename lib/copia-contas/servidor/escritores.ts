@@ -111,7 +111,7 @@ function escritorMt(accountId: string, t: TokenResolvido): EscritorDestino {
       try {
         const r = await deps.rest(accountId, '/positions')
         return (Array.isArray(r) ? (r as MetaApiPosition[]) : []).map((p) => ({
-          id: String(p.id), symbol: p.symbol, direcao: /SELL/i.test(p.type) ? 'sell' : 'buy', volume: Number(p.volume ?? 0), clientId: p.clientId ?? null,
+          id: String(p.id), symbol: p.symbol, direcao: /SELL/i.test(p.type) ? 'sell' : 'buy', volume: Number(p.volume ?? 0), clientId: p.clientId ?? null, abertaEm: p.time ?? null,
         }) satisfies PosicaoDestinoLida)
       } catch {
         return null
@@ -206,7 +206,7 @@ function escritorAdaptador(adaptador: AdaptadorCorretora, extra: { contexto: Esc
     ...extra,
     async posicoes() {
       try {
-        return (await adaptador.posicoes()).map((p) => ({ id: p.id, symbol: p.simboloCorretora, direcao: p.direcao, volume: p.volume, clientId: null }))
+        return (await adaptador.posicoes()).map((p) => ({ id: p.id, symbol: p.simboloCorretora, direcao: p.direcao, volume: p.volume, clientId: null, abertaEm: p.abertaEm ?? null }))
       } catch {
         return null
       }

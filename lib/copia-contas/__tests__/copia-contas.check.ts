@@ -11,6 +11,7 @@ import {
 } from '../calculo'
 import { colapsarModificacoes, diffPosicoes, proximaSondagemMs, proximaTentativa, reconciliarArranque } from '../diff'
 import { processarEventoCopia, type EscritorDestino, type LojaCopia } from '../motor'
+import { acharPorImpressao } from '../impressao'
 import {
   chaveFisica, criaCiclo, INTERRUPTORES_FECHADOS, MAX_FANOUT, modoEfectivo, pedidoDeModo, validarRota,
   type ArestaRota, type Interruptores, type LinhaContaCopia,
@@ -476,6 +477,62 @@ caso('live: envio incerto e depois não encontrado → erro, nunca reenvio', asy
   assert.equal(tarde.resultado, 'erro')
   assert.equal(envios, 1)
   assert.equal([...copias.values()][0].estado, 'erro')
+})
+// 10/12, André: três SELL 0,01 com a MetaApi a demorar; conta sem comentário → sem clientId na leitura.
+caso('impressão: três vendas iguais por confirmar emparelham por ordem, sem reclamar a já ligada nem um manual', () => {
+  const base = { destino_simbolo: 'XAUUSD.s', direcao: 'sell', volume_destino_abertura: 0.01 }
+  const A = { id: 'a', ...base, enviado_em: '2026-12-10T13:30:37.843Z' }
+  const B = { id: 'b', ...base, enviado_em: '2026-12-10T13:30:59.887Z' }
+  const C = { id: 'c', ...base, enviado_em: '2026-12-10T13:30:59.960Z' }
+  const posicoes = [
+    { id: '900', symbol: 'XAUUSD.s', direcao: 'sell', volume: 0.01, abertaEm: '2026-12-10T12:14:11Z' }, // ligada a outra cópia
+    { id: '903', symbol: 'XAUUSD.s', direcao: 'sell', volume: 0.01, abertaEm: '2026-12-10T13:31:03Z' },
+    { id: '901', symbol: 'XAUUSD.s', direcao: 'sell', volume: 0.01, abertaEm: '2026-12-10T13:30:41Z' },
+    { id: '902', symbol: 'XAUUSD.s', direcao: 'sell', volume: 0.01, abertaEm: '2026-12-10T13:31:02Z' },
+    { id: '950', symbol: 'XAUUSD.s', direcao: 'sell', volume: 0.05, abertaEm: '2026-12-10T13:31:00Z' }, // manual (outro lote)
+    { id: '960', symbol: 'XAUUSD.s', direcao: 'buy', volume: 0.01, abertaEm: '2026-12-10T13:31:00Z' },
+  ]
+  const reclamadas = new Set(['900'])
+  const pendentes = [A, B, C]
+  assert.equal(acharPorImpressao({ alvo: A, pendentes, posicoes, reclamadas }), '901')
+  assert.equal(acharPorImpressao({ alvo: B, pendentes, posicoes, reclamadas }), '902')
+  assert.equal(acharPorImpressao({ alvo: C, pendentes, posicoes, reclamadas }), '903')
+  // A já confirmada (901 reclamada, A fora das pendentes): B e C mantêm o par
+  assert.equal(acharPorImpressao({ alvo: B, pendentes: [B, C], posicoes, reclamadas: new Set(['900', '901']) }), '902')
+  assert.equal(acharPorImpressao({ alvo: C, pendentes: [B, C], posicoes, reclamadas: new Set(['900', '901']) }), '903')
+  // posição aberta muito antes do envio (trade antigo/manual) não conta
+  assert.equal(acharPorImpressao({ alvo: A, pendentes: [A], posicoes: [posicoes[0]], reclamadas: new Set() }), null)
+})
+caso('live: envio incerto numa conta sem comentário → confirmado pela impressão, não fica órfão', async () => {
+  const { loja: base, copias } = lojaMemoria()
+  const loja: LojaCopia = {
+    ...base,
+    async vizinhasNoDestino() {
+      const l = [...copias.values()]
+      return {
+        reclamadas: l.filter((c) => c.destino_posicao_id).map((c) => String(c.destino_posicao_id)),
+        pendentes: l.filter((c) => c.estado === 'enviando').map((c) => ({ id: c.id, destino_simbolo: c.destino_simbolo, direcao: c.direcao, volume_destino_abertura: c.volume_destino_abertura, enviado_em: c.enviado_em ?? null })),
+      }
+    },
+  }
+  let envios = 0
+  let abriu = false
+  const e: EscritorDestino = {
+    ...escritorQueRebentaAoEscrever().e,
+    async abrir() { envios++; abriu = true; throw new Error('A MetaApi demorou demasiado a responder.') },
+    async posicoes() { return abriu ? [{ id: 'D9', symbol: 'XAUUSD.r', direcao: 'sell' as const, volume: 0.1, clientId: null, abertaEm: new Date().toISOString() }] : [] },
+  }
+  const s: Interruptores = { globalLigado: true, liveDesbloqueado: true, escritaNoProcesso: true }
+  const rota: RotaCopia = { ...rotaBase, modo: 'live', modo_lote: 'proporcional_saldo', valor: 1 }
+  const o = ev(1, 'open', { symbol: 'XAUUSD', direcao: 'sell', volume: 2, preco: 2000 })
+  const r1 = await processarEventoCopia(o, rota, loja, e, { interruptores: s })
+  assert.equal(r1.repetir, true)
+  const r2 = await processarEventoCopia(o, rota, loja, e, { interruptores: s, agora: () => Date.now() + 5000 })
+  assert.equal(r2.resultado, 'ok')
+  assert.equal(envios, 1)
+  const c = [...copias.values()][0]
+  assert.equal(c.estado, 'aberta')
+  assert.equal(c.destino_posicao_id, 'D9')
 })
 caso('live: leitura nula do destino num parcial → repetir, nada concluído', async () => {
   const { loja, copias } = lojaMemoria()
