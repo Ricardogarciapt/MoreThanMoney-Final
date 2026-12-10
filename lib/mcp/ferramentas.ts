@@ -12,6 +12,7 @@ import { gravarMenu, lerMenu } from '@/lib/telegram/menu-bot-servidor'
 import { validarPedido } from '@/lib/telegram/grupos-novos'
 import { FERRAMENTAS_CONTEUDO } from '@/lib/conteudo-magnetico/mcp'
 import { FERRAMENTAS_PUBLICO_VIRTUAL } from '@/lib/publico-virtual/mcp'
+import { FERRAMENTAS_MUSEAI_LEITURA } from '@/lib/museai/ferramentas'
 
 /**
  * As ferramentas que o sistema MTM expõe — a mesma camada que o painel usa.
@@ -391,6 +392,8 @@ export const FERRAMENTAS: Ferramenta[] = [
   // MTM Conteúdo Magnético — liga-se a MCPs de imagem/vídeo (ver lib/conteudo-magnetico/mcp.ts).
   ...FERRAMENTAS_CONTEUDO,
   ...FERRAMENTAS_PUBLICO_VIRTUAL,
+  // Videoteca muse.ai (skiv.com): só leitura aqui; escrever é no conector /api/mcp/museai.
+  ...FERRAMENTAS_MUSEAI_LEITURA,
 ]
 
 export function ferramentaPorNome(nome: string): Ferramenta | undefined {
