@@ -45,7 +45,7 @@ function main() {
     assert.equal(filtrarEntradas(doDono, 'todas').length, 9)
   })
   caso('os números dos botões: As minhas 2 · Mestres 7 · Todas 9', () => {
-    assert.deepEqual(contarPorTipo(doDono), { minhas: 2, mestres: 7, todas: 9 })
+    assert.deepEqual(contarPorTipo(doDono), { minhas: 2, mestres: 7, todas: 9, clientes: 0 })
   })
 
   // ── a conta que o email abriu nunca desaparece ────────────────────────────

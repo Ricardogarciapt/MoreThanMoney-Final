@@ -22,8 +22,10 @@ export interface ContaReal {
   demo: boolean
   real: boolean
   bloqueada: string | null
-  origem: "ligador" | "webtrader" | "sessao"
+  origem: "ligador" | "webtrader" | "sessao" | "cliente"
   versao?: "mt4" | "mt5"
+  /** 10/12 — conta MT5 de um CLIENTE aberta pelo super admin (só vem na lista dele). */
+  cliente?: { nome: string; leitura: boolean }
   /** Capital/equity da última leitura guardada da corretora (ausente = nunca lida). */
   saldo?: number | null
   equity?: number | null
@@ -77,12 +79,13 @@ export async function pedirWT<T = any>(
   return data as T
 }
 
-export async function listarContasReais(): Promise<{ contas: ContaReal[]; compraPermitida: boolean }> {
+export async function listarContasReais(): Promise<{ contas: ContaReal[]; compraPermitida: boolean; clientes: ContaReal[] }> {
   const res = await fetch("/api/webtrader/contas", { credentials: "include", cache: "no-store", headers: await authHeaders() })
   const d = await res.json().catch(() => ({}))
-  if (res.status === 401) return { contas: [], compraPermitida: d?.compraPermitida !== false }
+  if (res.status === 401) return { contas: [], compraPermitida: d?.compraPermitida !== false, clientes: [] }
   if (!res.ok) throw new ErroWT(res.status, d?.error || "não foi possível ler as contas")
-  return { contas: d.contas ?? [], compraPermitida: d.compraPermitida !== false }
+  // `clientes` só vem para o super admin (o servidor decide); para os outros fica vazio.
+  return { contas: d.contas ?? [], compraPermitida: d.compraPermitida !== false, clientes: Array.isArray(d.clientes) ? d.clientes : [] }
 }
 
 export const NOME_PLATAFORMA: Record<PlataformaWT, string> = { mtmfunded: "MTM Funded", tradelocker: "TradeLocker", mt5: "MT5" }

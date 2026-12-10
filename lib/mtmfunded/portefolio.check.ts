@@ -256,7 +256,7 @@ teste('CASO MAU: uma conta que é mestre deixava de poder ser minha', () => {
 teste('sem `minha` nada muda — «o contrário de mestre» continua a ser a omissão', () => {
   const antigas = [{ id: 'a', mestre: false }, { id: 'b', mestre: true }]
   assert.equal(temDoisTipos(antigas), true)
-  assert.deepEqual(contarPorTipo(antigas), { minhas: 1, mestres: 1, todas: 2 })
+  assert.deepEqual(contarPorTipo(antigas), { minhas: 1, mestres: 1, todas: 2, clientes: 0 })
   assert.deepEqual(filtrarEntradas(antigas, 'minhas').map((e) => e.id), ['a'])
   assert.deepEqual(filtrarEntradas(antigas, 'mestres').map((e) => e.id), ['b'])
 })

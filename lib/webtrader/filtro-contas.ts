@@ -25,7 +25,7 @@ import { ehContaMestre } from '../mtmfunded/contas-da-casa'
  */
 
 /** Os três estados do filtro. `minhas` é o de partida — as mestres começam escondidas. */
-export type FiltroContas = 'minhas' | 'mestres' | 'todas'
+export type FiltroContas = 'minhas' | 'mestres' | 'todas' | 'clientes'
 
 export const FILTRO_POR_OMISSAO: FiltroContas = 'minhas'
 
@@ -45,7 +45,14 @@ export interface EntradaFiltravel {
   id: string
   mestre?: boolean | null
   minha?: boolean | null
+  /**
+   * 10/12 — conta MT5 de um CLIENTE, só na lista do super admin. Vive SÓ no botão «Clientes»:
+   * fora de «As minhas», «Mestres» e «Todas», para nunca se misturar com as contas da casa.
+   */
+  cliente?: unknown
 }
+
+const ehCliente = (e: EntradaFiltravel) => Boolean(e.cliente)
 
 /** «Esta entrada é minha?» — com a regra de omissão num sítio só, para os três usos abaixo. */
 export function entradaEhMinha(e: EntradaFiltravel): boolean {
@@ -71,7 +78,7 @@ export {
 /** O filtro vindo da base/do corpo de um pedido, limpo. Qualquer lixo cai no de partida. */
 export function normalizarFiltro(bruto: unknown): FiltroContas {
   const v = typeof bruto === 'string' ? bruto.trim().toLowerCase() : ''
-  return v === 'mestres' || v === 'todas' || v === 'minhas' ? v : FILTRO_POR_OMISSAO
+  return v === 'mestres' || v === 'todas' || v === 'minhas' || v === 'clientes' ? v : FILTRO_POR_OMISSAO
 }
 
 /**
@@ -80,6 +87,8 @@ export function normalizarFiltro(bruto: unknown): FiltroContas {
  * gente é uma linha a menos.
  */
 export function temDoisTipos(entradas: EntradaFiltravel[]): boolean {
+  // Quem tem contas de clientes (só o super admin) vê sempre a barra: é lá que está o botão «Clientes».
+  if (entradas.some(ehCliente)) return true
   return entradas.some((e) => e.mestre) && entradas.some((e) => entradaEhMinha(e))
 }
 
@@ -94,10 +103,14 @@ export function filtrarEntradas<T extends EntradaFiltravel>(
   escolhida?: string | null,
 ): T[] {
   // Sem os dois tipos não há filtro no ecrã — e o que está guardado não pode esconder nada.
-  if (filtro === 'todas' || !temDoisTipos(entradas)) return entradas
+  if (!temDoisTipos(entradas)) return entradas
   // Cada botão PERGUNTA pelo seu lado em vez de negar o outro: uma conta que é mestre E minha
   // (as carteiras de portefólio do dono) fica nas duas listas, que é o que ele pediu.
-  const cabe = filtro === 'mestres' ? (e: EntradaFiltravel) => Boolean(e.mestre) : entradaEhMinha
+  // As contas de clientes só aparecem em «Clientes» (e a escolhida, sempre).
+  const cabe = filtro === 'clientes' ? ehCliente
+    : filtro === 'todas' ? (e: EntradaFiltravel) => !ehCliente(e)
+    : filtro === 'mestres' ? (e: EntradaFiltravel) => Boolean(e.mestre) && !ehCliente(e)
+    : (e: EntradaFiltravel) => entradaEhMinha(e) && !ehCliente(e)
   return entradas.filter((e) => cabe(e) || e.id === escolhida)
 }
 
@@ -108,11 +121,13 @@ export function filtrarEntradas<T extends EntradaFiltravel>(
  * nos dois botões porque aparecem nas duas listas. Um número que não batesse com a lista que o
  * botão abre era pior do que um número que não soma com o vizinho.
  */
-export function contarPorTipo(entradas: EntradaFiltravel[]): { minhas: number; mestres: number; todas: number } {
+export function contarPorTipo(entradas: EntradaFiltravel[]): { minhas: number; mestres: number; todas: number; clientes: number } {
+  const daCasa = entradas.filter((e) => !ehCliente(e))
   return {
-    minhas: entradas.filter((e) => entradaEhMinha(e)).length,
-    mestres: entradas.filter((e) => e.mestre).length,
-    todas: entradas.length,
+    minhas: daCasa.filter((e) => entradaEhMinha(e)).length,
+    mestres: daCasa.filter((e) => e.mestre).length,
+    todas: daCasa.length,
+    clientes: entradas.length - daCasa.length,
   }
 }
 

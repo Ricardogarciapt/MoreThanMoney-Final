@@ -8,6 +8,7 @@ import { lerRefConta } from '@/lib/webtrader/corretoras/regras'
 import { entrarMt5, entrarTradeLocker } from '@/lib/webtrader/entrar'
 import { plataformaValida } from '@/lib/webtrader/corretoras/regras'
 import { ErroCorretora, type PlataformaWT } from '@/lib/webtrader/corretoras/tipos'
+import { fecharRegistoCliente, registarAcaoCliente } from '@/lib/webtrader/contas-clientes'
 
 export const dynamic = 'force-dynamic'
 // Criar uma conta MetaApi nova espera o deploy + ligação à corretora (até ~2 min).
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   try {
     const { plataforma, acao } = await plataformaDe(params)
     const sp = request.nextUrl.searchParams
-    const { adaptador: a, userId } = await resolverAdaptadorComDono(request, plataforma, sp.get('conta'))
+    const { adaptador: a, userId, cliente } = await resolverAdaptadorComDono(request, plataforma, sp.get('conta'))
     let dados: unknown
     switch (acao) {
       case 'conta':
@@ -67,7 +68,8 @@ export async function GET(request: NextRequest, { params }: Params) {
         // A gestão automática (Auto BE / trailing) das contas de corretora corre AQUI, à conta destas
         // posições que já foram lidas: é o que lhe dá reacção a segundos enquanto o separador está
         // aberto. A cron de 1 min é a rede quando ele se fecha. Nunca falha a leitura por causa disto.
-        const gestaoAuto = await gestaoAutoAoLerPosicoes(a, { userId, contaRef: String(sp.get('conta') ?? '') }, posicoes)
+        // Conta de cliente aberta pelo super admin: sem gestão automática (essa é do dono da conta).
+        const gestaoAuto = cliente ? null : await gestaoAutoAoLerPosicoes(a, { userId, contaRef: String(sp.get('conta') ?? '') }, posicoes)
         dados = { posicoes, ordens, gestaoAuto }
         break
       }
@@ -103,14 +105,43 @@ export async function POST(request: NextRequest, { params }: Params) {
       // Só por clique do utilizador, com dono + quota verificados. Abrir a página nunca faz deploy.
       const ref = lerRefConta('mt5', b.conta)
       if (plataforma !== 'mt5' || !ref || ref.plataforma !== 'mt5') throw new ErroCorretora(400, 'conta inválida')
+      if (ref.origem === 'cliente') throw new ErroCorretora(400, 'Uma conta de cliente desligada liga-se do lado dele (custa uma ligação MetaApi).')
       const userId = await userIdDoPedido(request)
       if (!userId) throw new ErroCorretora(401, 'Sem sessão.')
       const { accountId, token } = await autorizarMt5(userId, ref.origem, ref.id)
       return NextResponse.json(await ligarContaMt5(accountId, token.token))
     }
 
-    const { adaptador: a, userId: dono } = await resolverAdaptadorComDono(request, plataforma, b.conta)
+    const { adaptador: a, userId: dono, cliente } = await resolverAdaptadorComDono(request, plataforma, b.conta)
     const numero = (v: unknown) => (v == null || v === '' ? null : Number(v))
+
+    /**
+     * CONTA DE CLIENTE (super admin, 10/12): cada acção fica registada em webtrader_ordens_admin
+     * ANTES de ir à corretora — sem registo não há ordem — e o resultado fecha o registo depois.
+     */
+    if (cliente) {
+      if (acao === 'gestao-auto') throw new ErroCorretora(400, 'A gestão automática não se liga em contas de clientes.')
+      if (!['ordem', 'modificar', 'fechar', 'cancelar'].includes(acao)) throw new ErroCorretora(404, 'acção desconhecida')
+      if (!a.podeNegociar) throw new ErroCorretora(403, 'Esta conta de cliente está só para ver.')
+      const campos = ['symbol', 'direcao', 'tipo', 'volume', 'preco', 'precoLimite', 'sl', 'tp', 'alvo', 'id', 'positionId', 'orderId']
+      const pedido = Object.fromEntries(campos.filter((k) => b[k] != null).map((k) => [k, b[k]]))
+      let registo: number | null
+      try {
+        registo = await registarAcaoCliente({ adminId: dono!, conta: cliente, acao, pedido, ok: null })
+      } catch (e) {
+        console.error('[webtrader/clientes]', e instanceof Error ? e.message : e)
+        throw new ErroCorretora(503, 'Não foi possível registar a ordem — por segurança não foi enviada.')
+      }
+      try {
+        const r = await executar(acao, a, b, numero)
+        if (registo) await fecharRegistoCliente(registo, true, r, null)
+        return NextResponse.json(r)
+      } catch (e) {
+        if (registo) await fecharRegistoCliente(registo, false, null, e instanceof Error ? e.message : 'erro')
+        throw e
+      }
+    }
+
     switch (acao) {
       case 'gestao-auto': {
         /**
@@ -166,5 +197,39 @@ export async function POST(request: NextRequest, { params }: Params) {
     }
   } catch (e) {
     return falhou(e)
+  }
+}
+
+/** As quatro acções de negociação, iguais para todas as contas (usado no caminho das contas de clientes). */
+async function executar(
+  acao: string, a: Awaited<ReturnType<typeof resolverAdaptadorComDono>>['adaptador'], b: Record<string, unknown>,
+  numero: (v: unknown) => number | null,
+): Promise<unknown> {
+  switch (acao) {
+    case 'ordem':
+      return a.enviarOrdem({
+        symbol: String(b.symbol ?? ''), direcao: b.direcao as 'buy' | 'sell', tipo: (b.tipo as 'mercado' | 'limit' | 'stop' | 'stop_limit') ?? 'mercado',
+        volume: Number(b.volume), preco: numero(b.preco), precoLimite: numero(b.precoLimite), sl: numero(b.sl), tp: numero(b.tp),
+      })
+    case 'modificar': {
+      const id = String(b.id ?? '')
+      if (!id || id.length > 64) throw new ErroCorretora(400, 'id inválido')
+      if (b.alvo !== 'posicao' && b.alvo !== 'ordem') throw new ErroCorretora(400, 'alvo inválido')
+      return a.modificar({ alvo: b.alvo, id, sl: numero(b.sl), tp: numero(b.tp), preco: numero(b.preco) })
+    }
+    case 'fechar': {
+      const id = String(b.positionId ?? '')
+      if (!id || id.length > 64) throw new ErroCorretora(400, 'posição inválida')
+      const v = numero(b.volume)
+      if (v != null && !(v > 0)) throw new ErroCorretora(400, 'volume inválido')
+      return a.fechar(id, v)
+    }
+    case 'cancelar': {
+      const id = String(b.orderId ?? '')
+      if (!id || id.length > 64) throw new ErroCorretora(400, 'ordem inválida')
+      return a.cancelar(id)
+    }
+    default:
+      throw new ErroCorretora(404, 'acção desconhecida')
   }
 }
