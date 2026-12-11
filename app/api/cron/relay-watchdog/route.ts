@@ -19,7 +19,6 @@ import { NextRequest, NextResponse } from "next/server"
 import { isCronAuthorized } from "@/lib/cron-auth"
 import { sendTelegramChannelMessage } from "@/lib/mtmcopy/telegram-bot"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
-import { isMarketOpen } from "@/lib/mtmcopy/market-hours"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -73,23 +72,9 @@ export async function GET(request: NextRequest) {
   // 1) VPS de pé?
   const up = await vpsReachable()
 
-  // 2) Frescura do Premium (última mensagem em premium-ideas)
-  let premiumAgeMin: number | null = null
-  try {
-    const { data } = await supabase
-      .from("chat_messages")
-      .select("created_at")
-      .eq("channel_slug", "premium-ideas")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle()
-    if (data?.created_at) premiumAgeMin = Math.round((now - new Date(data.created_at).getTime()) / 60000)
-  } catch {
-    /* ignora */
-  }
-
-  const marketOpen = isMarketOpen("XAUUSD").open
-  const premiumStale = marketOpen && premiumAgeMin != null && premiumAgeMin > PREMIUM_SILENCE_MINUTES
+  // 2) A frescura do Premium saiu a 11/12/2026: o MTM Auto Premium e o relay gmi-relay foram
+  //    apagados a pedido do dono, e o aviso «Premium silencioso» repetia-se a cada 30 min.
+  const premiumAgeMin: number | null = null
 
   // Estado anterior (dedup)
   let prev: { status?: string; last_alert_at?: number } = {}
@@ -100,7 +85,7 @@ export async function GET(request: NextRequest) {
     /* ignora */
   }
 
-  const status = !up ? "vps_down" : premiumStale ? "premium_stale" : "ok"
+  const status = !up ? "vps_down" : "ok"
   const minsSinceAlert = prev.last_alert_at ? (now - prev.last_alert_at) / 60000 : Infinity
   const statusChanged = prev.status !== status
 
@@ -110,7 +95,7 @@ export async function GET(request: NextRequest) {
   // Recuperação: estava mau, agora ok → avisa e limpa.
   if (status === "ok" && prev.status && prev.status !== "ok") {
     try {
-      await sendTelegramChannelMessage(chatId, `✅ Relays recuperados — VPS de pé e Premium a fluir de novo.`)
+      await sendTelegramChannelMessage(chatId, `✅ VPS de streaming de pé outra vez.`)
       alerted = true
     } catch {
       /* best-effort */
@@ -120,10 +105,8 @@ export async function GET(request: NextRequest) {
   // Alerta: problema novo, ou passou o intervalo de re-alerta.
   if (status !== "ok" && (statusChanged || minsSinceAlert >= REALERT_MINUTES)) {
     const msg =
-      status === "vps_down"
-        ? `🚨 VPS de streaming/relays INACESSÍVEL (${VPS_HEALTH_URL}).\n\n` +
-          `O relay do Premium corre nesse VPS → o Premium pode ter PARADO. Verifica a instância EC2 (Stream Site) — provável OOM/host pendurado. Última msg Premium há ${premiumAgeMin ?? "?"} min.`
-        : `⚠️ Premium SILENCIOSO há ${premiumAgeMin} min em horas de mercado, mas o VPS responde. O relay pode estar preso (verifica gmi-relay) ou a fonte não postou.`
+      `🚨 VPS de streaming INACESSÍVEL (${VPS_HEALTH_URL}).\n\n` +
+      `O motor MTM Funded, a cópia e os vigias correm nesse VPS. Verifica a instância EC2 (Stream Site) — provável OOM/host pendurado.`
     try {
       await sendTelegramChannelMessage(chatId, msg)
       alerted = true
@@ -147,5 +130,5 @@ export async function GET(request: NextRequest) {
     /* ignora */
   }
 
-  return NextResponse.json({ ok: true, status, up, premiumAgeMin, marketOpen, alerted })
+  return NextResponse.json({ ok: true, status, up, premiumAgeMin, alerted })
 }
