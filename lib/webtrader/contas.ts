@@ -367,6 +367,17 @@ async function chaveDaContaMt(userId: string, origem: 'site' | 'auto' | 'wt', id
 }
 
 /**
+ * «Ligar conta» numa conta de CLIENTE, pelo super admin (decisão do Ricardo 11/12, com aviso de custo).
+ * A permissão é a mesma de abrir a conta (resolverContaCliente: super admin + regra do cliente); o
+ * deploy usa a chave MetaApi onde a conta vive.
+ */
+export async function autorizarLigarCliente(adminId: string, base: 'site' | 'auto' | 'wt', id: string): Promise<{ accountId: string; token: string; cliente: ContaClienteResolvida }> {
+  const cliente = await resolverContaCliente(adminId, base, id)
+  const t = await chaveDaContaMt(cliente.donoId, base, id)
+  return { accountId: cliente.metaapiId, token: t.token, cliente }
+}
+
+/**
  * Id MetaApi de uma conta MT5/MT4 SÓ se for do utilizador E estiver dentro da quota do plano, com a
  * chave MetaApi onde ela vive. A quota decide-se primeiro e da mesma forma para casa e equipas.
  */
