@@ -8,5 +8,5 @@ Para renderizar de novo: servir esta pasta com `three` ligado a node_modules/thr
 
 ## v2 (11/12/2026, 20:15)
 6 s, 1080×1920, 30 fps. Pó dourado converge e traça o hexágono, cone de luz, velas sobem com mola, seta dispara com flare anamórfico, faíscas e onda de choque, varrimento de luz, «MTM SYSTEM» letra a letra com brilho metálico, grão de filme. Som sintetizado (riser, impacto, brilho), -16 LUFS.
-- `abertura-mtm-system.mp4` com som · `abertura-mtm-system-sem-som.mp4` para a app (arranque mudo).
+- v3 (20:20): 4 s (renderAt(t*1.5)), com som, usada também na app (pedido do Ricardo). Linha «TRADING · COMUNIDADE · AUTOMAÇÃO» mais pequena e com margens.
 - Render: servir esta pasta com `three` (node_modules/three) e `node cap.js` → frames em /tmp/intro/f2.

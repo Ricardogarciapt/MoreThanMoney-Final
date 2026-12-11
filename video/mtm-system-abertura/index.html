@@ -8,8 +8,8 @@ canvas{display:block}
  background:linear-gradient(100deg,#8A6418 0%,#D2A63C 30%,#FFF4CF 48%,#E9C46A 56%,#B88A26 80%,#8A6418 100%);
  background-size:400% 100%;-webkit-background-clip:text;color:transparent}
 #w .b{font-weight:500;font-size:54px;letter-spacing:46px;margin-left:46px;margin-top:22px}
-#line{position:absolute;left:50%;top:1452px;height:2px;width:0;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#E9C46A,transparent);opacity:0}
-#tag{position:absolute;left:0;right:0;top:1500px;text-align:center;font-family:Inter,Arial;font-weight:400;font-size:34px;letter-spacing:10px;color:#cdb27a;opacity:0}
+#line{position:absolute;left:50%;top:1528px;height:2px;width:0;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#E9C46A,transparent);opacity:0}
+#tag{position:absolute;left:0;right:0;top:1566px;text-align:center;font-family:Inter,Arial;font-weight:500;font-size:27px;letter-spacing:6px;padding:0 90px;color:#cdb27a;opacity:0}
 #v{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 35%,rgba(0,0,0,.82) 100%)}
 #g{position:absolute;inset:0;pointer-events:none;opacity:.06;mix-blend-mode:overlay}
 #fl{position:absolute;inset:0;pointer-events:none;background:#fff3d0;opacity:0}
@@ -150,7 +150,7 @@ window.renderAt=(t)=>{
  [...wa.children].forEach((e,i)=>{const k=ease(cl(3.45+i*0.12,4.05+i*0.12,t));e.style.opacity=k;e.style.transform=`translateY(${(1-k)*60}px) scale(${1.25-0.25*k})`;e.style.filter=`blur(${(1-k)*16}px)`;e.style.backgroundPosition=`${100-100*cl(4.0,5.4,t)}% 0`});
  [...wb.children].forEach((e,i)=>{const k=ease(cl(3.9+i*0.06,4.4+i*0.06,t));e.style.opacity=k;e.style.filter=`blur(${(1-k)*10}px)`;e.style.backgroundPosition=`${100-100*cl(4.2,5.6,t)}% 0`});
  const ln=eio(cl(4.3,5.0,t));const L=document.getElementById('line');L.style.width=(ln*620)+'px';L.style.opacity=ln;
- const tg2=ease(cl(4.7,5.4,t));const tag=document.getElementById('tag');tag.style.opacity=tg2*0.9;tag.style.letterSpacing=(18-8*tg2)+'px';
+ const tg2=ease(cl(4.7,5.4,t));const tag=document.getElementById('tag');tag.style.opacity=tg2*0.9;tag.style.letterSpacing=(11-5*tg2)+'px';
  // film grain (deterministic per frame)
  const fr=Math.round(t*30);let gs=fr*9973+1;const img=gc.createImageData(540,960);for(let i=0;i<img.data.length;i+=4){gs=(gs*16807)%2147483647;const g=gs&255;img.data[i]=img.data[i+1]=img.data[i+2]=g;img.data[i+3]=255}gc.putImageData(img,0,0);
  comp.render();
