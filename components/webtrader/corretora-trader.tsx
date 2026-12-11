@@ -24,8 +24,8 @@ import { ordemParaCorretora } from "@/lib/webtrader/pedido-real"
 import { canonicoDe } from "@/lib/webtrader/corretoras/regras"
 import type { Prefill } from "@/components/funded/funded-ticket"
 import { COR_PLATAFORMA, ErroWT, NOME_PLATAFORMA, pedirWT } from "./api-corretoras"
-import { GestaoAutoCorretora, type EstadoGestaoCorretora } from "@/components/funded/gestao-auto"
-import type { PedidoGestao } from "@/lib/mtmfunded/simulado/gestao-auto"
+import type { EstadoGestaoCorretora } from "@/components/funded/gestao-auto"
+import { CartoesOrdens, CartoesPosicoes } from "./cartoes-reais"
 const LayoutPro = dynamic(() => import("@/components/funded/layout-pro"), { ssr: false })
 
 /**
@@ -95,36 +95,31 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
    * pedidos, e uma resposta pedida ANTES de um fecho podia chegar depois e repor a posição fechada.
    * Agora: uma leitura de cada tipo de cada vez, e só se aplica a resposta mais recente.
    */
-  const emCurso = useRef({ conta: false, posicoes: false })
+  const emCurso = useRef({ posicoes: false })
   const geracao = useRef(0)
   const [posicoesFalharam, setPosicoesFalharam] = useState<number | null>(null)
-  const lerConta = useCallback(async () => {
-    if (emCurso.current.conta) return
-    emCurso.current.conta = true
-    try {
-      setInfo(await pedirWT(plataforma, "conta", { conta: contaRef }))
-      setErro(null)
-    } catch (e) {
-      setErro({ texto: (e as Error).message, status: (e as ErroWT).status ?? 0, codigo: String((e as ErroWT).dados?.code ?? "") })
-    } finally {
-      emCurso.current.conta = false
-    }
-  }, [plataforma, contaRef])
   const lerPosicoes = useCallback(async (forcar = false) => {
     if (emCurso.current.posicoes && !forcar) return
     emCurso.current.posicoes = true
     const minha = ++geracao.current
     try {
-      const d = await pedirWT<{ posicoes: PosicaoWT[]; ordens: OrdemWT[]; gestaoAuto?: EstadoGestaoCorretora[] }>(plataforma, "posicoes", { conta: contaRef })
+      // Uma ida só (11/12): posições, pendentes E o cabeçalho da conta (`comConta=1`).
+      const d = await pedirWT<{ posicoes: PosicaoWT[]; ordens: OrdemWT[]; gestaoAuto?: EstadoGestaoCorretora[]; info?: typeof info }>(plataforma, "posicoes", { conta: contaRef, query: { comConta: 1 } })
       if (minha !== geracao.current) return
       setPosicoes(d.posicoes); setOrdens(d.ordens)
+      if (d.info) { setInfo(d.info); setErro(null) }
       // O estado da gestão automática vem do SERVIDOR na mesma leitura: um botão aceso significa «o
       // servidor está a gerir esta posição», nunca «este browser gostaria de gerir».
       setGestaoAuto(d.gestaoAuto ?? [])
       setPosicoesFalharam(null)
-    } catch {
+    } catch (e) {
       // Antes calava-se: o ecrã continuava a mostrar posições velhas sem aviso nenhum.
-      if (minha === geracao.current) setPosicoesFalharam((x) => x ?? Date.now())
+      if (minha === geracao.current) {
+        setPosicoesFalharam((x) => x ?? Date.now())
+        // Conta desligada / sem quota chegam por aqui agora que a conta vem na mesma ida.
+        const codigo = String((e as ErroWT).dados?.code ?? "")
+        if (codigo) setErro({ texto: (e as Error).message, status: (e as ErroWT).status ?? 0, codigo })
+      }
     } finally {
       if (minha === geracao.current) emCurso.current.posicoes = false
     }
@@ -149,21 +144,20 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
   // Leituras só com o separador visível; pára escondido e retoma ao voltar. Com o feed directo
   // ligado ficam só como reconciliação de minuto a minuto (gestão automática + rede de segurança).
   useEffect(() => {
+    // Uma sondagem só (11/12): a leitura de posições já traz o cabeçalho da conta.
     let iv1: ReturnType<typeof setInterval> | null = null
-    let iv2: ReturnType<typeof setInterval> | null = null
     const ligar = () => {
       if (iv1) return
-      void lerConta(); void lerPosicoes()
+      void lerPosicoes()
       iv1 = setInterval(() => void lerPosicoes(), directo ? 60_000 : intervalo)
-      iv2 = setInterval(() => void lerConta(), directo ? 60_000 : 10_000)
     }
-    const desligar = () => { if (iv1) clearInterval(iv1); if (iv2) clearInterval(iv2); iv1 = iv2 = null }
+    const desligar = () => { if (iv1) clearInterval(iv1); iv1 = null }
     const mudou = () => (document.visibilityState === "hidden" ? desligar() : ligar())
     // Aberto num separador escondido (pré-carga, app em segundo plano): só lê quando se vê.
     if (document.visibilityState !== "hidden") ligar()
     document.addEventListener("visibilitychange", mudou)
     return () => { desligar(); document.removeEventListener("visibilitychange", mudou) }
-  }, [lerConta, lerPosicoes, intervalo, directo])
+  }, [lerPosicoes, intervalo, directo])
 
   // Posições e ordens do feed directo entram no mesmo estado que a sondagem enchia — o resto do
   // ecrã não distingue. Comparam-se serializadas: o feed devolve listas novas a cada leitura.
@@ -260,8 +254,8 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
   const depoisDeEscrever = useCallback(() => {
     if (directo) { feed.actualizarAgora(); return }
     // Depois de uma escrita lê-se já, mesmo com uma sondagem em curso (essa é descartada).
-    void lerPosicoes(true); void lerConta()
-  }, [directo, feed.actualizarAgora, lerPosicoes, lerConta]) // eslint-disable-line react-hooks/exhaustive-deps
+    void lerPosicoes(true)
+  }, [directo, feed.actualizarAgora, lerPosicoes]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const accao = useCallback(async (descricao: string, acao: string, corpo: Record<string, unknown>, confirmar = true) => {
     await garantirAceite()
@@ -290,12 +284,16 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
 
   /** Deploy de uma conta MT5 desligada — só por clique, com confirmação (pode demorar ~1 min). */
   const ligarConta = async () => {
-    if (!window.confirm("Ligar esta conta MT5 à corretora? Pode demorar cerca de 1 minuto. Depois de algum tempo parada, a MetaApi volta a desligá-la.")) return
+    const deCliente = contaRef.startsWith("mt5:cliente-")
+    const aviso = deCliente
+      ? "Ligar a conta deste CLIENTE à corretora? Conta como uma ligação MetaApi paga enquanto estiver ligada e fica registado. Pode demorar cerca de 1 minuto."
+      : "Ligar esta conta MT5 à corretora? Pode demorar cerca de 1 minuto. Depois de algum tempo parada, a MetaApi volta a desligá-la."
+    if (!window.confirm(aviso)) return
     setALigar(true)
     try {
       await pedirWT(plataforma, "ligar", { conta: contaRef, metodo: "POST", corpo: {} })
       setErro({ texto: "A ligar à corretora… a página volta a tentar sozinha.", status: 0 })
-      setTimeout(() => { void lerConta(); void lerPosicoes() }, 30_000)
+      setTimeout(() => { void lerPosicoes(true) }, 30_000)
     } catch (e) {
       setErro({ texto: (e as Error).message, status: (e as ErroWT).status ?? 0 })
     } finally {
@@ -355,26 +353,19 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
   const paineis: PainelTrader[] = [
     {
       chave: "posicoes", nome: "Posições", icone: Wallet, contagem: posicoes.length, principal: true,
-      conteudo: () => (
-        <div className="overflow-x-auto">
-          <TabelaPosicoes posicoes={posicoes} digitos={digitos} podeNegociar={podeNegociar} mapa={mapa} gestaoAuto={gestaoAuto}
-            vivos={vivos} calibracoes={calibracoes.current} directo={directo}
-            onFechar={(p, v) => semCancelar(accao(`Fechar ${v ? `${v} de ` : ""}${p.volume} ${p.simboloCorretora}`, "fechar", { positionId: p.id, volume: v }))}
-            onModificar={(p, sl, tp) => semCancelar(accao(textoNiveis(p.simboloCorretora, p, sl, tp), "modificar", { alvo: "posicao", id: p.id, sl, tp, ...pedidoRemover(plataforma, p, sl, tp) }))}
-            /* Ligar gestão automática é autorizar o servidor a mexer neste SL: passa pelo MESMO caminho
-               de uma ordem (aceite da conta real + confirmação), nunca em silêncio. */
-            onGestaoAuto={(p, descricao, pedido, confirmar) => accao(descricao, "gestao-auto", { positionId: p.id, digits: digitos, gestao: pedido }, confirmar)} />
-        </div>
+      conteudo: ({ denso }) => (
+        <CartoesPosicoes posicoes={posicoes} fichas={fichas} digitosPadrao={digitos} podeNegociar={podeNegociar} removeNiveis={plataforma === "mt5"}
+          mapa={mapa} gestaoAuto={gestaoAuto} vivos={vivos} calibracoes={calibracoes.current} directo={directo} simboloAtual={symbol} denso={denso}
+          onAccao={accao} onSelecionar={(s) => void selecionarPorNome(s)}
+          /* Ligar gestão automática é autorizar o servidor a mexer neste SL: passa pelo MESMO caminho
+             de uma ordem (aceite da conta real + confirmação), nunca em silêncio. */
+          onGestaoAuto={(p, descricao, pedido, confirmar) => accao(descricao, "gestao-auto", { positionId: p.id, digits: fichas[p.symbol]?.digits ?? digitos, gestao: pedido }, confirmar)} />
       ),
     },
     {
       chave: "ordens", nome: "Pendentes", icone: ListOrdered, contagem: ordens.length, principal: true,
-      conteudo: () => (
-        <div className="overflow-x-auto">
-          <TabelaOrdens ordens={ordens} digitos={digitos} podeNegociar={podeNegociar}
-            onCancelar={(o) => semCancelar(accao(`Cancelar ${o.tipo} ${o.simboloCorretora}`, "cancelar", { orderId: o.id }))}
-            onModificar={(o, preco, sl, tp) => semCancelar(accao(`Mover ${o.tipo} ${o.simboloCorretora}`, "modificar", { alvo: "ordem", id: o.id, preco, sl, tp, ...pedidoRemover(plataforma, o, sl, tp) }))} />
-        </div>
+      conteudo: ({ denso }) => (
+        <CartoesOrdens ordens={ordens} fichas={fichas} digitosPadrao={digitos} podeNegociar={podeNegociar} removeNiveis={plataforma === "mt5"} denso={denso} onAccao={accao} />
       ),
     },
     {
@@ -665,115 +656,6 @@ function TicketReal({ symbol, digitos, volumeMin, passo, bid, ask, podeNegociar,
         </div>
       ) : <p className="text-zinc-500">Conta só em leitura.</p>}
     </div>
-  )
-}
-
-/**
- * Campo de SL/TP apagado = TIRAR o nível (só MT5/MT4 o fazem pelo WebTrader). Antes o servidor recebia
- * `null`, lia «não mexer» e a ordem saía sem efeito. Nas outras plataformas fica como estava.
- */
-function pedidoRemover(plataforma: string, atual: { sl: number | null; tp: number | null }, sl: number | null, tp: number | null) {
-  if (plataforma !== "mt5") return {}
-  return { ...(sl == null && atual.sl != null ? { removerSl: true } : {}), ...(tp == null && atual.tp != null ? { removerTp: true } : {}) }
-}
-function textoNiveis(simbolo: string, atual: { sl: number | null; tp: number | null }, sl: number | null, tp: number | null) {
-  if (sl == null && atual.sl != null) return `Tirar o SL de ${simbolo}`
-  if (tp == null && atual.tp != null) return `Tirar o TP de ${simbolo}`
-  return `Mudar SL/TP de ${simbolo}`
-}
-
-function CelulaNivel({ valor, digitos, onMudar, podeNegociar, rotulo }: { valor: number | null; digitos: number; onMudar: (v: number | null) => void; podeNegociar: boolean; rotulo: string }) {
-  const [txt, setTxt] = useState(valor == null ? "" : String(valor))
-  useEffect(() => { setTxt(valor == null ? "" : valor.toFixed(digitos)) }, [valor, digitos])
-  if (!podeNegociar) return <span className="font-mono">{valor == null ? "—" : valor.toFixed(digitos)}</span>
-  return <input aria-label={rotulo} inputMode="decimal" value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={() => { const v = txt.trim() === "" ? null : Number(txt.replace(",", ".")); if (v !== valor && (v == null || Number.isFinite(v))) onMudar(v); else if (v != null && !Number.isFinite(v)) setTxt(valor == null ? "" : valor.toFixed(digitos)) }} className="h-8 w-24 rounded border border-white/10 bg-black px-1 font-mono text-[11.5px]" />
-}
-
-/**
- * O lucro da linha. Move-se com o preço quando dá para o calcular; quando não dá, mostra o número
- * que a corretora mandou — e o título diz qual dos dois está a ser mostrado, para quem olha saber
- * se está a ver o instante ou a última sondagem.
- */
-function CelulaLucro({ pos, preco, cal, directo }: {
-  pos: PosicaoWT; preco?: { bid: number; ask: number; fresco: boolean }; cal?: Calibracao; directo: boolean
-}) {
-  // Feed directo: o lucro é o que a corretora acabou de dar — sem calibração, sem estimativa.
-  const { valor, aoVivo } = directo ? { valor: pos.lucro, aoVivo: true } : lucroAoVivo(pos, preco, cal)
-  return (
-    <td className={`font-mono ${(valor ?? 0) >= 0 ? "text-emerald-300" : "text-rose-300"}`}
-      title={aoVivo ? "ao preço de agora" : "último valor da corretora"}>
-      {usd(valor)}{!aoVivo && <span className="ml-1 text-[9px] text-zinc-600">·</span>}
-    </td>
-  )
-}
-
-function TabelaPosicoes({ posicoes, digitos, podeNegociar, mapa, gestaoAuto, vivos, calibracoes, directo, onFechar, onModificar, onGestaoAuto }: {
-  posicoes: PosicaoWT[]; digitos: number; podeNegociar: boolean; mapa: MapaPrecos
-  gestaoAuto: EstadoGestaoCorretora[]
-  directo: boolean
-  vivos: Record<string, { bid: number; ask: number; fresco: boolean }>
-  calibracoes: Record<string, Calibracao>
-  onFechar: (p: PosicaoWT, volume: number | null) => Promise<unknown>
-  onModificar: (p: PosicaoWT, sl: number | null, tp: number | null) => Promise<unknown>
-  onGestaoAuto: (p: PosicaoWT, descricao: string, pedido: PedidoGestao, confirmar: boolean) => Promise<unknown>
-}) {
-  const [parcial, setParcial] = useState<Record<string, string>>({})
-  if (!posicoes.length) return <p className="p-3 text-[12px] text-zinc-500">Sem posições abertas.</p>
-  return (
-    <table className="w-full min-w-[640px] text-[11.5px]">
-      <thead className="text-zinc-500"><tr className="text-left"><th className="px-2 py-1">Símbolo</th><th>Lado</th><th>Vol.</th><th>Entrada</th><th>SL</th><th>TP</th><th>Lucro</th><th /></tr></thead>
-      <tbody>
-        {posicoes.map((p) => (
-          <tr key={p.id} className="border-t border-white/5">
-            <td className="px-2 py-1"><b>{p.symbol}</b> <span className="font-mono text-zinc-500">{p.simboloCorretora}</span></td>
-            <td className={p.direcao === "buy" ? "text-sky-300" : "text-rose-300"}>{p.direcao.toUpperCase()}</td>
-            <td className="font-mono">{p.volume}</td>
-            <td className="font-mono">{p.precoEntrada.toFixed(digitos)}</td>
-            <td><CelulaNivel rotulo={`SL de ${p.symbol}`} valor={p.sl} digitos={digitos} podeNegociar={podeNegociar} onMudar={(v) => void onModificar(p, v, p.tp).catch(() => {})} /></td>
-            <td><CelulaNivel rotulo={`TP de ${p.symbol}`} valor={p.tp} digitos={digitos} podeNegociar={podeNegociar} onMudar={(v) => void onModificar(p, p.sl, v).catch(() => {})} /></td>
-            <CelulaLucro pos={p} preco={vivos[p.symbol]} cal={calibracoes[p.id]} directo={directo} />
-            <td className="whitespace-nowrap pr-2 text-right">
-              {podeNegociar && (
-                <span className="inline-flex items-center gap-1">
-                  {/* Gestão automática a sério: grava no servidor, que é quem move o SL na corretora. */}
-                  <GestaoAutoCorretora pos={p} digits={digitos} estado={gestaoAuto.find((g) => g.position_id === p.id) ?? null}
-                    preco={mapa[p.symbol] ? (p.direcao === "buy" ? mapa[p.symbol].bid : mapa[p.symbol].ask) : null}
-                    onGuardar={(descricao, pedido, confirmar) => onGestaoAuto(p, descricao, pedido, confirmar)} />
-                  <input aria-label="volume a fechar" placeholder="parcial" inputMode="decimal" value={parcial[p.id] ?? ""} onChange={(e) => setParcial((x) => ({ ...x, [p.id]: e.target.value }))} className="h-7 w-16 rounded border border-white/10 bg-black px-1 font-mono" />
-                  <button onClick={() => { const v = Number((parcial[p.id] ?? "").replace(",", ".")); void onFechar(p, v > 0 ? v : null).catch(() => {}) }} className="rounded bg-white/10 px-2 py-1">Fechar</button>
-                </span>
-              )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}
-
-function TabelaOrdens({ ordens, digitos, podeNegociar, onCancelar, onModificar }: {
-  ordens: OrdemWT[]; digitos: number; podeNegociar: boolean
-  onCancelar: (o: OrdemWT) => Promise<unknown>
-  onModificar: (o: OrdemWT, preco: number | null, sl: number | null, tp: number | null) => Promise<unknown>
-}) {
-  if (!ordens.length) return <p className="p-3 text-[12px] text-zinc-500">Sem ordens pendentes.</p>
-  return (
-    <table className="w-full min-w-[600px] text-[11.5px]">
-      <thead className="text-zinc-500"><tr className="text-left"><th className="px-2 py-1">Símbolo</th><th>Tipo</th><th>Vol.</th><th>Preço</th><th>SL</th><th>TP</th><th /></tr></thead>
-      <tbody>
-        {ordens.map((o) => (
-          <tr key={o.id} className="border-t border-white/5">
-            <td className="px-2 py-1"><b>{o.symbol}</b> <span className="font-mono text-zinc-500">{o.simboloCorretora}</span></td>
-            <td>{o.direcao.toUpperCase()} {o.tipo === "stop_limit" ? <>stop limit{o.precoLimite != null && <span className="text-zinc-500"> → {o.precoLimite.toFixed(digitos)}</span>}</> : o.tipo}</td>
-            <td className="font-mono">{o.volume}</td>
-            <td><CelulaNivel rotulo={`Preço da ordem ${o.symbol}`} valor={o.preco} digitos={digitos} podeNegociar={podeNegociar && o.tipo !== "stop_limit"} onMudar={(v) => void onModificar(o, v, o.sl, o.tp).catch(() => {})} /></td>
-            <td><CelulaNivel rotulo={`SL da ordem ${o.symbol}`} valor={o.sl} digitos={digitos} podeNegociar={podeNegociar && o.tipo !== "stop_limit"} onMudar={(v) => void onModificar(o, o.preco, v, o.tp).catch(() => {})} /></td>
-            <td><CelulaNivel rotulo={`TP da ordem ${o.symbol}`} valor={o.tp} digitos={digitos} podeNegociar={podeNegociar && o.tipo !== "stop_limit"} onMudar={(v) => void onModificar(o, o.preco, o.sl, v).catch(() => {})} /></td>
-            <td className="pr-2 text-right">{podeNegociar && <button onClick={() => void onCancelar(o).catch(() => {})} className="rounded bg-white/10 px-2 py-1">Cancelar</button>}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   )
 }
 
