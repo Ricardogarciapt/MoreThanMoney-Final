@@ -127,6 +127,9 @@ function TutorialSpotlight({
   )
 }
 
+/** v2 (11/12/2026): tour novo com Cursos do educador e MTM Auto/Tap to Trade; quem já viu o antigo volta a ver. */
+export const ONBOARDING_KEY = "mtm_onboarding_done_v2"
+
 const STEPS: TutorialStep[] = [
   {
     id: "welcome",
@@ -224,6 +227,22 @@ const STEPS: TutorialStep[] = [
     highlight: [],
   },
   {
+    id: "cursos",
+    phase: "amA.onboarding.phaseTraining",
+    emoji: "🎓",
+    title: "amA.onboarding.cursosTitle",
+    body: "amA.onboarding.cursosBody",
+    tips: [
+      "amA.onboarding.cursosTip0",
+      "amA.onboarding.cursosTip1",
+      "amA.onboarding.cursosTip2",
+    ],
+    hint: "amA.onboarding.cursosHint",
+    color: "#38BDF8",
+    icon: BookOpen,
+    highlight: [],
+  },
+  {
     id: "mentor",
     phase: "amA.onboarding.phaseTraining",
     emoji: "🤖",
@@ -273,6 +292,23 @@ const STEPS: TutorialStep[] = [
     link: { href: "/onboarding/mtm?passo=5", label: "amA.onboarding.metatraderCta" },
   },
   {
+    id: "mtmauto",
+    phase: "amA.onboarding.phaseTrading",
+    emoji: "⚡",
+    title: "amA.onboarding.mtmautoTitle",
+    body: "amA.onboarding.mtmautoBody",
+    tips: [
+      "amA.onboarding.mtmautoTip0",
+      "amA.onboarding.mtmautoTip1",
+      "amA.onboarding.mtmautoTip2",
+      "amA.onboarding.mtmautoTip3",
+    ],
+    hint: "amA.onboarding.mtmautoHint",
+    color: "#D2A63C",
+    icon: Network,
+    highlight: [],
+  },
+  {
     id: "scanner",
     phase: "amA.onboarding.phaseTrading",
     emoji: "🔍",
@@ -287,38 +323,6 @@ const STEPS: TutorialStep[] = [
     color: "#8B5CF6",
     icon: BarChart3,
     highlight: [],
-  },
-  {
-    id: "apps",
-    phase: "amA.onboarding.phaseTools",
-    emoji: "🛠️",
-    title: "amA.onboarding.appsTitle",
-    body: "amA.onboarding.appsBody",
-    tips: [
-      "amA.onboarding.appsTip0",
-      "amA.onboarding.appsTip1",
-      "amA.onboarding.appsTip2",
-    ],
-    hint: "amA.onboarding.appsHint",
-    color: "#D2A63C",
-    icon: BookOpen,
-    highlight: [],
-  },
-  {
-    id: "mlm",
-    phase: "amA.onboarding.phaseTools",
-    emoji: "🤝",
-    title: "amA.onboarding.mlmTitle",
-    body: "amA.onboarding.mlmBody",
-    tips: [
-      "amA.onboarding.mlmTip0",
-      "amA.onboarding.mlmTip1",
-      "amA.onboarding.mlmTip2",
-    ],
-    hint: "amA.onboarding.mlmHint",
-    color: "#2DD4BF",
-    icon: Network,
-    highlight: ["menu"],
   },
   {
     id: "settings",
@@ -493,7 +497,7 @@ export default function OnboardingTutorial({
 
   const handleComplete = () => {
     try {
-      localStorage.setItem("mtm_onboarding_done", "1")
+      localStorage.setItem(ONBOARDING_KEY, "1")
     } catch {}
     setIsVisible(false)
     onComplete?.()
@@ -713,7 +717,7 @@ export function useOnboarding() {
   useEffect(() => {
     const check = () => {
       try {
-        const done = localStorage.getItem("mtm_onboarding_done")
+        const done = localStorage.getItem(ONBOARDING_KEY)
         setShouldShow(!done)
       } catch {
         setShouldShow(false)
@@ -731,7 +735,7 @@ export function useOnboarding() {
 
   const markDone = () => {
     try {
-      localStorage.setItem("mtm_onboarding_done", "1")
+      localStorage.setItem(ONBOARDING_KEY, "1")
     } catch {}
     setShouldShow(false)
   }

@@ -1,14 +1,22 @@
 <!doctype html><html><head><meta charset="utf-8">
 <style>
-html,body{margin:0;background:#050505;overflow:hidden;width:1080px;height:1920px}
+html,body{margin:0;background:#030303;overflow:hidden;width:1080px;height:1920px}
 canvas{display:block}
-#w{position:absolute;left:0;right:0;top:1420px;text-align:center;font-family:Montserrat,Inter,Arial;color:#E9C46A;opacity:0}
-#w .a{font-weight:800;font-size:150px;letter-spacing:34px;margin-left:34px;background:linear-gradient(180deg,#F8E3A0,#D2A63C 60%,#8A6418);-webkit-background-clip:text;color:transparent}
-#w .b{font-weight:500;font-size:58px;letter-spacing:44px;margin-left:44px;margin-top:6px}
-#v{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 40%,rgba(0,0,0,.75) 100%)}
+#w{position:absolute;left:0;right:0;top:1270px;text-align:center;font-family:Inter,Arial;opacity:1}
+#w .a{font-weight:900;font-size:150px;letter-spacing:30px;margin-left:30px;line-height:1}
+#w .a span,#w .b span{display:inline-block;opacity:0;
+ background:linear-gradient(100deg,#8A6418 0%,#D2A63C 30%,#FFF4CF 48%,#E9C46A 56%,#B88A26 80%,#8A6418 100%);
+ background-size:400% 100%;-webkit-background-clip:text;color:transparent}
+#w .b{font-weight:500;font-size:54px;letter-spacing:46px;margin-left:46px;margin-top:22px}
+#line{position:absolute;left:50%;top:1452px;height:2px;width:0;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#E9C46A,transparent);opacity:0}
+#tag{position:absolute;left:0;right:0;top:1500px;text-align:center;font-family:Inter,Arial;font-weight:400;font-size:34px;letter-spacing:10px;color:#cdb27a;opacity:0}
+#v{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 35%,rgba(0,0,0,.82) 100%)}
+#g{position:absolute;inset:0;pointer-events:none;opacity:.06;mix-blend-mode:overlay}
+#fl{position:absolute;inset:0;pointer-events:none;background:#fff3d0;opacity:0}
 </style>
 <script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
-</head><body><div id="v"></div><div id="w"><div class="a">MTM</div><div class="b">SYSTEM</div></div>
+</head><body><canvas id="g" width="540" height="960"></canvas><div id="v"></div>
+<div id="w"><div class="a" id="wa"></div><div class="b" id="wb"></div></div><div id="line"></div><div id="tag">TRADING · COMUNIDADE · AUTOMAÇÃO</div><div id="fl"></div>
 <script type="module">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -16,58 +24,135 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {Reflector} from 'three/addons/objects/Reflector.js';
+// seeded random so every frame render is deterministic
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
 const W=1080,H=1920;
 const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
-r.setSize(W,H);r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;document.body.prepend(r.domElement);
-const s=new THREE.Scene();s.background=new THREE.Color(0x050505);
-const pm=new THREE.PMREMGenerator(r);s.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;s.environmentIntensity=0.6;
-const cam=new THREE.PerspectiveCamera(32,W/H,0.1,100);
-const gold=new THREE.MeshStandardMaterial({color:0xC9982F,metalness:1,roughness:0.25});
-const goldL=new THREE.MeshStandardMaterial({color:0xE2B85A,metalness:1,roughness:0.28});
-const glow=new THREE.MeshBasicMaterial({color:new THREE.Color(2.2,1.75,0.9)});
-const key=new THREE.DirectionalLight(0xfff1cc,2.2);key.position.set(3,5,6);s.add(key);
-const rim=new THREE.PointLight(0xE9C46A,30,20);rim.position.set(-4,2,-3);s.add(rim);
-const sweep=new THREE.SpotLight(0xffffff,0,30,0.35,0.6);sweep.position.set(-6,3,6);s.add(sweep);s.add(sweep.target);
+r.setSize(W,H);r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.1;document.body.prepend(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color(0x030303);s.fog=new THREE.FogExp2(0x030303,0.035);
+const pm=new THREE.PMREMGenerator(r);s.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;s.environmentIntensity=0.55;
+const cam=new THREE.PerspectiveCamera(30,W/H,0.1,120);
+const gold=new THREE.MeshStandardMaterial({color:0xC9982F,metalness:1,roughness:0.22});
+const goldL=new THREE.MeshStandardMaterial({color:0xE2B85A,metalness:1,roughness:0.26});
+const glowC=new THREE.Color(1.7,1.3,0.62);
+const glow=new THREE.MeshBasicMaterial({color:glowC,transparent:true});
+const key=new THREE.DirectionalLight(0xfff1cc,2.0);key.position.set(3,6,6);s.add(key);
+const rim=new THREE.PointLight(0xE9C46A,40,22);rim.position.set(-4,3,-3);s.add(rim);
+const rim2=new THREE.PointLight(0xffd9a0,25,22);rim2.position.set(4,1,-3);s.add(rim2);
+const sweep=new THREE.SpotLight(0xffffff,0,30,0.3,0.7);sweep.position.set(-6,4,7);s.add(sweep);s.add(sweep.target);
+// radial sprite texture
+function radTex(stops){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const g=x.createRadialGradient(128,128,0,128,128,128);stops.forEach(([o,col])=>g.addColorStop(o,col));x.fillStyle=g;x.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const dotT=radTex([[0,'rgba(255,240,200,1)'],[0.25,'rgba(233,196,106,.8)'],[1,'rgba(233,196,106,0)']]);
+const flareT=radTex([[0,'rgba(255,255,240,1)'],[0.08,'rgba(255,230,170,.9)'],[0.3,'rgba(210,166,60,.25)'],[1,'rgba(0,0,0,0)']]);
+// streak texture for anamorphic flare
+function streakTex(){const c=document.createElement('canvas');c.width=512;c.height=32;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,512,0);g.addColorStop(0,'rgba(255,220,150,0)');g.addColorStop(.5,'rgba(255,245,215,1)');g.addColorStop(1,'rgba(255,220,150,0)');x.fillStyle=g;x.fillRect(0,0,512,32);const v=x.createLinearGradient(0,0,0,32);const d=x.getImageData(0,0,512,32);for(let j=0;j<32;j++){const f=Math.exp(-Math.pow((j-15.5)/5,2));for(let i=0;i<512;i++)d.data[(j*512+i)*4+3]*=f}x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const strT=streakTex();
+const add=(tex,sc)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,depthTest:false}));m.scale.set(sc,sc,1);return m};
+
+// floor reflector (glossy black)
+const refl=new Reflector(new THREE.PlaneGeometry(60,60),{textureWidth:540,textureHeight:960,color:0x2a2418});
+refl.visible=false;
+const floorFade=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshBasicMaterial({color:0x030303,transparent:true,opacity:0.72}));floorFade.rotation.x=-Math.PI/2;floorFade.position.y=-1.54;s.add(floorFade);floorFade.visible=false;
+
+// volumetric light cone from above
+const coneMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{k:{value:0}},
+ vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform float k;varying vec2 vU;void main(){float a=pow(vU.y,1.6)*(0.55+0.45*sin(vU.x*6.2831*3.))*k;gl_FragColor=vec4(vec3(1.,.82,.45)*a*.11,1.);}'});
+const cone=new THREE.Mesh(new THREE.CylinderGeometry(0.3,4.2,16,48,1,true),coneMat);cone.position.set(0,7.5,-1.5);s.add(cone);
+
 const logo=new THREE.Group();s.add(logo);
-// hexagon ring
 function hexShape(R){const sh=new THREE.Shape();for(let i=0;i<6;i++){const a=Math.PI/2+i*Math.PI/3;const x=R*Math.cos(a),y=R*Math.sin(a);i?sh.lineTo(x,y):sh.moveTo(x,y)}sh.closePath();return sh}
 const ring=hexShape(2.6);ring.holes.push(new THREE.Path(hexShape(2.42).getPoints().reverse()));
-const hex=new THREE.Mesh(new THREE.ExtrudeGeometry(ring,{depth:0.22,bevelEnabled:true,bevelThickness:0.05,bevelSize:0.04,bevelSegments:3}),gold);hex.position.z=-0.11;logo.add(hex);
-// candles (left, right) with wicks
-function candle(x,y0,h){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(0.55,h,0.42,1,1,1),goldL);b.position.y=y0+h/2;g.add(b);const w=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,h+0.9,8),gold);w.position.y=y0+h/2;g.add(w);g.position.x=x;return g}
+const hex=new THREE.Mesh(new THREE.ExtrudeGeometry(ring,{depth:0.22,bevelEnabled:true,bevelThickness:0.05,bevelSize:0.04,bevelSegments:3}),gold.clone());hex.position.z=-0.11;hex.material.transparent=true;logo.add(hex);
+// glowing trace around hexagon (drawn first)
+const hp=[];for(let i=0;i<=6;i++){const a=Math.PI/2+i*Math.PI/3;hp.push(new THREE.Vector3(2.51*Math.cos(a),2.51*Math.sin(a),0.14))}
+const hexCurve=new THREE.CurvePath();for(let i=0;i<6;i++)hexCurve.add(new THREE.LineCurve3(hp[i],hp[i+1]));
+const traceG=new THREE.TubeGeometry(hexCurve,600,0.035,8,false);const trace=new THREE.Mesh(traceG,glow.clone());logo.add(trace);
+const traceHead=add(flareT,1.6);logo.add(traceHead);
+function candle(x,y0,h){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(0.55,h,0.42),goldL);b.position.y=y0+h/2;g.add(b);const w=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,h+0.9,8),gold);w.position.y=y0+h/2;g.add(w);g.position.x=x;return g}
 const cL=candle(-1.22,-1.3,1.9), cR=candle(1.22,-1.3,2.8);logo.add(cL,cR);
-// V of the M
 const v=new THREE.Shape();v.moveTo(-0.94,0.4);v.lineTo(0,-0.6);v.lineTo(0.94,0.4);v.lineTo(0.94,-0.1);v.lineTo(0,-1.1);v.lineTo(-0.94,-0.1);v.closePath();
 const vm=new THREE.Mesh(new THREE.ExtrudeGeometry(v,{depth:0.36,bevelEnabled:true,bevelThickness:0.04,bevelSize:0.03,bevelSegments:3}),gold);vm.position.z=-0.18;logo.add(vm);
-// arrow path
 const pts=[new THREE.Vector3(-1.2,1.2,0.35),new THREE.Vector3(-0.2,0.4,0.35),new THREE.Vector3(0.4,0.95,0.35),new THREE.Vector3(1.7,2.1,0.35)];
 const curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',0.05);
 const tubeG=new THREE.TubeGeometry(curve,200,0.07,12,false);const tube=new THREE.Mesh(tubeG,glow);logo.add(tube);
 const head=new THREE.Mesh(new THREE.ConeGeometry(0.2,0.42,24),glow);logo.add(head);
-// particles
-const N=900,pg=new THREE.BufferGeometry(),pp=new Float32Array(N*3);for(let i=0;i<N;i++){pp[i*3]=(Math.random()-.5)*14;pp[i*3+1]=(Math.random()-.5)*22;pp[i*3+2]=(Math.random()-.5)*10-2}
-pg.setAttribute('position',new THREE.BufferAttribute(pp,3));const pts3=new THREE.Points(pg,new THREE.PointsMaterial({color:0xE9C46A,size:0.035,transparent:true,opacity:.7}));s.add(pts3);
-const comp=new EffectComposer(r);comp.addPass(new RenderPass(s,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(W,H),0.4,0.5,0.88);comp.addPass(bloom);comp.addPass(new OutputPass());
-const ease=t=>t<0?0:t>1?1:1-Math.pow(1-t,3), eio=t=>t<0?0:t>1?1:t*t*(3-2*t);
+const headFlare=add(flareT,3);logo.add(headFlare);
+const streak=new THREE.Sprite(new THREE.SpriteMaterial({map:strT,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,depthTest:false}));logo.add(streak);
+// shockwave ring
+const shock=new THREE.Mesh(new THREE.RingGeometry(0.96,1,96),new THREE.MeshBasicMaterial({color:glowC,transparent:true,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));logo.add(shock);
+
+// converging dust: particles start scattered and fly into hexagon outline, then dissipate outward
+const NC=1400,cg=new THREE.BufferGeometry(),cpos=new Float32Array(NC*3),cstart=[],cend=[],cdel=[];
+for(let i=0;i<NC;i++){const a=rnd()*Math.PI*2,rad=7+rnd()*9;cstart.push(new THREE.Vector3(Math.cos(a)*rad,Math.sin(a)*rad*1.4,-6+rnd()*10));
+ const e=hexCurve.getPointAt(rnd());cend.push(new THREE.Vector3(e.x+(rnd()-.5)*.12,e.y+(rnd()-.5)*.12,e.z));cdel.push(rnd()*0.5)}
+cg.setAttribute('position',new THREE.BufferAttribute(cpos,3));
+const cm=new THREE.PointsMaterial({map:dotT,size:0.12,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:1});
+const conv=new THREE.Points(cg,cm);logo.add(conv);
+// ambient floating dust
+const N=1200,pg=new THREE.BufferGeometry(),pp=new Float32Array(N*3),pv=[];for(let i=0;i<N;i++){pp[i*3]=(rnd()-.5)*18;pp[i*3+1]=(rnd()-.5)*26;pp[i*3+2]=(rnd()-.5)*14-3;pv.push(0.1+rnd()*0.3)}
+const pp0=pp.slice();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
+const am=new THREE.PointsMaterial({map:dotT,size:0.07,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.55});const dust=new THREE.Points(pg,am);s.add(dust);
+// sparks burst at impact
+const NS=260,sg=new THREE.BufferGeometry(),spos=new Float32Array(NS*3),svel=[];for(let i=0;i<NS;i++){const u=rnd()*2-1,a=rnd()*Math.PI*2,sp=2+rnd()*6;svel.push(new THREE.Vector3(Math.sqrt(1-u*u)*Math.cos(a)*sp,Math.sqrt(1-u*u)*Math.sin(a)*sp,u*sp))}
+sg.setAttribute('position',new THREE.BufferAttribute(spos,3));const sm=new THREE.PointsMaterial({map:dotT,size:0.14,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});const sparks=new THREE.Points(sg,sm);logo.add(sparks);
+
+const comp=new EffectComposer(r);comp.addPass(new RenderPass(s,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(W,H),0.5,0.55,0.85);comp.addPass(bloom);comp.addPass(new OutputPass());
+const ease=t=>t<0?0:t>1?1:1-Math.pow(1-t,3), eio=t=>t<0?0:t>1?1:t*t*(3-2*t), eback=t=>{t=Math.min(1,Math.max(0,t));const c1=1.4,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)};
 const cl=(a,b,t)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
+const wa=document.getElementById('wa'),wb=document.getElementById('wb');
+'MTM'.split('').forEach(ch=>{const e=document.createElement('span');e.textContent=ch;wa.appendChild(e)});
+'SYSTEM'.split('').forEach(ch=>{const e=document.createElement('span');e.textContent=ch;wb.appendChild(e)});
+const gc=document.getElementById('g').getContext('2d');
+const T_IMPACT=3.15;
 window.renderAt=(t)=>{
- logo.position.y=2.2;
- // camera dolly
- const c=eio(t/3.4);cam.position.set(Math.sin(0.5-0.5*c)*2.2,0.9+0.6*(1-c),22-4*c);cam.lookAt(0,0.9,0);
- // hex: spin in + scale
- const h=ease(cl(0.0,1.1,t));hex.scale.setScalar(0.3+0.7*h);hex.rotation.y=(1-h)*Math.PI*1.2;hex.material.opacity=1;hex.visible=t>0.02;
- // candles rise
- const a=ease(cl(0.35,1.05,t)),b=ease(cl(0.55,1.25,t));cL.position.y=-6*(1-a);cR.position.y=-6*(1-b);cL.visible=a>0;cR.visible=b>0;
- const vv=ease(cl(0.8,1.4,t));vm.scale.set(1,vv,1);vm.visible=vv>0.01;
- // arrow draw
- const d=eio(cl(1.35,2.05,t));tube.geometry.setDrawRange(0,Math.floor(tubeG.index.count*d/6)*6);tube.visible=d>0;
+ logo.position.y=2.3;
+ // camera: low orbit -> front, slow push-in
+ const c=eio(cl(0,4.2,t));const ang=(1-c)*0.85;const rad=27-4.5*c+(t>4.2?-(t-4.2)*0.5:0);
+ cam.position.set(Math.sin(ang)*rad,0.2+1.0*c,Math.cos(ang)*rad);cam.lookAt(0,0.2+0.5*c,0);
+ // light cone
+ coneMat.uniforms.k.value=eio(cl(0.1,1.2,t))*(1-0.5*cl(3.3,5,t));
+ // converging dust 0.2 -> 1.6
+ for(let i=0;i<NC;i++){const k=ease(cl(0.15+cdel[i],1.45+cdel[i]*0.4,t));const a=cstart[i],b=cend[i];
+  // swirl
+  const sw=(1-k)*2.2;const x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k;const cs=Math.cos(sw),sn=Math.sin(sw);
+  cpos[i*3]=x*cs-y*sn;cpos[i*3+1]=x*sn+y*cs;cpos[i*3+2]=a.z+(b.z-a.z)*k}
+ cg.attributes.position.needsUpdate=true;cm.opacity=cl(0.1,0.5,t)*(1-cl(1.7,2.3,t));conv.visible=cm.opacity>0.01;
+ // hex trace 0.9 -> 1.8 then metal fades in 1.6 -> 2.3
+ const tr=eio(cl(0.9,1.8,t));trace.geometry.setDrawRange(0,Math.floor(traceG.index.count*tr/6)*6);trace.visible=tr>0;trace.material.opacity=1-cl(2.2,2.8,t);
+ const thp=hexCurve.getPointAt(Math.max(0.0001,Math.min(0.9999,tr)));traceHead.position.copy(thp);traceHead.material.opacity=tr>0&&tr<1?1:0;
+ const hm=eio(cl(1.55,2.3,t));hex.material.opacity=hm;hex.visible=hm>0.01;hex.scale.setScalar(0.94+0.06*hm);
+ // candles rise with overshoot
+ const a=eback(cl(1.75,2.35,t)),b=eback(cl(1.9,2.5,t));cL.position.y=-5*(1-a);cR.position.y=-5*(1-b);cL.visible=cl(1.75,2.35,t)>0;cR.visible=cl(1.9,2.5,t)>0;
+ const vv=eback(cl(2.15,2.6,t));vm.scale.set(1,Math.max(0.001,vv),1);vm.visible=cl(2.15,2.6,t)>0;
+ // arrow 2.55 -> 3.15
+ const d=eio(cl(2.55,T_IMPACT,t));tube.geometry.setDrawRange(0,Math.floor(tubeG.index.count*d/6)*6);tube.visible=d>0;
  const p=curve.getPointAt(Math.max(0.001,d)),tg=curve.getTangentAt(Math.max(0.001,d));head.position.copy(p);head.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tg);head.visible=d>0.02;
- bloom.strength=0.35+0.9*Math.exp(-Math.pow((t-2.08)/0.12,2));
- // light sweep
- const sw=cl(2.0,2.8,t);sweep.intensity=sw>0&&sw<1?220*Math.sin(sw*Math.PI):0;sweep.target.position.set(-3+6*sw,2.2,0);
- logo.rotation.y=0.15*Math.sin(t*0.9)*(1-c*0.6);
- pts3.rotation.y=t*0.05;pts3.position.y=t*0.25;
- const w=eio(cl(2.25,3.0,t));const el=document.getElementById('w');el.style.opacity=w;el.style.filter=`blur(${(1-w)*14}px)`;el.style.transform=`translateY(${(1-w)*30}px)`;
+ const imp=Math.exp(-Math.pow((t-T_IMPACT)/0.09,2)), after=t>T_IMPACT?Math.exp(-(t-T_IMPACT)*2.2):0;
+ headFlare.position.copy(p);const hf=d>0.02?(0.6+2.4*imp+1.2*after):0;headFlare.scale.set(1.6+3*imp,1.6+3*imp,1);headFlare.material.opacity=Math.min(1,hf);
+ streak.position.copy(p);streak.scale.set(4+22*imp+10*after,0.35+0.4*imp,1);streak.material.opacity=d>0.02?Math.min(1,0.25+imp+after*0.8):0;
+ // shockwave
+ const sk=cl(T_IMPACT,T_IMPACT+0.9,t);shock.position.copy(pts[3]);shock.position.z=0.2;shock.scale.setScalar(0.2+6*ease(sk));shock.material.opacity=sk>0&&sk<1?(1-sk)*0.25:0;shock.visible=sk>0&&sk<1;
+ // sparks
+ const st=Math.max(0,t-T_IMPACT);for(let i=0;i<NS;i++){const vv2=svel[i];spos[i*3]=pts[3].x+vv2.x*st*0.55;spos[i*3+1]=pts[3].y+vv2.y*st*0.55-1.6*st*st;spos[i*3+2]=0.4+vv2.z*st*0.55}
+ sg.attributes.position.needsUpdate=true;sm.opacity=t>T_IMPACT?Math.max(0,1-st/1.3):0;sparks.visible=t>T_IMPACT;
+ bloom.strength=0.4+0.6*imp+0.3*after;bloom.radius=0.55+0.2*imp;
+ document.getElementById('fl').style.opacity="0";
+ // shine sweep
+ const sw2=cl(3.5,4.4,t);sweep.intensity=sw2>0&&sw2<1?260*Math.sin(sw2*Math.PI):0;sweep.target.position.set(-3.5+7*sw2,2.3,0);
+ logo.rotation.y=0.22*Math.sin(t*0.8)*(1-c*0.75)+(1-ease(cl(0,2.4,t)))*-0.6;
+ logo.rotation.x=0.03*Math.sin(t*1.1);
+ // ambient dust drift
+ for(let i=0;i<N;i++){pp[i*3+1]=pp0[i*3+1]+t*pv[i];pp[i*3]=pp0[i*3]+Math.sin(t*0.6+i)*0.15}
+ pg.attributes.position.needsUpdate=true;am.opacity=0.55*cl(0,0.8,t);
+ // wordmark
+ [...wa.children].forEach((e,i)=>{const k=ease(cl(3.45+i*0.12,4.05+i*0.12,t));e.style.opacity=k;e.style.transform=`translateY(${(1-k)*60}px) scale(${1.25-0.25*k})`;e.style.filter=`blur(${(1-k)*16}px)`;e.style.backgroundPosition=`${100-100*cl(4.0,5.4,t)}% 0`});
+ [...wb.children].forEach((e,i)=>{const k=ease(cl(3.9+i*0.06,4.4+i*0.06,t));e.style.opacity=k;e.style.filter=`blur(${(1-k)*10}px)`;e.style.backgroundPosition=`${100-100*cl(4.2,5.6,t)}% 0`});
+ const ln=eio(cl(4.3,5.0,t));const L=document.getElementById('line');L.style.width=(ln*620)+'px';L.style.opacity=ln;
+ const tg2=ease(cl(4.7,5.4,t));const tag=document.getElementById('tag');tag.style.opacity=tg2*0.9;tag.style.letterSpacing=(18-8*tg2)+'px';
+ // film grain (deterministic per frame)
+ const fr=Math.round(t*30);let gs=fr*9973+1;const img=gc.createImageData(540,960);for(let i=0;i<img.data.length;i+=4){gs=(gs*16807)%2147483647;const g=gs&255;img.data[i]=img.data[i+1]=img.data[i+2]=g;img.data[i+3]=255}gc.putImageData(img,0,0);
  comp.render();
 };
 window.pronto=true;
