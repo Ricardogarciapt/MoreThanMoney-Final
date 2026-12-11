@@ -135,11 +135,30 @@ export async function ligarContaMt5(accountId: string, tokenDaConta?: string): P
 const CODIGOS_OK = new Set(['ERR_NO_ERROR', 'TRADE_RETCODE_DONE', 'TRADE_RETCODE_PLACED', 'TRADE_RETCODE_DONE_PARTIAL', 'TRADE_RETCODE_NO_CHANGES'])
 const NUMERICOS_OK = new Set([0, 10008, 10009, 10010, 10025])
 
+/**
+ * O que fazer a seguir, para as recusas que mais aparecem (11/12: «Autotrading disabled by server»
+ * chegava ao ecrã em texto cru). Puro — testado. Devolve null quando não há explicação a dar.
+ */
+export function explicarRecusa(codigo: string | undefined, mensagem: string | undefined): string | null {
+  const t = `${codigo ?? ''} ${mensagem ?? ''}`
+  if (/AUTOTRADING|SERVER_DISABLES_AT|CLIENT_DISABLES_AT|autotrading disabled/i.test(t)) return 'A negociação automática (por API) está desligada nesta conta ou na corretora. Só a corretora a pode voltar a ligar.'
+  if (/INVALID_STOPS|invalid stops/i.test(t)) return 'O SL/TP está demasiado perto do preço para esta corretora. Afasta-o um pouco.'
+  if (/INVALID_VOLUME|invalid volume/i.test(t)) return 'O lote não respeita o mínimo ou o passo desta corretora.'
+  if (/NO_MONEY|not enough money/i.test(t)) return 'Margem livre insuficiente para este lote.'
+  if (/MARKET_CLOSED|market is closed/i.test(t)) return 'O mercado deste ativo está fechado agora.'
+  if (/TRADE_DISABLED|trade is disabled/i.test(t)) return 'A corretora não deixa negociar este ativo nesta conta.'
+  if (/PRICE_OFF|REQUOTE|PRICE_CHANGED/i.test(t)) return 'O preço mexeu durante o envio. Tenta outra vez.'
+  return null
+}
+
 /** Resposta do POST /trade → ids, ou ErroCorretora 422 com a mensagem da corretora (puro — testado). */
 export function lerRespostaTrade(r: unknown): { orderId: string | null; positionId: string | null } {
   const j = (r ?? {}) as { numericCode?: number; stringCode?: string; message?: string; orderId?: string; positionId?: string }
   const ok = (j.stringCode != null && CODIGOS_OK.has(j.stringCode)) || (j.stringCode == null && typeof j.numericCode === 'number' && NUMERICOS_OK.has(j.numericCode))
-  if (!ok) throw new ErroCorretora(422, `A corretora recusou: ${j.message ?? j.stringCode ?? 'erro desconhecido'}`, 'mt5_recusada')
+  if (!ok) {
+    const porque = explicarRecusa(j.stringCode, j.message)
+    throw new ErroCorretora(422, `A corretora recusou: ${j.message ?? j.stringCode ?? 'erro desconhecido'}${porque ? ` — ${porque}` : ''}`, 'mt5_recusada')
+  }
   return { orderId: j.orderId ? String(j.orderId) : null, positionId: j.positionId ? String(j.positionId) : null }
 }
 
@@ -175,6 +194,38 @@ export function ordemMt5(o: MetaApiPendingOrder & { volume?: number; currentVolu
     precoLimite: tipo === 'stop_limit' ? numOuNull((o as { stopLimitPrice?: number }).stopLimitPrice) : null,
     sl: numOuNull(o.stopLoss) || null, tp: numOuNull(o.takeProfit) || null, criadaEm: isoDe(o.time),
   }
+}
+
+/**
+ * SL/TP de uma modificação: número = põe ali; `remover` = tira (0 no MetaTrader); nada = não mexe.
+ * Só o WebTrader pede `remover` (campo apagado pelo utilizador); o motor de cópia nunca. Puro — testado.
+ */
+export function niveisModificar(m: { sl?: number | null; tp?: number | null; remover?: { sl?: boolean; tp?: boolean } }): { stopLoss?: number; takeProfit?: number } {
+  return {
+    ...(m.remover?.sl ? { stopLoss: 0 } : m.sl != null ? { stopLoss: m.sl } : {}),
+    ...(m.remover?.tp ? { takeProfit: 0 } : m.tp != null ? { takeProfit: m.tp } : {}),
+  }
+}
+
+/**
+ * Fecho parcial acertado à spec: arredonda PARA BAIXO ao passo (nunca fecha mais do que se pediu),
+ * recusa abaixo do mínimo, e fecha tudo quando o pedido chega ao volume da posição. Se o resto
+ * ficasse abaixo do mínimo, a corretora recusava: diz-se antes. Puro — testado.
+ */
+export function volumeParcialMt5(
+  pedido: number, volumePosicao: number | null, spec: Pick<MetaApiSymbolSpecification, 'minVolume' | 'volumeStep'> | null,
+): { ok: true; volume: number; tudo: boolean } | { ok: false; erro: string } {
+  const min = spec?.minVolume && spec.minVolume > 0 ? spec.minVolume : 0.01
+  const passo = spec?.volumeStep && spec.volumeStep > 0 ? spec.volumeStep : 0.01
+  const casas = Math.min(8, (String(passo).split('.')[1] || '').length)
+  if (volumePosicao != null && pedido >= volumePosicao - passo / 2) return { ok: true, volume: volumePosicao, tudo: true }
+  const v = Number((Math.floor(pedido / passo + 1e-9) * passo).toFixed(casas))
+  if (v < min) return { ok: false, erro: `O fecho parcial mínimo nesta corretora é ${min} lote(s).` }
+  if (volumePosicao != null) {
+    const resto = Number((volumePosicao - v).toFixed(casas))
+    if (resto > 0 && resto < min) return { ok: false, erro: `Ficariam ${resto} lote(s) abertos, abaixo do mínimo de ${min}. Fecha tudo ou fecha menos.` }
+  }
+  return { ok: true, volume: v, tudo: false }
 }
 
 // ── adaptador ────────────────────────────────────────────────────────────────────────────────
@@ -245,6 +296,8 @@ export function adaptadorMt5(accountId: string, opcoes: { podeNegociar: boolean 
         nivelMargem: numOuNull(i?.marginLevel), credito,
         // equity = saldo + crédito + flutuante: o bónus não é resultado de posições.
         flutuante: saldo != null && equity != null ? Number((equity - saldo - (credito ?? 0)).toFixed(2)) : null, moeda: (i?.currency as string) ?? null,
+        // A MetaApi diz se a conta é MT4 ou MT5: o MT4 não tem Stop Limit (o ecrã esconde-o).
+        versaoMt: i?.platform === 'mt4' ? 'mt4' : i?.platform === 'mt5' ? 'mt5' : null,
       }
     },
     posicoes: async () => (await posicoesCruas()).map(posicaoMt5),
@@ -310,6 +363,10 @@ export function adaptadorMt5(accountId: string, opcoes: { podeNegociar: boolean 
     enviarOrdem: async (bruto) => {
       exigir()
       const p = validarPedido(bruto)
+      if (p.tipo === 'stop_limit') {
+        const i = (await limitador.ler(`${k}info`, intervalo, () => deps.rest(accountId, '/account-information')).catch(() => null)) as Record<string, unknown> | null
+        if (i?.platform === 'mt4') throw new ErroCorretora(422, 'O MT4 não tem ordens Stop Limit. Usa uma Stop ou uma Limit.')
+      }
       const { simbolo, spec: s } = await resolverSimbolo(p.symbol, p.direcao)
       const volume = clampVolume(p.volume, s)
       let sl = p.sl ?? undefined
@@ -344,21 +401,29 @@ export function adaptadorMt5(accountId: string, opcoes: { podeNegociar: boolean 
     modificar: async (m) => {
       exigir()
       if (m.alvo === 'posicao') {
-        await trade({ actionType: 'POSITION_MODIFY', positionId: m.id, ...(m.sl != null ? { stopLoss: m.sl } : {}), ...(m.tp != null ? { takeProfit: m.tp } : {}) })
+        await trade({ actionType: 'POSITION_MODIFY', positionId: m.id, ...niveisModificar(m) })
         return { ok: true as const, id: m.id }
       }
       const atual = (await ordensCruas()).find((o) => String(o.id) === m.id)
       if (!atual) throw new ErroCorretora(404, 'Ordem pendente não encontrada.')
-      await trade({ actionType: 'ORDER_MODIFY', orderId: m.id, openPrice: m.preco ?? atual.openPrice, ...(m.sl != null ? { stopLoss: m.sl } : {}), ...(m.tp != null ? { takeProfit: m.tp } : {}) })
+      await trade({ actionType: 'ORDER_MODIFY', orderId: m.id, openPrice: m.preco ?? atual.openPrice, ...niveisModificar(m) })
       return { ok: true as const, id: m.id }
     },
 
     fechar: async (positionId, volume) => {
       exigir()
-      await trade(volume != null && volume > 0
-        ? { actionType: 'POSITION_PARTIAL', positionId, volume }
-        : { actionType: 'POSITION_CLOSE_ID', positionId })
-      return { ok: true as const, id: positionId }
+      if (volume == null || !(volume > 0)) {
+        await trade({ actionType: 'POSITION_CLOSE_ID', positionId })
+        return { ok: true as const, id: positionId }
+      }
+      // Parcial acertado ao lote da corretora ANTES de enviar: antes ia o número escrito e a
+      // corretora recusava («Invalid volume») ou deixava um resto abaixo do mínimo.
+      const pos = (await posicoesCruas()).find((x) => String(x.id) === positionId)
+      const s = pos ? await spec(pos.symbol).catch(() => null) : null
+      const r = volumeParcialMt5(volume, Number(pos?.volume ?? 0) || null, s)
+      if (!r.ok) throw new ErroCorretora(422, r.erro)
+      await trade(r.tudo ? { actionType: 'POSITION_CLOSE_ID', positionId } : { actionType: 'POSITION_PARTIAL', positionId, volume: r.volume })
+      return { ok: true as const, id: positionId, mensagem: r.tudo ? 'posição fechada' : `${r.volume} lote(s) fechados` }
     },
 
     cancelar: async (orderId) => {

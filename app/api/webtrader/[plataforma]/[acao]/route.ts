@@ -59,9 +59,13 @@ export async function GET(request: NextRequest, { params }: Params) {
     const { adaptador: a, userId, cliente } = await resolverAdaptadorComDono(request, plataforma, sp.get('conta'))
     let dados: unknown
     switch (acao) {
-      case 'conta':
-        dados = { conta: await a.conta(), plataforma: a.plataforma, real: a.real, podeNegociar: a.podeNegociar, capacidades: a.capacidades }
+      case 'conta': {
+        const conta = await a.conta()
+        // MT4 não tem Stop Limit: a MetaApi diz a versão na leitura da conta e o ecrã esconde-o.
+        const capacidades = conta.versaoMt === 'mt4' ? { ...a.capacidades, stopLimit: false } : a.capacidades
+        dados = { conta, plataforma: a.plataforma, real: a.real, podeNegociar: a.podeNegociar, capacidades }
         break
+      }
       case 'posicoes': {
         // Posições e pendentes numa só ida: é o que o ecrã refresca.
         const [posicoes, ordens] = await Promise.all([a.posicoes(), a.ordens()])
@@ -123,7 +127,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       if (acao === 'gestao-auto') throw new ErroCorretora(400, 'A gestão automática não se liga em contas de clientes.')
       if (!['ordem', 'modificar', 'fechar', 'cancelar'].includes(acao)) throw new ErroCorretora(404, 'acção desconhecida')
       if (!a.podeNegociar) throw new ErroCorretora(403, 'Esta conta de cliente está só para ver.')
-      const campos = ['symbol', 'direcao', 'tipo', 'volume', 'preco', 'precoLimite', 'sl', 'tp', 'alvo', 'id', 'positionId', 'orderId']
+      const campos = ['symbol', 'direcao', 'tipo', 'volume', 'preco', 'precoLimite', 'sl', 'tp', 'removerSl', 'removerTp', 'alvo', 'id', 'positionId', 'orderId']
       const pedido = Object.fromEntries(campos.filter((k) => b[k] != null).map((k) => [k, b[k]]))
       let registo: number | null
       try {
@@ -178,7 +182,7 @@ export async function POST(request: NextRequest, { params }: Params) {
         const id = String(b.id ?? '')
         if (!id || id.length > 64) throw new ErroCorretora(400, 'id inválido')
         if (b.alvo !== 'posicao' && b.alvo !== 'ordem') throw new ErroCorretora(400, 'alvo inválido')
-        return NextResponse.json(await a.modificar({ alvo: b.alvo, id, sl: numero(b.sl), tp: numero(b.tp), preco: numero(b.preco) }))
+        return NextResponse.json(await a.modificar({ alvo: b.alvo, id, sl: numero(b.sl), tp: numero(b.tp), preco: numero(b.preco), remover: removerDe(a, b) }))
       }
       case 'fechar': {
         const id = String(b.positionId ?? '')
@@ -200,6 +204,18 @@ export async function POST(request: NextRequest, { params }: Params) {
   }
 }
 
+/**
+ * Tirar o SL/TP só quando o ecrã o pede explicitamente (`removerSl`/`removerTp`). Só as contas MT5/MT4
+ * o fazem por aqui; nas outras diz-se logo, em vez de a ordem sair sem efeito.
+ */
+function removerDe(a: { plataforma: PlataformaWT }, b: Record<string, unknown>): { sl?: boolean; tp?: boolean } | undefined {
+  const sl = b.removerSl === true
+  const tp = b.removerTp === true
+  if (!sl && !tp) return undefined
+  if (a.plataforma !== 'mt5') throw new ErroCorretora(400, 'Nesta plataforma o SL/TP só se move — não se tira pelo WebTrader.')
+  return { sl, tp }
+}
+
 /** As quatro acções de negociação, iguais para todas as contas (usado no caminho das contas de clientes). */
 async function executar(
   acao: string, a: Awaited<ReturnType<typeof resolverAdaptadorComDono>>['adaptador'], b: Record<string, unknown>,
@@ -215,7 +231,7 @@ async function executar(
       const id = String(b.id ?? '')
       if (!id || id.length > 64) throw new ErroCorretora(400, 'id inválido')
       if (b.alvo !== 'posicao' && b.alvo !== 'ordem') throw new ErroCorretora(400, 'alvo inválido')
-      return a.modificar({ alvo: b.alvo, id, sl: numero(b.sl), tp: numero(b.tp), preco: numero(b.preco) })
+      return a.modificar({ alvo: b.alvo, id, sl: numero(b.sl), tp: numero(b.tp), preco: numero(b.preco), remover: removerDe(a, b) })
     }
     case 'fechar': {
       const id = String(b.positionId ?? '')

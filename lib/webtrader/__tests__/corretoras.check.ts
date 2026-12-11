@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { TradeLockerSessao, limparCachesTradeLocker, lerOrdens } from '../../tradelocker/client'
 import { adaptadorTradeLocker, montarPosicoesEOrdensTL } from '../corretoras/tradelocker'
-import { adaptadorMt5, lerRespostaTrade, ordemMt5, posicaoMt5, type DepsMt5 } from '../corretoras/mt5'
+import { adaptadorMt5, explicarRecusa, lerRespostaTrade, niveisModificar, ordemMt5, posicaoMt5, volumeParcialMt5, type DepsMt5 } from '../corretoras/mt5'
 import { canonicoDe, chaveTentativa, criarLimitador, decidirAcessoMt5, lerRefConta, plataformaValida } from '../corretoras/regras'
 import { emitirSessaoTL, lerSessaoTL } from '../tradelocker-sessao'
 import { CAPACIDADES, ErroCorretora, validarPedido, type AdaptadorCorretora } from '../corretoras/tipos'
@@ -300,6 +300,21 @@ async function main() {
   const e5 = await lanca(mt5.enviarOrdem({ symbol: 'XAUUSD', direcao: 'sell', volume: 0.1 }), 422)
   assert.match(e5.message, /Market is closed/)
   assert.throws(() => lerRespostaTrade({ numericCode: 10006 }), ErroCorretora)
+  // 11/12 — recusas explicadas, SL/TP removíveis, parcial acertado ao lote.
+  assert.match(explicarRecusa(undefined, 'Autotrading disabled by server') ?? '', /desligada/)
+  assert.match(explicarRecusa('TRADE_RETCODE_INVALID_STOPS', '') ?? '', /demasiado perto/)
+  assert.equal(explicarRecusa('TRADE_RETCODE_REJECT', 'x'), null)
+  assert.throws(() => lerRespostaTrade({ stringCode: 'TRADE_RETCODE_CLIENT_DISABLES_AT', message: 'Autotrading disabled by client' }), /Só a corretora/)
+  assert.deepEqual(niveisModificar({ sl: 1.1, tp: null }), { stopLoss: 1.1 }, 'null = não mexer (motor de cópia)')
+  assert.deepEqual(niveisModificar({ sl: 1.1, tp: null, remover: { tp: true } }), { stopLoss: 1.1, takeProfit: 0 })
+  assert.deepEqual(niveisModificar({ remover: { sl: true } }), { stopLoss: 0 })
+  const specLote = { minVolume: 0.01, volumeStep: 0.01 }
+  assert.deepEqual(volumeParcialMt5(0.057, 0.1, specLote), { ok: true, volume: 0.05, tudo: false }, 'arredonda para baixo')
+  assert.deepEqual(volumeParcialMt5(0.1, 0.1, specLote), { ok: true, volume: 0.1, tudo: true })
+  assert.equal(volumeParcialMt5(0.005, 0.1, specLote).ok, false)
+  assert.equal(volumeParcialMt5(0.5, 1, { minVolume: 0.1, volumeStep: 0.1 }).ok, true)
+  const resto = volumeParcialMt5(0.95, 1, { minVolume: 0.1, volumeStep: 0.05 })
+  assert.equal(resto.ok, false, 'resto abaixo do mínimo')
   assert.deepEqual(lerRespostaTrade({ numericCode: 10009, orderId: 5 }), { orderId: '5', positionId: null })
   const antesSoLer = rest.length
   await lanca(adaptadorMt5('acc-3', { podeNegociar: false }, deps).enviarOrdem({ symbol: 'XAUUSD', direcao: 'sell', volume: 0.1 }), 403)
