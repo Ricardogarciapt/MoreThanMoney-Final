@@ -64,6 +64,13 @@ export const ESTRATEGIA_DO_WEBHOOK: Record<string, AlvoDaFonte> = {
    */
   trendshot: { slug: 'mtm-auto-trendshot', comentario: 'MTM Auto Trendshot' },
   /**
+   * MTM Auto Trendshot 2027 (11/12, pedido do dono): variante de TESTE com os mesmos alertas, só
+   * índices, filtro EMA200 H4 e stop por ATR (lib/sinais/trendshot-2027.ts). Corre só na conta
+   * MTM Funded dela: o provider fica DESLIGADO para os clientes (não aparece nas apps nem espelha),
+   * por isso `ignoraProviderAtivo`, como o Premium.
+   */
+  trendshot2027: { slug: 'mtm-auto-trendshot-2027', comentario: 'MTM Auto Trendshot 2027', ignoraProviderAtivo: true },
+  /**
    * MTM Auto Premium II (27/10, pedido do dono): os alertas do indicador MTM Premium Scanner
    * (?strategy=premiumscanner) abrem na mestre SIM 10K «MTM Auto Premium II» com a gestão do Premium
    * (sinais_config copiado do premium-ouro), por ordem limite no meio da zona.
