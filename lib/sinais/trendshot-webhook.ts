@@ -24,6 +24,7 @@ import {
   direcaoTrendshot,
   niveisTrendshot,
 } from '@/lib/sinais/trendshot'
+import { decidirTrendshot2027, eIndiceTrendshot2027 } from '@/lib/sinais/trendshot-2027'
 
 type Json = Record<string, unknown>
 
@@ -211,5 +212,49 @@ export async function processarTrendshot(
     console.error('[trendshot] mestre:', motivo)
     if (logId) await supabase.from('tradingview_signals').update({ ai_error: `mestre trendshot: erro ao encaminhar: ${motivo}`.slice(0, 300) }).eq('id', logId)
   }
-  return { ok: true, estrategia: 'trendshot', simbolo, direcao, entrada, sl, tps, chatId, telegram: !!telegramMessageId, mestre }
+  const teste2027 = await encaminharTrendshot2027(simbolo, direcao, entrada, logId)
+  return { ok: true, estrategia: 'trendshot', simbolo, direcao, entrada, sl, tps, chatId, telegram: !!telegramMessageId, mestre, teste2027 }
+}
+
+/**
+ * Trendshot 2027 (teste, 11/12): o mesmo alerta, com os filtros de lib/sinais/trendshot-2027. Nunca
+ * parte o webhook nem mexe no sinal publicado; o motivo de não abrir fica em `mestres_sinais`
+ * (pelo encaminhar) ou no log, com prefixo «2027».
+ */
+async function encaminharTrendshot2027(simbolo: string, direcao: 'buy' | 'sell', entrada: number, logId: string | null): Promise<string> {
+  if (!eIndiceTrendshot2027(simbolo)) return 'fora (não é índice)'
+  const supabase = getSupabaseAdmin()
+  const anotar = async (txt: string) => {
+    if (!logId) return
+    const { data } = await supabase.from('tradingview_signals').select('raw_payload').eq('id', logId).maybeSingle()
+    const raw = ((data?.raw_payload as Json | null) ?? {}) as Json
+    await supabase.from('tradingview_signals').update({ raw_payload: { ...raw, teste_2027: txt.slice(0, 300) } }).eq('id', logId)
+  }
+  try {
+    const emSeg = Math.floor(Date.now() / 1000)
+    const base = { ticker: simbolo, direcao, entry: entrada, sl: null, tps: [] as number[], emSeg }
+    const [velasH4, velasM15] = await Promise.all([
+      velasDoSinal({ ...base, timeframe: '240', historico: 220 }).catch(() => []),
+      velasDoSinal({ ...base, timeframe: '15' }).catch(() => []),
+    ])
+    const agora = emSeg + 60
+    const d = decidirTrendshot2027({
+      simbolo, direcao, entrada,
+      velasH4: velasH4.filter((v) => v.t <= agora),
+      velasM15: velasM15.filter((v) => v.t <= agora),
+    })
+    if (!d.abre) {
+      await anotar(`não abriu: ${d.motivo}`)
+      return d.motivo
+    }
+    const m = await encaminharSinalParaMestre({ fonte: 'trendshot2027', symbol: simbolo, direcao, entrada, sl: d.sl, tps: [...d.tps], externalRef: String(logId ?? '') })
+    const txt = `${m.modo}${m.motivo ? `: ${m.motivo}` : ''} · stop ${d.stopPontos} pts (ATR ${d.atr}) · EMA200 H4 ${d.ema200}`
+    await anotar(txt)
+    return txt
+  } catch (e) {
+    const motivo = `erro: ${e instanceof Error ? e.message : String(e)}`
+    console.error('[trendshot 2027]', motivo)
+    await anotar(motivo).catch(() => undefined)
+    return motivo
+  }
 }
