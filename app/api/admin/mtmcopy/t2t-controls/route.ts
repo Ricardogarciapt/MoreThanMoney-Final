@@ -46,11 +46,23 @@ async function buildState() {
   invalidateSignalSourcesCache()
   const config = await getSignalSourcesConfig()
   const routes = normalizeProviderRoutes(config)
-  const { data: mtmauto } = await supabase.from('mtmauto_providers').select('slug, nome, ativo')
+  const { data: mtmauto } = await supabase
+    .from('mtmauto_providers')
+    .select('slug, nome, ativo, apagado_em, arquivada_em')
   const mtmautoBySlug = new Map((mtmauto ?? []).map((p) => [p.slug, p]))
+  // Estratégia viva = a que o admin da MTM Auto tem ligada, sem apagar nem arquivar. É a mesma regra
+  // que a app MTM Auto usa para a mostrar aos clientes: o painel do T2T não pode contar outra história.
+  const viva = (p: { ativo?: boolean | null; apagado_em?: string | null; arquivada_em?: string | null } | undefined) =>
+    Boolean(p && p.ativo === true && !p.apagado_em && !p.arquivada_em)
 
   const routeChannels = new Set<string>()
-  const strategies = routes.map((r) => {
+  // Rotas antigas cujas estratégias MTM Auto já não estão vivas (Premium, Sensei, GoldKiller a
+  // 11/12) saem do painel. Uma rota sem estratégia MTM Auto associada continua a aparecer.
+  const rotasVisiveis = routes.filter((r) => {
+    const slugs = (ROTA_PARA_SLUGS_MTMAUTO[r.id] ?? []).filter((s) => mtmautoBySlug.has(s))
+    return slugs.length === 0 || slugs.some((s) => viva(mtmautoBySlug.get(s)))
+  })
+  const strategies = rotasVisiveis.map((r) => {
     const channels = appChannelsForRoute(r)
     // Igual ao tapToTradeEnabledChannels(): o T2T é governado só pelo seu interruptor.
     if (r.tap_to_trade === true) channels.forEach((c) => routeChannels.add(c))
@@ -80,7 +92,24 @@ async function buildState() {
     .filter((ch) => extrasActive.has(ch) || !canalEscondido.has(ch))
     .map((channel) => ({ channel, label: rotuloCanalT2T(channel, nomeDoChat.get(channel)), active: extrasActive.has(channel) }))
 
-  return { strategies, extras }
+  // As estratégias da MTM Auto tal como o admin as tem (motor das mestres): só leitura aqui.
+  // Mudar o modo (desligado/sombra/live) faz-se no admin da MTM Auto ou em /admin/centro, que pedem
+  // a palavra de confirmação.
+  const vivas = (mtmauto ?? []).filter((p) => viva(p))
+  const { data: motor } = vivas.length
+    ? await supabase.from('mestres_estrategias').select('slug, modo, t2t_modo').in('slug', vivas.map((p) => p.slug))
+    : { data: [] as { slug: string; modo: string | null; t2t_modo: string | null }[] }
+  const motorBySlug = new Map((motor ?? []).map((m) => [m.slug, m]))
+  const mtmAuto = vivas
+    .map((p) => ({
+      slug: p.slug as string,
+      nome: String(p.nome ?? p.slug),
+      execucao: (motorBySlug.get(p.slug)?.modo ?? null) as string | null,
+      tapToTrade: (motorBySlug.get(p.slug)?.t2t_modo ?? null) as string | null,
+    }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt'))
+
+  return { strategies, extras, mtmAuto }
 }
 
 export async function GET(request: NextRequest) {
