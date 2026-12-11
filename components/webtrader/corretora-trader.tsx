@@ -90,22 +90,44 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
   const precisosRef = useRef<string[]>([symbol])
   const fichaFeedRef = useRef<(s: string) => ReturnType<ReturnType<typeof useFeedConta>["ficha"]>>(() => null)
 
+  /**
+   * Leituras com TRAVÃO e ORDEM (11/12): com a MetaApi lenta (até 10 s) a sondagem de 5 s empilhava
+   * pedidos, e uma resposta pedida ANTES de um fecho podia chegar depois e repor a posição fechada.
+   * Agora: uma leitura de cada tipo de cada vez, e só se aplica a resposta mais recente.
+   */
+  const emCurso = useRef({ conta: false, posicoes: false })
+  const geracao = useRef(0)
+  const [posicoesFalharam, setPosicoesFalharam] = useState<number | null>(null)
   const lerConta = useCallback(async () => {
+    if (emCurso.current.conta) return
+    emCurso.current.conta = true
     try {
       setInfo(await pedirWT(plataforma, "conta", { conta: contaRef }))
       setErro(null)
     } catch (e) {
       setErro({ texto: (e as Error).message, status: (e as ErroWT).status ?? 0, codigo: String((e as ErroWT).dados?.code ?? "") })
+    } finally {
+      emCurso.current.conta = false
     }
   }, [plataforma, contaRef])
-  const lerPosicoes = useCallback(async () => {
+  const lerPosicoes = useCallback(async (forcar = false) => {
+    if (emCurso.current.posicoes && !forcar) return
+    emCurso.current.posicoes = true
+    const minha = ++geracao.current
     try {
       const d = await pedirWT<{ posicoes: PosicaoWT[]; ordens: OrdemWT[]; gestaoAuto?: EstadoGestaoCorretora[] }>(plataforma, "posicoes", { conta: contaRef })
+      if (minha !== geracao.current) return
       setPosicoes(d.posicoes); setOrdens(d.ordens)
       // O estado da gestão automática vem do SERVIDOR na mesma leitura: um botão aceso significa «o
       // servidor está a gerir esta posição», nunca «este browser gostaria de gerir».
       setGestaoAuto(d.gestaoAuto ?? [])
-    } catch { /* o erro da conta já aparece em cima */ }
+      setPosicoesFalharam(null)
+    } catch {
+      // Antes calava-se: o ecrã continuava a mostrar posições velhas sem aviso nenhum.
+      if (minha === geracao.current) setPosicoesFalharam((x) => x ?? Date.now())
+    } finally {
+      if (minha === geracao.current) emCurso.current.posicoes = false
+    }
   }, [plataforma, contaRef])
   const lerHistorico = useCallback(async (dias: number) => {
     try {
@@ -237,7 +259,8 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
    */
   const depoisDeEscrever = useCallback(() => {
     if (directo) { feed.actualizarAgora(); return }
-    void lerPosicoes(); void lerConta()
+    // Depois de uma escrita lê-se já, mesmo com uma sondagem em curso (essa é descartada).
+    void lerPosicoes(true); void lerConta()
   }, [directo, feed.actualizarAgora, lerPosicoes, lerConta]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const accao = useCallback(async (descricao: string, acao: string, corpo: Record<string, unknown>, confirmar = true) => {
@@ -337,7 +360,7 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
           <TabelaPosicoes posicoes={posicoes} digitos={digitos} podeNegociar={podeNegociar} mapa={mapa} gestaoAuto={gestaoAuto}
             vivos={vivos} calibracoes={calibracoes.current} directo={directo}
             onFechar={(p, v) => semCancelar(accao(`Fechar ${v ? `${v} de ` : ""}${p.volume} ${p.simboloCorretora}`, "fechar", { positionId: p.id, volume: v }))}
-            onModificar={(p, sl, tp) => semCancelar(accao(`Mudar SL/TP de ${p.simboloCorretora}`, "modificar", { alvo: "posicao", id: p.id, sl, tp }))}
+            onModificar={(p, sl, tp) => semCancelar(accao(textoNiveis(p.simboloCorretora, p, sl, tp), "modificar", { alvo: "posicao", id: p.id, sl, tp, ...pedidoRemover(plataforma, p, sl, tp) }))}
             /* Ligar gestão automática é autorizar o servidor a mexer neste SL: passa pelo MESMO caminho
                de uma ordem (aceite da conta real + confirmação), nunca em silêncio. */
             onGestaoAuto={(p, descricao, pedido, confirmar) => accao(descricao, "gestao-auto", { positionId: p.id, digits: digitos, gestao: pedido }, confirmar)} />
@@ -350,7 +373,7 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
         <div className="overflow-x-auto">
           <TabelaOrdens ordens={ordens} digitos={digitos} podeNegociar={podeNegociar}
             onCancelar={(o) => semCancelar(accao(`Cancelar ${o.tipo} ${o.simboloCorretora}`, "cancelar", { orderId: o.id }))}
-            onModificar={(o, preco, sl, tp) => semCancelar(accao(`Mover ${o.tipo} ${o.simboloCorretora}`, "modificar", { alvo: "ordem", id: o.id, preco, sl, tp }))} />
+            onModificar={(o, preco, sl, tp) => semCancelar(accao(`Mover ${o.tipo} ${o.simboloCorretora}`, "modificar", { alvo: "ordem", id: o.id, preco, sl, tp, ...pedidoRemover(plataforma, o, sl, tp) }))} />
         </div>
       ),
     },
@@ -424,6 +447,11 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
           <BadgeFonte directo={directo} estado={feed.estado} />
         </div>
         {erro && <p className="flex items-center gap-2 px-3 py-1 text-[11.5px] text-amber-300">{erro.texto} {botaoLigar}</p>}
+        {!erro && posicoesFalharam != null && (
+          <p role="status" className="px-3 py-1 text-[11.5px] text-amber-300">
+            A corretora não respondeu à última leitura: as posições podem estar desatualizadas. A tentar de novo…
+          </p>
+        )}
       </>
     ),
     paineis, chavePaineis: "webtrader_real_separador",
@@ -638,6 +666,20 @@ function TicketReal({ symbol, digitos, volumeMin, passo, bid, ask, podeNegociar,
       ) : <p className="text-zinc-500">Conta só em leitura.</p>}
     </div>
   )
+}
+
+/**
+ * Campo de SL/TP apagado = TIRAR o nível (só MT5/MT4 o fazem pelo WebTrader). Antes o servidor recebia
+ * `null`, lia «não mexer» e a ordem saía sem efeito. Nas outras plataformas fica como estava.
+ */
+function pedidoRemover(plataforma: string, atual: { sl: number | null; tp: number | null }, sl: number | null, tp: number | null) {
+  if (plataforma !== "mt5") return {}
+  return { ...(sl == null && atual.sl != null ? { removerSl: true } : {}), ...(tp == null && atual.tp != null ? { removerTp: true } : {}) }
+}
+function textoNiveis(simbolo: string, atual: { sl: number | null; tp: number | null }, sl: number | null, tp: number | null) {
+  if (sl == null && atual.sl != null) return `Tirar o SL de ${simbolo}`
+  if (tp == null && atual.tp != null) return `Tirar o TP de ${simbolo}`
+  return `Mudar SL/TP de ${simbolo}`
 }
 
 function CelulaNivel({ valor, digitos, onMudar, podeNegociar, rotulo }: { valor: number | null; digitos: number; onMudar: (v: number | null) => void; podeNegociar: boolean; rotulo: string }) {

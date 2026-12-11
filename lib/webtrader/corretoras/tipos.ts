@@ -38,6 +38,8 @@ export interface ContaWT {
    */
   credito: number | null
   moeda: string | null
+  /** Só contas MetaTrader: a versão que a MetaApi diz (o MT4 não tem Stop Limit). */
+  versaoMt?: 'mt4' | 'mt5' | null
 }
 
 /** Um movimento de conta que não é uma trade: depósito, levantamento, crédito, comissão, ajuste. */
@@ -144,6 +146,11 @@ export interface ModificacaoWT {
   tp?: number | null
   /** Só ordens pendentes. */
   preco?: number | null
+  /**
+   * Tirar o SL/TP (campo apagado no WebTrader). Sem isto, `sl: null` quer dizer «não mexer» — é o que
+   * o motor de cópia e a gestão automática esperam.
+   */
+  remover?: { sl?: boolean; tp?: boolean }
 }
 
 export interface ResultadoWT {
