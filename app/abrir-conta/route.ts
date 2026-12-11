@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { linkDoDia, contarClique, LINK_TRADEQUO } from '@/lib/broker-links'
+import { linkDoDia, contarClique, listarCorretoras } from '@/lib/broker-links'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,11 +11,12 @@ export const dynamic = 'force-dynamic'
  * espalhados por vinte sítios, alguns deles já impressos em imagens.
  */
 export async function GET(req: Request) {
-  // ?corretora=tradequo leva ao link fixo da TradeQuo; sem parâmetro segue a rotação PU Prime.
-  if (new URL(req.url).searchParams.get('corretora') === 'tradequo') {
-    return NextResponse.redirect(LINK_TRADEQUO, { status: 302 })
-  }
-  const { url, id } = await linkDoDia()
+  // ?corretora=<slug> roda os links dessa corretora (definidos no admin); sem parâmetro, a primeira
+  // corretora ativa (PU Prime por omissão, o funil do Telegram é PU Prime).
+  const pedida = (new URL(req.url).searchParams.get('corretora') || '').toLowerCase()
+  const corretoras = (await listarCorretoras()).filter((c) => c.ativo)
+  const alvo = corretoras.find((c) => c.slug === pedida)?.slug ?? corretoras[0]?.slug ?? 'puprime'
+  const { url, id } = await linkDoDia(alvo)
   await contarClique(id)
   return NextResponse.redirect(url, { status: 302 })
 }

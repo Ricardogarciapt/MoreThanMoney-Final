@@ -879,7 +879,7 @@ export async function POST(request: NextRequest) {
         await sendMessage(
           "🏦 <b>Abrir conta na corretora (PU Prime)</b>\n\n" +
           "É a corretora que usamos para copiar os sinais no MT5.\n\n" +
-          "▶️ <a href='https://www.puprime.com/campaign?cs=morethanmoney'>Abrir conta PU Prime</a>\n\n" +
+          "▶️ <a href='https://www.morethanmoney.pt/abrir-conta?corretora=puprime'>Abrir conta PU Prime</a>\n\n" +
           "Depois liga-a na app para o <b>Tap to Trade</b> / <b>MTM Copy</b>: /app"
         )
       }

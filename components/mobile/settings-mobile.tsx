@@ -389,7 +389,7 @@ export default function SettingsMobile() {
 
   const handleReplayTutorial = () => {
     try {
-      localStorage.removeItem("mtm_onboarding_done")
+      localStorage.removeItem("mtm_onboarding_done_v2")
     } catch {}
     window.dispatchEvent(new Event("mtm-replay-tutorial"))
     toast({ title: t("amB.settings.tutorialReset"), description: t("amB.settings.tutorialResetDesc") })

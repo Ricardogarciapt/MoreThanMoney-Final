@@ -446,6 +446,14 @@ function PassoCorretora({
   t: Textos
   video: { src: string; emOutraLingua: boolean } | null
 }) {
+  // Corretoras e nomes vêm do admin (/api/corretoras); sem resposta ficam os dois botões de sempre.
+  const [corretoras, setCorretoras] = useState<{ slug: string; nome: string }[] | null>(null)
+  useEffect(() => {
+    fetch("/api/corretoras")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j?.corretoras?.length) setCorretoras(j.corretoras) })
+      .catch(() => {})
+  }, [])
   return (
     <>
       <p>{t.p3.intro}</p>
@@ -484,12 +492,22 @@ function PassoCorretora({
       <p className="mt-4 text-[13px] leading-relaxed text-[#d9cfb6]">{t.p3.escolha}</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Botao href="/abrir-conta" externo>
-          {t.p3.ctaAbrir}
-        </Botao>
-        <Botao href="/abrir-conta?corretora=tradequo" externo>
-          {t.p3.ctaAbrirTradeQuo}
-        </Botao>
+        {corretoras ? (
+          corretoras.map((c) => (
+            <Botao key={c.slug} href={`/abrir-conta?corretora=${c.slug}`} externo>
+              {t.p3.ctaAbrir.replace(/PU[ -]Prime/, c.nome)}
+            </Botao>
+          ))
+        ) : (
+          <>
+            <Botao href="/abrir-conta" externo>
+              {t.p3.ctaAbrir}
+            </Botao>
+            <Botao href="/abrir-conta?corretora=tradequo" externo>
+              {t.p3.ctaAbrirTradeQuo}
+            </Botao>
+          </>
+        )}
         <Botao href="/app-mobile/accountopen" secundario>
           {t.p3.ctaUid}
         </Botao>

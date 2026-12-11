@@ -22,8 +22,12 @@ type Link = {
   cliques: number
   ultimo_uso: string | null
   notas: string | null
+  corretora: string
 }
+type Corretora = { slug: string; nome: string; descricao: string | null; ativo: boolean; ordem: number; valida_premium: boolean }
 type Estado = {
+  corretoras: Corretora[]
+  hojePorCorretora: Record<string, string>
   links: Link[]
   hoje: { url: string; id: string | null; etiqueta: string }
   proximos: { dia: string; etiqueta: string }[]
@@ -37,7 +41,9 @@ export function BrokerLinksPanel() {
   const [estado, setEstado] = useState<Estado | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
-  const [novo, setNovo] = useState({ etiqueta: "", url: "", peso: 1 })
+  const [novo, setNovo] = useState({ etiqueta: "", url: "", peso: 1, corretora: "puprime" })
+  const [novaCorretora, setNovaCorretora] = useState({ slug: "", nome: "", descricao: "" })
+  const nomeDe = (slug: string) => estado?.corretoras?.find((c) => c.slug === slug)?.nome ?? slug
 
   const carregar = useCallback(async () => {
     try {
@@ -92,11 +98,55 @@ export function BrokerLinksPanel() {
         )}
       </div>
 
+      <div className={card}>
+        <h4 className="text-sm font-semibold text-neutral-200">Corretoras parceiras</h4>
+        <p className="mt-1 mb-3 text-[13px] leading-relaxed text-neutral-400">
+          O nome e a descrição daqui aparecem no site, na app-mobile e nos APK, na app iOS, no onboarding e nos funis
+          (<code className="rounded bg-neutral-800 px-1.5 py-0.5 text-[12px]">GET /api/corretoras</code>). Cada corretora abre por{" "}
+          <code className="rounded bg-neutral-800 px-1.5 py-0.5 text-[12px]">/abrir-conta?corretora=&lt;id&gt;</code> com a rotação dos links dela.
+          Parar uma corretora tira-a de todo o lado.
+        </p>
+        <div className="space-y-2">
+          {(estado?.corretoras ?? []).map((c) => (
+            <div key={c.slug} className="grid gap-2 rounded-lg border border-neutral-800 p-3 sm:grid-cols-[110px_1fr_2fr_auto_auto]">
+              <span className="self-center text-[12px] text-neutral-500">{c.slug}</span>
+              <input className={input} defaultValue={c.nome} disabled={ocupado}
+                onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== c.nome && comando({ acao: "corretora", slug: c.slug, nome: e.target.value })} />
+              <input className={input} defaultValue={c.descricao ?? ""} placeholder="Descrição curta" disabled={ocupado}
+                onBlur={(e) => e.target.value !== (c.descricao ?? "") && comando({ acao: "corretora", slug: c.slug, descricao: e.target.value })} />
+              <span className="self-center text-[12px] text-neutral-400">hoje: <b className="text-[#D2A63C]">{estado?.hojePorCorretora?.[c.slug] ?? "—"}</b></span>
+              <button className={`${btn} ${c.ativo ? "bg-emerald-900/50 text-emerald-300" : "bg-neutral-800 text-neutral-400"}`}
+                disabled={ocupado} onClick={() => comando({ acao: "corretora", slug: c.slug, ativo: !c.ativo })}>
+                {c.ativo ? "Ativa" : "Parada"}
+              </button>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-[110px_1fr_2fr_auto]">
+          <input className={input} placeholder="id (ex.: vtmarkets)" value={novaCorretora.slug}
+            onChange={(e) => setNovaCorretora({ ...novaCorretora, slug: e.target.value.toLowerCase() })} />
+          <input className={input} placeholder="Nome" value={novaCorretora.nome}
+            onChange={(e) => setNovaCorretora({ ...novaCorretora, nome: e.target.value })} />
+          <input className={input} placeholder="Descrição curta" value={novaCorretora.descricao}
+            onChange={(e) => setNovaCorretora({ ...novaCorretora, descricao: e.target.value })} />
+          <button className={`${btn} bg-[#D2A63C] text-black`}
+            disabled={ocupado || !/^[a-z0-9-]{2,30}$/.test(novaCorretora.slug) || !novaCorretora.nome.trim()}
+            onClick={async () => { await comando({ acao: "corretora", ...novaCorretora, ordem: (estado?.corretoras?.length ?? 0) + 1 }); setNovaCorretora({ slug: "", nome: "", descricao: "" }) }}>
+            Adicionar corretora
+          </button>
+        </div>
+      </div>
+
       {erro && <p className="rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">{erro}</p>}
 
       <div className={card}>
         <h4 className="mb-3 text-sm font-semibold text-neutral-200">Acrescentar link</h4>
-        <div className="grid gap-2 sm:grid-cols-[1fr_2fr_auto_auto]">
+        <div className="grid gap-2 sm:grid-cols-[auto_1fr_2fr_auto_auto]">
+          <select className={input} value={novo.corretora} onChange={(e) => setNovo({ ...novo, corretora: e.target.value })}>
+            {(estado?.corretoras ?? [{ slug: "puprime", nome: "PU Prime" }]).map((c) => (
+              <option key={c.slug} value={c.slug}>{c.nome}</option>
+            ))}
+          </select>
           <input className={input} placeholder="De quem é (ex.: Ricardo)" value={novo.etiqueta}
             onChange={(e) => setNovo({ ...novo, etiqueta: e.target.value })} />
           <input className={input} placeholder="https://…" value={novo.url}
@@ -106,7 +156,7 @@ export function BrokerLinksPanel() {
           <button
             className={`${btn} bg-[#D2A63C] text-black`}
             disabled={ocupado || !novo.etiqueta.trim() || !/^https?:\/\//i.test(novo.url.trim())}
-            onClick={async () => { await comando({ acao: "criar", ...novo }); setNovo({ etiqueta: "", url: "", peso: 1 }) }}
+            onClick={async () => { await comando({ acao: "criar", ...novo }); setNovo({ etiqueta: "", url: "", peso: 1, corretora: novo.corretora }) }}
           >
             Adicionar
           </button>
@@ -123,6 +173,7 @@ export function BrokerLinksPanel() {
           <div className="space-y-2">
             {estado.links.map((l) => (
               <div key={l.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-neutral-800 p-3">
+                <span className="rounded bg-neutral-800 px-2 py-0.5 text-[11px] text-neutral-300">{nomeDe(l.corretora)}</span>
                 <span className="min-w-[120px] text-sm font-semibold text-neutral-100">{l.etiqueta}</span>
                 <a href={l.url} target="_blank" rel="noreferrer"
                   className="min-w-0 flex-1 truncate text-[12.5px] text-neutral-400 hover:text-neutral-200">{l.url}</a>
@@ -145,7 +196,7 @@ export function BrokerLinksPanel() {
 
       {estado?.proximos?.length ? (
         <div className={card}>
-          <h4 className="mb-3 text-sm font-semibold text-neutral-200">Próximos sete dias</h4>
+          <h4 className="mb-3 text-sm font-semibold text-neutral-200">Próximos sete dias ({nomeDe("puprime")})</h4>
           <div className="flex flex-wrap gap-2">
             {estado.proximos.map((p, i) => (
               <span key={p.dia}

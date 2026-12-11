@@ -22,7 +22,7 @@ import { linkAgendar } from '@/lib/agenda/link'
 
 const SITE = 'https://www.morethanmoney.pt'
 // Link de parceiro da PU Prime (o mesmo de lib/telegram-broker-gate.ts; aqui sem importar o motor todo).
-const PUPRIME = 'https://www.puprime.com/campaign?cs=morethanmoney'
+const PUPRIME = 'https://www.morethanmoney.pt/abrir-conta?corretora=puprime'
 const AGENDA = linkAgendar('apresentacao')
 
 export const ROTAS_WA = ['educacao', 'corretora', 'funded', 'solucoes', 'curioso'] as const

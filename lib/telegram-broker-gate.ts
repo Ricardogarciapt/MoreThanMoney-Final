@@ -13,7 +13,7 @@ import { MIN_DEPOSIT } from '@/lib/broker/deposito-minimo'
 
 type Supa = ReturnType<typeof getSupabaseAdmin>
 
-export const PUPRIME_LINK = 'https://www.puprime.com/campaign?cs=morethanmoney'
+export const PUPRIME_LINK = 'https://www.morethanmoney.pt/abrir-conta?corretora=puprime'
 /** Depósito mínimo para o broker-gate, em USD — fonte única em `lib/broker/deposito-minimo`. */
 export { MIN_DEPOSIT }
 // TELEGRAM_BOT_TOKEN estava a devolver 401 (token rodado e nunca reposto) — o gate do broker

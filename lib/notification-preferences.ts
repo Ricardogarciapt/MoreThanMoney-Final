@@ -34,11 +34,11 @@ export const NOTIFICATION_CATEGORY_LABELS: Record<
   },
   trade_ideas: {
     title: 'Trade Ideas',
-    description: 'Novos setups e sinais de Trade Ideas',
+    description: 'Novos setups das estratégias MTM Auto ativas',
   },
   telegram_groups: {
     title: 'Grupos Telegram',
-    description: 'Premium, mentor e outros canais espelhados do Telegram',
+    description: 'Canais de sinais espelhados do Telegram (MTM Auto Premium II, DEFY, Trendshot, Aurum Flow)',
   },
   tap_to_trade: {
     title: 'T2T · Tap to Trade',

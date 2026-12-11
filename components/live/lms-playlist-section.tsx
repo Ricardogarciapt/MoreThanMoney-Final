@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { carregarApiYouTube as loadYouTubeApi } from "@/lib/youtube-iframe-api"
+import { pedirUpgradeNativo } from "@/lib/upgrade-nativo"
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -86,23 +87,32 @@ export function extractPlaylistId(url?: string | null): string | null {
 
 /** CTA de upgrade — no iOS nativo NÃO abre Stripe (política Apple); usa a subscrição in-app. */
 function UpgradeButton() {
+  // Na app iOS pede o ecrã de subscrição nativo; o aviso fica à vista para versões antigas da app
+  // que ainda não abrem o ecrã sozinhas (sem alert, que bloqueia a WebView).
+  const [aviso, setAviso] = useState(false)
   const onClick = () => {
     const ua = typeof navigator !== "undefined" ? navigator.userAgent : ""
     const isIOSNative = /MTMNativeApp/i.test(ua) && /iPhone|iPad|iPod/i.test(ua)
     if (isIOSNative) {
-      alert("Faz upgrade da tua subscrição em Mais → Subscrição.")
+      pedirUpgradeNativo("premium")
+      setAviso(true)
       return
     }
     window.location.href = "/upgrade"
   }
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="mt-2 rounded-full bg-[#D2A63C] px-3 py-1 text-[11px] font-bold text-black"
-    >
-      Fazer upgrade
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={onClick}
+        className="mt-2 rounded-full bg-[#D2A63C] px-3 py-1 text-[11px] font-bold text-black"
+      >
+        Fazer upgrade
+      </button>
+      {aviso && (
+        <p className="mt-2 text-[10px] text-gray-500">Se o ecrã de subscrição não abrir, vai a Mais → Subscrição.</p>
+      )}
+    </>
   )
 }
 

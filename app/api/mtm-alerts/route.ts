@@ -10,6 +10,7 @@ import { classifyAssetClass, type AlertAssetClass as MtmAlertAssetClass } from "
 import { temDireitoSinaisPagosUtilizador } from "@/lib/direito-sinais-servidor"
 import { lerSinal } from "@/lib/sinais/formato-sinal"
 import { graficoDoFormatoUnico, urlDoGrafico } from "@/lib/sinais/grafico-publicar"
+import { scannersParados, alertaDeFonteViva } from "@/lib/mtm-alerts/fontes-vivas"
 
 /**
  * Alertas MTM — lê os sinais gerados pelo webhook TradingView existente
@@ -481,10 +482,20 @@ export async function GET(request: NextRequest) {
       }
     })
 
+    // Só fontes vivas no feed (as mesmas estratégias que o MTM Auto mostra). Um id pedido à mão
+    // (notificação antiga, link partilhado) continua a abrir, mesmo de uma fonte parada.
+    const { data: provs } = await admin.from("mtmauto_providers").select("slug, ativo, apagado_em, arquivada_em")
+    const parados = scannersParados((provs ?? []) as any[])
+    if (!idFilter && parados.size) {
+      for (let i = alerts.length - 1; i >= 0; i--) {
+        if (!alertaDeFonteViva(alerts[i].strategy, parados)) alerts.splice(i, 1)
+      }
+    }
+
     // Premium: junta-se ao feed pela hora (ver alertasPremium).
     const idPremium = idFilter.startsWith(PREFIXO_PREMIUM) ? idFilter.slice(PREFIXO_PREMIUM.length) : null
     const premium =
-      idFilter && !idPremium
+      (idFilter && !idPremium) || (!idFilter && parados.has("premium"))
         ? []
         : await alertasPremium(admin, {
             id: idPremium ?? undefined,
