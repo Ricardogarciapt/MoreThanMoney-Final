@@ -1,0 +1,74 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;background:#050505;overflow:hidden;width:1080px;height:1920px}
+canvas{display:block}
+#w{position:absolute;left:0;right:0;top:1420px;text-align:center;font-family:Montserrat,Inter,Arial;color:#E9C46A;opacity:0}
+#w .a{font-weight:800;font-size:150px;letter-spacing:34px;margin-left:34px;background:linear-gradient(180deg,#F8E3A0,#D2A63C 60%,#8A6418);-webkit-background-clip:text;color:transparent}
+#w .b{font-weight:500;font-size:58px;letter-spacing:44px;margin-left:44px;margin-top:6px}
+#v{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 40%,rgba(0,0,0,.75) 100%)}
+</style>
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+</head><body><div id="v"></div><div id="w"><div class="a">MTM</div><div class="b">SYSTEM</div></div>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const W=1080,H=1920;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setSize(W,H);r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;document.body.prepend(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color(0x050505);
+const pm=new THREE.PMREMGenerator(r);s.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;s.environmentIntensity=0.6;
+const cam=new THREE.PerspectiveCamera(32,W/H,0.1,100);
+const gold=new THREE.MeshStandardMaterial({color:0xC9982F,metalness:1,roughness:0.25});
+const goldL=new THREE.MeshStandardMaterial({color:0xE2B85A,metalness:1,roughness:0.28});
+const glow=new THREE.MeshBasicMaterial({color:new THREE.Color(2.2,1.75,0.9)});
+const key=new THREE.DirectionalLight(0xfff1cc,2.2);key.position.set(3,5,6);s.add(key);
+const rim=new THREE.PointLight(0xE9C46A,30,20);rim.position.set(-4,2,-3);s.add(rim);
+const sweep=new THREE.SpotLight(0xffffff,0,30,0.35,0.6);sweep.position.set(-6,3,6);s.add(sweep);s.add(sweep.target);
+const logo=new THREE.Group();s.add(logo);
+// hexagon ring
+function hexShape(R){const sh=new THREE.Shape();for(let i=0;i<6;i++){const a=Math.PI/2+i*Math.PI/3;const x=R*Math.cos(a),y=R*Math.sin(a);i?sh.lineTo(x,y):sh.moveTo(x,y)}sh.closePath();return sh}
+const ring=hexShape(2.6);ring.holes.push(new THREE.Path(hexShape(2.42).getPoints().reverse()));
+const hex=new THREE.Mesh(new THREE.ExtrudeGeometry(ring,{depth:0.22,bevelEnabled:true,bevelThickness:0.05,bevelSize:0.04,bevelSegments:3}),gold);hex.position.z=-0.11;logo.add(hex);
+// candles (left, right) with wicks
+function candle(x,y0,h){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(0.55,h,0.42,1,1,1),goldL);b.position.y=y0+h/2;g.add(b);const w=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,h+0.9,8),gold);w.position.y=y0+h/2;g.add(w);g.position.x=x;return g}
+const cL=candle(-1.22,-1.3,1.9), cR=candle(1.22,-1.3,2.8);logo.add(cL,cR);
+// V of the M
+const v=new THREE.Shape();v.moveTo(-0.94,0.4);v.lineTo(0,-0.6);v.lineTo(0.94,0.4);v.lineTo(0.94,-0.1);v.lineTo(0,-1.1);v.lineTo(-0.94,-0.1);v.closePath();
+const vm=new THREE.Mesh(new THREE.ExtrudeGeometry(v,{depth:0.36,bevelEnabled:true,bevelThickness:0.04,bevelSize:0.03,bevelSegments:3}),gold);vm.position.z=-0.18;logo.add(vm);
+// arrow path
+const pts=[new THREE.Vector3(-1.2,1.2,0.35),new THREE.Vector3(-0.2,0.4,0.35),new THREE.Vector3(0.4,0.95,0.35),new THREE.Vector3(1.7,2.1,0.35)];
+const curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',0.05);
+const tubeG=new THREE.TubeGeometry(curve,200,0.07,12,false);const tube=new THREE.Mesh(tubeG,glow);logo.add(tube);
+const head=new THREE.Mesh(new THREE.ConeGeometry(0.2,0.42,24),glow);logo.add(head);
+// particles
+const N=900,pg=new THREE.BufferGeometry(),pp=new Float32Array(N*3);for(let i=0;i<N;i++){pp[i*3]=(Math.random()-.5)*14;pp[i*3+1]=(Math.random()-.5)*22;pp[i*3+2]=(Math.random()-.5)*10-2}
+pg.setAttribute('position',new THREE.BufferAttribute(pp,3));const pts3=new THREE.Points(pg,new THREE.PointsMaterial({color:0xE9C46A,size:0.035,transparent:true,opacity:.7}));s.add(pts3);
+const comp=new EffectComposer(r);comp.addPass(new RenderPass(s,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(W,H),0.4,0.5,0.88);comp.addPass(bloom);comp.addPass(new OutputPass());
+const ease=t=>t<0?0:t>1?1:1-Math.pow(1-t,3), eio=t=>t<0?0:t>1?1:t*t*(3-2*t);
+const cl=(a,b,t)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
+window.renderAt=(t)=>{
+ logo.position.y=2.2;
+ // camera dolly
+ const c=eio(t/3.4);cam.position.set(Math.sin(0.5-0.5*c)*2.2,0.9+0.6*(1-c),22-4*c);cam.lookAt(0,0.9,0);
+ // hex: spin in + scale
+ const h=ease(cl(0.0,1.1,t));hex.scale.setScalar(0.3+0.7*h);hex.rotation.y=(1-h)*Math.PI*1.2;hex.material.opacity=1;hex.visible=t>0.02;
+ // candles rise
+ const a=ease(cl(0.35,1.05,t)),b=ease(cl(0.55,1.25,t));cL.position.y=-6*(1-a);cR.position.y=-6*(1-b);cL.visible=a>0;cR.visible=b>0;
+ const vv=ease(cl(0.8,1.4,t));vm.scale.set(1,vv,1);vm.visible=vv>0.01;
+ // arrow draw
+ const d=eio(cl(1.35,2.05,t));tube.geometry.setDrawRange(0,Math.floor(tubeG.index.count*d/6)*6);tube.visible=d>0;
+ const p=curve.getPointAt(Math.max(0.001,d)),tg=curve.getTangentAt(Math.max(0.001,d));head.position.copy(p);head.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tg);head.visible=d>0.02;
+ bloom.strength=0.35+0.9*Math.exp(-Math.pow((t-2.08)/0.12,2));
+ // light sweep
+ const sw=cl(2.0,2.8,t);sweep.intensity=sw>0&&sw<1?220*Math.sin(sw*Math.PI):0;sweep.target.position.set(-3+6*sw,2.2,0);
+ logo.rotation.y=0.15*Math.sin(t*0.9)*(1-c*0.6);
+ pts3.rotation.y=t*0.05;pts3.position.y=t*0.25;
+ const w=eio(cl(2.25,3.0,t));const el=document.getElementById('w');el.style.opacity=w;el.style.filter=`blur(${(1-w)*14}px)`;el.style.transform=`translateY(${(1-w)*30}px)`;
+ comp.render();
+};
+window.pronto=true;
+</script></body></html>
