@@ -20,6 +20,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server"
+import { categoriaApple } from "@/lib/apple-iap"
 import { getSupabaseAdmin } from "@/lib/admin-api-helpers"
 import {
   appleMlmContext,
@@ -169,7 +170,8 @@ export async function POST(request: NextRequest) {
       profileUpdate.subscription_plan = plan
       profileUpdate.subscription_billing_cycle = cycle
       profileUpdate.user_type = "member"
-      profileUpdate.member_category = plan === "premium" ? "premium" : "standard"
+      // Mês Premium oferecido no Membro (oferta de introdução) → premium; depois volta a standard.
+      profileUpdate.member_category = categoriaApple(productID, transaction as Record<string, unknown>)
     }
 
     if (isRenewal) {

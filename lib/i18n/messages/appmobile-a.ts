@@ -62,6 +62,13 @@ export const APPMOBILE_A_MESSAGES: Partial<Record<Lang, Record<string, string>>>
     "amA.onboarding.liveTip2": "Replays disponíveis quando a sessão termina",
     "amA.onboarding.liveHint": "Tab «Ao vivo» na barra nativa no fundo da app",
 
+    "amA.onboarding.cursosTitle": "Cursos do educador",
+    "amA.onboarding.cursosBody": "Nas Classes, as salas estão agrupadas por educador. Em cada sala tens Chat, Info e Cursos, com as playlists a tocar no player da app.",
+    "amA.onboarding.cursosTip0": "Escolhe o educador e entra na sala",
+    "amA.onboarding.cursosTip1": "Separador «Cursos» — playlists por ordem",
+    "amA.onboarding.cursosTip2": "As aulas continuam onde ficaste",
+    "amA.onboarding.cursosHint": "Classes → educador → Cursos",
+
     "amA.onboarding.mentorTitle": "Mentor AI",
     "amA.onboarding.mentorBody": "O teu tutor pessoal 24/7 — perguntas sobre estratégia, gestão de risco, mindset e ferramentas MTM.",
     "amA.onboarding.mentorTip0": "Faz perguntas concretas com o par e timeframe",
@@ -83,6 +90,14 @@ export const APPMOBILE_A_MESSAGES: Partial<Record<Lang, Record<string, string>>>
     "amA.onboarding.metatraderTip2": "Copiar um sinal: par, direção, entrada, stop e alvos",
     "amA.onboarding.metatraderHint": "Passo 5 do caminho de onboarding no site",
     "amA.onboarding.metatraderCta": "Ver os vídeos do MetaTrader",
+
+    "amA.onboarding.mtmautoTitle": "MTM Auto e Tap to Trade",
+    "amA.onboarding.mtmautoBody": "O MTM Auto abre dentro da app: sinais, estratégias com métricas e gráficos, histórico e a tua ligação. Com o Tap to Trade aceitas uma ideia com um toque.",
+    "amA.onboarding.mtmautoTip0": "Toca numa estratégia para ver métricas e definições de cópia",
+    "amA.onboarding.mtmautoTip1": "A notificação Tap to Trade abre logo a aceitação",
+    "amA.onboarding.mtmautoTip2": "Liga ou desliga os avisos Tap to Trade nas Definições",
+    "amA.onboarding.mtmautoTip3": "Conteúdo educativo, não é consultoria financeira",
+    "amA.onboarding.mtmautoHint": "Separador «Mais» → MTM Auto",
 
     "amA.onboarding.scannerTitle": "Scanners TradingView",
     "amA.onboarding.scannerBody": "Ferramentas exclusivas MTM para encontrar setups com critérios objectivos — menos ruído, mais foco.",
@@ -116,7 +131,7 @@ export const APPMOBILE_A_MESSAGES: Partial<Record<Lang, Record<string, string>>>
     "amA.onboarding.doneBody": "Segue este plano de arranque nos próximos dias para tirar o máximo da MTM App.",
     "amA.onboarding.doneTip0": "✓ Activa notificações push nas Definições",
     "amA.onboarding.doneTip1": "✓ Entra no #Trade Ideas e apresenta-te",
-    "amA.onboarding.doneTip2": "✓ Explora o portfólio e uma oportunidade DCA",
+    "amA.onboarding.doneTip2": "✓ Abre o MTM Auto e vê as métricas de uma estratégia",
     "amA.onboarding.doneTip3": "✓ Faz uma pergunta ao Mentor AI",
     "amA.onboarding.doneTip4": "✓ Marca a próxima Live Session no calendário",
 
@@ -287,6 +302,13 @@ export const APPMOBILE_A_MESSAGES: Partial<Record<Lang, Record<string, string>>>
     "amA.onboarding.liveTip2": "Replays are available when the session ends",
     "amA.onboarding.liveHint": "'Live' tab in the native tab bar at the bottom of the app",
 
+    "amA.onboarding.cursosTitle": "Educator courses",
+    "amA.onboarding.cursosBody": "In Classes, rooms are grouped by educator. Each room has Chat, Info and Courses, with playlists playing in the app's player.",
+    "amA.onboarding.cursosTip0": "Pick the educator and enter the room",
+    "amA.onboarding.cursosTip1": "'Courses' tab — playlists in order",
+    "amA.onboarding.cursosTip2": "Lessons resume where you left off",
+    "amA.onboarding.cursosHint": "Classes → educator → Courses",
+
     "amA.onboarding.mentorTitle": "Mentor AI",
     "amA.onboarding.mentorBody": "Your personal 24/7 tutor — questions about strategy, risk management, mindset and MTM tools.",
     "amA.onboarding.mentorTip0": "Ask specific questions with the pair and timeframe",
@@ -308,6 +330,14 @@ export const APPMOBILE_A_MESSAGES: Partial<Record<Lang, Record<string, string>>>
     "amA.onboarding.metatraderTip2": "Copying a signal: pair, direction, entry, stop and targets",
     "amA.onboarding.metatraderHint": "Step 5 of the onboarding path on the website",
     "amA.onboarding.metatraderCta": "Watch the MetaTrader videos",
+
+    "amA.onboarding.mtmautoTitle": "MTM Auto and Tap to Trade",
+    "amA.onboarding.mtmautoBody": "MTM Auto opens inside the app: signals, strategies with metrics and charts, history and your connection. With Tap to Trade you accept an idea with one tap.",
+    "amA.onboarding.mtmautoTip0": "Tap a strategy to see metrics and copy settings",
+    "amA.onboarding.mtmautoTip1": "A Tap to Trade notification opens the acceptance straight away",
+    "amA.onboarding.mtmautoTip2": "Turn Tap to Trade alerts on or off in Settings",
+    "amA.onboarding.mtmautoTip3": "Educational content, not financial advice",
+    "amA.onboarding.mtmautoHint": "'More' tab → MTM Auto",
 
     "amA.onboarding.scannerTitle": "TradingView Scanners",
     "amA.onboarding.scannerBody": "Exclusive MTM tools to find setups using objective criteria — less noise, more focus.",
@@ -341,7 +371,7 @@ export const APPMOBILE_A_MESSAGES: Partial<Record<Lang, Record<string, string>>>
     "amA.onboarding.doneBody": "Follow this starter plan over the next few days to get the most out of the MTM app.",
     "amA.onboarding.doneTip0": "✓ Turn on push notifications in Settings",
     "amA.onboarding.doneTip1": "✓ Join #Trade Ideas and introduce yourself",
-    "amA.onboarding.doneTip2": "✓ Explore the portfolio and a DCA opportunity",
+    "amA.onboarding.doneTip2": "✓ Open MTM Auto and check a strategy's metrics",
     "amA.onboarding.doneTip3": "✓ Ask Mentor AI a question",
     "amA.onboarding.doneTip4": "✓ Add the next Live Session to your calendar",
 

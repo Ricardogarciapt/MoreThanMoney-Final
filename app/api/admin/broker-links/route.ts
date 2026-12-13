@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/admin-api-helpers'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
-import { listarLinks, linkDoDia, escolherDoDia, diaAbsoluto } from '@/lib/broker-links'
+import { listarLinks, linkDoDia, escolherDoDia, diaAbsoluto, listarCorretoras } from '@/lib/broker-links'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,9 +17,13 @@ export async function GET(req: NextRequest) {
   const negado = await autorizar(req)
   if (negado) return negado
 
-  const links = await listarLinks()
-  const ativos = links.filter((l) => l.ativo)
+  const [links, corretoras] = await Promise.all([listarLinks(), listarCorretoras()])
+  const ativos = links.filter((l) => l.ativo && l.corretora === 'puprime')
   const hoje = await linkDoDia()
+  // O link de hoje de cada corretora, para o painel mostrar a quem cabe o dia em cada uma.
+  const hojePorCorretora = Object.fromEntries(
+    await Promise.all(corretoras.map(async (c) => [c.slug, (await linkDoDia(c.slug)).etiqueta] as const)),
+  )
 
   // A previsão existe para a rotação ser VERIFICÁVEL antes de acontecer: quem entra no painel
   // vê de quem é o dia de amanhã, e uma repartição injusta salta à vista sem ser preciso esperar.
@@ -32,7 +36,7 @@ export async function GET(req: NextRequest) {
     }
   })
 
-  return NextResponse.json({ ok: true, links, hoje, proximos })
+  return NextResponse.json({ ok: true, links, hoje, proximos, corretoras, hojePorCorretora })
 }
 
 /** Cria, edita ou apaga um link da pool. */
@@ -43,6 +47,27 @@ export async function POST(req: NextRequest) {
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>
   const db = getSupabaseAdmin()
   const acao = String(b.acao ?? 'criar')
+
+  // Corretora parceira: nome, descrição, ordem e se está ativa. Precisa da migração 300.
+  if (acao === 'corretora') {
+    const slug = String(b.slug ?? '').trim().toLowerCase()
+    if (!/^[a-z0-9-]{2,30}$/.test(slug)) {
+      return NextResponse.json({ ok: false, error: 'Identificador inválido (letras minúsculas, números e hífen)' }, { status: 400 })
+    }
+    const c: Record<string, unknown> = { slug, updated_at: new Date().toISOString() }
+    if (b.nome != null) c.nome = String(b.nome).trim().slice(0, 60)
+    if (b.descricao != null) c.descricao = String(b.descricao).trim().slice(0, 300) || null
+    if (b.ativo != null) c.ativo = Boolean(b.ativo)
+    if (b.ordem != null) c.ordem = Math.floor(Number(b.ordem)) || 0
+    if (b.valida_premium != null) c.valida_premium = Boolean(b.valida_premium)
+    const { data: existe } = await db.from('corretoras_parceiras').select('slug').eq('slug', slug).maybeSingle()
+    if (!existe && !c.nome) return NextResponse.json({ ok: false, error: 'Falta o nome da corretora' }, { status: 400 })
+    const { error } = existe
+      ? await db.from('corretoras_parceiras').update(c).eq('slug', slug)
+      : await db.from('corretoras_parceiras').insert(c)
+    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
+    return NextResponse.json({ ok: true })
+  }
 
   if (acao === 'apagar') {
     if (!b.id) return NextResponse.json({ ok: false, error: 'id em falta' }, { status: 400 })
@@ -64,6 +89,7 @@ export async function POST(req: NextRequest) {
   if (b.peso != null) campos.peso = Math.max(1, Math.min(20, Math.floor(Number(b.peso)) || 1))
   if (b.ativo != null) campos.ativo = Boolean(b.ativo)
   if (b.notas != null) campos.notas = String(b.notas).slice(0, 500) || null
+  if (b.corretora != null && /^[a-z0-9-]{2,30}$/.test(String(b.corretora))) campos.corretora = String(b.corretora)
 
   if (acao === 'editar') {
     if (!b.id) return NextResponse.json({ ok: false, error: 'id em falta' }, { status: 400 })

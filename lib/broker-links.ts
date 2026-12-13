@@ -28,6 +28,48 @@ export interface LinkCorretora {
   cliques: number
   ultimo_uso: string | null
   notas: string | null
+  /** Slug da corretora (corretoras_parceiras). Sem a migração 300 vale 'puprime'. */
+  corretora: string
+}
+
+/** Uma corretora parceira, como o admin a define (migração 300). */
+export interface CorretoraParceira {
+  slug: string
+  nome: string
+  descricao: string | null
+  ativo: boolean
+  ordem: number
+  valida_premium: boolean
+}
+
+/**
+ * As de sempre, para quando a tabela ainda não existe ou a base de dados falha: um botão
+ * «abrir conta» tem de levar a algum lado mesmo nesse dia.
+ */
+export const CORRETORAS_DE_RECURSO: CorretoraParceira[] = [
+  { slug: 'puprime', nome: 'PU Prime', descricao: 'Spreads competitivos, execução rápida, MT4/MT5 e depósitos flexíveis. Suporte em português.', ativo: true, ordem: 1, valida_premium: true },
+  { slug: 'tradequo', nome: 'TradeQuo', descricao: 'Corretora internacional com MT5, conta a partir de valores baixos e registo rápido. Confirma no site se aceita o teu país.', ativo: true, ordem: 2, valida_premium: false },
+]
+
+const LINK_FIXO: Record<string, string> = { puprime: LINK_DA_CASA, tradequo: LINK_TRADEQUO }
+
+/** Todas as corretoras (o painel vê também as paradas). */
+export async function listarCorretoras(): Promise<CorretoraParceira[]> {
+  try {
+    const { data, error } = await getSupabaseAdmin()
+      .from('corretoras_parceiras')
+      .select('slug, nome, descricao, ativo, ordem, valida_premium')
+      .order('ordem', { ascending: true })
+    if (error || !data?.length) return CORRETORAS_DE_RECURSO
+    return data as CorretoraParceira[]
+  } catch {
+    return CORRETORAS_DE_RECURSO
+  }
+}
+
+/** O endereço público de abrir conta numa corretora: é este que as apps e os funis usam. */
+export function urlAbrirConta(slug: string, origem = 'https://www.morethanmoney.pt'): string {
+  return `${origem}/abrir-conta?corretora=${encodeURIComponent(slug)}`
 }
 
 /** O número do dia desde a época — é o que faz a roda andar exatamente uma vez por dia. */
@@ -54,25 +96,35 @@ export function escolherDoDia<T extends { peso?: number }>(lista: T[], dia = dia
 
 /** Todos os links, para o painel e para o VPS de vendas. */
 export async function listarLinks(): Promise<LinkCorretora[]> {
-  const { data } = await getSupabaseAdmin()
+  const db = getSupabaseAdmin()
+  const r = await db
+    .from('broker_referral_links')
+    .select('id, etiqueta, url, peso, ativo, cliques, ultimo_uso, notas, corretora')
+    .order('created_at', { ascending: true })
+  if (!r.error) return (r.data ?? []).map((l) => ({ ...l, corretora: l.corretora || 'puprime' })) as LinkCorretora[]
+  // Sem a migração 300 a coluna `corretora` não existe: tudo o que lá está é PU Prime.
+  const { data } = await db
     .from('broker_referral_links')
     .select('id, etiqueta, url, peso, ativo, cliques, ultimo_uso, notas')
     .order('created_at', { ascending: true })
-  return (data ?? []) as LinkCorretora[]
+  return (data ?? []).map((l) => ({ ...l, corretora: 'puprime' })) as LinkCorretora[]
 }
 
 /**
  * O link de hoje. Nunca devolve vazio: sem pool configurada, é o da casa — um botão "abrir conta"
  * que não leva a lado nenhum é pior do que um botão que leva ao link de sempre.
  */
-export async function linkDoDia(): Promise<{ url: string; id: string | null; etiqueta: string }> {
+export async function linkDoDia(corretora = 'puprime'): Promise<{ url: string; id: string | null; etiqueta: string }> {
+  const recurso = LINK_FIXO[corretora] ?? LINK_DA_CASA
   try {
-    const ativos = (await listarLinks()).filter((l) => l.ativo && /^https?:\/\//i.test(l.url))
+    const ativos = (await listarLinks()).filter(
+      (l) => l.ativo && l.corretora === corretora && /^https?:\/\//i.test(l.url),
+    )
     const escolhido = escolherDoDia(ativos)
-    if (!escolhido) return { url: LINK_DA_CASA, id: null, etiqueta: 'Casa' }
+    if (!escolhido) return { url: recurso, id: null, etiqueta: 'Casa' }
     return { url: escolhido.url, id: escolhido.id, etiqueta: escolhido.etiqueta }
   } catch {
-    return { url: LINK_DA_CASA, id: null, etiqueta: 'Casa' }
+    return { url: recurso, id: null, etiqueta: 'Casa' }
   }
 }
 

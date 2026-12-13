@@ -37,6 +37,7 @@ import {
   X,
   Bitcoin,
   LifeBuoy,
+  Landmark,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -155,6 +156,9 @@ const GRUPOS: Grupo[] = [
       // A agenda vive aqui e não em «Formação»: quem marca uma chamada é um lead, e quem trata de
       // leads passa o dia nesta categoria.
       { tipo: "tab", id: "agenda", rotulo: "Agenda de chamadas", icone: CalendarClock },
+      // Fonte única do nome e dos links de IB de cada corretora: site, app-mobile/APK, app iOS,
+      // onboarding e funis leem /api/corretoras e /abrir-conta?corretora=<id>.
+      { tipo: "tab", id: "corretoras", rotulo: "Corretoras e links de IB", icone: Landmark },
       { tipo: "tab", id: "whatsapp", rotulo: "WhatsApp (conversas)", icone: MessageSquare },
       { tipo: "link", href: "/admin/suporte", rotulo: "Ronda de suporte", icone: LifeBuoy },
       { tipo: "link", href: "/admin/backoffice", rotulo: "MLM / Afiliados", icone: Network },

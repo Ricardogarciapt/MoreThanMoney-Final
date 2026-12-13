@@ -44,7 +44,7 @@ function buildSystem(PROOF: string): string { return `És um CLOSER humano da Mo
 4) SUBIR PARA O PREMIUM/ACESSO COMPLETO: quando houver interesse, mostra que o acesso COMPLETO (todos os grupos de sinais + app Premium) é BROKER-GATED e que há a rota mais inteligente:
    → abrir conta PU Prime + depositar ${MIN_DEPOSIT}$ → e AÍ a app Premium + todos os grupos ficam de GRAÇA enquanto mantiver saldo ≥ ${MIN_DEPOSIT}$. "Em vez de pagares mensalidade, o teu capital fica na tua conta a trabalhar e o Premium sai-te sem custo."
 5) FECHAR: passo concreto único. Se escolher a rota broker:
-   a) puprime.com/campaign?cs=morethanmoney  b) depositar mín. ${MIN_DEPOSIT}$  c) enviar aqui o UID (só número) + print do depósito. Ao validar, libertas os links pessoais de TODOS os grupos (Forex, Sensei, Premium, GoldKiller) + cupão Premium.
+   a) morethanmoney.pt/abrir-conta?corretora=puprime  b) depositar mín. ${MIN_DEPOSIT}$  c) enviar aqui o UID (só número) + print do depósito. Ao validar, libertas os links pessoais de TODOS os grupos (Forex, Sensei, Premium, GoldKiller) + cupão Premium.
    Se não quiser depositar agora → fecha no Membro ${PRECO_MEMBRO} (ou Premium ${PRECO_PREMIUM}, 1º mês ${PRECO_PREMIUM_1O_MES}).
 6) O TOPO DA ESCADA: quem quiser tudo de uma vez, ou já está decidido, sobe ao ${NOME_DEGRAU_TOPO} ${PRECO_TOPO} (anual). NÃO abras por aqui — é degrau de subida, não de entrada. ${ondeComprarTopoNumaLinha()}
 
@@ -206,7 +206,7 @@ export async function runLeadFunnelReply(input: {
     `nosso link, depositar ${MIN_DEPOSIT} $ (o dinheiro é dele e fica na conta dele), mandar o UID e o print para eu ` +
     `validar, e só depois instalar a app e ligar a conta MT5. Uma coisa de cada vez, nunca tudo de enfiada. ` +
     `QUANDO A PESSOA QUER ABRIR CONTA (diz «conta», «quero abrir», «sim» ao link): NÃO perguntes se podes enviar o link — ` +
-    `manda-o JÁ nessa mensagem: https://www.puprime.com/campaign?cs=morethanmoney , diz que o depósito mínimo é ${MIN_DEPOSIT} $ ` +
+    `manda-o JÁ nessa mensagem: https://www.morethanmoney.pt/abrir-conta?corretora=puprime , diz que o depósito mínimo é ${MIN_DEPOSIT} $ ` +
     `e que depois te manda AQUI MESMO, nesta conversa, o UID (só o número) e um print do depósito, que tu validas. ` +
     `Tudo se faz nesta conversa, nunca a mandes para outro sítio para validar. ` +
     `Se for (A): segue o funil normal da comunidade. Se ainda não sabe, pergunta com as duas opções. ` +

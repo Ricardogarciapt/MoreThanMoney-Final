@@ -35,12 +35,13 @@ import { useLmsHlsVideo } from "@/hooks/use-lms-hls-video"
 import { usePictureInPictureSupported } from "@/hooks/use-picture-in-picture-supported"
 import { cadenciaDeRefresco, sessaoAGuardar } from "@/lib/live/refresco-da-sessao"
 import { SessionsTimetable } from "@/components/live/sessions-timetable"
-import { LmsPlaylistSection } from "@/components/live/lms-playlist-section"
+import { CartoesPlaylists, LeitorPlaylistsEducador } from "@/components/mobile/playlists-educador"
 import MateriaisDaSala from "@/components/live/materiais-da-sala"
 import {
   PARAM_ACADEMIA,
   oQuePodeFazer,
   porAcademia,
+  porEducador,
   resolverAcademia,
   type AcademiaComSalas,
   type AcademiaDoCatalogo,
@@ -50,6 +51,7 @@ import {
 import { notifyXpFromResponse } from "@/lib/xp-client"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/hooks/use-toast"
+import { pedirUpgradeNativo } from "@/lib/upgrade-nativo"
 import { supabase } from "@/lib/supabase"
 import { TextoAuto } from "@/components/mobile/texto-auto"
 import { comLegendasYouTube } from "@/lib/i18n/youtube-legendas"
@@ -131,6 +133,7 @@ export default function LiveSessionsMobile({
     const ua = typeof navigator !== "undefined" ? navigator.userAgent : ""
     const isIOSNative = /MTMNativeApp/i.test(ua) && /iPhone|iPad|iPod/i.test(ua)
     if (isIOSNative) {
+      pedirUpgradeNativo("premium")
       toast({ title: t("live.premiumContentTitle"), description: t("live.premiumContentDesc") })
       return
     }
@@ -157,12 +160,8 @@ export default function LiveSessionsMobile({
    * igual no servidor e no cliente.
    */
   const [paramAcademia, setParamAcademia] = useState<string | null>(null)
-  /**
-   * As salas abertas. Fechadas por omissão: com todas as listas de vídeos abertas ao mesmo tempo
-   * a página ficava com dezenas de ecrãs de altura e a hierarquia — academia › sala › aulas —
-   * deixava de se ler, que era exactamente o que se queria arrumar.
-   */
-  const [salasAbertas, setSalasAbertas] = useState<Record<string, boolean>>({})
+  /** O leitor das playlists de um educador, aberto a partir da pasta (educador + playlist escolhida). */
+  const [playlistsAbertas, setPlaylistsAbertas] = useState<{ educador: string; sala: string } | null>(null)
   const [scheduledStreams, setScheduledStreams] = useState<StreamListItem[]>([])
   const [scheduledSessions, setScheduledSessions] = useState<TimetableApiSession[]>([])
   const [loading, setLoading] = useState(true)
@@ -586,6 +585,25 @@ export default function LiveSessionsMobile({
     () => (stream?.id ? todasAsSalas.find((x) => x.id === stream.id)?.materiais ?? [] : []),
     [stream?.id, todasAsSalas],
   )
+  const podeNivelUser = useCallback(
+    (tier: string | null | undefined) =>
+      canAccessStream(user as PerfilUi | null, tier as StreamListItem["access_tier"]),
+    [user],
+  )
+  // Todas as playlists de cada educador (de todas as academias): é o seletor do leitor.
+  const educadores = useMemo(() => porEducador(todasAsSalas as unknown as SalaDeAula[]), [todasAsSalas])
+  const educadorDoLeitor = useMemo(
+    () => (playlistsAbertas ? educadores.find((e) => e.chave === playlistsAbertas.educador) ?? null : null),
+    [playlistsAbertas, educadores],
+  )
+  // No leitor da sala: as playlists do mesmo educador, para mudar sem sair da sala.
+  const playlistsDoModal = useMemo(() => {
+    if (!stream?.id) return [] as SalaDeAula[]
+    const edId = stream.educator?.id
+    const ed = edId ? educadores.find((e) => e.chave === edId) : null
+    if (ed?.playlists.length) return ed.playlists
+    return stream.playlist_url ? [stream as unknown as SalaDeAula] : []
+  }, [stream, educadores])
   /**
    * AS ACADEMIAS SÃO PASTAS, e não chips de filtro.
    *
@@ -799,9 +817,38 @@ export default function LiveSessionsMobile({
               {t("amC.live.allAcademies")}
             </button>
                 <div id="pasta-academia" className="space-y-2.5">
-            {aberta.salas.map((s) => {
-              const podeNivel = (tier: string | null | undefined) =>
-                canAccessStream(user as PerfilUi | null, tier as StreamListItem["access_tier"])
+            {porEducador(aberta.salas).map((ed) => (
+              <section key={ed.chave} className="space-y-2 rounded-2xl border border-[#D2A63C]/10 bg-black/30 p-2">
+                {/* O EDUCADOR primeiro, e as playlists dele logo a seguir (pedido do Ricardo, 10/12). */}
+                <div className="flex items-center gap-2 px-0.5">
+                  <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#D2A63C]/40 bg-gray-900">
+                    {ed.avatar ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={ed.avatar} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-sm font-black text-[#D2A63C]">
+                        {ed.nome.charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-white">{ed.nome}</p>
+                    <p className="text-[10px] text-gray-500">
+                      {t("amC.live.educatorCounts")
+                        .replace("{p}", String(ed.playlists.length))
+                        .replace("{s}", String(ed.salas.length))}
+                    </p>
+                  </div>
+                </div>
+                {ed.playlists.length > 0 && (
+                  <CartoesPlaylists
+                    playlists={ed.playlists}
+                    podeNivel={podeNivelUser}
+                    onEscolher={(id) => setPlaylistsAbertas({ educador: ed.chave, sala: id })}
+                  />
+                )}
+            {ed.salas.map((s) => {
+              const podeNivel = podeNivelUser
               const r = oQuePodeFazer(s as unknown as SalaDeAula, podeNivel)
               const img = streamVisualUrl(s as unknown as StreamListItem)
               return (
@@ -844,44 +891,6 @@ export default function LiveSessionsMobile({
                     )}
                   </button>
 
-                  {/*
-                    AS AULAS DESTA SALA, atrás de um toque.
-                    Separado do botão da sala de propósito: tocar no cartão ENTRA na sala (ou leva
-                    ao upgrade), e tocar aqui ABRE a lista. Um só alvo para as duas coisas obrigava
-                    a escolher qual delas perder.
-                  */}
-                  {r.temGravacoes && (
-                    <button
-                      type="button"
-                      onClick={() => setSalasAbertas((a) => ({ ...a, [s.id]: !a[s.id] }))}
-                      className="flex w-full items-center justify-between border-t border-zinc-800/80 px-3 py-2 text-left"
-                    >
-                      <span className="text-[11px] text-gray-400">
-                        {s.playlist_title?.trim() || t("amC.live.recordedClasses")}
-                      </span>
-                      <span className="text-[11px] text-[#D2A63C]">
-                        {salasAbertas[s.id] ? t("amC.live.close") : t("amC.live.viewClasses")}
-                      </span>
-                    </button>
-                  )}
-
-                  {/*
-                    AS GRAVAÇÕES, com o nível DELAS e não o da sala. Há salas cuja emissão é VIP e
-                    cujas gravações abrem a membros — juntar os dois níveis punha um cadeado em
-                    aulas que estão pagas, e isso não dá erro nenhum.
-                  */}
-                  {r.temGravacoes && salasAbertas[s.id] && (
-                    <div className="border-t border-zinc-800/80 px-2.5 pb-2.5 pt-2">
-                      <LmsPlaylistSection
-                        playlistUrl={s.playlist_url}
-                        playlistTitle={s.playlist_title}
-                        canAccess={r.podeRever}
-                        tierLabel={s.playlist_access_tier ?? s.access_tier ?? null}
-                        defaultOpen
-                      />
-                    </div>
-                  )}
-
                   {/* Os guias da sala (211). Sempre à vista: são poucos, e o cadeado é do servidor. */}
                   {Boolean((s as StreamListItem).materiais?.length) && (
                     <MateriaisDaSala
@@ -892,6 +901,8 @@ export default function LiveSessionsMobile({
                 </div>
               )
             })}
+              </section>
+            ))}
                 </div>
             {/* Pasta vazia diz-se pelo que é. A academia está pronta; o que falta é o horário. */}
             {aberta.salas.length === 0 && (
@@ -950,20 +961,14 @@ export default function LiveSessionsMobile({
             </Button>
           </DialogHeader>
 
-          {stream?.playlist_url && (
-            <div className="shrink-0 border-b border-gray-800/70 bg-black/30 px-2 py-2 sm:px-3">
-              <LmsPlaylistSection
+          {playlistsDoModal.length > 0 && (
+            <div className="max-h-[55%] shrink-0 overflow-y-auto border-b border-gray-800/70 bg-black/30 px-2 py-2 sm:px-3">
+              <LeitorPlaylistsEducador
+                key={stream?.id}
+                playlists={playlistsDoModal}
+                inicial={stream?.playlist_url ? stream?.id : null}
+                podeNivel={podeNivelUser}
                 defaultOpen={!stream?.is_live}
-                playlistUrl={stream.playlist_url}
-                playlistTitle={stream.playlist_title}
-                canAccess={canAccessStream(user as PerfilUi | null, stream.playlist_access_tier)}
-                tierLabel={
-                  stream.playlist_access_tier === "premium"
-                    ? t("live.playlistTierPremium")
-                    : stream.playlist_access_tier === "app_member"
-                      ? t("live.playlistTierMember")
-                      : null
-                }
               />
             </div>
           )}
@@ -1221,6 +1226,33 @@ export default function LiveSessionsMobile({
                 embeddedForm
               />
             ) : null}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* LEITOR DAS PLAYLISTS DO EDUCADOR, aberto a partir da pasta. Escolhe-se a playlist nos
+          chips; as fechadas mostram o cadeado e o upgrade. */}
+      <Dialog open={Boolean(educadorDoLeitor)} onOpenChange={(v) => !v && setPlaylistsAbertas(null)}>
+        <DialogContent
+          className={cn(
+            "z-[105] flex max-h-[min(90dvh,760px)] flex-col gap-0 overflow-hidden border border-[#D2A63C]/30 bg-[#08080a] p-0",
+            "fixed left-1/2 top-1/2 w-[calc(100vw-1rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 rounded-xl"
+          )}
+        >
+          <DialogHeader className="shrink-0 border-b border-[#D2A63C]/15 px-4 py-3">
+            <DialogTitle className="text-base font-semibold text-[#D2A63C]">
+              {educadorDoLeitor?.nome} · {t("amC.live.playlists")}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+            {educadorDoLeitor && (
+              <LeitorPlaylistsEducador
+                key={educadorDoLeitor.chave}
+                playlists={educadorDoLeitor.playlists}
+                inicial={playlistsAbertas?.sala}
+                podeNivel={podeNivelUser}
+              />
+            )}
           </div>
         </DialogContent>
       </Dialog>

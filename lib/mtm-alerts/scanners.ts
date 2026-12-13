@@ -20,12 +20,12 @@ export const SCANNER_LABELS: Record<ScannerKey, string> = {
   goldkiller: "GoldKiller",
   mtmscanner: "MTM Scanner",
   aurum: "MTM Aurum Flow Cripto",
-  trendshot: "TrendShot",
-  premiumscanner: "Premium Scanner",
+  trendshot: "MTM Auto Trendshot",
+  premiumscanner: "MTM Auto Premium II",
   // Os sinais do canal MTM Auto Premium entram nos alertas desde 27/10 (não vêm do TradingView:
   // lêem-se das entradas do chat, com o gráfico — ver app/api/mtm-alerts).
   premium: "MTM Auto Premium",
-  defy: "DEFY", // 04/11: docs/pine/defy.pine (?strategy=defy)
+  defy: "MTM Auto DEFY", // 04/11: docs/pine/defy.pine (?strategy=defy)
   rocketnova: "RocketNova", // 08/11: docs/pine/rocketnova.pine (?strategy=rocketnova)
   quantum: "Quantum", // 08/11: docs/pine/mtm-quantum.pine (?strategy=quantum)
 }

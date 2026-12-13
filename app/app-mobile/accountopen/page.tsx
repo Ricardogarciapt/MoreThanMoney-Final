@@ -120,12 +120,31 @@ export default function AccountOpenPage() {
   const [pgMensagem, setPgMensagem] = useState<string | null>(null)
   const [linkOpened, setLinkOpened] = useState(false)
   const [broker, setBroker] = useState<Broker>(BROKERS.puprime)
+  // As corretoras vêm do admin (/api/corretoras): nome, descrição e link mudam lá e aqui ao mesmo tempo.
+  // Enquanto a resposta não chega (ou se falhar), ficam as duas de sempre.
+  const [escolhas, setEscolhas] = useState<Broker[]>(ESCOLHAS)
 
   const STEPS = makeSteps(broker.name)
 
   useEffect(() => {
     setBroker(pickBroker())
     loadSavedUid()
+    fetch("/api/corretoras")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { corretoras?: { slug: string; nome: string; descricao: string | null; url: string }[] } | null) => {
+        const lista = (j?.corretoras ?? []).map((c): Broker => ({
+          key: c.slug,
+          name: c.nome,
+          referral: c.url,
+          blurb: c.descricao || BROKERS[c.slug]?.blurb || "",
+          tags: BROKERS[c.slug]?.tags ?? [],
+        }))
+        if (!lista.length) return
+        setEscolhas(lista)
+        const q = new URLSearchParams(window.location.search).get("corretora")
+        setBroker(lista.find((b) => b.key === q) ?? lista[0])
+      })
+      .catch(() => {})
   }, [])
 
   const loadSavedUid = async () => {
@@ -284,7 +303,7 @@ export default function AccountOpenPage() {
         <div className="bg-gray-900 rounded-xl border border-gray-800 p-4">
           <p className="text-sm font-medium text-white mb-3">Escolhe a corretora</p>
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Corretora">
-            {ESCOLHAS.map(b => (
+            {escolhas.map(b => (
               <button
                 key={b.key}
                 role="radio"

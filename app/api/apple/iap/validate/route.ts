@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { registarUsoCupao } from '@/lib/cupoes-usos'
 import { normalizarCodigoCupao } from '@/lib/cupoes-codigo'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
-import { productToSubscriptionPlan, APPLE_BUNDLE_ID } from '@/lib/apple-iap'
+import { productToSubscriptionPlan, APPLE_BUNDLE_ID, categoriaApple, transacaoSemValor } from '@/lib/apple-iap'
 import { verifyAppleTransaction } from '@/lib/apple-iap-verify'
 import {
   appleMlmContext,
@@ -76,7 +76,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Bundle ID inválido' }, { status: 400 })
     }
 
-    const { plan, category, billing } = productToSubscriptionPlan(productId)
+    const { plan, billing } = productToSubscriptionPlan(productId)
+    // Durante o mês oferecido (oferta de introdução do Membro) a pessoa tem Premium.
+    const category = categoriaApple(productId, txPayload)
+    const semValor = transacaoSemValor(txPayload)
     const expiresAt = expiresDateMs ? new Date(expiresDateMs).toISOString() : null
 
     // Verificar se transacção já foi processada (idempotência)
@@ -183,8 +186,9 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // MLM: comissão directa + árvore (primeira compra / restore idempotente)
-    try {
+    // MLM: comissão directa + árvore (primeira compra / restore idempotente).
+    // O mês grátis não é venda: a comissão nasce no primeiro pagamento (webhook DID_RENEW).
+    if (!semValor) try {
       const mlmCtx = appleMlmContext(productId, plan)
       await processMlmSubscriptionSignup(supabase, {
         userId: resolvedUserId,
@@ -207,7 +211,7 @@ export async function POST(req: NextRequest) {
     // deste sítio um lugar legítimo para criar dinheiro a pagar. Não se acrescenta o mesmo em
     // `/api/subscriptions/apple-server-notifications` de propósito: essa rota descodifica o JWS sem
     // verificar a assinatura, e um payload forjado passaria a criar comissões.
-    try {
+    if (!semValor) try {
       const { registarVendaConfirmada } = await import('@/lib/vendas/livro')
       const ctx = appleMlmContext(productId, plan)
       await registarVendaConfirmada(supabase, {

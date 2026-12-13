@@ -225,6 +225,42 @@ export function oQuePodeFazer(
   }
 }
 
+/**
+ * OS EDUCADORES DE UMA ACADEMIA, cada um com as suas salas e as suas playlists.
+ *
+ * Dentro da pasta (Forex, Cripto…) a pessoa procura PELA PESSOA que ensina, e é dentro do
+ * educador que escolhe a playlist (pedido do Ricardo, 10/12). Uma sala sem educador fica num
+ * grupo «MTM» em vez de desaparecer. Ordem: quem tem mais playlists abertas primeiro, depois nome.
+ */
+export interface EducadorComSalas {
+  chave: string
+  nome: string
+  avatar: string | null
+  salas: SalaDeAula[]
+  /** só as salas com gravações, pela ordem das salas */
+  playlists: SalaDeAula[]
+}
+
+export const SEM_EDUCADOR = 'MTM'
+
+export function porEducador(salas: SalaDeAula[]): EducadorComSalas[] {
+  const mapa = new Map<string, EducadorComSalas>()
+  for (const s of ordenarSalas(salas)) {
+    const nome = String(s.educator?.display_name ?? '').trim() || SEM_EDUCADOR
+    const chave = String(s.educator?.id ?? '').trim() || 'sem-educador:' + nome.toLowerCase()
+    let g = mapa.get(chave)
+    if (!g) {
+      g = { chave, nome, avatar: s.educator?.avatar_url?.trim() || null, salas: [], playlists: [] }
+      mapa.set(chave, g)
+    }
+    g.salas.push(s)
+    if (temGravacoes(s)) g.playlists.push(s)
+  }
+  return [...mapa.values()].sort(
+    (a, b) => b.playlists.length - a.playlists.length || a.nome.localeCompare(b.nome, 'pt'),
+  )
+}
+
 /** O nome do parâmetro que diz qual a pasta aberta. Um só, partilhado pelo site e pela app. */
 export const PARAM_ACADEMIA = 'academia'
 

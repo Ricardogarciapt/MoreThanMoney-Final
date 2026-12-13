@@ -6,7 +6,7 @@
  * Três coisas que falham caladas: uma sala desaparecer, uma sala fechada ser escondida (e deixar
  * de se vender), e gravações pagas ficarem com cadeado porque alguém juntou os dois níveis.
  */
-import { SEM_ACADEMIA, entregarMateriais, materialParaGravar, oQuePodeFazer, ordenarSalas, porAcademia, resolverAcademia, temGravacoes, type MaterialDaSala, type SalaDeAula } from './aulas'
+import { SEM_ACADEMIA, entregarMateriais, materialParaGravar, oQuePodeFazer, ordenarSalas, porAcademia, porEducador, resolverAcademia, temGravacoes, type MaterialDaSala, type SalaDeAula } from './aulas'
 
 const falhas: string[] = []
 const teste = (nome: string, condicao: boolean) => { if (!condicao) falhas.push(nome) }
@@ -235,6 +235,22 @@ const CRIPTO = { name: 'Criptomoedas', slug: 'criptomoedas' }
   teste('tipo inventado não entra', !materialParaGravar({ titulo: 'x', url: 'https://x/a.pdf', tipo: 'zip' }).ok)
   const bom = materialParaGravar({ titulo: ' Guia ', url: 'https://x/a.pdf', tipo: 'PDF', ordem: -3 })
   teste('um material certo entra limpo', bom.ok && bom.material.titulo === 'Guia' && bom.material.tipo === 'pdf' && bom.material.ordem === 0)
+}
+
+// ── EDUCADORES DENTRO DA PASTA ──────────────────────────────────────────────
+{
+  const salas: SalaDeAula[] = [
+    sala({ id: 'a', educator: { id: 'rg', display_name: 'Ricardo Garcia' }, playlist_url: 'https://y/p?list=AAAAAAAAAAAA' }),
+    sala({ id: 'b', educator: { id: 'rg', display_name: 'Ricardo Garcia' }, playlist_url: 'https://y/p?list=BBBBBBBBBBBB', access_tier: 'vip' }),
+    sala({ id: 'c', educator: { id: 'rj', display_name: 'Rodrigo Jasmins' } }),
+    sala({ id: 'd' }),
+  ]
+  const eds = porEducador(salas)
+  teste('nenhuma sala se perde ao agrupar por educador', eds.reduce((n, e) => n + e.salas.length, 0) === 4)
+  teste('sala sem educador vai para MTM', eds.some((e) => e.nome === 'MTM' && e.salas[0].id === 'd'))
+  teste('playlists só das salas com gravações', eds.find((e) => e.chave === 'rg')?.playlists.length === 2)
+  teste('quem tem playlists vem primeiro', eds[0].chave === 'rg')
+  teste('a playlist fechada continua na montra', eds[0].playlists.some((p) => p.id === 'b'))
 }
 
 if (falhas.length) {

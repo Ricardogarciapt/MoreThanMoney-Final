@@ -363,7 +363,7 @@ export default function MobileSidebar({
                   onClick={() => {
                     // O mesmo gesto das Definições: limpa a marca e o tutorial volta a abrir.
                     try {
-                      localStorage.removeItem("mtm_onboarding_done")
+                      localStorage.removeItem("mtm_onboarding_done_v2")
                     } catch {}
                     onClose()
                     window.dispatchEvent(new Event("mtm-replay-tutorial"))

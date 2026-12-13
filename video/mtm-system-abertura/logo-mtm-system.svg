@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+ <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#F6DE94"/><stop offset=".35" stop-color="#E9C46A"/><stop offset=".6" stop-color="#D2A63C"/><stop offset="1" stop-color="#8A6418"/>
+ </linearGradient>
+ <linearGradient id="gv" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#F6DE94"/><stop offset=".5" stop-color="#D2A63C"/><stop offset="1" stop-color="#7A5512"/>
+ </linearGradient>
+ <radialGradient id="bg" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#1B1A17"/><stop offset="1" stop-color="#070707"/></radialGradient>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<g transform="translate(512 430)">
+ <polygon points="0,-300 260,-150 260,150 0,300 -260,150 -260,-150" fill="none" stroke="url(#g)" stroke-width="14"/>
+ <polygon points="0,-262 227,-131 227,131 0,262 -227,131 -227,-131" fill="none" stroke="#D2A63C" stroke-opacity=".25" stroke-width="3"/>
+ <!-- M from candles -->
+ <g fill="url(#gv)">
+  <rect x="-150" y="-40" width="56" height="190" rx="6"/><rect x="-125" y="-80" width="6" height="250"/>
+  <path d="M-94 -40 L0 60 L94 -40 L94 10 L0 110 L-94 10 Z"/>
+  <rect x="94" y="-130" width="56" height="280" rx="6"/><rect x="119" y="-175" width="6" height="345"/>
+ </g>
+ <path d="M-120 -120 L-20 -40 L40 -95 L170 -210" fill="none" stroke="#F6DE94" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+ <polygon points="170,-210 128,-205 162,-172" fill="#F6DE94"/>
+</g>
+<text x="512" y="855" text-anchor="middle" font-family="Montserrat, Inter, Arial" font-weight="800" font-size="92" letter-spacing="18" fill="url(#g)">MTM</text>
+<text x="512" y="925" text-anchor="middle" font-family="Montserrat, Inter, Arial" font-weight="500" font-size="40" letter-spacing="26" fill="#E9C46A">SYSTEM</text>
+</svg>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { verifyAppleTransaction, verifyAppleNotification } from '@/lib/apple-iap-verify'
+import { APPLE_PRODUCTS, categoriaApple, transacaoSemValor } from '@/lib/apple-iap'
 import {
   appleMlmContext,
   applePaymentReference,
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('id, subscription_renewal_count, mlm_sponsor_username')
+      .select('id, subscription_renewal_count, mlm_sponsor_username, member_category, apple_product_id')
       .eq('apple_original_transaction_id', originalTxId)
       .maybeSingle()
 
@@ -64,7 +65,13 @@ export async function POST(req: NextRequest) {
     }
 
     const userId = profile.id
-    const isRenewal = notificationType === 'DID_RENEW'
+    // Quem estava no mês Premium oferecido do Membro: a primeira renovação é o PRIMEIRO pagamento.
+    const vinhaDoMesOferecido =
+      String(profile.member_category ?? '') === 'premium' &&
+      (profile.apple_product_id === APPLE_PRODUCTS.member_monthly || profile.apple_product_id === APPLE_PRODUCTS.member_annual)
+    const semValor = transacaoSemValor(tx)
+    const primeiroPago = notificationType === 'DID_RENEW' && vinhaDoMesOferecido && !semValor
+    const isRenewal = notificationType === 'DID_RENEW' && !primeiroPago
 
     switch (notificationType) {
       case 'DID_RENEW':
@@ -78,6 +85,10 @@ export async function POST(req: NextRequest) {
             is_active:               true,
             subscription_platform:   'app_store',
             updated_at:              new Date().toISOString(),
+          }
+          // Mês oferecido → Premium; primeiro pagamento do Membro → volta a Membro (standard).
+          if (productId && notificationType !== 'DID_CHANGE_RENEWAL_STATUS') {
+            profileUpdate.member_category = categoriaApple(productId, tx)
           }
           if (isRenewal) {
             profileUpdate.subscription_renewal_count =
@@ -132,7 +143,8 @@ export async function POST(req: NextRequest) {
         console.log(`[APPLE-WEBHOOK] Tipo não tratado: ${notificationType}`)
     }
 
-    if (productId && (notificationType === 'DID_RENEW' || notificationType === 'SUBSCRIBED')) {
+    // O mês grátis não é venda nem comissão; o primeiro pagamento depois dele conta como primeira venda.
+    if (productId && !semValor && (notificationType === 'DID_RENEW' || notificationType === 'SUBSCRIBED')) {
       try {
         const mlmCtx = appleMlmContext(productId)
         if (isRenewal) {

@@ -102,6 +102,35 @@ export function productToSubscriptionPlan(productId: string): { plan: string; ca
   }
 }
 
+/**
+ * O PRIMEIRO MÊS DO MEMBRO É PREMIUM (Ricardo, 10/12/2026).
+ *
+ * Na App Store vende-se o Membro (35 €/mês, auto-renovável) com uma oferta de introdução de um
+ * mês grátis. Durante essa oferta a pessoa tem acesso Premium; quando a Apple cobra o primeiro
+ * mês, volta a Membro e a app propõe o upgrade para o Premium (65 €) no mesmo grupo.
+ * A Apple marca a transação da oferta de introdução com `offerType: 1`.
+ */
+export function emOfertaIntroducao(tx: Record<string, unknown> | null | undefined): boolean {
+  return Number(tx?.offerType) === 1
+}
+
+export function membroComPremiumOferecido(productId: string, tx: Record<string, unknown> | null | undefined): boolean {
+  const membro = productId === APPLE_PRODUCTS.member_monthly || productId === APPLE_PRODUCTS.member_annual
+  return membro && emOfertaIntroducao(tx)
+}
+
+/** Categoria a gravar no perfil para esta transação Apple (premium durante o mês oferecido). */
+export function categoriaApple(productId: string, tx: Record<string, unknown> | null | undefined): string {
+  return membroComPremiumOferecido(productId, tx) ? 'premium' : productToSubscriptionPlan(productId).category
+}
+
+/** Transação sem dinheiro (teste grátis): não gera venda nem comissão. */
+export function transacaoSemValor(tx: Record<string, unknown> | null | undefined): boolean {
+  if (!tx) return false
+  if (String(tx.offerDiscountType ?? '').toUpperCase() === 'FREE_TRIAL') return true
+  return tx.price !== undefined && tx.price !== null && Number(tx.price) === 0
+}
+
 // Decode JWS payload de StoreKit 2 (sem verificação criptográfica completa — confiamos no cliente iOS)
 // Para verificação completa usa @apple/app-store-server-library
 export function decodeJWSPayload(jws: string): Record<string, unknown> | null {

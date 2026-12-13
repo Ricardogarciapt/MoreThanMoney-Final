@@ -13,6 +13,7 @@ import { adminApiCall, clearAdminCache } from "@/lib/admin-helpers"
 import AdminSidebar from "@/components/admin/admin-sidebar"
 import MarketplaceAdmin from "@/components/admin/marketplace-admin"
 import AgendaAdmin from "@/components/admin/agenda-admin"
+import { BrokerLinksPanel } from "@/components/admin/broker-links-panel"
 import WhatsappCrm from "@/components/admin/whatsapp-crm"
 import MtmFundedManager from "@/components/admin/mtmfunded-manager"
 import EspelhoProviderRelatorio from "@/components/admin/espelho-provider-relatorio"
@@ -58,6 +59,7 @@ function AdminPageClient() {
     "education",
     "marketplace",
     "agenda",
+    "corretoras",
     "whatsapp",
     "dvr",
     "avaliacoes",
@@ -345,6 +347,7 @@ function AdminPageClient() {
 
           {/* AGENDA — substitui o Calendly. O link público é /agendar. */}
           {activeSection === "agenda" && <AgendaAdmin />}
+          {activeSection === "corretoras" && <BrokerLinksPanel />}
 
           {/* WHATSAPP — a lista de conversas por trabalhar. A regra das 24 horas vem do servidor. */}
           {activeSection === "whatsapp" && <WhatsappCrm />}
