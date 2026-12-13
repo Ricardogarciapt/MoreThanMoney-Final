@@ -1,3 +1,4 @@
+import { comRastoInstagram } from '@/lib/instagram/dm-pessoa'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { isCronAuthorized } from '@/lib/cron-auth'
@@ -85,7 +86,7 @@ async function seguimentos(estado: Record<string, unknown>) {
     if (!ins) continue
     const texto =
       `Só para não te perder 🙂 Se ainda fizer sentido, marca 15 minutos comigo por Google Meet e ` +
-      `vemos o teu caso com calma: ${linkAgendar()}`
+      `vemos o teu caso com calma: ${comRastoInstagram(linkAgendar(), l.sender_id)}`
     const pagina = PAGINAS.find((p) => p.pagina === l.account_id)
     const r = pagina
       ? await fetch(`${GRAPH}/me/messages`, {

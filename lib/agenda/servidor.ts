@@ -371,7 +371,10 @@ async function ligarAoPipeline(p: {
     // criava um negócio novo e o lead do WhatsApp ficava órfão, a receber seguimento como se nada
     // fosse. Agora liga-se pelo link com rasto (utm_content / cookie) e pelo telefone.
     const { negocioDoWhatsApp } = await import('@/lib/whatsapp/agenda-wa')
-    const doWa = await negocioDoWhatsApp({ utm: p.utm, telefone: p.telefone, email })
+    // 13/12: quem marcou a partir de uma DM do Instagram (utm_content=igdm:<igsid>) é o negócio dessa conversa.
+    const { negocioDoInstagram } = await import('@/lib/instagram/dm-pessoa')
+    const doIg = await negocioDoInstagram({ utm: p.utm, email })
+    const doWa = doIg ?? (await negocioDoWhatsApp({ utm: p.utm, telefone: p.telefone, email }))
     const { data: porEmail } = doWa ? { data: null } : await db().from('vendas_negocios').select('id').ilike('email', email).limit(1).maybeSingle()
     const existente = doWa ? { id: doWa } : porEmail
 
