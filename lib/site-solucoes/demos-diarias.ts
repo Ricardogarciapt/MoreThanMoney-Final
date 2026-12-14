@@ -678,6 +678,42 @@ export const DEMOS_DIARIAS: DemoDiaria[] = [
     pecas: ['Scanner com widgets do TradingView', 'WhatsApp Cloud API e Telegram', 'Ficha do aluno com o histórico de perguntas'],
     segmentos: ['licenca_scanners'],
   },
+  {
+    slug: 'pneus-mudanca-de-epoca',
+    data: '2026-12-21',
+    titulo: 'Lembrete da mudança de pneus enviado antes de cada época, com hora marcada',
+    para: 'Oficinas e centros de pneus',
+    dor: 'Na mudança de época perco metade do dia ao telefone a marcar clientes. Quem não atende fica sem pneus no inverno e nunca mais volta.',
+    promessa: 'Antes de cada época, cada cliente recebe um lembrete com a data sugerida e pode marcar a hora numa conversa só, sem chamadas.',
+    roteiro: [
+      { quem: 'sistema', texto: 'Lembrete de mudança de pneus enviado a 14 clientes com carro registado na ficha · época de inverno.' },
+      { quem: 'cliente', texto: 'Dá para ser já na sexta de manhã? O carro é o da Ana, o Golf.' },
+      { quem: 'agente', texto: 'Dá, sim. Sexta às 9h30 tem vaga, com troca e equilíbrio incluídos. Confirmo a marcação e envio o endereço da oficina.' },
+      { quem: 'sistema', texto: 'Marcação confirmada · sexta 9h30 · lembrete de véspera ativo · ficha do Golf atualizada.' },
+      { quem: 'dono', texto: 'Já não atendo o telefone para isto. Vejo a agenda cheia e só mexo quando um cliente pede algo fora do normal.' },
+    ],
+    fica: ['Lembrete antes de cada época a quem tem o carro registado', 'Marcação da hora numa conversa, sem chamadas', 'Confirmação e lembrete na véspera'],
+    pecas: ['WhatsApp Cloud API', 'Ficha de cliente com matrícula e modelo', 'Agenda própria da oficina'],
+    segmentos: ['negocio_local'],
+  },
+  {
+    slug: 'escola-danca-inscricoes-recital',
+    data: '2026-12-22',
+    titulo: 'Inscrições do recital e pagamento das mensalidades num só fio',
+    para: 'Escolas de dança, música e teatro',
+    dor: 'Na época dos recitais recebo as mesmas perguntas: quanto custa o figurino, até quando posso inscrever, já paguei? Acabo a responder em três sítios diferentes.',
+    promessa: 'Os pais fazem a inscrição, veem o que falta pagar e recebem o horário do recital numa só conversa, sem a escola ter de andar atrás de ninguém.',
+    roteiro: [
+      { quem: 'sistema', texto: 'Inscrições do recital de Natal abertas · 3 alunos da turma das 18h ainda sem figurino e sem pagamento.' },
+      { quem: 'cliente', texto: 'Boa tarde, quero inscrever a Leonor no recital. Quanto é e falta algum pagamento?' },
+      { quem: 'agente', texto: 'Olá! A inscrição da Leonor fica feita. Falta a mensalidade de novembro e o figurino, que pode pagar aqui com o link. O ensaio geral é dia 19 às 17h30.' },
+      { quem: 'sistema', texto: 'Inscrição registada · pagamento pendente com link enviado · lembrete do ensaio geral agendado.' },
+      { quem: 'dono', texto: 'Só vejo as inscrições já pagas no fim do dia. Os casos em que a família pede desconto vêm para mim.' },
+    ],
+    fica: ['Inscrição e horário enviados sem a secretaria', 'Pagamentos pendentes lembrados com link', 'Pedidos de desconto encaminhados para o dono'],
+    pecas: ['WhatsApp Cloud API', 'Ficha do aluno com turma e pagamentos', 'Página de inscrições com o horário do recital'],
+    segmentos: ['negocio_local'],
+  },
 ]
 
 /** YYYY-MM-DD em Lisboa. */
