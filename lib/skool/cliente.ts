@@ -62,10 +62,23 @@ export function normalizarCookie(bruto: string): string {
   return (uteis.length ? uteis : pares).join('; ')
 }
 
+/**
+ * Junta cookies novos aos guardados (15/12/2026). O auth_token é HttpOnly e dura meses; o que
+ * caduca a cada ~3,5 dias é o aws-waf-token, que o JavaScript da página do Skool consegue ler.
+ * Assim renova-se só a firewall a partir do browser do dono, sem voltar a copiar o auth_token. Puro.
+ */
+export function juntarCookies(guardado: string, novo: string): string {
+  const mapa = new Map<string, string>()
+  for (const c of [guardado, novo]) {
+    for (const p of c.split(';').map((x) => x.trim()).filter((x) => x.includes('='))) mapa.set(p.slice(0, p.indexOf('=')), p)
+  }
+  return [...mapa.values()].join('; ')
+}
+
 export async function guardarSessao(cookieBruto: string, grupo?: string): Promise<{ cookies: string[] }> {
-  const cookie = normalizarCookie(cookieBruto)
-  if (!/auth_token=/.test(cookie)) throw new Error('Falta o cookie auth_token — sem ele o Skool não te reconhece.')
   const atual = await lerSessao().catch(() => null)
+  const cookie = juntarCookies(atual?.cookie ?? '', normalizarCookie(cookieBruto))
+  if (!/auth_token=/.test(cookie)) throw new Error('Falta o cookie auth_token — sem ele o Skool não te reconhece.')
   const valor: SessaoSkool = { cookie, grupo: grupo || atual?.grupo || grupoPorOmissao(), atualizadaEm: new Date().toISOString() }
   const { error } = await getSupabaseAdmin()
     .from('integracoes_privadas')
