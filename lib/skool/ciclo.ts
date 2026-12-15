@@ -2,7 +2,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { chamarIAGratis } from '@/lib/ia/chamar'
 import { sincronizarAcessos } from '@/lib/skool/acessos'
 import { blocoFramework } from '@/lib/framework-mtm'
-import { chamarApi, idDoGrupo, lerPagina, lerSessao } from '@/lib/skool/cliente'
+import { chamarApi, grupoDaPagina, idDoGrupo, lerSessao } from '@/lib/skool/cliente'
 import { bootcampDoDia, programaDoDia, promoverEvento, responderComentarios, type EstadoComunidade } from '@/lib/skool/comunidade'
 import { publicarAulaAidaDoDia } from '@/lib/skool/aida-aulas'
 
@@ -71,9 +71,7 @@ async function gravarEstado(e: Estado) {
 }
 
 export async function categoriasDoGrupo(): Promise<Categorias & { todas: { id: string; nome: string }[] }> {
-  const s = await lerSessao()
-  const { pageProps } = await lerPagina(s.grupo)
-  const todas: { id: string; nome: string }[] = (pageProps.currentGroup?.labels ?? []).map((l: any) => ({ id: l.id, nome: String(l.metadata?.displayName ?? l.name ?? '') }))
+  const todas: { id: string; nome: string }[] = (await grupoDaPagina()).labels
   if (!todas.length) throw new Error('A comunidade não tem categorias visíveis.')
   const achar = (...chaves: string[]) => todas.find((c) => chaves.some((k) => normal(c.nome).includes(k)))?.id
   const geral = achar('geral', 'general', 'discuss', 'comunidade', 'anuncio') ?? todas[0].id

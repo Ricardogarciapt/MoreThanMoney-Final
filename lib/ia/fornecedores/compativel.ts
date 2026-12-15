@@ -16,7 +16,7 @@
  */
 import { chavesDe, prioridadeDe } from '../prioridade'
 import { ErroFornecedor, type Fornecedor, type GeracaoFornecedor, type NomeFornecedor, type PedidoIA } from '../tipos'
-import { exigirTexto, mensagensEstiloOpenAI, postJson } from './comum'
+import { exigirTexto, limiteDeTokens, mensagensEstiloOpenAI, postJson } from './comum'
 import { ehErroDeModelo, getJsonOuNull } from './descoberta'
 import { MAX_MODELOS_POR_PEDIDO, MarcasDeQuota, ehErroDeQuotaDiaria, ehErroDeSaturacao, horasDeEspera } from './rotacao-quota'
 
@@ -89,7 +89,7 @@ export function criarCompativel(c: ConfigCompativel): Fornecedor & { _esquecer()
       {
         model: m,
         messages: mensagensEstiloOpenAI(p),
-        max_tokens: p.maxTokens ?? 1024,
+        max_tokens: limiteDeTokens(m, p.maxTokens),
         ...(p.temperatura != null ? { temperature: p.temperatura } : {}),
         ...(p.json ? { response_format: { type: 'json_object' } } : {}),
       },

@@ -141,3 +141,16 @@ export function ultimoIndiceUser(ms: MensagemIA[]): number {
   for (let i = ms.length - 1; i >= 0; i--) if (ms[i].role === 'user') return i
   return -1
 }
+
+/**
+ * MODELOS QUE PENSAM ANTES DE ESCREVER (15/12/2026).
+ * O gpt-oss, o qwen3 e afins gastam tokens a «pensar» antes do texto. Com `maxTokens` pequeno
+ * (a AIDA pede 160) o pensamento comia tudo e o Groq devolvia «resposta vazia» — 1 em cada 4
+ * interações da AIDA falhava assim. Para estes modelos soma-se folga ao limite. Puro.
+ */
+export const RE_MODELO_QUE_PENSA = /gpt-oss|qwen-?3|deepseek-r1|glm-4|magistral|nemotron/i
+
+export function limiteDeTokens(modelo: string, pedido: number | undefined): number {
+  const base = pedido ?? 1024
+  return RE_MODELO_QUE_PENSA.test(modelo) ? Math.max(base + 1024, 1536) : base
+}

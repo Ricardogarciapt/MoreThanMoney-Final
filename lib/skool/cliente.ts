@@ -147,11 +147,38 @@ let cacheGrupo: { slug: string; id: string; ate: number } | null = null
 export async function idDoGrupo(): Promise<string> {
   const s = await lerSessao()
   if (cacheGrupo && cacheGrupo.slug === s.grupo && cacheGrupo.ate > Date.now()) return cacheGrupo.id
-  const { pageProps } = await lerPagina(s.grupo)
-  const id = pageProps?.currentGroup?.id
-  if (!id) throw new Error('Não encontrei o id do grupo na página — confirma o slug da comunidade.')
-  cacheGrupo = { slug: s.grupo, id, ate: Date.now() + 10 * 60_000 }
-  return id
+  const g = await grupoDaPagina()
+  cacheGrupo = { slug: s.grupo, id: g.id, ate: Date.now() + 10 * 60_000 }
+  return g.id
+}
+
+/**
+ * GRUPO GUARDADO (15/12/2026). A página do grupo (www.skool.com) é a única porta que a firewall do
+ * Skool fecha quando o aws-waf-token caduca; as escritas vão pelo api2. Sem isto, um token caducado
+ * parava o ciclo todo (aulas da AIDA, respostas, bom dia) logo no 1.º passo, desde 10/12.
+ * Cada leitura boa guarda id + categorias em site_settings.skool_grupo_cache; quando a página
+ * falha usa-se o guardado (o id e as categorias de um grupo não mudam de um dia para o outro).
+ */
+export const CHAVE_GRUPO_CACHE = 'skool_grupo_cache'
+export interface GrupoSkool { id: string; labels: { id: string; nome: string }[]; slug?: string; em?: string; daCache?: boolean }
+
+export async function grupoDaPagina(): Promise<GrupoSkool> {
+  const s = await lerSessao()
+  const db = getSupabaseAdmin()
+  try {
+    const { pageProps } = await lerPagina(s.grupo)
+    const id = pageProps?.currentGroup?.id
+    if (!id) throw new Error('Não encontrei o id do grupo na página — confirma o slug da comunidade.')
+    const labels = (pageProps.currentGroup?.labels ?? []).map((l: any) => ({ id: String(l.id), nome: String(l.metadata?.displayName ?? l.name ?? '') }))
+    const g: GrupoSkool = { id: String(id), labels, slug: s.grupo, em: new Date().toISOString() }
+    await db.from('site_settings').upsert({ key: CHAVE_GRUPO_CACHE, value: g }, { onConflict: 'key' }).then(() => undefined, () => undefined)
+    return g
+  } catch (err) {
+    const { data } = await db.from('site_settings').select('value').eq('key', CHAVE_GRUPO_CACHE).maybeSingle()
+    const g = data?.value as GrupoSkool | undefined
+    if (g?.id && (!g.slug || g.slug === s.grupo)) return { ...g, daCache: true }
+    throw err
+  }
 }
 
 /** Um nó da árvore de comentários, já no formato da página (camelCase). */
