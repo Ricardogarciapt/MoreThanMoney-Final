@@ -4,7 +4,7 @@
  * 15/12/2026, Ricardo: «Esse copytrading deve ser promovido em todos os canais e plataformas uma vez
  * por semana automaticamente.» Corre a partir do cron semanal do flyer (sábado 10:00 UTC) e põe na
  * fila, para as 18:00 UTC desse dia:
- *  - @morethanmoney.pt e @ricardogarciapt: os 8 stories do storytelling, POR ORDEM (1 s entre eles,
+ *  - @morethanmoney.pt e @ricardogarciapt: os 9 stories do storytelling, POR ORDEM (1 s entre eles,
  *    o ig-publish processa por scheduled_at), e uma peça de feed que roda por semana
  *    (reel narrado → carrossel → reel original → flyer). Os reels seguem sozinhos para o YouTube
  *    Shorts e as peças de feed e os stories para as Páginas do Facebook (lib/facebook/espelho.ts).
@@ -48,10 +48,10 @@ const FEEDS: Feed[] = [
   },
   {
     tipo: "CAROUSEL",
-    media: Array.from({ length: 8 }, (_, i) => `${BASE}/storytelling/carrossel-0${i + 1}.jpg`),
+    media: Array.from({ length: 9 }, (_, i) => `${BASE}/storytelling/carrossel-0${i + 1}.jpg`),
     legenda:
       "A história de como escolhi o copy trading de eleição MTM para 2027. 👉 Desliza até ao fim.\n\n" +
-      "Yazzie Gold Movesss, na PU Prime Copy Trading: operação manual, sem martingale nem grid, risco definido por ti. Prints reais no slide 4, com os dias bons e os maus.\n\n" +
+      "Yazzie Gold Movesss, na PU Prime Copy Trading: operação manual, sem martingale nem grid, risco definido por ti. Prints reais e dados da estratégia nos slides 4 e 5, com os dias bons e os maus.\n\n" +
       `${PASSOS}\n\nComenta 2027 e envio-te o passo a passo 📩 Qual foi o slide que mais te fez pensar?\n\n${AVISO}\n\n#copytrading #trading #ouro #morethanmoney`,
   },
   {
@@ -88,7 +88,7 @@ export function feedDaSemana(semana: number): Feed {
   return FEEDS[semana % FEEDS.length]
 }
 
-/** Linhas da fila social para uma semana: 8 stories por ordem + 1 peça de feed, por conta. */
+/** Linhas da fila social para uma semana: 9 stories por ordem + 1 peça de feed, por conta. */
 export function linhasDaSemana(semana: number, hora: Date) {
   const feed = feedDaSemana(semana)
   const agora = new Date().toISOString()
@@ -101,7 +101,7 @@ export function linhasDaSemana(semana: number, hora: Date) {
     created_by: CRIADOR_COPYTRADING_SEMANAL,
   }
   return CONTAS.flatMap((c) => [
-    ...Array.from({ length: 8 }, (_, i) => ({
+    ...Array.from({ length: 9 }, (_, i) => ({
       ...base,
       ig_account_id: c.id,
       ig_username: c.user,
