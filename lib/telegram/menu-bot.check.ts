@@ -2,13 +2,13 @@ import assert from 'node:assert/strict'
 import { comandosDoMenu, menuPorOmissao, respostaDoExtra, validarMenu } from './menu-bot'
 
 // Sem nada guardado: o menu de sempre.
-assert.equal(comandosDoMenu(menuPorOmissao()).length, 9)
+assert.equal(comandosDoMenu(menuPorOmissao()).length, 10)
 
 // Não se inventam comandos de base; esconder um tira-o do menu.
 const v = validarMenu({ base: [{ command: 'status', description: 'x', visivel: false }, { command: 'inventado', description: 'y', visivel: true }] })
 assert.ok(v.ok)
 if (v.ok) {
-  assert.equal(v.menu.base.length, 9)
+  assert.equal(v.menu.base.length, 10)
   assert.equal(comandosDoMenu(v.menu).some((c) => c.command === 'status'), false)
   assert.equal(comandosDoMenu(v.menu).some((c) => c.command === 'inventado'), false)
 }

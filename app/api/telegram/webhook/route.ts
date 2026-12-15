@@ -436,6 +436,26 @@ export async function POST(request: NextRequest) {
           }
           return NextResponse.json({ ok: true })
         }
+        if (dadosBotao.startsWith("copy:")) {
+          const cf = await import("@/lib/telegram-copytrading-funnel")
+          const chatBotao = String(cq.message?.chat?.id ?? cq.from?.id ?? "")
+          const btc = getMtmcopyBotToken()
+          const resposta = cf.respostaCopyCallback(dadosBotao)
+          if (btc) {
+            if (resposta) {
+              await fetch(`https://api.telegram.org/bot${btc}/sendMessage`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ chat_id: chatBotao, parse_mode: "HTML", disable_web_page_preview: true,
+                  text: resposta.texto, reply_markup: resposta.teclado }),
+              })
+            }
+            await fetch(`https://api.telegram.org/bot${btc}/answerCallbackQuery`, {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ callback_query_id: cq.id }),
+            })
+          }
+          return NextResponse.json({ ok: true })
+        }
         if (dadosBotao.startsWith("caminho:") || dadosBotao.startsWith("mtmauto:")) {
           const mf = await import("@/lib/telegram-mtmauto-funnel")
           const chatBotao = String(cq.message?.chat?.id ?? cq.from?.id ?? "")
@@ -614,6 +634,7 @@ export async function POST(request: NextRequest) {
         "💬 /grupos — Entrar nos grupos de sinais\n" +
         "📊 /sinais — Ver os últimos sinais\n" +
         "🤖 /mtmauto — Só a app que copia os sinais por ti\n" +
+        "🏆 /copytrading — O copy trading de eleição MTM 2027\n" +
         "🏦 /corretora — Abrir conta (PU Prime)\n" +
         "🎁 /app — Experimentar a app primeiro\n" +
         "ℹ️ /ajuda — Todos os comandos"
@@ -625,6 +646,8 @@ export async function POST(request: NextRequest) {
         // `mtmauto`/`auto` são deep-links do funil da app e eram procurados como token de mentor:
         // uma consulta à toa e, no pior caso, um mentor com esse token a ficar ligado ao lead.
         "mtmauto", "auto",
+        // Copy trading de eleição MTM 2027 (flyers e legendas de 15/12).
+        "copytrading", "copy",
       ])
 
       // /start <token> — token de mentor OU deep-link de funil
@@ -738,6 +761,14 @@ export async function POST(request: NextRequest) {
           } else if (t === "broker" || t === "corretora") {
             const { brokerStepMessageEditavel } = await import("@/lib/telegram-broker-gate")
             await sendMessage(await brokerStepMessageEditavel())
+          } else if (t === "copytrading" || t === "copy") {
+            // Vem dos flyers «copy trading de eleição MTM 2027»: abre conta pelo nosso link e o bot
+            // configura a cópia com ele (lib/telegram-copytrading-funnel.ts).
+            const mf = await import("@/lib/telegram-mtmauto-funnel")
+            await mf.marcarInteresse(chatId, "copytrading")
+            const cf = await import("@/lib/telegram-copytrading-funnel")
+            const m = cf.copyIntro(body.message?.from?.first_name ?? null)
+            await sendMessage(m.texto, m.teclado)
           } else if (t === "mtmauto" || t === "auto") {
             // Quem chega pelo link da app já disse o que quer — não se lhe pergunta outra vez.
             const mf = await import("@/lib/telegram-mtmauto-funnel")
@@ -765,6 +796,15 @@ export async function POST(request: NextRequest) {
       else if (text === "/start") {
         await sendMessage(welcomeMsg)
         await perguntarCaminho()
+      }
+
+      // /copytrading — copy trading de eleição MTM 2027
+      else if (text === "/copytrading" || text === "/copy") {
+        const mf = await import("@/lib/telegram-mtmauto-funnel")
+        await mf.marcarInteresse(chatId, "copytrading")
+        const cf = await import("@/lib/telegram-copytrading-funnel")
+        const m = cf.copyIntro(body.message?.from?.first_name ?? null)
+        await sendMessage(m.texto, m.teclado)
       }
 
       // /mtmauto — atalho para quem já sabe o que quer
@@ -917,6 +957,7 @@ export async function POST(request: NextRequest) {
           "ℹ️ <b>Comandos MoreThanMoney</b>\n\n" +
           "/app — Teste grátis da app 📲\n" +
           "/mtmauto — Só a app que copia os sinais 🤖\n" +
+          "/copytrading — Copy trading de eleição MTM 2027 🏆\n" +
           "/sinais — Últimos sinais 📊\n" +
           "/grupos — Grupos de sinais 💬\n" +
           "/premium — Packs e preços 👑\n" +
