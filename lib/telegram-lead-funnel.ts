@@ -59,6 +59,7 @@ FACTOS REAIS (só estes; MTM = educação financeira + trading, comunidade PT):
 - ${caminhosNumaLinha()}
 - ${bonusNumaLinha()}
 - Corretora: PU Prime (link acima). Grupos: Forex, Sensei, Premium, GoldKiller.
+- Copy trading de eleição MTM 2027: Yazzie Gold Movesss na PU Prime Copy Trading. Abre conta em morethanmoney.pt/l/copytrading (código UKTSNH) e escreve /copytrading neste bot: configura a cópia (Margin Equivalent, multiplicador 1.0, SL 95%, copiar abertas/TP/arredondar lote OFF) e, com o UID validado, junta as estratégias MTM no MTM Auto. Nunca cites rentabilidades deste copy.
 
 REGRAS ABSOLUTAS:
 - NUNCA prometas lucros nem dês conselho de investimento — é educação. NUNCA dês links de grupos diretamente (só após validação).

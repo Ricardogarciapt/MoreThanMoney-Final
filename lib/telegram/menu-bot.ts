@@ -21,6 +21,7 @@ export const COMANDOS_BASE = [
   { command: 'grupos', description: 'Aceder aos grupos de sinais' },
   { command: 'sinais', description: 'Ver os últimos sinais de trading' },
   { command: 'mtmauto', description: 'Só a app que copia os sinais por ti' },
+  { command: 'copytrading', description: 'Copy trading de eleição MTM 2027' },
   { command: 'corretora', description: 'Abrir conta na corretora (PU Prime)' },
   { command: 'app', description: 'Descarregar a app e experimentar' },
   { command: 'status', description: 'Estado da tua ligação e do teu acesso' },

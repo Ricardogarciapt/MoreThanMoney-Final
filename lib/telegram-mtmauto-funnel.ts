@@ -23,7 +23,7 @@ export const MTMAUTO_APP_WEB = 'https://www.morethanmoney.pt/mtmautoapp'
 export const MTMAUTO_TESTFLIGHT = 'https://testflight.apple.com/join/JzUY538h'
 export const MTMAUTO_PRECO = '24,99 €/mês'
 
-export type Interesse = 'ecossistema' | 'mtmauto' | 'indeciso'
+export type Interesse = 'ecossistema' | 'mtmauto' | 'indeciso' | 'copytrading'
 export type PassoMtmAuto = 'corretora' | 'validado' | 'app_instalada' | 'a_operar'
 
 /** A pergunta que separa os dois caminhos. Duas opções, sem rodeios. */
