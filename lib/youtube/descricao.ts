@@ -34,6 +34,10 @@ export const DESTINOS_CURTOS: Record<string, string> = {
   // Grupo aberto do Circle Hub: 3 sinais grátis por dia, com o seguimento de cada trade.
   gratis: 'https://t.me/CircleHubSignals',
   free: 'https://t.me/CircleHubSignals',
+  // Copy trading de eleição MTM 2027 (Ricardo, 15/12/2026): estratégia Yazzie Gold Movesss na PU Prime
+  // Copy Trading, código de indicação UKTSNH. Usado no QR e no CTA dos flyers.
+  copytrading:
+    'https://puprime.onelink.me/O5Jx?af_xp=referral&pid=SHARE&deep_link_value=code-UKTSNH|platform-copytrading&deep_link_sub1=spid-1636338&af_dp=com.pubusiness.pu%3A%2F%2F&af_force_deeplink=true&campaignCode=buk/sdjwILs8fykGv9MHIw==',
 }
 
 export const linkCurto = (nome: keyof typeof DESTINOS_CURTOS | string) => `${SITE}/l/${nome}`
