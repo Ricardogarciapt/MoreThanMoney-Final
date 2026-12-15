@@ -49,7 +49,7 @@ export default function ConditionalNavbarFooter({ children }: { children: React.
   // FAQ e políticas próprias, sem caminho de regresso a morethanmoney.pt. Herdar a navbar
   // global misturava as duas marcas — e, num produto financiado, misturar quem responde
   // pelo quê não é uma questão de estética.
-  const standalonePaths = ["/charts-primeverse", "/app-mobile", "/work", "/tradingfloor", "/apresentacao", "/FreeSession", "/mtmfunded", "/webtrader", "/solucoes", "/demos"]
+  const standalonePaths = ["/charts-primeverse", "/app-mobile", "/work", "/tradingfloor", "/apresentacao", "/FreeSession", "/mtmfunded", "/webtrader", "/mtmcharts", "/solucoes", "/demos"]
   const isStandalonePage = naSolucoes || standalonePaths.some(isExactOrChildPath)
 
   /**
@@ -63,7 +63,7 @@ export default function ConditionalNavbarFooter({ children }: { children: React.
    */
   const noBackoffice = noBackofficeHost || isExactOrChildPath("/backoffice")
   // No backoffice o lugar acima do balão é do microfone (app/backoffice/_partes/botao-voz.tsx).
-  const semBotaoIntro = naSolucoes || noBackoffice || ["/app-mobile", "/webtrader", "/charts-primeverse", "/solucoes", "/demos"].some(isExactOrChildPath)
+  const semBotaoIntro = naSolucoes || noBackoffice || ["/app-mobile", "/webtrader", "/mtmcharts", "/charts-primeverse", "/solucoes", "/demos"].some(isExactOrChildPath)
   /**
    * O balão de apoio fica no canto inferior direito. Sai das superfícies com barras ou botões
    * próprios colados ao fundo (PWA, webtrader, charts, quizzes, /mobile), das áreas internas
@@ -71,7 +71,7 @@ export default function ConditionalNavbarFooter({ children }: { children: React.
    * o seu). Na app nativa também não aparece: lá taparia a navegação.
    */
   const semApoio = [
-    "/app-mobile", "/webtrader", "/charts-primeverse", "/admin", "/dashboard-gestao", "/estudio",
+    "/app-mobile", "/webtrader", "/mtmcharts", "/charts-primeverse", "/admin", "/dashboard-gestao", "/estudio",
     "/mtmfunded", "/avaliacoes", "/mobile", "/apresentacao", "/tradingfloor", "/mtm-terminal", "/live", "/solucoes",
   ].some(isExactOrChildPath) || naSolucoes
   const comApoio = APOIO_NO_SITE && !isNativeApp && !semApoio

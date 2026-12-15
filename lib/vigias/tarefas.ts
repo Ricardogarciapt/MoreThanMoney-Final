@@ -28,6 +28,9 @@ export const TAREFAS_VIGIAS = [
    *  abre e fecha posições simuladas; em real só escreve pedidos `pendente` para o executor da VPS,
    *  que é outro processo. Sem cron Vercel de reserva (os hosts de dados só respondem à VPS). */
   'agente-cripto',
+  /** Alertas do MTM Charts (lib/mtmcharts/avaliar.ts): o que os servidores do TradingView faziam —
+   *  correr as estratégias nas velas fechadas e disparar para a app/webhook. Sem cron Vercel. */
+  'mtmcharts-alertas',
 ] as const
 
 export type TarefaVigia = (typeof TAREFAS_VIGIAS)[number]

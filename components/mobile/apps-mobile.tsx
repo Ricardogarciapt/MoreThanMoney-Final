@@ -178,6 +178,19 @@ export default function AppsMobile() {
             <p className="mt-0.5 text-sm text-gray-400">{t("amA.apps.webTraderDesc")}</p>
           </div>
         </button>
+        <button
+          type="button"
+          onClick={() => router.push("/mtmcharts")}
+          className="flex w-full items-start gap-4 rounded-xl border border-[#D2A63C]/40 bg-gray-800/50 p-4 text-left transition-all hover:border-[#D2A63C] hover:bg-gray-800 active:scale-[0.98]"
+        >
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D2A63C]/15">
+            <CandlestickChart className="h-5 w-5 text-[#D2A63C]" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold text-white">MTM Charts</div>
+            <p className="mt-0.5 text-sm text-gray-400">{t("amA.apps.mtmChartsDesc")}</p>
+          </div>
+        </button>
         {APPS.map((app) => {
           const Icon = app.icon
           return (
