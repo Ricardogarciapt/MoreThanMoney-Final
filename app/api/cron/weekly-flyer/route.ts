@@ -19,6 +19,7 @@ import { isCronAuthorized } from "@/lib/cron-auth"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import { getMtmcopyBotToken } from "@/lib/mtmcopy/telegram-bot"
 import { getWeeklyFlyerStats, fmtSigned, fmtPt, resumoEstrategias } from "@/lib/mtm-flyer/weekly-stats"
+import { agendarCopyTradingSemanal } from "@/lib/copytrading-semanal"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -111,11 +112,15 @@ export async function GET(request: NextRequest) {
     results[lang] = { telegram: tg.ok ? "sent" : tg.error ?? "error", story, url: flyerUrl }
   }
 
+  // Copy trading de eleição MTM 2027: promoção semanal em todos os canais (Ricardo, 15/12/2026).
+  const copytrading = await agendarCopyTradingSemanal(supabase).catch((e) => ({ feito: false, motivo: String(e?.message ?? e) }))
+
   return NextResponse.json({
     ok: Object.values(results).every((r) => r.telegram === "sent"),
     week: stats.weekStart,
     totalPips: stats.totalPips,
     minLotUsd: stats.minLotUsd,
+    copytrading,
     ...results,
   })
 }
