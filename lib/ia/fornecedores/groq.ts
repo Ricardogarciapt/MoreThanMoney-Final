@@ -10,7 +10,7 @@
  */
 import { chavesDe, prioridadeDe } from '../prioridade'
 import { ErroFornecedor, type Fornecedor, type GeracaoFornecedor, type PedidoIA } from '../tipos'
-import { exigirTexto, mensagensEstiloOpenAI, postJson } from './comum'
+import { exigirTexto, limiteDeTokens, mensagensEstiloOpenAI, postJson } from './comum'
 import { tirarPensamento } from './compativel'
 import { ehErroDeModelo, erroComDescoberta, escolherModeloDaLista, getJsonOuNull } from './descoberta'
 import { MAX_MODELOS_POR_PEDIDO, MarcasDeQuota, ehErroDeQuotaDiaria, ehErroDeSaturacao, horasDeEspera } from './rotacao-quota'
@@ -69,7 +69,9 @@ async function pedir(chave: string, m: string, p: PedidoIA, sinal: AbortSignal) 
     {
       model: m,
       messages: mensagensEstiloOpenAI(p),
-      max_tokens: p.maxTokens ?? 1024,
+      max_tokens: limiteDeTokens(m, p.maxTokens),
+      // gpt-oss no Groq: pensar pouco, para o texto caber no limite.
+      ...(/gpt-oss/i.test(m) ? { reasoning_effort: 'low' } : {}),
       ...(p.temperatura != null ? { temperature: p.temperatura } : {}),
       ...(p.json ? { response_format: { type: 'json_object' } } : {}),
     },
