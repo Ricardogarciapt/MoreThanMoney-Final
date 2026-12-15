@@ -7,11 +7,15 @@
  * Nada novo é publicado: só se repete no Facebook o que o Instagram acabou de publicar.
  *
  * - IMAGE → foto na Página · CAROUSEL → publicação com várias fotos · REELS → vídeo na Página.
- * - STORIES não passam (as histórias da Página são outra coisa).
+ * - STORIES não passam (as histórias da Página são outra coisa), exceto o copy trading de eleição
+ *   MTM 2027 (Ricardo, 15/12/2026: «o storytelling em todos os locais onde haja stories»), que sai
+ *   também como história da Página (foto não publicada → photo_stories).
  * - Falhar aqui nunca reverte nem repete o Instagram: o cron chama isto depois de marcar o post
  *   como publicado e só regista o erro.
  * - Desliga-se com FB_ESPELHO='false' na Vercel.
  */
+
+import { eCopyTrading2027 } from "@/lib/copytrading-semanal"
 
 const GRAPH = "https://graph.facebook.com/v21.0"
 
@@ -23,7 +27,7 @@ export const PAGINA_DA_CONTA: Record<string, { pagina: string; nome: string }> =
 
 export type EspelhoFb = { ok: true; id: string; pagina: string } | { ok: false; erro: string; pagina?: string } | null
 
-type Post = { ig_account_id: string; media_type: string; media_urls?: string[] | null }
+type Post = { ig_account_id: string; media_type: string; media_urls?: string[] | null; created_by?: string | null }
 
 export function espelhoLigado(): boolean {
   return process.env.FB_ESPELHO?.trim() !== "false"
@@ -75,7 +79,7 @@ export async function espelharNoFacebook(post: Post, legenda: string, tokenIg: s
     if (m) alvo = { pagina: mt.MENTORAS[m].pagina, nome: mt.MENTORAS[m].nome }
   }
   if (!alvo || !tokenIg) return null
-  if (post.media_type === "STORIES") return null
+  if (post.media_type === "STORIES" && !eCopyTrading2027(post.created_by)) return null
   const urls = (post.media_urls || []).filter(Boolean)
   if (!urls.length) return null
   if (post.media_type === "REELS" ? !eVideo(urls[0]) : !urls.some((u) => !eVideo(u))) return null
@@ -103,6 +107,14 @@ export async function publicarNumaPagina(
   if (!urls.length) throw new Error("post sem media")
   {
     const p = alvo.pagina
+
+    if (post.media_type === "STORIES") {
+      const foto = urls.find((u) => !eVideo(u))
+      if (!foto) throw new Error("história sem foto")
+      const f = await graph(`${p}/photos`, { url: foto, published: "false", access_token: token })
+      const j = await graph(`${p}/photo_stories`, { photo_id: String(f.id), access_token: token })
+      return { ok: true, id: String(j.post_id || j.id || f.id), pagina: alvo.nome }
+    }
 
     if (post.media_type === "REELS") {
       if (!eVideo(urls[0])) throw new Error("reel sem vídeo")

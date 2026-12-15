@@ -15,6 +15,7 @@
  * re-hospedar exports do Canva no bucket público `uploads` do Supabase.
  */
 
+import { eCopyTrading2027 } from "@/lib/copytrading-semanal"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 
 const GRAPH = "https://graph.facebook.com/v21.0"
@@ -89,6 +90,9 @@ export const CRIADOR_DESTAQUES_PESSOAL = "destaques:ricardo"
  */
 export const CRIADOR_REELS_FUNIL = "reels-funil:ricardo"
 export function autorizadoNaPessoal(row: { created_by?: string | null; media_type?: string | null }): boolean {
+  // 15/12/2026, Ricardo: o copy trading de eleição MTM 2027 é promovido «em todos os canais»,
+  // incluindo o @ricardogarciapt (stories, carrossel, flyer e reel), também na rotina semanal.
+  if (eCopyTrading2027(row.created_by)) return true
   if (row.created_by === CRIADOR_AUTORIZADO_PESSOAL && row.media_type === "CAROUSEL") return true
   if (row.created_by === CRIADOR_DESTAQUES_PESSOAL && row.media_type === "STORIES") return true
   if (row.created_by === CRIADOR_REELS_CLONE && row.media_type === "REELS") return true

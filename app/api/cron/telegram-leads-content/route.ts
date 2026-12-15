@@ -172,7 +172,8 @@ export async function GET(request: NextRequest) {
   {
     const qKey = "telegram_leads_video_queue"
     const { data: q } = await supabase.from("site_settings").select("value").eq("key", qKey).maybeSingle()
-    type VideoItem = { video: string; legenda: string; botoes?: [string, string][]; apos?: string }
+    // comunidade: true → o mesmo vídeo também vai para o MTM Chat (site_settings.telegram_comunidade.chat_id).
+    type VideoItem = { video: string; legenda: string; botoes?: [string, string][]; apos?: string; comunidade?: boolean }
     const items = (q?.value as { items?: VideoItem[] } | null)?.items ?? []
     const next = items[0]
     if (next && (!next.apos || new Date(next.apos).getTime() <= Date.now())) {
@@ -193,6 +194,26 @@ export async function GET(request: NextRequest) {
         }),
       })
       const j = await r.json().catch(() => ({} as { description?: string }))
+      if (r.ok && next.comunidade) {
+        const { data: com } = await supabase.from("site_settings").select("value").eq("key", "telegram_comunidade").maybeSingle()
+        const chatComunidade = (com?.value as { chat_id?: string } | null)?.chat_id
+        if (chatComunidade) {
+          await fetch(`https://api.telegram.org/bot${token}/sendVideo`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatComunidade,
+              video: next.video,
+              caption: next.legenda,
+              parse_mode: "HTML",
+              supports_streaming: true,
+              width: 1080,
+              height: 1920,
+              reply_markup: next.botoes?.length ? { inline_keyboard: next.botoes.map(([text, url]) => [{ text, url }]) } : undefined,
+            }),
+          }).catch((e) => console.error("[telegram-leads-content] MTM Chat:", e?.message))
+        }
+      }
       if (r.ok) {
         await supabase.from("site_settings").upsert(
           {
