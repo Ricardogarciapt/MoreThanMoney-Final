@@ -1,7 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Copy, Download, FileCode2, Globe, Loader2, Lock, Pin, Plus, Save, ShieldCheck, Trash2 } from "lucide-react"
+import { Copy, Download, FileCode2, Globe, Loader2, Lock, Pin, Play, Plus, Save, ShieldCheck, Square, Trash2 } from "lucide-react"
+import type { EstadoPineGrafico, PineNoGrafico } from "@/components/funded/grafico-tipos"
 import { verificarPine, type AvisoPine } from "@/lib/mtmcharts/verificar-pine"
 
 /**
@@ -40,7 +41,15 @@ async function json<T>(r: Response): Promise<T> {
   return j as T
 }
 
-export default function ConsolaScripts() {
+export default function ConsolaScripts({ estado, noGrafico, onCorrer, onCorrerScript, onParar }: {
+  estado?: EstadoPineGrafico | null
+  noGrafico?: PineNoGrafico | null
+  /** Corre o código no gráfico (motor Pine MTM, no browser). */
+  onCorrer?: (codigo: string, nome: string) => void
+  /** Corre um script de fonte fechada pelo id (no servidor). */
+  onCorrerScript?: (id: string, nome: string) => void
+  onParar?: () => void
+} = {}) {
   const [meus, setMeus] = useState<ScriptResumo[] | null>(null)
   const [mtm, setMtm] = useState<string[]>([])
   const [partilhados, setPartilhados] = useState<ScriptResumo[]>([])
@@ -136,14 +145,21 @@ export default function ConsolaScripts() {
     } catch (e) { setErro((e as Error).message) } finally { setOcupado(false) }
   }
 
-  // Ctrl/⌘+S grava (num script MTM, faz a cópia).
+  const correr = useCallback(() => {
+    if (aberto.codigo != null) onCorrer?.(aberto.codigo, aberto.nome)
+    else if (aberto.tipo === "partilhado") onCorrerScript?.(aberto.id, aberto.nome)
+  }, [aberto, onCorrer, onCorrerScript])
+  const estadoDeste = estado && noGrafico && estado.chave === noGrafico.chave && (noGrafico.chave === `consola:${aberto.nome}` || noGrafico.chave === `script:${aberto.tipo === "partilhado" ? aberto.id : ""}`) ? estado : null
+
+  // Ctrl/⌘+S grava (num script MTM, faz a cópia). Ctrl/⌘+Enter corre no gráfico.
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); void gravar(aberto.tipo !== "meu") }
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); correr() }
     }
     window.addEventListener("keydown", f)
     return () => window.removeEventListener("keydown", f)
-  }, [gravar, aberto.tipo])
+  }, [gravar, aberto.tipo, correr])
 
   return (
     <div className="flex h-full min-h-0 flex-col md:flex-row">
@@ -203,6 +219,17 @@ export default function ConsolaScripts() {
             </button>
           )}
           {sujo && <span className="text-[11px] text-amber-400">por gravar</span>}
+          {(onCorrer || onCorrerScript) && (
+            <button type="button" onClick={correr} disabled={aberto.codigo == null && aberto.tipo !== "partilhado"} title="Correr no gráfico (Ctrl/⌘+Enter)"
+              className="flex items-center gap-1 rounded-md border border-[#D2A63C]/60 px-2.5 py-1 text-xs font-semibold text-[#E9C46A] hover:bg-[#D2A63C]/10 disabled:opacity-50">
+              {estadoDeste?.estado === "a_correr" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />} Correr no gráfico
+            </button>
+          )}
+          {noGrafico && onParar && (
+            <button type="button" onClick={onParar} title="Tirar o script do gráfico" className="flex items-center gap-1 rounded-md border border-white/15 px-2.5 py-1 text-xs text-zinc-300">
+              <Square className="h-3 w-3" /> Tirar
+            </button>
+          )}
           {ocupado && <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />}
           {aberto.tipo === "meu" && (
             <button type="button" onClick={() => void gravar(false)} disabled={ocupado} className="flex items-center gap-1 rounded-md bg-[#D2A63C] px-2.5 py-1 text-xs font-semibold text-black disabled:opacity-50">
@@ -234,7 +261,15 @@ export default function ConsolaScripts() {
           <Editor valor={aberto.codigo} soLeitura={aberto.tipo !== "meu"} onMudar={(codigo) => aberto.tipo === "meu" && setAberto({ ...aberto, codigo })} avisos={avisos} />
         )}
         <div className="max-h-32 shrink-0 overflow-y-auto border-t border-white/10 px-3 py-1.5 font-mono text-[11px]">
-          {avisos.length === 0 ? <p className="text-emerald-300">Sem problemas de sintaxe encontrados.</p> : avisos.map((a, i) => (
+          {estadoDeste?.estado === "erro" && <p className="text-red-300">✖ {estadoDeste.erro}</p>}
+          {estadoDeste?.estado === "ok" && (
+            <>
+              <p className="text-emerald-300">✔ No gráfico: {estadoDeste.velas} velas em {estadoDeste.ms} ms{estadoDeste.resumo ? ` · ${estadoDeste.resumo}` : ""}</p>
+              {estadoDeste.avisos.map((a, i) => <p key={`a${i}`} className="text-amber-300">{a}</p>)}
+              {estadoDeste.logs.slice(-50).map((l, i) => <p key={`l${i}`} className="text-zinc-400">{l}</p>)}
+            </>
+          )}
+          {avisos.length === 0 ? (!estadoDeste && <p className="text-emerald-300">Sem problemas de sintaxe encontrados.</p>) : avisos.map((a, i) => (
             <p key={i} className={a.grave ? "text-red-300" : "text-amber-300"}>Linha {a.linha}: {a.texto}</p>
           ))}
         </div>

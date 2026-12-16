@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Check, Search, X } from "lucide-react"
+import { Check, FileCode2, Pin, Search, X } from "lucide-react"
+import type { PineNoGrafico } from "@/components/funded/grafico-tipos"
 import { useAuth } from "@/contexts/auth-context"
 import { scannersPermitidos } from "@/lib/mtmfunded/acesso"
 import { ESTUDOS_WEBTRADER } from "@/lib/scanners/estudos"
@@ -12,15 +13,28 @@ import { GRUPOS_INDICADORES, INDICADORES, type ChaveIndicador } from "@/lib/webt
  * pesquisa em cima, categorias à esquerda, a lista à direita. As estratégias MTM são uma de cada vez
  * (o motor de cada uma é pesado); os indicadores da biblioteca gratuita somam-se.
  */
-type Categoria = "mtm" | (typeof GRUPOS_INDICADORES)[number]["chave"] | "todos"
+type Categoria = "mtm" | "scripts" | (typeof GRUPOS_INDICADORES)[number]["chave"] | "todos"
+interface ScriptLinha { id: string; nome: string; permanente: boolean }
 
-export default function DialogoIndicadores({ ativos, onMudar, estrategia, onEstrategia, onFechar }: {
+export default function DialogoIndicadores({ ativos, onMudar, estrategia, onEstrategia, pine, onPine, onFechar }: {
   ativos: ChaveIndicador[]
   onMudar: (l: ChaveIndicador[]) => void
   estrategia: string | null
   onEstrategia: (c: string | null) => void
+  /** Script Pine no gráfico (um de cada vez): os meus e os partilhados pela MTM. */
+  pine?: PineNoGrafico | null
+  onPine?: (p: PineNoGrafico | null) => void
   onFechar: () => void
 }) {
+  const [scripts, setScripts] = useState<{ meus: ScriptLinha[]; partilhados: ScriptLinha[] } | null>(null)
+  useEffect(() => {
+    if (!onPine) return
+    let vivo = true
+    fetch("/api/mtmcharts/pine", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (vivo && d) setScripts({ meus: d.scripts ?? [], partilhados: d.permanentes ?? [] })
+    }).catch(() => { /* sem sessão: sem scripts */ })
+    return () => { vivo = false }
+  }, [onPine])
   const { user } = useAuth()
   const [q, setQ] = useState("")
   const [cat, setCat] = useState<Categoria>("mtm")
@@ -60,7 +74,7 @@ export default function DialogoIndicadores({ ativos, onMudar, estrategia, onEstr
         </div>
         <div className="flex min-h-0 flex-1">
           <nav className="hidden w-48 shrink-0 flex-col gap-0.5 border-r border-[#2A2E39] p-2 sm:flex">
-            {([["mtm", "Estratégias MTM"], ["todos", "Biblioteca gratuita"], ...GRUPOS_INDICADORES.map((g) => [g.chave, g.nome])] as Array<[Categoria, string]>).map(([k, nome]) => (
+            {([["mtm", "Estratégias MTM"], ...(onPine ? [["scripts", "Scripts Pine"]] : []), ["todos", "Biblioteca gratuita"], ...GRUPOS_INDICADORES.map((g) => [g.chave, g.nome])] as Array<[Categoria, string]>).map(([k, nome]) => (
               <button key={k} type="button" onClick={() => { setCat(k); setQ("") }}
                 className={`rounded px-2 py-1.5 text-left text-[13px] ${cat === k && !termo ? "bg-[#2A2E39] text-white" : "text-[#B2B5BE] hover:bg-[#2A2E39]"} ${k !== "mtm" && k !== "todos" ? "pl-4 text-[12px]" : ""}`}>{nome}</button>
             ))}
@@ -81,7 +95,29 @@ export default function DialogoIndicadores({ ativos, onMudar, estrategia, onEstr
                 })}
               </>
             )}
-            {(termo || cat !== "mtm") && (
+            {onPine && scripts && (termo || cat === "scripts") && (() => {
+              const filtrar = (l: ScriptLinha[]) => l.filter((x) => !termo || x.nome.toLowerCase().includes(termo))
+              const blocos: [string, ScriptLinha[]][] = [["Os meus scripts", filtrar(scripts.meus)], ["Partilhados pela MTM", filtrar(scripts.partilhados)]]
+              return blocos.map(([titulo, l]) => (l.length === 0 && termo ? null : (
+                <div key={titulo}>
+                  <p className="px-3 pb-1 pt-2 text-[11px] uppercase tracking-wide text-[#787B86]">{titulo}</p>
+                  {l.length === 0 && <p className="px-3 py-2 text-sm text-[#787B86]">Nenhum script.</p>}
+                  {l.map((x) => {
+                    const chave = `script:${x.id}`
+                    const on = pine?.chave === chave
+                    return (
+                      <button key={x.id} type="button" onClick={() => onPine(on ? null : { chave, nome: x.nome, scriptId: x.id })}
+                        className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-[#2A2E39] ${on ? "text-[#E9C46A]" : "text-[#D1D4DC]"}`}>
+                        {x.permanente ? <Pin className="h-3.5 w-3.5 shrink-0 text-[#D2A63C]" /> : <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[#787B86]" />}
+                        <span className="flex-1 truncate">{x.nome}</span>
+                        {on && <Check className="h-4 w-4 text-[#D2A63C]" />}
+                      </button>
+                    )
+                  })}
+                </div>
+              )))
+            })()}
+            {(termo || (cat !== "mtm" && cat !== "scripts")) && (
               <>
                 <p className="px-3 pb-1 pt-2 text-[11px] uppercase tracking-wide text-[#787B86]">Biblioteca gratuita</p>
                 {lista.length === 0 && <p className="px-3 py-2 text-sm text-[#787B86]">Nada encontrado.</p>}

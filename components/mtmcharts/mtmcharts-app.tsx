@@ -10,11 +10,12 @@ import { usePrecos } from "@/components/funded/use-precos"
 import { InterruptorModo } from "@/components/funded/modo-webtrader"
 import type { SimboloFicha } from "@/components/funded/api"
 import type { MapaPrecos } from "@/lib/mtmfunded/simulado/matematica"
-import { TIMEFRAMES } from "@/components/funded/grafico-tipos"
+import { TIMEFRAMES, type EstadoPineGrafico, type PineNoGrafico } from "@/components/funded/grafico-tipos"
 import { URL_VELAS, deColunas } from "@/lib/webtrader/velas"
 import { ESTRATEGIAS_CHARTS, tfTradingView, type SinalComum } from "@/lib/mtmcharts/estrategias"
 import { eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
 import DialogoIndicadores from "./dialogo-indicadores"
+import PineAtivo from "./pine-ativo"
 
 const carregando = () => <div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-[#D2A63C]" /></div>
 const FundedWebtrader = dynamic(() => import("@/components/funded/funded-webtrader"), { ssr: false, loading: carregando })
@@ -46,6 +47,7 @@ const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell }> =
 ]
 const CHAVE_INDICADORES = "mtmcharts_indicadores"
 const CHAVE_VISTA = "mtmcharts_vista"
+const CHAVE_PINE = "mtmcharts_pine"
 
 const TFS_ALERTA = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"]
 const CHAVE_LISTA = "mtmcharts_lista"
@@ -84,11 +86,22 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
   const [dialogoIndicadores, setDialogoIndicadores] = useState(false)
   const [indicadores, setIndicadores] = useState<ChaveIndicador[]>([])
   const [estrategia, setEstrategia] = useState<string | null | undefined>(undefined)
+  // Script Pine no gráfico (motor MTM): da consola (com o código) ou do menu (só o id, corre no servidor).
+  const [pine, setPine] = useState<PineNoGrafico | null>(null)
+  const [estadoPine, setEstadoPine] = useState<EstadoPineGrafico | null>(null)
+  const porPine = (p: PineNoGrafico | null) => {
+    setPine(p)
+    try {
+      if (p?.scriptId && !p.codigo) localStorage.setItem(CHAVE_PINE, JSON.stringify({ chave: p.chave, nome: p.nome, scriptId: p.scriptId, inputs: p.inputs }))
+      else localStorage.removeItem(CHAVE_PINE)
+    } catch { /* ok */ }
+  }
 
   useEffect(() => {
     try { const v = JSON.parse(localStorage.getItem(CHAVE_LISTA) || "null"); if (Array.isArray(v) && v.length) setLista(v) } catch { /* omissão */ }
     try { const v = JSON.parse(localStorage.getItem(CHAVE_INDICADORES) || "null"); if (Array.isArray(v)) setIndicadores(v.filter((c) => typeof c === "string" && eChaveIndicador(c))) } catch { /* omissão */ }
     try { const v = localStorage.getItem(CHAVE_VISTA); if (v === "grafico" || v === "negociar") setVista(v) } catch { /* omissão */ }
+    try { const v = JSON.parse(localStorage.getItem(CHAVE_PINE) || "null"); if (v?.scriptId) setPine(v) } catch { /* omissão */ }
   }, [])
   const gravarLista = (l: string[]) => { setLista(l); try { localStorage.setItem(CHAVE_LISTA, JSON.stringify(l)) } catch { /* ok */ } }
   const gravarIndicadores = (l: ChaveIndicador[]) => { setIndicadores(l); try { localStorage.setItem(CHAVE_INDICADORES, JSON.stringify(l)) } catch { /* ok */ } }
@@ -195,6 +208,8 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
                 <FundedWebtrader contexto="app" onSimbolo={(s) => setSimbolo(s.toUpperCase())} />
               </div>
             ) : ficha ? (
+              <>
+              {pine && <PineAtivo pine={pine} estado={estadoPine} onInputs={(v) => porPine({ ...pine, inputs: v })} onTirar={() => porPine(null)} />}
               <FundedGrafico
                 simbolo={ficha}
                 preco={precos[ficha.symbol]}
@@ -208,6 +223,8 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
                 desenhos
                 estrategiasTodas
                 indicadores={indicadores}
+                pine={pine}
+                onPine={setEstadoPine}
                 estrategiaAtiva={estrategia}
                 onEstrategia={(c) => setEstrategia(c)}
                 chaveTf="mtmcharts"
@@ -217,6 +234,7 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
                 onCancelarPendente={async () => undefined}
                 onMudarSimbolo={(s) => setSimbolo(s.toUpperCase())}
               />
+              </>
             ) : (
               <div className="flex h-full items-center justify-center text-sm text-[#787B86]">
                 {erroFicha ?? <Loader2 className="h-5 w-5 animate-spin" />}
@@ -229,7 +247,15 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
                 <Code2 className="h-3.5 w-3.5 text-[#D2A63C]" /><span className="font-semibold text-white">Consola Pine</span>
                 <button type="button" onClick={() => setConsolaAberta(false)} className="ml-auto rounded p-1 text-[#787B86] hover:text-white" aria-label="Fechar consola"><X className="h-3.5 w-3.5" /></button>
               </div>
-              <div className="min-h-0 flex-1"><ConsolaScripts /></div>
+              <div className="min-h-0 flex-1">
+                <ConsolaScripts
+                  estado={estadoPine}
+                  noGrafico={pine}
+                  onCorrer={(codigo, nome) => porPine({ chave: `consola:${nome}`, nome, codigo, inputs: pine?.chave === `consola:${nome}` ? pine.inputs : undefined })}
+                  onCorrerScript={(id, nome) => porPine({ chave: `script:${id}`, nome, scriptId: id })}
+                  onParar={() => porPine(null)}
+                />
+              </div>
             </section>
           )}
         </div>
@@ -262,6 +288,7 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
         <DialogoIndicadores
           ativos={indicadores} onMudar={gravarIndicadores}
           estrategia={estrategia ?? null} onEstrategia={(c) => setEstrategia(c)}
+          pine={pine} onPine={porPine}
           onFechar={() => setDialogoIndicadores(false)}
         />
       )}

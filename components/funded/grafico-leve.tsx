@@ -33,6 +33,9 @@ import { calcularPremium } from "@/lib/estudos/premium-scanner/motor"
 import { focarPosicao, useFocoPosicao } from "./foco-posicao"
 import { aplicarIndicadores, type ChaveIndicador, type SeriesIndicadores } from "@/lib/webtrader/indicadores"
 import LegendaOhlc, { type Ohlc } from "./legenda-ohlc"
+import { aplicarPine, limparPine, novoEstadoPine, type EstadoPine } from "@/lib/pine/desenhar"
+import type { PedidoPine, RespostaPine } from "@/lib/pine/pine.worker"
+import type { ResultadoPine } from "@/lib/pine"
 
 /**
  * O GRÁFICO DOS WEB TRADERS — Lightweight Charts v5 (o motor open-source do TradingView, pacote
@@ -1130,6 +1133,60 @@ export default function GraficoLeve(props: GraficoProps & {
     if (Date.now() - ultimoIndicadoresRef.current < 1000) return
     desenharIndicadores()
   }, [preco]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Script Pine (motor MTM, lib/pine) ──
+  // Com o código: corre num worker, no browser. Só com o id (script da casa, fonte fechada): corre no
+  // servidor e vem só o resultado. Volta a correr com cada vela nova (não com cada tick).
+  const pine = props.pine ?? null
+  const pineChave = pine ? `${pine.chave}|${pine.codigo?.length ?? 0}|${JSON.stringify(pine.inputs ?? {})}` : ""
+  const pineRef = useRef<{ estado: EstadoPine; worker: Worker | null; pedido: number; ultimo: ResultadoPine | null }>({ estado: novoEstadoPine(), worker: null, pedido: 0, ultimo: null })
+  const onPineRef = useRef(props.onPine)
+  onPineRef.current = props.onPine
+  useEffect(() => () => { pineRef.current.worker?.terminate(); pineRef.current.worker = null }, [])
+  useEffect(() => {
+    const st = pineRef.current
+    if (!pine) { limparPine(st.estado); st.ultimo = null; return }
+    if (!pronto || estadoVelas === "a_carregar" || !velasRef.current.length) return
+    const id = ++st.pedido
+    const velas = velasRef.current.map((v) => ({ t: v.t, o: v.o, h: v.h, l: v.l, c: v.c, v: Number(v.v) || 0 }))
+    const tfSeg = TF_SEG_GRAFICO[tf]
+    const opts = { velas, ticker: simbolo.symbol, mintick: Math.pow(10, -simbolo.digits), tfSeg, inputs: pine.inputs, ultimaAberta: true }
+    onPineRef.current?.({ estado: "a_correr", chave: pine.chave })
+    const desenhar = (r: ResultadoPine, vs = velas) => {
+      if (id !== st.pedido) return
+      st.ultimo = r
+      const chart = graficoRef.current, serie = serieRef.current
+      if (!chart || !serie) return
+      carregarLW().then((LW) => {
+        if (id !== st.pedido || graficoRef.current !== chart) return
+        aplicarPine(LW, chart, serie, vs, r, st.estado, simbolo.digits, tfSeg, velas.length - vs.length)
+      }).catch(() => { /* sem biblioteca — fica sem o script */ })
+      const n = (x: unknown[]) => x.length
+      const partes = [`${n(r.plots)} plots`, r.etiquetas.length ? `${n(r.etiquetas)} etiquetas` : "", r.linhas.length ? `${n(r.linhas)} linhas` : "", r.caixas.length ? `${n(r.caixas)} caixas` : "", r.alertas.length ? `${n(r.alertas)} alertas no histórico` : "", r.ordens.length ? `${n(r.ordens)} ordens` : ""].filter(Boolean)
+      onPineRef.current?.({ estado: "ok", chave: pine.chave, ms: Math.round(r.ms), velas: vs.length, resumo: partes.join(" · "), inputs: r.inputs, titulo: r.declaracao.titulo, logs: r.logs.slice(-200), avisos: r.erros })
+    }
+    const falhou = (erro: string, linha?: number) => { if (id === st.pedido) { limparPine(st.estado); onPineRef.current?.({ estado: "erro", chave: pine.chave, erro, linha }) } }
+    if (pine.codigo != null) {
+      if (!st.worker) st.worker = new Worker(new URL("../../lib/pine/pine.worker.ts", import.meta.url), { type: "module" })
+      st.worker.onmessage = (e: MessageEvent<RespostaPine>) => {
+        if (e.data.id !== id) return
+        if ("falha" in e.data) falhou(e.data.falha.erro, e.data.falha.linha)
+        else desenhar(e.data.r)
+      }
+      st.worker.postMessage({ id, codigo: pine.codigo, opts } satisfies PedidoPine)
+    } else if (pine.scriptId) {
+      const ultimas = velas.slice(-3000)
+      fetch(`/api/mtmcharts/pine/${pine.scriptId}/correr`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...opts, velas: ultimas }) })
+        .then((r) => r.json())
+        .then((j: { r?: ResultadoPine; falha?: { erro: string; linha?: number }; error?: string }) => {
+          if (j.r) {
+            // o servidor correu só as últimas 3000 velas: os índices são dessas
+            desenhar(j.r, ultimas)
+          } else falhou(j.falha?.erro ?? j.error ?? "O script falhou.", j.falha?.linha)
+        })
+        .catch(() => falhou("Sem ligação ao servidor."))
+    }
+  }, [pineChave, pronto, estadoVelas, versaoVelas, historicoCompleto, simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Legenda O/H/L/C (PRO) ──
   const [ohlc, setOhlc] = useState<Ohlc | null>(null)
