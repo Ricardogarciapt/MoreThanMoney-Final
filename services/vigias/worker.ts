@@ -31,9 +31,11 @@ import { pollMasterAccounts } from '../../lib/mtmcopy/master-poll'
 import { correrTrader, registarDecisoesNoLivro } from '../../lib/agentes/trader'
 import { correrAgenteCripto } from '../../lib/cripto/ciclo'
 import { avaliarAlertas } from '../../lib/mtmcharts/avaliar'
+import { arrancarVelasProprias, type EstadoVelasProprias } from './velas-proprias'
 import { SERVICO_VIGIAS, TAREFAS_VIGIAS, type EstadoTarefa, type TarefaVigia } from '../../lib/vigias/tarefas'
 
-const VERSAO = 'vigias-011'
+const VERSAO = 'vigias-012'
+let velasProprias: EstadoVelasProprias | null = null
 
 const CORRER: Record<TarefaVigia, () => Promise<unknown>> = {
   'webtrader-gestao-auto': () => correrGestaoAutoDeTodas(),
@@ -108,7 +110,7 @@ async function pulso() {
   const { error } = await getSupabaseAdmin()
     .from('servicos_pulso')
     .upsert(
-      { servico: SERVICO_VIGIAS, host: process.env.HOSTNAME ?? hostname(), versao: VERSAO, estado: { tarefas: estado }, em: new Date().toISOString() },
+      { servico: SERVICO_VIGIAS, host: process.env.HOSTNAME ?? hostname(), versao: VERSAO, estado: { tarefas: estado, velasProprias }, em: new Date().toISOString() },
       { onConflict: 'servico' },
     )
   if (error) log('[pulso] servicos_pulso:', error.message)
@@ -125,6 +127,7 @@ function main() {
     void passagem(nome)
     timers.push(setInterval(() => void passagem(nome), ms))
   }
+  try { velasProprias = arrancarVelasProprias(log) } catch (e) { log('[velas-proprias] não arrancou:', e) }
   void pulso()
   timers.push(setInterval(() => void pulso().catch((e) => log('[pulso]', e)), 30_000))
 

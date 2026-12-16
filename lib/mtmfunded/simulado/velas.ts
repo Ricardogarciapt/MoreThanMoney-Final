@@ -5,6 +5,7 @@ import { candidatosDeTicker } from './ordens'
 import { isMarketOpen } from '@/lib/mtmcopy/market-hours'
 import { fatorAncorado, fatorValido, referenciasPara, reescalar, soAberto, type Ancora, type RefMercado } from '@/lib/mercado/referencias'
 import { buscarVelasRef, velasAVoltaDe } from '@/lib/mercado/velas-referencia'
+import { agregadorLocal, JANELA_PROPRIAS_SEG, juntarProprias, TABELA_VELAS_PROPRIAS, type VelaM1 } from '@/lib/mercado/velas-proprias'
 // Os timeframes e a agregação são puros e partilhados com o cliente (selector, vela viva).
 import { DERIVACAO, agregarNoTimeframe } from '@/lib/webtrader/timeframes'
 
@@ -88,6 +89,8 @@ export interface RespostaVelas {
   /** fator aplicado às velas da reserva para as pôr ao nosso nível (1 = mesmo nível) */
   reescala?: number
   motivo?: string
+  /** true = as velas recentes são as nossas (mercado_velas_m1), por cima da referência */
+  proprias?: boolean
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -307,6 +310,41 @@ async function recolher(conta: string, nome: string, tf: string, limite: number,
  * Nunca lança: falhar devolve lista vazia com `motivo` (o gráfico constrói-se pelos preços ao vivo).
  */
 export async function obterVelas(symbol: string, tf: string, limite: number, ate: number | null = null): Promise<RespostaVelas> {
+  const d = DERIVACAO[tf]
+  if (!d && ate == null && tf !== 'S1' && TF_SEG[tf]) {
+    const res = await obterVelasRef(symbol, tf, limite, ate)
+    return comProprias(res, symbol, tf, Math.min(MAX_VELAS, Math.max(20, Math.floor(limite) || 300)))
+  }
+  return obterVelasRef(symbol, tf, limite, ate)
+}
+
+/** As velas de 1 min gravadas por nós (mercado_velas_m1): da memória no mtm-vigias, da base no site (30 s). */
+const CACHE_PROPRIAS = new LRU<VelaM1[]>(256, 30_000)
+async function velasPropriasM1(symbol: string): Promise<VelaM1[]> {
+  const desde = Math.floor(Date.now() / 1000) - JANELA_PROPRIAS_SEG
+  const local = agregadorLocal()
+  if (local) return local.lerFechadas(symbol, desde)
+  const g = CACHE_PROPRIAS.get(symbol)
+  if (g) return g
+  const { data, error } = await getSupabaseAdmin().from(TABELA_VELAS_PROPRIAS)
+    .select('t, o, h, l, c, n').eq('symbol', symbol).gte('t', desde).order('t', { ascending: true }).limit(1500)
+  const velas = error ? [] : ((data ?? []) as VelaM1[]).map((v) => ({ t: Number(v.t), o: Number(v.o), h: Number(v.h), l: Number(v.l), c: Number(v.c), n: Number(v.n) }))
+  CACHE_PROPRIAS.set(symbol, velas)
+  return velas
+}
+
+async function comProprias(res: RespostaVelas, symbol: string, tf: string, lim: number): Promise<RespostaVelas> {
+  try {
+    const m1 = await velasPropriasM1(symbol)
+    if (!m1.length) return res
+    const velas = juntarProprias(res.velas, m1, TF_SEG[tf], lim)
+    return { ...res, velas, proprias: true }
+  } catch {
+    return res
+  }
+}
+
+async function obterVelasRef(symbol: string, tf: string, limite: number, ate: number | null): Promise<RespostaVelas> {
   const d = DERIVACAO[tf]
   if (d) {
     // Derivado: pede-se o nativo com velas que cheguem (+1 para a primeira não sair cortada) e agrega-se.
