@@ -1,6 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
+import { EVENTO_ESCOLHER_CONTA } from "@/lib/mtmcharts/eventos"
 import { semCripto, ehSimboloCripto, SIMBOLO_SEM_CRIPTO } from "@/lib/ios-sem-cripto"
 import dynamic from "next/dynamic"
 import { useSearchParams } from "next/navigation"
@@ -77,10 +79,17 @@ const EntrarWebtrader = dynamic(() => import("@/components/webtrader/entrar-webt
 const SERVIDOR = "MTM Funded"
 const CHAVE_ULTIMA = "mtmfunded_ultima_conta"
 
-export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
+export default function FundedWebtrader({ contexto = "embutido", onSimbolo, barraConta, semConta }: {
   /** «charts» = dentro do MTM Charts: sem tutorial nem instalar (a página já é a app). */
   contexto?: "embutido" | "app" | "charts"
   onSimbolo?: (symbol: string) => void
+  /**
+   * MTM CHARTS (16/12): o seletor de contas vai para a barra de cima do MTM Charts (portal) e, sem
+   * conta aberta (sem contas, «só análise», a carregar), desenha-se `semConta` — o gráfico de
+   * análise. Entrar ou ligar uma conta abre por cima, numa janela, sem tirar o gráfico.
+   */
+  barraConta?: HTMLElement | null
+  semConta?: ReactNode
 } = {}) {
   const sp = useSearchParams()
   const [contas, setContas] = useState<ContaResumo[] | null>(null)
@@ -115,6 +124,14 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
   const [ligarPlataforma, setLigarPlataforma] = useState<PlataformaWT | null>(null)
   const { modo } = useModoWebtrader()
   const t = useT()
+  const emCharts = contexto === "charts"
+  // MTM Charts: «Só análise» — nenhuma conta aberta, o gráfico fica só para analisar.
+  const [soAnalise, setSoAnalise] = useState(false)
+  useEffect(() => {
+    if (!emCharts) return
+    try { setSoAnalise(localStorage.getItem("mtmcharts_so_analise") === "1") } catch { /* ok */ }
+  }, [emCharts])
+  const mudarSoAnalise = (v: boolean) => { setSoAnalise(v); try { localStorage.setItem("mtmcharts_so_analise", v ? "1" : "0") } catch { /* ok */ } }
 
   const carregar = useCallback(async () => {
     const ss = lerSessoes()
@@ -167,6 +184,15 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
 
   useEffect(() => { carregar() }, [carregar])
 
+  // MTM Charts: «negociar» sem conta aberta → abre o seletor (ou a entrada, se não há contas).
+  const nContas = useRef(0)
+  useEffect(() => {
+    if (!emCharts) return
+    const abrir = () => { if (nContas.current > 0) setSeletorAberto(true); else setMostrarEntrada(true) }
+    window.addEventListener(EVENTO_ESCOLHER_CONTA, abrir)
+    return () => window.removeEventListener(EVENTO_ESCOLHER_CONTA, abrir)
+  }, [emCharts])
+
   // A ordem e a favorita vivem na conta MTM (seguem para o telemóvel). Sem sessão, a lista fica
   // pela ordem natural — não é erro nenhum, e não se avisa ninguém disso.
   useEffect(() => {
@@ -216,6 +242,7 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
 
   const escolher = (id: string) => {
     setAtiva(id)
+    if (emCharts) mudarSoAnalise(false)
     setSeletorAberto(false)
     setMostrarEntrada(false)
     setLigarPlataforma(null)
@@ -336,7 +363,8 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
     window.addEventListener("resize", medirEmbutido)
     return () => { ro.disconnect(); window.removeEventListener("resize", medirEmbutido) }
   }, [contexto, medirEmbutido])
-  if (contas == null) return <Girar />
+  nContas.current = todas.length
+  if (contas == null) return emCharts ? <div className="h-full">{semConta}</div> : <Girar />
 
   const semContas = todas.length === 0
   // Sem conta MTM e sem nada aberto neste separador → ecrã de entrada do WebTrader.
@@ -356,21 +384,73 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
   // Embutido na app-mobile há a navegação dela à volta.
   const app = contexto !== "embutido"
   const altura = app ? "100%" : alturaEmbutido
-
-  return (
-    <div
-      className={`mx-auto text-white ${emTrader && modo === "pro" ? "max-w-none" : "max-w-6xl"} ${app ? "flex flex-col" : ""}`}
-      style={contexto === "charts" ? { height: "100%" } : app ? { height: "calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))" } : undefined}
-    >
-      {/* A barra: marca, conta, modo. O aviso de conta simulada fica SEMPRE à vista (spec §1). */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-[#0d0f15] px-2 py-1.5">
+  const emTraderCharts = Boolean(ativa)
+  const traderDaConta = (
+      ativa && ativaReal && plataformaAtiva ? (
+        <CorretoraTrader key={ativa} contaRef={ativa} plataforma={plataformaAtiva} prefill={prefill} simboloInicial={simboloInicial} altura={altura} compraPermitida={compraPermitida} />
+      ) : ativa ? (
+        <FundedTrader key={ativa} accountId={ativa} prefill={prefill} simboloInicial={simboloInicial} onSimbolo={onSimbolo} altura={altura} />
+      ) : null
+  )
+  // As janelas de entrar/ligar conta no MTM Charts: as mesmas do WebTrader, por cima do gráfico.
+  const entradaCharts = (
+    ecraLogin ? (
+        <EntrarWebtrader
+          compraPermitida={compraPermitida}
+          onFechar={semContas ? undefined : () => setMostrarEntrada(false)}
+          onEntrouMtm={async () => { setMostrarEntrada(false); setContas(null); await carregar() }}
+          onEntrouConta={aoEntrarConta}
+        />
+      ) : ligarPlataforma || semContas ? (
+        <SemContas
+          plataforma={ligarPlataforma}
+          onPlataforma={setLigarPlataforma}
+          formulario={ligarPlataforma && (
+            <EntrarCredenciais
+              key={ligarPlataforma}
+              titulo={ligarPlataforma === "mtmfunded" ? "Entrar numa conta MTM Funded" : "Ligar conta"}
+              plataformaInicial={ligarPlataforma}
+              temSessaoMtm={temSessaoMtm}
+              compraPermitida={compraPermitida}
+              onFechar={() => setLigarPlataforma(null)}
+              onEntrou={aoEntrarConta}
+            />
+          )}
+        />
+      ) : mostrarEntrada ? (
+        <div className="p-2">
+          <Entrada
+            contas={contas}
+            onEscolher={escolher}
+            onFechar={() => setMostrarEntrada(false)}
+            formulario={
+              <EntrarCredenciais
+                titulo="Ligar ou entrar noutra conta"
+                temSessaoMtm={temSessaoMtm}
+                compraPermitida={compraPermitida}
+                onEntrou={aoEntrarConta}
+              />
+            }
+          />
+        </div>
+      ) : null
+  )
+  // A barra: marca, conta, modo. O aviso de conta simulada fica SEMPRE à vista (spec §1).
+  const barraDaConta = (
+      <div className={emCharts ? "flex shrink-0 items-center gap-1.5" : "flex shrink-0 items-center gap-2 border-b border-white/10 bg-[#0d0f15] px-2 py-1.5"}>
         {contexto === "app" && <VoltarApp />}
         {contexto === "app" && <img src="/icon-192x192.png" alt="MTM" className="hidden h-6 w-6 shrink-0 rounded sm:block" />}
+        {emCharts && todas.length === 0 && (
+          <button type="button" onClick={() => setMostrarEntrada(true)} title="Liga uma conta para negociar no gráfico"
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded border border-[var(--mc-borda,#2A2E39)] px-2.5 text-[12.5px] font-semibold text-[#D2A63C] hover:border-[#D2A63C]/60">
+            <LogIn className="h-3.5 w-3.5" /> Ligar conta
+          </button>
+        )}
         {todas.length > 0 && (
           <div className="relative min-w-0 shrink overflow-hidden">
             <button ref={botaoSeletor} onClick={() => { if (seletorAberto) fecharSeletor(); else { setErroEtiqueta(null); setSeletorAberto(true) } }} aria-expanded={seletorAberto} aria-haspopup="listbox"
               className="flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-left text-[12px]">
-              {atual ? (
+              {emCharts && soAnalise ? <span className="whitespace-nowrap text-zinc-300">Conta: só análise</span> : atual ? (
                 <>
                   <span className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-bold text-black" style={{ background: atual.real ? COR_PLATAFORMA[atual.real.plataforma] : "#D2A63C" }}>{atual.real ? atual.etiqueta : pastilhaDaConta(atual)}</span>
                   {atual.real && <span className="shrink-0 text-[10px] font-bold text-rose-300">REAL</span>}
@@ -467,6 +547,12 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
                 ))}
                 </div>
                 ))}
+                {emCharts && (
+                  <button onClick={() => { mudarSoAnalise(true); fecharSeletor() }} aria-pressed={soAnalise}
+                    className={`flex w-full items-center gap-2 border-t border-white/10 px-3 py-2 text-[12.5px] ${soAnalise ? "bg-white/10 text-white" : "text-zinc-300 hover:bg-white/5"}`}>
+                    <EyeOff className="h-4 w-4" /> Sem conta (só análise)
+                  </button>
+                )}
                 <button onClick={() => { setMostrarEntrada(true); setSeletorAberto(false) }} className="flex w-full items-center gap-2 border-t border-white/10 px-3 py-2 text-[12.5px] text-[#D2A63C]">
                   <LogIn className="h-4 w-4" /> {temSessaoMtm ? "Ligar ou entrar noutra conta" : "Entrar com a conta MTM ou credenciais"}
                 </button>
@@ -479,7 +565,7 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
             </PopoverAncorado>
           </div>
         )}
-        {emTrader && atual?.cliente ? (
+        {emCharts ? null : emTrader && atual?.cliente ? (
           <span className="hidden min-w-0 items-center gap-1 truncate text-[10.5px] font-bold text-orange-300 md:flex">
             <ShieldAlert className="h-3.5 w-3.5 shrink-0" /> Conta do cliente {atual.cliente.nome} · {atual.login ?? "—"} · cada ordem fica registada
           </span>
@@ -494,15 +580,23 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
             <ShieldAlert className="h-3.5 w-3.5 shrink-0" /> {t(chaveDoAviso(atual?.aviso))}
           </span>
         )}
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        {!emCharts && <div className="ml-auto flex shrink-0 items-center gap-1.5">
           {/* O SIMPLE/PRO já vale para as contas reais: desenham-se com os mesmos layouts. */}
           {emTrader && <InterruptorModo compacto={false} />}
-          {contexto !== "charts" && <TutorialWebtrader />}
-          {contexto !== "charts" && <InstalarWebtrader contexto={contexto === "app" ? "app" : "embutido"} />}
+          <TutorialWebtrader />
+          {<InstalarWebtrader contexto={contexto === "app" ? "app" : "embutido"} />}
           {contexto === "app" && (temSessaoMtm || todas.length > 0) && <SairWebtrader compacto />}
-        </div>
+        </div>}
       </div>
-      {emTrader && atual?.cliente ? (
+  )
+
+  return (
+    <div
+      className={`mx-auto text-white ${emCharts ? "w-full max-w-none" : emTrader && modo === "pro" ? "max-w-none" : "max-w-6xl"} ${app ? "flex flex-col" : ""}`}
+      style={contexto === "charts" ? { height: "100%" } : app ? { height: "calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))" } : undefined}
+    >
+      {emCharts ? (barraConta ? createPortal(barraDaConta, barraConta) : null) : barraDaConta}
+      {emCharts && (soAnalise || !emTrader) ? null : emTrader && atual?.cliente ? (
         <p className="flex shrink-0 items-center gap-1 bg-orange-500/15 px-2 py-1 text-[11px] font-bold text-orange-300">
           <ShieldAlert className="h-3.5 w-3.5 shrink-0" /> A operar na conta do cliente {atual.cliente.nome} ({atual.login ?? "—"}){atual.cliente.leitura ? " · só ver" : " · cada ordem fica registada"}
         </p>
@@ -520,7 +614,20 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
 
       <div className={app ? "flex min-h-0 flex-1 flex-col overflow-y-auto" : undefined}>
       <div ref={marcaTrader} aria-hidden />
-      {ecraLogin ? (
+      {emCharts ? (
+        <>
+          {!soAnalise && emTraderCharts ? traderDaConta : <div className="h-full">{semConta}</div>}
+          {(mostrarEntrada || ligarPlataforma) && (
+            <div className="fixed inset-0 z-[950] grid place-items-center bg-black/60 p-2" role="dialog" aria-modal="true" aria-label="Ligar ou entrar numa conta"
+              onClick={() => { setMostrarEntrada(false); setLigarPlataforma(null) }}>
+              <div className="relative max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-xl border border-white/10 bg-[#0d0f15] p-1 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+                <button type="button" aria-label="Fechar" onClick={() => { setMostrarEntrada(false); setLigarPlataforma(null) }} className="absolute right-1 top-1 z-10 grid h-9 w-9 place-items-center rounded text-zinc-400 hover:text-white"><X className="h-4 w-4" /></button>
+                {entradaCharts}
+              </div>
+            </div>
+          )}
+        </>
+      ) : ecraLogin ? (
         <EntrarWebtrader
           compraPermitida={compraPermitida}
           onFechar={semContas ? undefined : () => setMostrarEntrada(false)}

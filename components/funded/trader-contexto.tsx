@@ -181,9 +181,21 @@ export function ProvedorRascunho({ t, ficha, volume, setVolume, children }: { t:
  * gráfico leva as ferramentas do MTM Charts — desenhos, várias estratégias, indicadores, Pine, tema.
  * Fora do MTM Charts não há provedor e o gráfico fica igual ao do WebTrader.
  */
-export type ExtrasGrafico = Partial<Pick<GraficoProps, "desenhos" | "estrategiasTodas" | "indicadores" | "pine" | "onPine" | "tema" | "estrategiasAtivas" | "onEstrategias" | "onChart">> & {
+export type ExtrasGrafico = Partial<Pick<GraficoProps, "desenhos" | "estrategiasTodas" | "indicadores" | "pine" | "onPine" | "tema" | "estrategiasAtivas" | "onEstrategias" | "onChart" | "barraExterna">> & {
   /** O símbolo que o MTM Charts escolheu fora (lista de observação): o trader segue-o. */
   simboloPedido?: string
+  /**
+   * NEGOCIAR DENTRO DO GRÁFICO (16/12): o trader desenha-se com o layout do MTM Charts
+   * (layout-charts.tsx) — gráfico, painel de negociação em baixo e ticket à direita, como no
+   * TradingView — em vez do SIMPLE/PRO do WebTrader.
+   */
+  layoutCharts?: boolean
+  /** A chave da temporalidade do gráfico do MTM Charts (a mesma do gráfico de análise). */
+  chaveTfGrafico?: string
+  /** Mudar de símbolo no gráfico passa pela app (barra de cima, lista), que depois o pede ao trader. */
+  onSimboloPedido?: (symbol: string) => void
+  /** O gráfico de análise, para quando o símbolo pedido não existe na conta aberta. */
+  graficoAnalise?: ReactNode
 }
 export const ExtrasGraficoContexto = createContext<ExtrasGrafico | null>(null)
 
@@ -191,21 +203,22 @@ export function GraficoConta({ t, ficha, chaveTf, preencher, alturaClasse }: { t
   const extras = useContext(ExtrasGraficoContexto)
   const pedido = extras?.simboloPedido
   useEffect(() => {
-    if (pedido && pedido !== ficha.symbol && !chaveTf) void t.selecionarPorNome(pedido)
+    // No layout do MTM Charts é o próprio layout que segue o símbolo (sabe quando a conta não o tem).
+    if (pedido && pedido !== ficha.symbol && !chaveTf && !extras?.layoutCharts) void t.selecionarPorNome(pedido)
   }, [pedido]) // eslint-disable-line react-hooks/exhaustive-deps
-  const { simboloPedido: _s, ...props } = extras ?? {}
+  const { simboloPedido: _s, layoutCharts: _l, chaveTfGrafico, onSimboloPedido, graficoAnalise: _g, ...props } = extras ?? {}
   return (
     <FundedGrafico
       {...props}
       simbolo={ficha} preco={t.vivos[ficha.symbol]} precos={t.mapa} volume={t.volume} ferramenta={t.ferramentaGrafico}
       posicoes={posicoesDoGrafico(t, ficha.symbol)} ordens={ordensDoGrafico(t, ficha.symbol)} podeNegociar={t.podeNegociar}
-      preencher={preencher} alturaClasse={alturaClasse} chaveTf={chaveTf} alertas={t.alertasGrafico(ficha.symbol)}
+      preencher={preencher} alturaClasse={alturaClasse} chaveTf={chaveTf ?? chaveTfGrafico} alertas={t.alertasGrafico(ficha.symbol)}
       negocios={t.negocios.filter((n) => n.symbol === ficha.symbol)}
       onModificarPosicao={(id, sl, tp) => t.executar("modificar", { positionId: id, sl, tp })}
       onModificarPendente={(id, preco, sl, tp) => t.executar("modificar_pendente", { orderId: id, preco, sl, tp })}
       onFecharPosicao={(id) => t.executar("fechar", { positionId: id })}
       onCancelarPendente={(id) => t.executar("cancelar", { orderId: id })}
-      onMudarSimbolo={(s) => void t.selecionarPorNome(s)}
+      onMudarSimbolo={(s) => { if (onSimboloPedido) onSimboloPedido(s); else void t.selecionarPorNome(s) }}
     />
   )
 }

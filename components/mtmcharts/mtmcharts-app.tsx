@@ -20,6 +20,7 @@ import CartaoSinal, { digitosDe } from "./cartao-sinal"
 import DefinicoesDialogo from "./definicoes-dialogo"
 import MenuPartilha from "./partilha"
 import { guardarDesenhos, lerDesenhos, type Desenho } from "@/lib/webtrader/desenhos"
+import { pedirNegociar, traderNoGrafico, EVENTO_ESCOLHER_CONTA, type PedidoNegociar } from "@/lib/mtmcharts/eventos"
 import { emitir, EVENTO_ALERTA_EM, EVENTO_ORDEM_EM, EVENTO_ABRIR_DEFINICOES, EVENTO_REMOVER_INDICADORES, EVENTO_ALERTAS_MUDARAM, EVENTO_REPLAY, type PedidoAlerta, type PedidoOrdem } from "@/lib/mtmcharts/eventos"
 
 /** Um sinal a negociar (Tap to Trade). */
@@ -60,7 +61,6 @@ const ConsolaScripts = dynamic(() => import("./consola"), { ssr: false, loading:
  */
 
 type Separador = "mtmalerts" | "alertas" | "disparos" | "estrategias" | "lista" | "dados"
-type Vista = "grafico" | "negociar"
 
 const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell; soAdmin?: boolean }> = [
   { k: "lista", rotulo: "Lista de observação", Icone: ListChecks },
@@ -72,7 +72,6 @@ const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell; soA
   { k: "estrategias", rotulo: "Estratégias e webhooks", Icone: Zap, soAdmin: true },
 ]
 const CHAVE_INDICADORES = "mtmcharts_indicadores"
-const CHAVE_VISTA = "mtmcharts_vista"
 const CHAVE_PINE = "mtmcharts_pine"
 const CHAVE_TEMA = "mtmcharts_tema"
 const CHAVE_LAYOUT = "mtmcharts_layout"
@@ -298,7 +297,6 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const [painelAberto, setPainelAberto] = useState(true)
   const [listas, setListas] = useState<Listas>(() => lerListas(null))
   const lista = useMemo(() => simbolosDe(listaAtiva(listas)), [listas])
-  const [vista, setVista] = useState<Vista>("grafico")
   const [defsAbertas, setDefsAbertas] = useState<false | string>(false)
   const [pedidoAlerta, setPedidoAlerta] = useState<{ preco: number; n: number; indicador?: ChaveIndicador } | null>(null)
   const [partilhaAberta, setPartilhaAberta] = useState(false)
@@ -306,6 +304,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const [consolaAberta, setConsolaAberta] = useState(false)
   // Barra de cima única, como a do TradingView: as temporalidades e o tipo do gráfico principal entram aqui.
   const [slotBarra, setSlotBarra] = useState<HTMLElement | null>(null)
+  const [slotConta, setSlotConta] = useState<HTMLElement | null>(null)
   // Painel lateral e consola com tamanho à escolha (arrastar a aresta), guardado na conta.
   const [larguraPainel, setLarguraPainel] = useState(340)
   const [alturaConsola, setAlturaConsola] = useState(320)
@@ -398,7 +397,6 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   useEffect(() => {
     setListas(lerListas(localStorage))
     try { const v = JSON.parse(localStorage.getItem(CHAVE_INDICADORES) || "null"); if (Array.isArray(v)) setIndicadores(v.filter((c) => typeof c === "string" && eChaveIndicador(c))) } catch { /* omissão */ }
-    try { const v = localStorage.getItem(CHAVE_VISTA); if (v === "grafico" || v === "negociar") setVista(v) } catch { /* omissão */ }
     try { const v = JSON.parse(localStorage.getItem(CHAVE_PINE) || "null"); if (v?.scriptId) setPine(v) } catch { /* omissão */ }
   }, [])
   const gravarListas = (l: Listas) => { setListas(l); try { localStorage.setItem(CHAVE_LISTAS, JSON.stringify(l)) } catch { /* ok */ } }
@@ -423,22 +421,20 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
     const escondidas = (prev ?? []).filter((x) => !l.includes(x) && ocultos.includes(`est:${x}`))
     return [...l, ...escondidas]
   }), [ocultos])
-  const mudarVista = (v: Vista) => { setVista(v); try { localStorage.setItem(CHAVE_VISTA, v) } catch { /* ok */ } }
   /**
-   * Tap to Trade (16/12): um sinal → «Negociar» com o ticket preenchido (lado, SL, TP) no ativo dele.
-   * O trader lê o pré-preenchimento do endereço (?symbol&dir&sl&tp&origem), como os links das ideias.
+   * Tap to Trade (16/12): um sinal → o ativo dele no gráfico e o rascunho da ordem preenchido (lado,
+   * SL, TP) na conta aberta — o ticket abre à direita. Sem conta aberta, abre o seletor de contas e
+   * o pedido aplica-se quando a pessoa escolher uma. Nada se envia sem confirmar.
    */
-  const tapToTrade = (p: PedidoTap) => {
-    try {
-      const u = new URL(window.location.href)
-      u.searchParams.set("symbol", p.simbolo); u.searchParams.set("dir", p.direcao); u.searchParams.set("origem", "scanner")
-      if (p.sl != null) u.searchParams.set("sl", String(p.sl)); else u.searchParams.delete("sl")
-      if (p.tp != null) u.searchParams.set("tp", String(p.tp)); else u.searchParams.delete("tp")
-      window.history.replaceState(null, "", u.toString())
-    } catch { /* ok */ }
-    setSimbolo(p.simbolo)
-    mudarVista("negociar")
+  const negociarNoGrafico = (p: PedidoNegociar) => {
+    setSimbolo(p.simbolo.toUpperCase())
+    setAtiva(0)
+    pedirNegociar(p)
+    if (!traderNoGrafico()) emitir(EVENTO_ESCOLHER_CONTA)
   }
+  const negociarRef = useRef(negociarNoGrafico)
+  negociarRef.current = negociarNoGrafico
+  const tapToTrade = (p: PedidoTap) => negociarNoGrafico({ simbolo: p.simbolo, direcao: p.direcao, sl: p.sl, tp: p.tp, origem: "scanner" })
 
   // Botão direito do gráfico (16/12): alerta no preço, ordem no preço, definições, limpar indicadores.
   useEffect(() => {
@@ -447,18 +443,11 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
       if (!d) return
       setPainelAberto(true); setSep("alertas"); setPedidoAlerta({ preco: d.preco, n: Date.now() })
     }
+    // Botão direito → ordem num gráfico sem conta (outra célula, ou «só análise»): passa para o principal.
     const ordem = (e: Event) => {
       const d = (e as CustomEvent<PedidoOrdem>).detail
       if (!d) return
-      try {
-        const u = new URL(window.location.href)
-        u.searchParams.set("symbol", d.simbolo); u.searchParams.set("dir", d.direcao); u.searchParams.set("origem", "manual")
-        u.searchParams.delete("sl"); u.searchParams.delete("tp")
-        if (d.entrada != null) u.searchParams.set("entrada", String(d.entrada)); else u.searchParams.delete("entrada")
-        window.history.replaceState(null, "", u.toString())
-      } catch { /* ok */ }
-      setSimbolo(d.simbolo)
-      mudarVista("negociar")
+      negociarRef.current({ simbolo: d.simbolo, direcao: d.direcao, entrada: d.entrada, origem: "manual" })
     }
     const defs = (e: Event) => { const d = (e as CustomEvent<string | undefined>).detail; setDefsAbertas(typeof d === "string" ? d : "grafico") }
     const limpar = () => { gravarIndicadores([]); setEstrategias([]) }
@@ -551,6 +540,38 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
 
   const p = precos[simbolo]
   const botaoBarra = "flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-[13px] text-[var(--mc-texto)] hover:bg-[var(--mc-borda)]"
+  // O gráfico de análise (sem conta): o mesmo de sempre, também usado quando a conta não tem o ativo.
+  const graficoAnalise = ficha ? (
+  <SemNegociar simbolo={ficha} preco={precos[ficha.symbol]} precos={mapa}>
+  <FundedGrafico
+    simbolo={ficha}
+    preco={precos[ficha.symbol]}
+    precos={mapa}
+    volume={0.01}
+    posicoes={[]}
+    ordens={[]}
+    podeNegociar={false}
+    ferramenta={false}
+    preencher
+    desenhos
+    estrategiasTodas
+    indicadores={indVisiveis}
+    tema={tema}
+    pine={pineVisivel}
+    onPine={setEstadoPine}
+    estrategiasAtivas={estVisiveis}
+    onEstrategias={aoMudarEstrategias}
+    chaveTf="mtmcharts"
+    onModificarPosicao={async () => undefined}
+    onModificarPendente={async () => undefined}
+    onFecharPosicao={async () => undefined}
+    onCancelarPendente={async () => undefined}
+    onMudarSimbolo={(s) => setSimbolo(s.toUpperCase())}
+    onChart={registos[0]}
+    barraExterna={slotBarra}
+  />
+  </SemNegociar>
+  ) : null
   return (
     <div className="flex h-[100dvh] w-full max-w-[100vw] flex-col overflow-hidden bg-[var(--mc-fundo)] text-[var(--mc-texto)]" style={{ ...VARS_TEMA[tema], colorScheme: tema === "claro" ? "light" : "dark" } as React.CSSProperties}>
       {/* Barra de cima, como a do TradingView: símbolo · indicadores · alerta · vista … consola · painel. */}
@@ -564,8 +585,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
           {p ? `${p.bid}` : ""}
         </span>
         <span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
-        {vista === "grafico" && <><div ref={setSlotBarra} className="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]" /><span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" /></>}
-        {vista === "grafico" && <Comparar obterGrafico={() => graficos.current[0]} versao={versaoGraficos} simboloPrincipal={simbolo} sugestoes={lista} botaoClasse={botaoBarra} />}
+        <div ref={setSlotBarra} className="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]" /><span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
+        {<Comparar obterGrafico={() => graficos.current[0]} versao={versaoGraficos} simboloPrincipal={simbolo} sugestoes={lista} botaoClasse={botaoBarra} />}
         <button type="button" onClick={() => setDialogoIndicadores(true)} className={botaoBarra} title="Indicadores e estratégias (/)">
           <span className="font-serif italic">ƒx</span><span className="hidden sm:inline">Indicadores</span>
           {(indicadores.length > 0 || (estrategias?.length ?? 0) > 0) && <span className="rounded bg-[#D2A63C]/20 px-1 text-[10px] text-[var(--mc-ouro)]">{indicadores.length + (estrategias?.length ?? 0)}</span>}
@@ -573,7 +594,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         <button type="button" onClick={() => { setPainelAberto(true); setSep("alertas") }} className={botaoBarra} title="Criar alerta (Alt+A)">
           <AlarmClock className="h-4 w-4" /><span className="hidden sm:inline">Alerta</span>
         </button>
-        <button type="button" onClick={() => { if (vista !== "grafico") mudarVista("grafico"); setTimeout(() => emitir(EVENTO_REPLAY), 50) }} className={botaoBarra} title="Replay de velas (Bar Replay)">
+        <button type="button" onClick={() => emitir(EVENTO_REPLAY)} className={botaoBarra} title="Replay de velas (Bar Replay)">
           <Rewind className="h-4 w-4" /><span className="hidden lg:inline">Replay</span>
         </button>
         <span className="mx-0.5 hidden h-5 w-px bg-[var(--mc-borda)] sm:block" />
@@ -636,10 +657,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
           <button type="button" onClick={() => setConsolaAberta((v) => !v)} aria-pressed={consolaAberta} className={`${botaoBarra} ${consolaAberta ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Consola de scripts Pine">
             <Code2 className="h-4 w-4" /><span className="hidden md:inline">Consola Pine</span>
           </button>
-          <button type="button" onClick={() => mudarVista(vista === "negociar" ? "grafico" : "negociar")} aria-pressed={vista === "negociar"} title="Negociar nas tuas contas sem sair do gráfico"
-            className={`flex h-8 shrink-0 items-center gap-1.5 rounded px-3 text-[13px] font-semibold ${vista === "negociar" ? "bg-[#D2A63C] text-black" : "bg-[var(--mc-forte)] text-[var(--mc-fundo)] hover:opacity-90"}`}>
-            {vista === "negociar" ? "Gráfico" : "Negociar"}
-          </button>
+          {/* A conta onde se negoceia (16/12): o seletor do WebTrader vem para aqui, como a corretora no TradingView. */}
+          <div ref={setSlotConta} className="flex shrink-0 items-center" />
           <button type="button" onClick={() => setPainelAberto((v) => !v)} aria-pressed={painelAberto} className={`${botaoBarra} ${painelAberto ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Painel lateral">
             <PanelRight className="h-4 w-4" />
           </button>
@@ -655,20 +674,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                 <button type="button" onClick={() => setAvisoPartilha(null)} aria-label="Fechar" className="text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"><X className="h-3.5 w-3.5" /></button>
               </div>
             )}
-            {vista === "negociar" ? (
-              // Negociar NO gráfico do MTM Charts (16/12, pedido do Ricardo): as contas ligadas do utilizador
-              // (MTM Funded, MT5/TradeLocker do MTM Auto e do T2T) com o trader do WebTrader — ticket,
-              // Long/Short, SL/TP arrastáveis, um clique — mas o gráfico leva desenhos, várias estratégias,
-              // indicadores e Pine. A lista de observação manda no símbolo do trader.
-              <div className="h-full" style={VARS_TEMA.escuro as React.CSSProperties}>
-                <ExtrasGraficoContexto.Provider value={{
-                  desenhos: true, estrategiasTodas: true, indicadores: indVisiveis, pine: pineVisivel, onPine: setEstadoPine, tema,
-                  estrategiasAtivas: estVisiveis, onEstrategias: aoMudarEstrategias, simboloPedido: simbolo,
-                }}>
-                  <FundedWebtrader contexto="charts" onSimbolo={(s) => setSimbolo(s.toUpperCase())} />
-                </ExtrasGraficoContexto.Provider>
-              </div>
-            ) : (
+            {(
               <div style={estiloGrelha(disp.linhas)}
                 className={`grid h-full gap-px bg-[var(--mc-borda)] md:[grid-template-areas:var(--mc-areas)] md:[grid-template-columns:var(--mc-cols)] md:[grid-template-rows:var(--mc-rows)] ${nCelulas > 1 ? "snap-y snap-mandatory auto-rows-[minmax(52dvh,1fr)] grid-cols-1 overflow-y-auto md:snap-none md:overflow-hidden" : "grid-cols-1 grid-rows-1"}`}>
               <div style={{ ["--mc-area" as string]: "c0" }} className={`relative min-h-0 min-w-0 snap-start bg-[var(--mc-fundo)] md:[grid-area:var(--mc-area)] ${nCelulas > 1 && celAtiva === 0 ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(0)}>
@@ -692,35 +698,17 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                 }}
                 onAdicionar={() => setDialogoIndicadores(true)} />
               {pine && <PineAtivo pine={pine} estado={estadoPine} onInputs={(v) => porPine({ ...pine, inputs: v })} onTirar={() => porPine(null)} />}
-              <SemNegociar simbolo={ficha} preco={precos[ficha.symbol]} precos={mapa}>
-              <FundedGrafico
-                simbolo={ficha}
-                preco={precos[ficha.symbol]}
-                precos={mapa}
-                volume={0.01}
-                posicoes={[]}
-                ordens={[]}
-                podeNegociar={false}
-                ferramenta={false}
-                preencher
-                desenhos
-                estrategiasTodas
-                indicadores={indVisiveis}
-                tema={tema}
-                pine={pineVisivel}
-                onPine={setEstadoPine}
-                estrategiasAtivas={estVisiveis}
-                onEstrategias={aoMudarEstrategias}
-                chaveTf="mtmcharts"
-                onModificarPosicao={async () => undefined}
-                onModificarPendente={async () => undefined}
-                onFecharPosicao={async () => undefined}
-                onCancelarPendente={async () => undefined}
-                onMudarSimbolo={(s) => setSimbolo(s.toUpperCase())}
-                onChart={registos[0]}
-                barraExterna={slotBarra}
-              />
-              </SemNegociar>
+              {/* NEGOCIAR NO GRÁFICO (16/12): sem vista «Negociar». A conta escolhe-se na barra de cima;
+                  com conta aberta o gráfico ganha posições, ordens, SELL/BUY, ticket e o painel de
+                  negociação em baixo (layout-charts.tsx). Sem conta, fica o gráfico de análise. */}
+              <ExtrasGraficoContexto.Provider value={{
+                desenhos: true, estrategiasTodas: true, indicadores: indVisiveis, pine: pineVisivel, onPine: setEstadoPine, tema,
+                estrategiasAtivas: estVisiveis, onEstrategias: aoMudarEstrategias, simboloPedido: simbolo,
+                layoutCharts: true, chaveTfGrafico: "mtmcharts", barraExterna: slotBarra, onChart: registos[0],
+                onSimboloPedido: (s) => setSimbolo(s.toUpperCase()), graficoAnalise: graficoAnalise,
+              }}>
+                <FundedWebtrader contexto="charts" barraConta={slotConta} semConta={graficoAnalise} />
+              </ExtrasGraficoContexto.Provider>
               </>
             ) : (
               <div className="flex h-full items-center justify-center text-sm text-[var(--mc-fraco)]">
@@ -737,7 +725,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               </div>
             )}
           </main>
-          {vista === "grafico" && <BarraIntervalos grafico={() => graficos.current[celAtiva]?.chart ?? graficos.current[0]?.chart} onLista={() => { if (painelAberto && sep === "lista") setPainelAberto(false); else { setPainelAberto(true); setSep("lista") } }} />}
+          {<BarraIntervalos grafico={() => graficos.current[celAtiva]?.chart ?? graficos.current[0]?.chart} onLista={() => { if (painelAberto && sep === "lista") setPainelAberto(false); else { setPainelAberto(true); setSep("lista") } }} />}
           {consolaAberta && (
             <section className="relative flex shrink-0 flex-col border-t border-[var(--mc-borda)] bg-[var(--mc-fundo2)]" style={{ height: alturaConsola }} aria-label="Consola Pine">
               <div onPointerDown={arrastarAresta("y")} title="Arrastar para mudar a altura" className="absolute inset-x-0 -top-1 z-10 h-2 cursor-row-resize hover:bg-[#D2A63C]/40" />

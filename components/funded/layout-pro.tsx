@@ -158,7 +158,7 @@ export default function LayoutPro({ t }: { t: TraderBase }) {
 }
 
 /** O resumo da conta que o PRO mostra (a barra de cima no estreito, a linha de baixo no largo). */
-function metricasDaConta(t: TraderBase) {
+export function metricasDaConta(t: TraderBase) {
   return t.metricas.filter(([k]) => ["Saldo", "Equity", "Flutuante", "Margem", "Margem livre", "Nível margem", "Perda diária restante", "Perda máx. restante", "Objetivo", "Contribuído", "Valor de mercado", "Resultado", "Resultado %"].includes(k))
 }
 
