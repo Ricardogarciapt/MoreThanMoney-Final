@@ -7,7 +7,7 @@ import {
   GitFork, Grid3x3, Hash, Highlighter, Info, LayoutTemplate, Lightbulb, Link2, ListTree, Lock, Magnet, MapPin, MessageCircle, MessageSquare,
   Minus, MousePointer2, MoveRight, Orbit, PenLine, Pencil, PieChart, Presentation, Radius, RectangleHorizontal, Route, Ruler, Shell, Signpost,
   Slash, Smile, Sparkles, Spline, Square, Sticker, StickyNote, Table, Tag, Trash2, Triangle, TriangleRight, TrendingDown, TrendingUp, Type,
-  Undo2, Unlock, Waves, Workflow, XCircle, ZoomIn, ZoomOut,
+  Undo2, Unlock, Waves, Workflow, XCircle, ZoomIn, ZoomOut, Star, GripVertical,
 } from "lucide-react"
 import {
   ANCORADOS, CLIQUES, COM_TEXTO, clonarDesenho, comPontos, criarDesenho, distSegmento, guardarDesenhos, lerDesenhos, moverDesenho,
@@ -407,6 +407,9 @@ const TFS = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"]
 const ALERTAVEIS = new Set(["horizontal", "raioh", "etiquetapreco", "notapreco", "tendencia", "raio", "alargada", "infolinha"])
 const CHAVE_MODELOS = "mtmcharts_modelos"
 type Modelos = Record<string, Array<{ nome: string; cor?: string; w?: number; tr?: boolean }>>
+const CHAVE_FAVORITAS = "mtmcharts_favoritas"
+const CHAVE_FAV_POS = "mtmcharts_favoritas_pos"
+const lerFavoritas = (): FerramentaDesenho[] => { try { const v = JSON.parse(localStorage.getItem(CHAVE_FAVORITAS) ?? "[]"); return Array.isArray(v) ? v : [] } catch { return [] } }
 const lerModelos = (): Modelos => { try { return JSON.parse(localStorage.getItem(CHAVE_MODELOS) ?? "{}") ?? {} } catch { return {} } }
 
 function VerticalIcone({ className }: { className?: string }) {
@@ -474,6 +477,23 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
   const [ocultos, setOcultos] = useState({ indicadores: false, posicoes: false })
   const [menuDesenho, setMenuDesenho] = useState<"modelos" | "tfs" | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [favoritas, setFavoritas] = useState<FerramentaDesenho[]>([])
+  const [favPos, setFavPos] = useState<{ x: number; y: number }>({ x: 56, y: 8 })
+  const arrastoFav = useRef<{ dx: number; dy: number } | null>(null)
+  useEffect(() => {
+    setFavoritas(lerFavoritas().filter((f) => f in INFO))
+    try { const p = JSON.parse(localStorage.getItem(CHAVE_FAV_POS) ?? "null"); if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) setFavPos(p) } catch { /* sem posição */ }
+    const ouvir = (e: StorageEvent) => { if (e.key === CHAVE_FAVORITAS) setFavoritas(lerFavoritas().filter((f) => f in INFO)) }
+    window.addEventListener("storage", ouvir)
+    return () => window.removeEventListener("storage", ouvir)
+  }, [])
+  const alternarFavorita = (f: FerramentaDesenho) => {
+    setFavoritas((atual) => {
+      const nova = atual.includes(f) ? atual.filter((x) => x !== f) : [...atual, f]
+      try { localStorage.setItem(CHAVE_FAVORITAS, JSON.stringify(nova)) } catch { /* cheio */ }
+      return nova
+    })
+  }
   const prim = useRef<PrimitivaDesenhos | null>(null)
   const historico = useRef<Desenho[][]>([])
   const zooms = useRef<any[]>([])
@@ -791,6 +811,12 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
     setUltimo((u) => u.map((v, i) => (i === g ? k : v)))
     setFerramenta(f); setPontos([]); setAberto(null); setSelecionado(null); setEspecial(null)
   }
+  const escolherFerramenta = (f: FerramentaDesenho) => {
+    if (ferramenta === f && !especial) { setFerramenta(null); return }
+    const g = GRUPOS.findIndex((x) => x.itens.includes(f))
+    if (g >= 0) escolher(g, GRUPOS[g].itens.indexOf(f))
+    else { setFerramenta(f); setPontos([]); setAberto(null); setSelecionado(null); setEspecial(null) }
+  }
   const especialAtivar = (m: "medir" | "zoom") => {
     if (especial === m) { setEspecial(null); setFerramenta(null); return }
     setEspecial(m); setFerramenta(m === "medir" ? "regua" : "retangulo"); setPontos([]); setSelecionado(null); setAberto(null)
@@ -821,6 +847,13 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
     m[sel.tipo] = [...lista, { nome, cor: sel.cor, w: sel.w, tr: sel.tr }].slice(-20)
     try { localStorage.setItem(CHAVE_MODELOS, JSON.stringify(m)) } catch { /* cheio */ }
     setAviso(nome === "__predef" ? "Predefinido para esta ferramenta." : `Modelo «${nome}» guardado.`)
+    setMenuDesenho(null)
+  }
+  const apagarModelo = (tipo: string, nome: string) => {
+    const m = lerModelos()
+    m[tipo] = (m[tipo] ?? []).filter((x) => x.nome !== nome)
+    try { localStorage.setItem(CHAVE_MODELOS, JSON.stringify(m)) } catch { /* cheio */ }
+    setAviso(nome === "__predef" ? "Predefinido reposto." : `Modelo «${nome}» apagado.`)
     setMenuDesenho(null)
   }
 
@@ -885,10 +918,16 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
               <div className="absolute left-0 top-8 w-56 rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] py-1 shadow-xl">
                 <button type="button" className={itemCls} onClick={() => { const n = window.prompt("Nome do modelo")?.trim(); if (n) guardarModelo(n.slice(0, 40)) }}><BookmarkPlus className="h-4 w-4" />Guardar como modelo…</button>
                 <button type="button" className={itemCls} onClick={() => guardarModelo("__predef")}><BookmarkPlus className="h-4 w-4" />Usar como predefinido</button>
+                {(modelos[sel.tipo] ?? []).some((m) => m.nome === "__predef") && (
+                  <button type="button" className={itemCls} onClick={() => apagarModelo(sel.tipo, "__predef")}><XCircle className="h-4 w-4" />Repor estilo de origem</button>
+                )}
                 {(modelos[sel.tipo] ?? []).filter((m) => m.nome !== "__predef").map((m) => (
-                  <button key={m.nome} type="button" className={itemCls} onClick={() => { estilo({ cor: m.cor, w: m.w, tr: m.tr }); setMenuDesenho(null) }}>
-                    <span className="h-3 w-3 rounded-full" style={{ background: m.cor ?? COR }} />{m.nome}
-                  </button>
+                  <div key={m.nome} className="group flex items-center">
+                    <button type="button" className={itemCls} onClick={() => { estilo({ cor: m.cor, w: m.w, tr: m.tr }); setMenuDesenho(null) }}>
+                      <span className="h-3 w-3 rounded-full" style={{ background: m.cor ?? COR }} />{m.nome}
+                    </button>
+                    <button type="button" title="Apagar modelo" onClick={() => apagarModelo(sel.tipo, m.nome)} className="px-2 text-[var(--mc-fraco,#a1a1aa)] opacity-0 hover:text-[#F23645] group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
+                  </div>
                 ))}
               </div>
             )}
@@ -1001,11 +1040,17 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
             return (
               <div key={f}>
                 {(secao || k === 0) && <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco,#a1a1aa)]">{secao ?? GRUPOS[aberto].nome}</p>}
-                <button role="menuitem" type="button" onClick={() => escolher(aberto, k)} className={`${itemCls} ${ferramenta === f ? "text-[#D2A63C]" : ""}`}>
-                  <Ic className="h-4 w-4 shrink-0 opacity-80" />
-                  <span className="flex-1">{nome}</span>
-                  {CLIQUES[f] > 1 && <span className="text-[10px] text-[var(--mc-fraco,#a1a1aa)]">{CLIQUES[f]} pts</span>}
-                </button>
+                <div className="group flex items-center">
+                  <button role="menuitem" type="button" onClick={() => escolher(aberto, k)} className={`${itemCls} ${ferramenta === f ? "text-[#D2A63C]" : ""}`}>
+                    <Ic className="h-4 w-4 shrink-0 opacity-80" />
+                    <span className="flex-1">{nome}</span>
+                    {CLIQUES[f] > 1 && <span className="text-[10px] text-[var(--mc-fraco,#a1a1aa)]">{CLIQUES[f]} pts</span>}
+                  </button>
+                  <button type="button" title={favoritas.includes(f) ? "Tirar dos favoritos" : "Juntar aos favoritos"} aria-pressed={favoritas.includes(f)} onClick={() => alternarFavorita(f)}
+                    className={`px-2.5 ${favoritas.includes(f) ? "text-[#D2A63C]" : "text-[var(--mc-fraco,#a1a1aa)] opacity-0 group-hover:opacity-100"}`}>
+                    <Star className="h-3.5 w-3.5" fill={favoritas.includes(f) ? "currentColor" : "none"} />
+                  </button>
+                </div>
               </div>
             )
           })}
@@ -1038,6 +1083,26 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
             const tudo = !(!visiveis && (!onOcultar || (ocultos.indicadores && ocultos.posicoes)))
             setVisiveis(!tudo); setOcultos({ indicadores: tudo, posicoes: tudo })
           }}><EyeOff className="h-4 w-4" />Tudo</button>
+        </div>
+      )}
+      {favoritas.length > 0 && visiveis && (
+        <div aria-label="Barra de favoritos" data-desenhos style={{ left: favPos.x, top: favPos.y }}
+          className="absolute z-[9] flex items-center gap-0.5 rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)]/95 p-0.5 shadow-lg backdrop-blur">
+          <span title="Arrastar" className="grid h-7 w-4 cursor-grab touch-none place-items-center text-[var(--mc-fraco,#a1a1aa)] active:cursor-grabbing"
+            onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture(e.pointerId); arrastoFav.current = { dx: e.clientX - favPos.x, dy: e.clientY - favPos.y } }}
+            onPointerMove={(e) => { const a = arrastoFav.current; if (a) setFavPos({ x: Math.max(0, e.clientX - a.dx), y: Math.max(0, e.clientY - a.dy) }) }}
+            onPointerUp={() => { arrastoFav.current = null; try { localStorage.setItem(CHAVE_FAV_POS, JSON.stringify(favPos)) } catch { /* cheio */ } }}>
+            <GripVertical className="h-3.5 w-3.5" />
+          </span>
+          {favoritas.map((f) => {
+            const [nome, Ic] = INFO[f]
+            return (
+              <button key={f} type="button" title={nome} aria-label={nome} aria-pressed={ferramenta === f && !especial} onClick={() => escolherFerramenta(f)}
+                className={`${botao} ${ferramenta === f && !especial ? ativo : ""}`}>
+                <Ic className="h-4 w-4" />
+              </button>
+            )
+          })}
         </div>
       )}
       {arvore && (
