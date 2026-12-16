@@ -7,8 +7,8 @@ export const metadata: Metadata = {
   manifest: "/mtmcharts.webmanifest",
   appleWebApp: { capable: true, title: "MTM Charts", statusBarStyle: "black-translucent" },
   icons: {
-    icon: [{ url: "/icon-192x192.png", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/icon-192x192.png", sizes: "192x192", type: "image/png" }],
+    icon: [{ url: "/mtmcharts/icon.svg", type: "image/svg+xml" }, { url: "/mtmcharts/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/mtmcharts/icon-192.png", sizes: "192x192", type: "image/png" }],
   },
 }
 
