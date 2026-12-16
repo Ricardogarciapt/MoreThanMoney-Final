@@ -7,14 +7,15 @@ import {
   GitFork, Grid3x3, Hash, Highlighter, Info, LayoutTemplate, Lightbulb, Link2, ListTree, Lock, Magnet, MapPin, MessageCircle, MessageSquare,
   Minus, MousePointer2, MoveRight, Orbit, PenLine, Pencil, PieChart, Presentation, Radius, RectangleHorizontal, Route, Ruler, Shell, Signpost,
   Slash, Smile, Sparkles, Spline, Square, Sticker, StickyNote, Table, Tag, Trash2, Triangle, TriangleRight, TrendingDown, TrendingUp, Type,
-  Undo2, Unlock, Waves, Workflow, XCircle, ZoomIn, ZoomOut, Star, GripVertical,
+  Undo2, Unlock, Waves, Workflow, XCircle, ZoomIn, ZoomOut, Star, GripVertical, Settings,
 } from "lucide-react"
 import {
   ANCORADOS, CLIQUES, COM_TEXTO, clonarDesenho, comPontos, criarDesenho, distSegmento, guardarDesenhos, lerDesenhos, moverDesenho,
-  niveisFibo, pontosDe, precoNaLinha, riscoRetorno, simplificarTraco,
+  niveisDe, pontosDe, precoNaLinha, riscoRetorno, simplificarTraco, tracoDe,
   type Desenho, type FerramentaDesenho, type PontoDesenho,
 } from "@/lib/webtrader/desenhos"
 import { desenharExtra } from "./desenhos-extra"
+import DefinicoesDesenho from "./definicoes-desenho"
 import { emitir, EVENTO_ARVORE, EVENTO_ORDEM_EM, EVENTO_ALERTAS_MUDARAM, EVENTO_LINHA_H, type PedidoOrdem, type PedidoLinhaH } from "@/lib/mtmcharts/eventos"
 
 /**
@@ -148,20 +149,20 @@ class PrimitivaDesenhos {
               ctx.fillStyle = "#FFFFFF"; ctx.fillText(txt, xx + 4, yy - 1)
             }
             // Linha de (x1,y1) a (x2,y2), prolongada para a direita (raio) ou para os dois lados (alargada).
-            const linha = (x1: number, y1: number, x2: number, y2: number, ext: "nao" | "dir" | "ambos") => {
+            const linha = (x1: number, y1: number, x2: number, y2: number, ext: "nao" | "esq" | "dir" | "ambos") => {
               let ax = x1, ay = y1, bx = x2, by = y2
               if (ext !== "nao" && x2 !== x1) {
                 const m = (y2 - y1) / (x2 - x1)
                 const dir = x2 >= x1 ? 1 : -1
-                bx = dir > 0 ? W : 0; by = y1 + m * (bx - x1)
-                if (ext === "ambos") { ax = dir > 0 ? 0 : W; ay = y1 + m * (ax - x1) }
+                if (ext === "dir" || ext === "ambos") { bx = dir > 0 ? W : 0; by = y1 + m * (bx - x1) }
+                if (ext === "esq" || ext === "ambos") { ax = dir > 0 ? 0 : W; ay = y1 + m * (ax - x1) }
               }
               ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke()
             }
             for (const d of todos) {
               const cor = d.cor ?? COR
               ctx.lineWidth = d.w ?? 1.5
-              ctx.setLineDash(d === this.provisorio || d.tr ? [4, 4] : [])
+              ctx.setLineDash(d === this.provisorio ? [4, 4] : tracoDe(d))
               ctx.strokeStyle = cor; ctx.fillStyle = cor
               if (d !== this.provisorio) {
                 // Pegas e área para selecionar (em píxeis).
@@ -186,7 +187,7 @@ class PrimitivaDesenhos {
               } else if (d.tipo === "tendencia" || d.tipo === "raio" || d.tipo === "alargada" || d.tipo === "seta") {
                 const x1 = x(d.a.t), x2 = x(d.b.t), y1 = y(d.a.p), y2 = y(d.b.p)
                 if (x1 == null || x2 == null || y1 == null || y2 == null) continue
-                linha(x1, y1, x2, y2, d.tipo === "raio" ? "dir" : d.tipo === "alargada" ? "ambos" : "nao")
+                linha(x1, y1, x2, y2, d.ext ?? (d.tipo === "raio" ? "dir" : d.tipo === "alargada" ? "ambos" : "nao"))
                 if (d.tipo === "seta") {
                   const ang = Math.atan2(y2 - y1, x2 - x1), k = 10
                   ctx.beginPath(); ctx.moveTo(x2, y2)
@@ -197,7 +198,8 @@ class PrimitivaDesenhos {
               } else if (d.tipo === "retangulo") {
                 const x1 = x(d.a.t), x2 = x(d.b.t), y1 = y(d.a.p), y2 = y(d.b.p)
                 if (x1 == null || x2 == null || y1 == null || y2 == null) continue
-                ctx.globalAlpha = 0.12
+                ctx.globalAlpha = d.opac ?? 0.12
+                if (d.fundo) ctx.fillStyle = d.fundo
                 ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1))
                 ctx.globalAlpha = 1
                 ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1))
@@ -212,15 +214,32 @@ class PrimitivaDesenhos {
                 linha(x1, y1, x2, y2, "nao"); linha(x1, y3, x2, y4, "nao")
                 ctx.setLineDash([3, 3]); const ym1 = (y1 + y3) / 2, ym2 = (y2 + y4) / 2; linha(x1, ym1, x2, ym2, "nao")
               } else if (d.tipo === "fibo") {
+                // Retração de Fibonacci com os níveis do próprio desenho (definições), fundo entre níveis,
+                // prolongar, inverter e preços/rótulos — como no TradingView.
                 const x1 = x(d.a.t), x2 = x(d.b.t), ya = y(d.a.p), yb = y(d.b.p)
                 if (x1 == null) continue
-                if (x2 != null && ya != null && yb != null) { ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x1, ya); ctx.lineTo(x2, yb); ctx.stroke(); ctx.setLineDash(d.tr ? [4, 4] : []) }
-                niveisFibo(d.a.p, d.b.p).forEach(({ nivel, preco }, k) => {
-                  const yy = y(preco); if (yy == null) return
-                  ctx.strokeStyle = COR_FIBO[k]; ctx.fillStyle = COR_FIBO[k]
-                  ctx.beginPath(); ctx.moveTo(x1, yy); ctx.lineTo(W, yy); ctx.stroke()
-                  ctx.fillText(`${nivel} (${fmt(preco).replace(/0+$/, "").replace(/\.$/, "")})`, x1 + 4, yy - 3)
-                })
+                if (x2 != null && ya != null && yb != null) { ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x1, ya); ctx.lineTo(x2, yb); ctx.stroke(); ctx.setLineDash(tracoDe(d)) }
+                const [pa, pb] = d.inv ? [d.b.p, d.a.p] : [d.a.p, d.b.p]
+                const ext = d.ext ?? "dir"
+                const xe = Math.min(x1, x2 ?? x1), xd = Math.max(x1, x2 ?? x1)
+                const ini = ext === "esq" || ext === "ambos" ? 0 : xe
+                const fim = ext === "dir" || ext === "ambos" ? W : xd
+                const ns = niveisDe(d).map((n) => { const preco = pb - (pb - pa) * n.v; return { ...n, preco, yy: y(preco) } })
+                const op = d.opac ?? 0.06
+                if (op > 0) for (let i = 0; i < ns.length - 1; i++) {
+                  const n1 = ns[i], n2 = ns[i + 1]
+                  if (n1.yy == null || n2.yy == null) continue
+                  ctx.globalAlpha = op; ctx.fillStyle = n2.cor
+                  ctx.fillRect(ini, Math.min(n1.yy, n2.yy), fim - ini, Math.abs(n2.yy - n1.yy))
+                  ctx.globalAlpha = 1
+                }
+                for (const n of ns) {
+                  if (n.yy == null) continue
+                  ctx.strokeStyle = n.cor; ctx.fillStyle = n.cor
+                  ctx.beginPath(); ctx.moveTo(ini, n.yy); ctx.lineTo(fim, n.yy); ctx.stroke()
+                  const partes = [d.semRotulos ? "" : String(n.v), d.semPrecos ? "" : `(${fmt(n.preco).replace(/0+$/, "").replace(/\.$/, "")})`].filter(Boolean)
+                  if (partes.length) ctx.fillText(partes.join(" "), (ext === "esq" || ext === "ambos" ? Math.max(4, xe) : xe) + 4, n.yy - 3)
+                }
               } else if (d.tipo === "regua") {
                 // Régua (TradingView «Price range» + «Date range»): diferença de preço, % e velas.
                 const x1 = x(d.a.t), x2 = x(d.b.t), y1 = y(d.a.p), y2 = y(d.b.p)
@@ -252,7 +271,8 @@ class PrimitivaDesenhos {
               } else if (d.tipo === "texto") {
                 const xx = x(d.a.t), yy = y(d.a.p)
                 if (xx == null || yy == null) continue
-                ctx.font = "600 12px ui-sans-serif, system-ui"
+                ctx.font = `${d.negrito === false ? "400" : "600"} ${d.tamTexto ?? 12}px ui-sans-serif, system-ui`
+                if (d.corTexto) ctx.fillStyle = d.corTexto
                 ctx.fillText(d.texto, xx, yy)
                 ctx.font = "11px ui-sans-serif, system-ui"
               }
@@ -464,6 +484,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
   const [rato, setRato] = useState<PontoDesenho | null>(null)
   const [visiveis, setVisiveis] = useState(true)
   const [selecionado, setSelecionado] = useState<string | null>(null)
+  const [defsDesenho, setDefsDesenho] = useState<string | null>(null)
   const [aberto, setAberto] = useState<number | "cursores" | "icones" | "ocultar" | null>(null)
   const [ultimo, setUltimo] = useState<number[]>(() => GRUPOS.map(() => 0))
   const [ima, setIma] = useState<"nao" | "fraco" | "forte">("nao")
@@ -734,6 +755,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
     if (!el || !serie) return
     let arrasto: { id: string; pega: number | null; x0: number; y0: number; orig: Desenho; ini: PontoDesenho | null; mexeu: boolean } | null = null
     let engolir = false
+    let ultimoToque = { id: "", t: 0 }
     const parar = (e: Event) => { if (engolir) { e.stopPropagation(); e.preventDefault() } }
     const baixo = (e: PointerEvent) => {
       const s = estado.current
@@ -750,6 +772,10 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
         if (orig && !orig.bloq) { historico.current = [...historico.current.slice(-49), s.desenhos]; const ds = s.desenhos.filter((d) => d.id !== hit.id); setDesenhos(ds); guardar(ds) }
         return
       }
+      // Duplo clique num desenho abre as definições dele (como no TradingView).
+      const agora = Date.now()
+      if (ultimoToque.id === hit.id && agora - ultimoToque.t < 380) { ultimoToque = { id: "", t: 0 }; setSelecionado(hit.id); setDefsDesenho(hit.id); return }
+      ultimoToque = { id: hit.id, t: agora }
       setSelecionado(hit.id)
       if (!orig || s.bloqueado || orig.bloq) return
       arrasto = { id: hit.id, pega: hit.pega, x0: px, y0: py, orig, ini: pontoEm(px, py, "nao"), mexeu: false }
@@ -830,6 +856,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
   }, [chart, serie, symbol, pontoEm, ima, guardar]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const sel = selecionado ? desenhos.find((d) => d.id === selecionado) ?? null : null
+  const desenhoDefs = defsDesenho ? desenhos.find((d) => d.id === defsDesenho) ?? null : null
   const alterar = (id: string, mud: Partial<Desenho>) => mudar(desenhos.map((d) => (d.id === id ? ({ ...d, ...mud } as Desenho) : d)))
   const estilo = (mud: Partial<Desenho>) => { if (sel) alterar(sel.id, mud) }
 
@@ -1026,7 +1053,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
             {it(<><EyeOff className="h-4 w-4" />Ocultar</>, () => { alterar(d.id, { oculto: true }); setSelecionado(null); fechar() })}
             {it(<><Trash2 className="h-4 w-4" />Remover</>, () => { mudar(desenhos.filter((x) => x.id !== d.id)); setSelecionado(null); fechar() }, "#F23645")}
             {sep}
-            {it("Configurações…", () => { setSelecionado(d.id); fechar() })}
+            {it("Configurações…", () => { setSelecionado(d.id); setDefsDesenho(d.id); fechar() })}
           </div>
         )
       })()}
@@ -1053,6 +1080,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
               if (novo) estilo({ texto: novo.slice(0, 120) } as Partial<Desenho>)
             }} className={`${botao} h-6 w-6`}><Type className="h-3.5 w-3.5" /></button>
           )}
+          <button type="button" title="Definições do desenho" aria-label="Definições do desenho" onClick={() => setDefsDesenho(sel.id)} className={`${botao} h-6 w-6`}><Settings className="h-3.5 w-3.5" /></button>
           {ALERTAVEIS.has(sel.tipo) && (
             <button type="button" title="Criar alerta nesta linha" onClick={criarAlerta} className={`${botao} h-6 w-6`}><Bell className="h-3.5 w-3.5" /></button>
           )}
@@ -1278,6 +1306,11 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
             ))}
           </div>
         </div>
+      )}
+      {desenhoDefs && (
+        <DefinicoesDesenho d={desenhoDefs} nome={desenhoDefs.nome ?? INFO[desenhoDefs.tipo as FerramentaDesenho]?.[0] ?? "Desenho"}
+          coordenadas={!ANCORADOS.has(desenhoDefs.tipo)}
+          onMudar={(mud) => alterar(desenhoDefs.id, mud)} onFechar={() => setDefsDesenho(null)} />
       )}
     </>
   )

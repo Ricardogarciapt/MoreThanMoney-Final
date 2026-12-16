@@ -47,6 +47,62 @@ export interface EstiloDesenho {
   nome?: string; grupo?: string; oculto?: boolean; bloq?: boolean
   /** Visibilidade por temporalidade (vazio/ausente = em todas). */
   tfs?: string[]
+  /** Definições do desenho (16/12, como no TradingView): estilo da linha, fundo e opacidade, prolongar,
+   *  níveis editáveis (Fibonacci, Caixa de Gann), inverter, preços/rótulos e texto. Tudo opcional:
+   *  ausente = o aspecto de sempre. */
+  est?: 'solido' | 'tracejado' | 'pontilhado'
+  fundo?: string
+  opac?: number
+  ext?: 'nao' | 'esq' | 'dir' | 'ambos'
+  niveis?: NivelDesenho[]
+  inv?: boolean
+  semPrecos?: boolean
+  semRotulos?: boolean
+  corTexto?: string
+  tamTexto?: number
+  negrito?: boolean
+}
+
+export interface NivelDesenho { v: number; cor: string; on: boolean }
+
+/** Os níveis de origem, como no TradingView (os desligados ficam na lista para se ligarem à mão). */
+export const NIVEIS_OMISSAO: Record<'fibo' | 'fiboext' | 'ganncaixa', NivelDesenho[]> = {
+  fibo: [
+    { v: 0, cor: '#787B86', on: true }, { v: 0.236, cor: '#F23645', on: true }, { v: 0.382, cor: '#FF9800', on: true },
+    { v: 0.5, cor: '#4CAF50', on: true }, { v: 0.618, cor: '#089981', on: true }, { v: 0.786, cor: '#00BCD4', on: true },
+    { v: 1, cor: '#787B86', on: true }, { v: 1.618, cor: '#2962FF', on: true }, { v: 2.618, cor: '#F23645', on: true },
+    { v: 3.618, cor: '#9C27B0', on: true }, { v: 4.236, cor: '#E91E63', on: true },
+    { v: 1.272, cor: '#FF9800', on: false }, { v: 1.414, cor: '#F23645', on: false }, { v: 2, cor: '#089981', on: false },
+    { v: 2.272, cor: '#FF9800', on: false }, { v: 2.414, cor: '#4CAF50', on: false }, { v: 3, cor: '#00BCD4', on: false },
+    { v: 3.272, cor: '#787B86', on: false }, { v: 3.414, cor: '#2962FF', on: false }, { v: 4, cor: '#F23645', on: false },
+    { v: 4.272, cor: '#9C27B0', on: false }, { v: 4.414, cor: '#E91E63', on: false }, { v: 4.618, cor: '#FF9800', on: false },
+    { v: 4.764, cor: '#089981', on: false },
+  ],
+  fiboext: [
+    { v: 0, cor: '#787B86', on: true }, { v: 0.236, cor: '#F23645', on: true }, { v: 0.382, cor: '#FF9800', on: true },
+    { v: 0.5, cor: '#4CAF50', on: true }, { v: 0.618, cor: '#089981', on: true }, { v: 0.786, cor: '#00BCD4', on: true },
+    { v: 1, cor: '#787B86', on: true }, { v: 1.272, cor: '#FF9800', on: true }, { v: 1.618, cor: '#2962FF', on: true },
+    { v: 2.618, cor: '#F23645', on: true }, { v: 3.618, cor: '#9C27B0', on: true }, { v: 4.236, cor: '#E91E63', on: true },
+    { v: 1.414, cor: '#F23645', on: false }, { v: 2, cor: '#089981', on: false }, { v: 3, cor: '#00BCD4', on: false },
+  ],
+  ganncaixa: [
+    { v: 0, cor: '#787B86', on: true }, { v: 0.25, cor: '#FF9800', on: true }, { v: 0.382, cor: '#4CAF50', on: true },
+    { v: 0.5, cor: '#089981', on: true }, { v: 0.618, cor: '#00BCD4', on: true }, { v: 0.75, cor: '#2962FF', on: true },
+    { v: 1, cor: '#787B86', on: true },
+  ],
+}
+export const temNiveis = (tipo: string): tipo is keyof typeof NIVEIS_OMISSAO => tipo in NIVEIS_OMISSAO
+
+/** Os níveis ligados de um desenho (os seus, ou os de origem), por ordem de valor. */
+export function niveisDe(d: { tipo: string; niveis?: NivelDesenho[] }): NivelDesenho[] {
+  const base = d.niveis ?? (temNiveis(d.tipo) ? NIVEIS_OMISSAO[d.tipo] : [])
+  return base.filter((n) => n.on && Number.isFinite(n.v)).sort((a, b) => a.v - b.v)
+}
+
+/** O tracejado do canvas para o estilo da linha. */
+export function tracoDe(d: { tr?: boolean; est?: EstiloDesenho['est'] }): number[] {
+  const e = d.est ?? (d.tr ? 'tracejado' : 'solido')
+  return e === 'tracejado' ? [6, 4] : e === 'pontilhado' ? [1.5, 3] : []
 }
 
 export interface PontoDesenho { t: number; p: number }

@@ -693,12 +693,6 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
           <button type="button" onClick={mudarTema} className={botaoBarra} title={ROTULO_TEMA[prefTema]} aria-label={ROTULO_TEMA[prefTema]}>
             <IconeTema className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => setDefsAbertas("grafico")} className={botaoBarra} title="Definições do gráfico e da conta" aria-label="Definições">
-            <Settings className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={() => setConsolaAberta((v) => !v)} aria-pressed={consolaAberta} className={`${botaoBarra} ${consolaAberta ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Consola de scripts Pine">
-            <Code2 className="h-4 w-4" /><span className="hidden md:inline">Consola Pine</span>
-          </button>
           {/* A conta onde se negoceia (16/12): o seletor do WebTrader vem para aqui, como a corretora no TradingView. */}
           <div ref={setSlotConta} className="flex shrink-0 items-center" />
           <button type="button" onClick={() => setPainelAberto((v) => !v)} aria-pressed={painelAberto} className={`${botaoBarra} ${painelAberto ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Painel lateral">
@@ -815,6 +809,16 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                   <Icone className="h-[18px] w-[18px]" /><span className="md:hidden">{rotulo}</span>
                 </button>
               ))}
+              {/* Consola Pine e Definições (16/12, Ricardo): na barra da direita, por baixo do relâmpago. */}
+              <span className="mx-1 w-px shrink-0 self-stretch bg-[var(--mc-borda)] md:mx-auto md:my-1 md:h-px md:w-6" aria-hidden />
+              <button type="button" onClick={() => setConsolaAberta((v) => !v)} aria-pressed={consolaAberta} title="Consola de scripts Pine" aria-label="Consola de scripts Pine"
+                className={`flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs md:h-10 md:w-10 md:justify-center md:px-0 ${consolaAberta ? "bg-[var(--mc-borda)] text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
+                <Code2 className="h-[18px] w-[18px]" /><span className="md:hidden">Consola Pine</span>
+              </button>
+              <button type="button" onClick={() => setDefsAbertas("grafico")} title="Definições do gráfico e da conta" aria-label="Definições"
+                className="flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)] md:h-10 md:w-10 md:justify-center md:px-0">
+                <Settings className="h-[18px] w-[18px]" /><span className="md:hidden">Definições</span>
+              </button>
             </nav>
             <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 ${recolhido ? "hidden" : ""}`}
               onTouchStart={(e) => { const t = e.touches[0]; toqueSep.current = { x: t.clientX, y: t.clientY } }}
