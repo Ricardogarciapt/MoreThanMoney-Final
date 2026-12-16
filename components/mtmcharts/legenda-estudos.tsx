@@ -52,12 +52,30 @@ export default function LegendaEstudos({ itens, onOcultar, onRemover, onDefinico
     return () => window.removeEventListener("pointerdown", f)
   }, [sel])
 
+  // Fica sempre por baixo da legenda OHLC e dos botões Vender/Comprar do mesmo gráfico (a altura
+  // destes muda com a conta, os lotes e o tamanho do ecrã): mede-os em vez de usar um topo fixo.
+  const [topo, setTopo] = useState(64)
+  useEffect(() => {
+    const medir = () => {
+      const el = raiz.current, pai = el?.offsetParent as HTMLElement | null
+      if (!el || !pai) return
+      const base = pai.getBoundingClientRect().top
+      let fundo = 0
+      pai.querySelectorAll("[data-topo-grafico]").forEach((x) => { const r = x.getBoundingClientRect(); if (r.height) fundo = Math.max(fundo, r.bottom - base) })
+      const t = fundo ? Math.round(fundo + 6) : 64
+      setTopo((v) => (v === t ? v : t))
+    }
+    medir()
+    const id = window.setInterval(medir, 1000)
+    window.addEventListener("resize", medir)
+    return () => { window.clearInterval(id); window.removeEventListener("resize", medir) }
+  }, [itens.length])
   if (!itens.length) return null
   const botao = "grid h-6 w-6 place-items-center rounded text-[var(--mc-forte)] hover:bg-[var(--mc-hover)]"
 
   return (
     <>
-      <div ref={raiz} className="absolute left-12 top-[64px] z-[8] flex max-w-[min(92%,420px)] flex-col items-start gap-0.5 text-[12px]">
+      <div ref={raiz} style={{ top: topo }} className="absolute left-12 z-[8] flex max-w-[min(92%,420px)] flex-col items-start gap-0.5 text-[12px]">
         {!recolhida && itens.map((it) => {
           const ativo = sel === it.id
           return (
