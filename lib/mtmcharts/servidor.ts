@@ -23,7 +23,7 @@ export function validarAlerta(b: Record<string, unknown>, admin: boolean): { err
   const simbolo = String(b.simbolo ?? '').trim().toUpperCase()
   if (!/^[A-Z0-9._#-]{1,24}$/.test(simbolo)) return { erro: 'Símbolo inválido.' }
   const tf = String(b.tf ?? 'M15').trim().toUpperCase()
-  if (!(tf in TF_SEG_GRAFICO)) return { erro: 'Timeframe inválido.' }
+  if (!(tf in TF_SEG_GRAFICO)) return { erro: 'Intervalo inválido.' }
   const tipo = b.tipo === 'preco' ? 'preco' : b.tipo === 'estrategia' ? 'estrategia' : null
   if (!tipo) return { erro: 'Tipo inválido.' }
   const linha: Record<string, unknown> = {

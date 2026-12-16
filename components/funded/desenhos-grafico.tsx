@@ -332,7 +332,7 @@ const INFO: Record<FerramentaDesenho, [string, Icone]> = {
   curta: ["Posição vendida (entrada, stop, alvo)", ic(TrendingDown)],
   previsao: ["Previsão", ic(TrendingUp)],
   padraobarras: ["Padrão de barras (copia um movimento)", ic(BarChart3)],
-  ghostfeed: ["Ghost feed (velas futuras; duplo clique acaba)", ic(Ghost)],
+  ghostfeed: ["Velas fantasma (projeção; duplo clique acaba)", ic(Ghost)],
   projecao: ["Projeção", ic(Spline)],
   intervalopreco: ["Intervalo de preços", ic(ArrowUpDown)],
   intervalodatas: ["Intervalo de datas", ic(ArrowLeftRight)],
@@ -388,7 +388,7 @@ const GRUPOS: Array<{ nome: string; itens: FerramentaDesenho[]; secoes?: Array<[
     secoes: [["Texto e notas", 0], ["Marcadores", 12]] },
 ]
 
-/** Ícones, stickers e emojis (grupo 8). */
+/** Ícones, autocolantes e emojis (grupo 8). */
 const ICONES = ["★", "✓", "✗", "⚠", "⚑", "♦", "●", "▲", "▼", "◆", "⬆", "⬇", "➜", "↗", "↘", "⟲", "$", "€", "%", "∞"]
 const EMOJIS = ["🚀", "🔥", "🎯", "💰", "💎", "📈", "📉", "⏰", "⚡", "🐂", "🐻", "👀", "✅", "❌", "⚠️", "💡", "🧠", "🏆", "📌", "🛑", "🟢", "🔴", "🟡", "🤑"]
 const STICKERS = ["🚀", "🐂", "🐻", "💎", "🔥", "🏆", "🎯", "🤑", "😱", "🥳", "🙌", "👑"]
@@ -1077,7 +1077,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
             )}
           </div>
           <div className="relative">
-            <button type="button" title="Visibilidade por temporalidade" aria-expanded={menuDesenho === "tfs"} onClick={() => setMenuDesenho(menuDesenho === "tfs" ? null : "tfs")} className={`${botao} h-6 w-6 ${sel.tfs?.length ? ativo : ""}`}><Clock className="h-3.5 w-3.5" /></button>
+            <button type="button" title="Visibilidade nos intervalos" aria-expanded={menuDesenho === "tfs"} onClick={() => setMenuDesenho(menuDesenho === "tfs" ? null : "tfs")} className={`${botao} h-6 w-6 ${sel.tfs?.length ? ativo : ""}`}><Clock className="h-3.5 w-3.5" /></button>
             {menuDesenho === "tfs" && (
               <div className="absolute left-0 top-8 w-48 rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] p-2 shadow-xl">
                 <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco,#a1a1aa)]">Mostrar em</p>
@@ -1132,8 +1132,8 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
             </div>
           )
         })}
-        {/* 8. Ícones, stickers e emojis */}
-        <button type="button" title="Ícones, stickers e emojis" aria-label="Mais: Ícones, stickers e emojis" aria-expanded={aberto === "icones"}
+        {/* 8. Ícones, autocolantes e emojis */}
+        <button type="button" title="Ícones, autocolantes e emojis" aria-label="Mais: Ícones, autocolantes e emojis" aria-expanded={aberto === "icones"}
           onClick={() => setAberto(aberto === "icones" ? null : "icones")} className={`${botao} ${ferramenta === "icone" || ferramenta === "sticker" ? ativo : ""}`}>
           <Smile className="h-4 w-4" />
         </button>
@@ -1201,7 +1201,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
         </div>
       )}
       {aberto === "icones" && (
-        <div role="menu" aria-label="Ícones, stickers e emojis" data-desenhos className={`${menuCls} px-2`}>
+        <div role="menu" aria-label="Ícones, autocolantes e emojis" data-desenhos className={`${menuCls} px-2`}>
           {([["Ícones", ICONES, "icone"], ["Emojis", EMOJIS, "icone"], ["Stickers", STICKERS, "sticker"]] as const).map(([titulo, lista, tipo]) => (
             <div key={titulo}>
               <p className="px-1 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco,#a1a1aa)]">{titulo}</p>

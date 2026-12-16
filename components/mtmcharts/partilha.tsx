@@ -112,7 +112,7 @@ export default function MenuPartilha({ simbolo, tf, onFechar }: { simbolo: strin
   }
   const copiarImagem = () => correr("copiar", async () => {
     const b = await paraBlob(await imagem())
-    if (!("ClipboardItem" in window)) throw new Error("Este browser não deixa copiar imagens: usa «Baixar imagem».")
+    if (!("ClipboardItem" in window)) throw new Error("Este browser não deixa copiar imagens: usa «Descarregar imagem».")
     await navigator.clipboard.write([new ClipboardItem({ "image/png": b })])
     return "Imagem copiada."
   })
@@ -180,7 +180,7 @@ export default function MenuPartilha({ simbolo, tf, onFechar }: { simbolo: strin
       <div role="menu" aria-label="Captura do gráfico" onClick={(e) => e.stopPropagation()}
         className="absolute inset-x-2 bottom-2 rounded-xl border border-[var(--mc-borda)] bg-[var(--mc-painel)] p-1.5 shadow-2xl md:inset-x-auto md:bottom-auto md:right-24 md:top-12 md:w-80">
         <p className="px-3 pb-1 pt-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)]">Captura do gráfico</p>
-        {it("baixar", Download, "Baixar imagem", baixar, "⌥⌘S")}
+        {it("baixar", Download, "Descarregar imagem", baixar, "⌥⌘S")}
         {it("copiar", Copy, "Copiar imagem", copiarImagem, "⇧⌘S")}
         {it("link", Link2, "Copiar link", copiarLink, "⌥S")}
         {it("aba", ExternalLink, "Abrir numa nova aba", novaAba)}
@@ -280,7 +280,7 @@ function DialogoComunidade({ simbolo, tf, criarLink, onFechar, onVoltar }: {
             <div className="grid grid-cols-3 gap-1.5 text-[11px] text-[var(--mc-fraco)]">
               <label>Direção
                 <select value={trade?.direcao ?? "buy"} onChange={(e) => mudarTrade({ direcao: e.target.value as "buy" | "sell" })} className="mt-0.5 h-8 w-full rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-1 text-xs text-[var(--mc-forte)]">
-                  <option value="buy">Long</option><option value="sell">Short</option>
+                  <option value="buy">Compra</option><option value="sell">Venda</option>
                 </select>
               </label>
               <label>Entrada
@@ -299,14 +299,14 @@ function DialogoComunidade({ simbolo, tf, criarLink, onFechar, onVoltar }: {
               ))}
             </div>
             {trade && trade.entrada > 0 && <p className="text-[11px] text-[var(--mc-ouro)]">{resumoTrade({ ...trade, tps: trade.tps.filter((x) => x > 0) })}</p>}
-            {!trade && <p className="text-[11px] text-[var(--mc-fraco)]">Sem trade desenhado nem sinal recente: preenche à mão ou desenha uma posição longa/curta.</p>}
+            {!trade && <p className="text-[11px] text-[var(--mc-fraco)]">Sem operação desenhada nem sinal recente: preenche à mão ou desenha uma posição longa/curta.</p>}
           </>)}
         </div>
         <label className="block text-xs text-[var(--mc-fraco)]">Onde
           <select value={destino} onChange={(e) => setDestino(e.target.value)} className="mt-1 h-9 w-full rounded-md border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 text-sm text-[var(--mc-forte)]">
             {canais == null && <option value="">A carregar os chats…</option>}
             {canais?.map((c) => <option key={c.slug} value={c.slug}>#{c.name || c.slug}</option>)}
-            <option value="feed">Feed social</option>
+            <option value="feed">Feed da comunidade</option>
           </select>
         </label>
         <p className="text-[11px] text-[var(--mc-fraco)]">Os chats de sinais não recebem partilhas.</p>

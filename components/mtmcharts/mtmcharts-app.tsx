@@ -646,7 +646,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         <div className="ml-auto flex items-center gap-1">
           <div className="flex items-center rounded border border-[var(--mc-borda)] p-0.5" role="group" aria-label="Disposição dos gráficos">
             <div className="relative">
-              <button type="button" onClick={() => setMenuLayout((v) => !v)} aria-expanded={menuLayout} title="Tipo de layout"
+              <button type="button" onClick={() => setMenuLayout((v) => !v)} aria-expanded={menuLayout} title="Disposição dos gráficos"
                 className="grid h-7 w-8 place-items-center rounded text-[var(--mc-ouro)] hover:bg-[var(--mc-borda)]">
                 <IconeLayout linhas={disp.linhas} />
               </button>
@@ -654,7 +654,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                 <>
                   <div className="fixed inset-0 z-[940]" onClick={() => setMenuLayout(false)} />
                   <div className="fixed inset-x-2 top-12 z-[950] w-auto md:absolute md:inset-x-auto md:right-0 md:top-9 md:w-[340px] rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-painel)] p-3 shadow-2xl">
-                    <p className="pb-2 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)]">Tipo de layout</p>
+                    <p className="pb-2 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)]">Disposição dos gráficos</p>
                     {Object.entries(DISPOSICOES).map(([n, lista]) => (
                       <div key={n} className="flex items-start gap-2 border-b border-[var(--mc-borda)] py-1.5 last:border-0">
                         <span className="w-4 pt-1.5 text-xs text-[var(--mc-fraco)]">{n}</span>

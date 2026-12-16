@@ -13,7 +13,7 @@ import type { ResultadoTrendShot } from "@/lib/estudos/trendshot/motor"
 import type { ResultadoRocketNova } from "@/lib/estudos/rocketnova/motor"
 import type { ResultadoPremium } from "@/lib/estudos/premium-scanner/motor"
 import type { InputsSensei, ResultadoSensei, Vela } from "@/lib/estudos/sensei/tipos"
-import { type Direcao, lucroUsd, spreadEmPreco } from "@/lib/mtmfunded/simulado/matematica"
+import { type Direcao, lucroUsd, normalizarVolume, spreadEmPreco } from "@/lib/mtmfunded/simulado/matematica"
 import { px, usd } from "./api"
 import { type GraficoProps, type Tf, type TipoGrafico, TV, TVC, paletaTema, inicioDaVela, marcasDosNegocios, pontoDoTipo, pontosDoTipo } from "./grafico-tipos"
 import { TF_SEG_GRAFICO } from "@/lib/webtrader/timeframes"
@@ -244,6 +244,7 @@ export default function GraficoLeve(props: GraficoProps & {
   const [erroLib, setErroLib] = useState<string | null>(null)
   // A ordem em preparação é do rascunho partilhado com o ticket (rascunho-ordem.tsx).
   const k = useRascunho()
+  const [loteTexto, setLoteTexto] = useState<string | null>(null)
   const umClique = useUmClique()
   // Com uma acção a correr (`ocupado`) não se inicia outra a partir do gráfico: o um-clique trata
   // um `executar` durante esse tempo como aninhado (sem confirmação) — ver um-clique.tsx.
@@ -950,7 +951,7 @@ export default function GraficoLeve(props: GraficoProps & {
       const lucro = saida == null ? null : lucroUsd(simbolo, p.direcao, p.volume, p.preco_entrada, saida, precos)
       // A linha da posição ARRASTA-SE (como no TradingView): puxar para o lado do lucro cria/move o
       // TP, para o lado da perda o SL. A entrada não muda — uma posição aberta não muda de preço.
-      out.push({ chave: `pos:${p.id}:entrada`, preco: p.preco_entrada, cor, corpo: `${p.direcao === "buy" ? "Long" : "Short"} ${dolares(lucro)}`, qtd: String(p.volume), arrastavel: podeNegociar, fecho: podeNegociar ? "fechar" : undefined, dono: { tipo: "pos", id: p.id, campo: "entrada" } })
+      out.push({ chave: `pos:${p.id}:entrada`, preco: p.preco_entrada, cor, corpo: `${p.direcao === "buy" ? "Compra" : "Venda"} ${dolares(lucro)}`, qtd: String(p.volume), arrastavel: podeNegociar, fecho: podeNegociar ? "fechar" : undefined, dono: { tipo: "pos", id: p.id, campo: "entrada" } })
       const puxado = rascunho[`pos:${p.id}:entrada`]
       if (puxado != null) {
         const campo = campoDoPuxao(p.direcao, p.preco_entrada, puxado)
@@ -968,7 +969,7 @@ export default function GraficoLeve(props: GraficoProps & {
     }
     for (const o of ordens) {
       const cor = o.direcao === "buy" ? TV.compra : TV.venda
-      out.push({ chave: `ord:${o.id}:preco`, preco: valorDe(`ord:${o.id}:preco`, o.preco), cor, corpo: `${o.direcao === "buy" ? "Buy" : "Sell"} ${o.tipo === "limit" ? "Limit" : "Stop"}`, qtd: String(o.volume), arrastavel: podeNegociar, tracejada: true, fecho: podeNegociar ? "cancelar" : undefined, dono: { tipo: "ord", id: o.id, campo: "preco" } })
+      out.push({ chave: `ord:${o.id}:preco`, preco: valorDe(`ord:${o.id}:preco`, o.preco), cor, corpo: `${o.direcao === "buy" ? "Compra" : "Venda"} ${o.tipo === "limit" ? "limite" : "stop"}`, qtd: String(o.volume), arrastavel: podeNegociar, tracejada: true, fecho: podeNegociar ? "cancelar" : undefined, dono: { tipo: "ord", id: o.id, campo: "preco" } })
       if (o.sl != null) out.push({ chave: `ord:${o.id}:sl`, preco: valorDe(`ord:${o.id}:sl`, o.sl), cor: TV.sl, corpo: "SL (ordem)", arrastavel: podeNegociar, tracejada: true, fecho: podeNegociar ? "remover" : undefined, dono: { tipo: "ord", id: o.id, campo: "sl" } })
       if (o.tp != null) out.push({ chave: `ord:${o.id}:tp`, preco: valorDe(`ord:${o.id}:tp`, o.tp), cor: TV.tp, corpo: "TP (ordem)", arrastavel: podeNegociar, tracejada: true, fecho: podeNegociar ? "remover" : undefined, dono: { tipo: "ord", id: o.id, campo: "tp" } })
     }
@@ -1002,7 +1003,7 @@ export default function GraficoLeve(props: GraficoProps & {
       const invalido = "#FF1744"
       const corEntrada = erros.entrada || erros.margem || erros.volume ? invalido : "#B2B5BE"
       const nomeTipo = r.tipo === "mercado" ? "a mercado" : `${r.lado} ${r.tipo}`
-      out.push({ chave: "tool:entrada", preco: k.entrada, cor: corEntrada, corpo: `${erros.entrada || erros.margem ? "⚠ " : ""}${r.lado === "buy" ? "Long" : "Short"} · ${nomeTipo}`, qtd: String(volume), arrastavel: true, dono: { tipo: "tool", campo: "entrada" } })
+      out.push({ chave: "tool:entrada", preco: k.entrada, cor: corEntrada, corpo: `${erros.entrada || erros.margem ? "⚠ " : ""}${r.lado === "buy" ? "Compra" : "Venda"} · ${nomeTipo}`, qtd: String(volume), arrastavel: true, dono: { tipo: "tool", campo: "entrada" } })
       if (k.sl != null) out.push({ chave: "tool:sl", preco: k.sl, cor: erros.sl ? invalido : TV.sl, corpo: `${erros.sl ? "⚠ " : ""}Stop ${resumo.pipsSl ?? "—"} pips · ${usd(resumo.risco)} $${resumo.riscoPct != null ? ` (${resumo.riscoPct}%)` : ""}`, arrastavel: true, tracejada: Boolean(erros.sl), dono: { tipo: "tool", campo: "sl" } })
       if (k.tp != null) out.push({ chave: "tool:tp", preco: k.tp, cor: erros.tp ? invalido : TV.tp, corpo: `${erros.tp ? "⚠ " : ""}Alvo ${resumo.pipsTp ?? "—"} pips · ${resumo.ganho != null && resumo.ganho >= 0 ? "+" : ""}${usd(resumo.ganho)} $${resumo.ganhoPct != null ? ` (${resumo.ganhoPct}%)` : ""}${resumo.rr ? ` · R:R ${resumo.rr}` : ""}`, arrastavel: true, tracejada: Boolean(erros.tp), dono: { tipo: "tool", campo: "tp" } })
     }
@@ -2060,7 +2061,23 @@ export default function GraficoLeve(props: GraficoProps & {
               <button type="button" title="Vender a mercado" onClick={() => pedirOrdem("sell", null)} className="flex flex-col items-start px-2 py-1 text-white" style={{ background: "#F23645" }}>
                 <span className="tabular-nums">{bid.toFixed(dig)}</span><span className="text-[9px] font-normal opacity-90">VENDER</span>
               </button>
-              <span className="grid place-items-center px-1 text-[9.5px] tabular-nums" style={{ background: TVC.painel, color: TVC.textoFraco }}>{spread > 0 ? spread.toFixed(1) : "·"}</span>
+              {podeNegociar ? (
+                // Lotes da ordem a mercado, como no TradingView: escreve-se aqui ou com as setas (passo do símbolo).
+                <label className="flex flex-col items-center justify-center px-0.5" style={{ background: TVC.painel }} title={`Lotes · spread ${spread > 0 ? spread.toFixed(1) : "—"}`}>
+                  <input type="text" inputMode="decimal" aria-label="Lotes" value={loteTexto ?? String(volume)}
+                    onChange={(e) => { setLoteTexto(e.target.value); const v = Number(e.target.value.replace(",", ".")); if (Number.isFinite(v) && v > 0) k.setVolume(v) }}
+                    onKeyDown={(e) => {
+                      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return
+                      e.preventDefault(); const passo = simbolo.volume_step || 0.01
+                      const n = normalizarVolume(simbolo, volume + (e.key === "ArrowUp" ? passo : -passo)); if (n != null) { k.setVolume(n); setLoteTexto(null) }
+                    }}
+                    onBlur={() => { setLoteTexto(null); k.setVolume(normalizarVolume(simbolo, volume) ?? simbolo.volume_min) }}
+                    className="w-11 bg-transparent text-center text-[11px] font-semibold tabular-nums outline-none" style={{ color: TVC.texto }} />
+                  <span className="text-[8.5px] font-normal tabular-nums" style={{ color: TVC.textoFraco }}>{spread > 0 ? spread.toFixed(1) : "·"}</span>
+                </label>
+              ) : (
+                <span className="grid place-items-center px-1 text-[9.5px] tabular-nums" style={{ background: TVC.painel, color: TVC.textoFraco }}>{spread > 0 ? spread.toFixed(1) : "·"}</span>
+              )}
               <button type="button" title="Comprar a mercado" onClick={() => pedirOrdem("buy", null)} className="flex flex-col items-end px-2 py-1 text-white" style={{ background: "#2962FF" }}>
                 <span className="tabular-nums">{ask.toFixed(dig)}</span><span className="text-[9px] font-normal opacity-90">COMPRAR</span>
               </button>
@@ -2074,7 +2091,7 @@ export default function GraficoLeve(props: GraficoProps & {
         )}
         {modo && (
           <div className="pointer-events-none absolute left-1/2 top-2 z-[6] -translate-x-1/2 rounded px-3 py-1 text-[11px]" style={{ background: TVC.painel, color: TVC.texto, border: `1px solid ${TVC.borda}` }}>
-            Toca no gráfico onde queres a entrada ({modo === "buy" ? "Long" : "Short"})
+            Toca no gráfico onde queres a entrada ({modo === "buy" ? "Compra" : "Venda"})
           </div>
         )}
         {estadoVelas === "ao_vivo" && falhaHistorico && (
