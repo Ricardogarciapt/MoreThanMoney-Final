@@ -3,7 +3,7 @@
  *   node_modules/.bin/tsx lib/mtmcharts/__tests__/avaliar.check.ts
  */
 import assert from 'node:assert/strict'
-import { cruzouPreco, decidir, soFechadas, type AlertaLinha } from '../avaliar'
+import { condicaoPreco, cruzouPreco, decidir, soFechadas, type AlertaLinha } from '../avaliar'
 import { ESTRATEGIAS_CHARTS, preencherMensagem, tfTradingView } from '../estrategias'
 import type { Vela } from '@/lib/estudos/comum/velas'
 
@@ -15,6 +15,16 @@ const base: AlertaLinha = {
 
 // 1) tf → timeframe.period do TradingView
 assert.equal(tfTradingView('M15'), '15'); assert.equal(tfTradingView('H4'), '240'); assert.equal(tfTradingView('D1'), 'D')
+
+// 1b) condições do TradingView
+const c2 = [v(0, 10, 10, 10, 10), v(900, 10, 10, 10, 10), v(1800, 10, 11, 10, 11)]
+assert.equal(condicaoPreco(c2, 'maior', 10.5), 'cima'); assert.equal(condicaoPreco(c2, 'menor', 10.5), null)
+assert.equal(condicaoPreco(c2, 'sobe_pct', 9, 1), 'cima'); assert.equal(condicaoPreco(c2, 'sobe_pct', 11, 1), null)
+assert.equal(condicaoPreco(c2, 'desce_pct', 1, 2), null)
+assert.equal(condicaoPreco(c2, 'entra_canal', 10.8, 12), 'cima'); assert.equal(condicaoPreco(c2, 'sai_canal', 9, 10.5), 'cima')
+assert.equal(condicaoPreco(c2, 'dentro_canal', 12, 10.5), 'cima'); assert.equal(condicaoPreco(c2, 'fora_canal', 9, 10.5), 'cima')
+assert.equal(condicaoPreco(c2, 'entra_canal', 9, 12), null)
+assert.ok(decidir({ ...base, condicao: 'entra_canal', preco: 10.8, preco2: 12 }, c2, 900).disparo)
 
 // 2) vela aberta sai
 const agora = 1_000_000 * 1000

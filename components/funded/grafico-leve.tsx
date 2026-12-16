@@ -86,6 +86,7 @@ import type { ResultadoPine } from "@/lib/pine"
  */
 
 import { GraficoSemTempo } from "./grafico-sem-tempo"
+import { EVENTO_DEFINICOES, lerDefinicoes, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
 import { eSemTempo } from "@/lib/webtrader/sem-tempo"
 
 type LW = typeof import("lightweight-charts")
@@ -382,6 +383,56 @@ export default function GraficoLeve(props: GraficoProps & {
   useEffect(() => { setRascunho({}); setMenu(null) }, [simbolo.symbol])
 
   const arred = useCallback((v: number) => arredAosDigitos(v, simbolo.digits), [simbolo.digits])
+
+  // ── Definições do MTM Charts (velas, grelha, mira, linha do preço, marca de água, fundo) ──
+  const [defs, setDefs] = useState<DefinicoesGrafico | null>(null)
+  const defsRef = useRef<DefinicoesGrafico | null>(null)
+  defsRef.current = defs
+  useEffect(() => {
+    if (!props.desenhos) return
+    const ler = () => setDefs(lerDefinicoes())
+    ler()
+    window.addEventListener(EVENTO_DEFINICOES, ler)
+    window.addEventListener("storage", ler)
+    return () => { window.removeEventListener(EVENTO_DEFINICOES, ler); window.removeEventListener("storage", ler) }
+  }, [props.desenhos])
+  useEffect(() => {
+    const c = graficoRef.current, serie = serieRef.current
+    if (!c || !serie || !pronto || !defs) return
+    const g = corGrelha(props.tema)
+    try {
+      c.applyOptions({
+        grid: { vertLines: { visible: defs.grelhaV, color: g }, horzLines: { visible: defs.grelhaH, color: g } },
+        crosshair: { mode: defs.mira },
+        timeScale: { rightOffset: defs.margemDireita, secondsVisible: defs.segundos },
+        ...(defs.fundo ? { layout: { background: { type: "solid", color: defs.fundo } } } : {}),
+      })
+      if ((props.tipoGrafico ?? "velas") === "velas") {
+        serie.applyOptions({
+          upColor: defs.sobe, downColor: defs.desce, borderVisible: defs.contorno, borderUpColor: defs.sobe, borderDownColor: defs.desce,
+          wickVisible: defs.pavio, wickUpColor: defs.sobe, wickDownColor: defs.desce,
+        })
+      }
+      serie.applyOptions({ priceLineVisible: defs.linhaPreco })
+      marcaAguaRef.current?.applyOptions({ visible: defs.marcaAgua })
+    } catch { /* gráfico a desmontar */ }
+  }, [defs, pronto, props.tema, props.tipoGrafico])
+  // Contagem para o fecho da vela (como o TradingView, por baixo do último preço no eixo).
+  const [contagem, setContagem] = useState<{ y: number; txt: string } | null>(null)
+  useEffect(() => {
+    if (!defs?.contagem || !pronto) { setContagem(null); return }
+    const seg = (TF_SEG_GRAFICO as Record<string, number>)[tf] ?? 300
+    const id = setInterval(() => {
+      const u = ultimaVelaRef.current, serie = serieRef.current
+      if (!u || !serie) return
+      const falta = Math.max(0, u.time + seg - Math.floor(Date.now() / 1000))
+      const y = serie.priceToCoordinate(u.close)
+      if (y == null || seg >= 86400) { setContagem(null); return }
+      const h = Math.floor(falta / 3600), m = Math.floor((falta % 3600) / 60), x = falta % 60
+      setContagem({ y, txt: `${h ? `${h}:` : ""}${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` })
+    }, 1000)
+    return () => clearInterval(id)
+  }, [defs?.contagem, pronto, tf])
 
   // ── tema claro/escuro (o /mtmcharts muda-o ao vivo) ──
   useEffect(() => {
@@ -817,7 +868,7 @@ export default function GraficoLeve(props: GraficoProps & {
     if (sobreRef.current) { try { chart.removeSeries(sobreRef.current) } catch { /* ok */ } sobreRef.current = null }
     const transparente = "rgba(0,0,0,0)"
     serie.applyOptions(tipo === "velas"
-      ? { upColor: TV.sobe, downColor: TV.desce, wickUpColor: TV.sobe, wickDownColor: TV.desce, lastValueVisible: true }
+      ? { upColor: defsRef.current?.sobe ?? TV.sobe, downColor: defsRef.current?.desce ?? TV.desce, wickUpColor: defsRef.current?.sobe ?? TV.sobe, wickDownColor: defsRef.current?.desce ?? TV.desce, lastValueVisible: true }
       : { upColor: transparente, downColor: transparente, wickUpColor: transparente, wickDownColor: transparente, lastValueVisible: false })
     if (tipo === "velas") return
     carregarLW().then((LW) => {
@@ -1576,6 +1627,10 @@ export default function GraficoLeve(props: GraficoProps & {
         onContextMenu={aoMenuContexto}
       >
         <div ref={caixaRef} className="absolute inset-0" />
+        {contagem && !semTempo && (
+          <span className="pointer-events-none absolute z-10 rounded-sm px-1 text-[10px] tabular-nums text-white" translate="no"
+            style={{ right: 0, top: contagem.y + 10, width: larguraEscalaRef.current || 56, textAlign: "center", background: "rgba(120,123,134,0.85)" }}>{contagem.txt}</span>
+        )}
         {props.desenhos && pronto && !semTempo && (
           <div className="absolute bottom-[30px] z-10 flex gap-0.5 text-[10.5px]" style={{ right: (larguraEscalaRef.current || 56) + 6 }}>
             {([[2, "%", "Escala em percentagem"], [1, "log", "Escala logarítmica"], [3, "100", "Indexada a 100"]] as const).map(([m, r, t]) => (

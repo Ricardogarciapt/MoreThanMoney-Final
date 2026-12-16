@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { AlarmClock, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Columns2, LayoutGrid, Link2, Monitor, Rows2, Square, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
+import { AlarmClock, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Columns2, LayoutGrid, Link2, Monitor, Rows2, Square, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { RascunhoProvider } from "@/components/funded/rascunho-ordem"
@@ -14,9 +14,10 @@ import {
   vizinho, type Listas,
 } from "@/lib/mtmcharts/listas"
 import { usePrecos } from "@/components/funded/use-precos"
-import { preBuscar } from "@/components/funded/armazem-velas"
+import { buscarRecentes, preBuscar } from "@/components/funded/armazem-velas"
 import { ExtrasGraficoContexto } from "@/components/funded/trader-contexto"
-import CartaoSinal from "./cartao-sinal"
+import CartaoSinal, { digitosDe } from "./cartao-sinal"
+import DefinicoesDialogo from "./definicoes-dialogo"
 
 /** Um sinal a negociar (Tap to Trade). */
 interface PedidoTap { simbolo: string; direcao: "buy" | "sell"; sl: number | null; tp: number | null }
@@ -25,6 +26,7 @@ import type { SimboloFicha } from "@/components/funded/api"
 import type { MapaPrecos } from "@/lib/mtmfunded/simulado/matematica"
 import { TIMEFRAMES, type EstadoPineGrafico, type PineNoGrafico, type TemaGrafico } from "@/components/funded/grafico-tipos"
 import { URL_VELAS, deColunas } from "@/lib/webtrader/velas"
+import { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco } from "@/lib/mtmcharts/condicoes"
 import { ESTRATEGIAS_CHARTS, tfTradingView, type SinalComum } from "@/lib/mtmcharts/estrategias"
 import { eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
 import DialogoIndicadores from "./dialogo-indicadores"
@@ -102,7 +104,7 @@ const TFS_ALERTA = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"]
 
 interface AlertaUI {
   id: string; nome: string; simbolo: string; tf: string; tipo: "estrategia" | "preco"; estrategia: string | null
-  condicao: string | null; preco: number | null; destino: "app" | "url" | "mtm"; webhook_url: string | null
+  condicao: string | null; preco: number | null; preco2?: number | null; expira_em?: string | null; destino: "app" | "url" | "mtm"; webhook_url: string | null
   mensagem: string | null; ativo: boolean; uma_vez: boolean; casa?: boolean; meu?: boolean; ultimo_disparo_em: string | null; ultima_avaliacao_em: string | null; erro: string | null
 }
 interface DisparoUI { id: string; alerta_id: string; simbolo: string; tf: string; direcao: string | null; corpo: Record<string, unknown>; destino: string; webhook_estado: number | null; webhook_resposta: string | null; em: string }
@@ -166,7 +168,7 @@ export default function MtmChartsApp(props: { simboloInicial: string; tfInicial:
 }
 
 function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: string; tfInicial: string }) {
-  const { user, isLoading } = useAuth()
+  const { user, isLoading, logout } = useAuth()
   const eAdminUI = user?.user_type === "admin"
   const [simbolo, setSimbolo] = useState(simboloInicial)
   const [layout, setLayout] = useState<Layout>("1")
@@ -240,6 +242,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const [listas, setListas] = useState<Listas>(() => lerListas(null))
   const lista = useMemo(() => simbolosDe(listaAtiva(listas)), [listas])
   const [vista, setVista] = useState<Vista>("grafico")
+  const [defsAbertas, setDefsAbertas] = useState(false)
   const [consolaAberta, setConsolaAberta] = useState(false)
   const [prefTema, setPrefTema] = useState<PreferenciaTema>("auto")
   const [sistemaClaro, setSistemaClaro] = useState(false)
@@ -367,7 +370,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
           <LineChart className="h-5 w-5 text-[#D2A63C]" /><span className="hidden lg:inline">MTM Charts</span>
         </Link>
         <span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
-        <PesquisaSimbolo atual={simboloAtivo} onEscolher={escolherSimbolo} />
+        <PesquisaSimbolo atual={simboloAtivo} onEscolher={escolherSimbolo} naLista={(x) => lista.includes(x)} onJuntar={(x) => gravarListas(lista.includes(x) ? tirar(listas, x) : juntar(listas, [x]))} />
         <span className="hidden min-w-0 truncate px-1 text-xs tabular-nums text-[var(--mc-fraco)] md:inline" translate="no">
           {p ? `${p.bid}` : ""}
         </span>
@@ -406,6 +409,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
           </div>
           <button type="button" onClick={mudarTema} className={botaoBarra} title={ROTULO_TEMA[prefTema]} aria-label={ROTULO_TEMA[prefTema]}>
             <IconeTema className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={() => setDefsAbertas(true)} className={botaoBarra} title="Definições do gráfico e da conta" aria-label="Definições">
+            <Settings className="h-4 w-4" />
           </button>
           <button type="button" onClick={() => setConsolaAberta((v) => !v)} aria-pressed={consolaAberta} className={`${botaoBarra} ${consolaAberta ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Consola de scripts Pine">
             <Code2 className="h-4 w-4" /><span className="hidden md:inline">Consola Pine</span>
@@ -525,6 +531,11 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
       <p className="shrink-0 border-t border-[var(--mc-borda)] px-3 py-1 text-[10px] text-[var(--mc-fraco)]">
         Conteúdo educativo, não é consultoria financeira. Gráficos com Lightweight Charts™ da <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline">TradingView</a>.
       </p>
+      {defsAbertas && (
+        <DefinicoesDialogo email={user?.email ?? null} nome={(user as { user_metadata?: { name?: string; full_name?: string } } | null)?.user_metadata?.full_name ?? null}
+          tema={prefTema} onTema={mudarTema} onFechar={() => setDefsAbertas(false)}
+          onSair={async () => { setDefsAbertas(false); try { await logout() } finally { window.location.href = "/login?redirect=/mtmcharts" } }} />
+      )}
       {dialogoIndicadores && (
         <DialogoIndicadores
           ativos={indicadores} onMudar={gravarIndicadores}
@@ -622,45 +633,113 @@ function SemNegociar({ simbolo, preco, precos, children }: { simbolo: SimboloFic
   )
 }
 
-function PesquisaSimbolo({ atual, onEscolher }: { atual: string; onEscolher: (s: string) => void }) {
+/**
+ * PESQUISA DE SÍMBOLOS como a do TradingView (16/12): diálogo grande, separadores por classe vindos
+ * do catálogo inteiro (forex, metais, índices, energia, ações, cripto…), páginas de 100 com «mais»,
+ * setas + Enter, pesquisas recentes e estrela para juntar à lista de observação.
+ */
+const CHAVE_RECENTES = "mtmcharts_pesquisas"
+const NOME_CLASSE: Record<string, string> = { forex: "Forex", metais: "Metais", indices: "Índices", energia: "Energia", acoes: "Ações", cripto: "Cripto", commodities: "Matérias-primas" }
+function PesquisaSimbolo({ atual, onEscolher, naLista, onJuntar }: { atual: string; onEscolher: (s: string) => void; naLista?: (s: string) => boolean; onJuntar?: (s: string) => void }) {
   const [q, setQ] = useState("")
   const [aberto, setAberto] = useState(false)
+  const [classe, setClasse] = useState("")
+  const [classes, setClasses] = useState<string[]>([])
   const [res, setRes] = useState<Array<{ symbol: string; nome?: string; classe?: string }>>([])
+  const [total, setTotal] = useState(0)
+  const [pagina, setPagina] = useState(0)
+  const [sel, setSel] = useState(0)
+  const [recentes, setRecentes] = useState<string[]>([])
+  useEffect(() => { try { setRecentes(JSON.parse(localStorage.getItem(CHAVE_RECENTES) || "[]")) } catch { /* ok */ } }, [aberto])
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      const alvo = e.target as HTMLElement
+      if (aberto || alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return
+      // Como no TradingView: começar a escrever letras no gráfico abre a pesquisa com essa letra.
+      if (/^[a-zA-Z0-9]$/.test(e.key)) { setQ(e.key.toUpperCase()); setAberto(true) }
+    }
+    window.addEventListener("keydown", f)
+    return () => window.removeEventListener("keydown", f)
+  }, [aberto])
+  useEffect(() => { setPagina(0); setSel(0) }, [q, classe])
   useEffect(() => {
     if (!aberto) return
+    let vivo = true
     const t = setTimeout(() => {
-      fetch(`/api/mtmfunded/simulado/precos?q=${encodeURIComponent(q)}&porPagina=30`)
-        .then((r) => r.json()).then((d) => setRes(d?.simbolos ?? [])).catch(() => setRes([]))
-    }, 200)
-    return () => clearTimeout(t)
-  }, [q, aberto])
+      fetch(`/api/mtmfunded/simulado/precos?q=${encodeURIComponent(q)}&classe=${encodeURIComponent(classe)}&pagina=${pagina}&porPagina=100`)
+        .then((r) => r.json()).then((d) => {
+          if (!vivo) return
+          setRes((a) => (pagina === 0 ? d?.simbolos ?? [] : [...a, ...(d?.simbolos ?? [])]))
+          setTotal(d?.total ?? 0)
+          if (Array.isArray(d?.classes) && d.classes.length) setClasses(d.classes)
+        }).catch(() => vivo && setRes([]))
+    }, 180)
+    return () => { vivo = false; clearTimeout(t) }
+  }, [q, classe, pagina, aberto])
+  const escolher = (sym: string) => {
+    onEscolher(sym); setAberto(false); setQ("")
+    const r = [sym, ...recentes.filter((x) => x !== sym)].slice(0, 12)
+    setRecentes(r); try { localStorage.setItem(CHAVE_RECENTES, JSON.stringify(r)) } catch { /* ok */ }
+  }
+  const teclas = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") setAberto(false)
+    else if (e.key === "ArrowDown") { e.preventDefault(); setSel((x) => Math.min(res.length - 1, x + 1)) }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setSel((x) => Math.max(0, x - 1)) }
+    else if (e.key === "Enter" && res[sel]) escolher(res[sel].symbol)
+  }
   return (
-    <div className="relative">
-      <button type="button" onClick={() => setAberto(true)} className="flex items-center gap-1.5 rounded-md border border-[var(--mc-borda)] bg-[var(--mc-hover)] px-2 py-1 text-sm font-semibold text-[var(--mc-forte)]" translate="no">
+    <>
+      <button type="button" onClick={() => setAberto(true)} title="Pesquisar símbolo (começa a escrever)" className="flex items-center gap-1.5 rounded-md border border-[var(--mc-borda)] bg-[var(--mc-hover)] px-2 py-1 text-sm font-semibold text-[var(--mc-forte)]" translate="no">
         <Search className="h-3.5 w-3.5 text-[var(--mc-fraco)]" />{atual}
       </button>
       {aberto && (
-        <div className="absolute left-0 top-9 z-50 w-72 rounded-lg border border-[var(--mc-borda)] bg-[#141414] p-2 shadow-xl">
-          <div className="flex items-center gap-1">
-            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar símbolo…"
-              className="h-8 flex-1 rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 text-sm outline-none focus:border-[#D2A63C]/60" />
-            <button type="button" onClick={() => setAberto(false)} className="p-1 text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"><X className="h-4 w-4" /></button>
-          </div>
-          <ul className="mt-2 max-h-72 overflow-y-auto">
-            {res.map((s) => (
-              <li key={s.symbol}>
-                <button type="button" onClick={() => { onEscolher(s.symbol); setAberto(false); setQ("") }}
-                  className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-[var(--mc-hover)]">
-                  <span className="font-semibold" translate="no">{s.symbol}</span>
-                  <span className="truncate pl-2 text-xs text-[var(--mc-fraco)]">{s.nome ?? s.classe}</span>
+        <div className="fixed inset-0 z-[960] flex items-start justify-center bg-black/50 p-3 pt-[8dvh]" onClick={() => setAberto(false)} role="dialog" aria-modal="true" aria-label="Pesquisa de símbolos">
+          <div className="flex max-h-[80dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[var(--mc-borda)] bg-[var(--mc-painel)] text-[var(--mc-texto)] shadow-2xl" onClick={(e) => e.stopPropagation()} onKeyDown={teclas}>
+            <div className="flex items-center gap-2 border-b border-[var(--mc-borda)] px-3 py-2">
+              <Search className="h-4 w-4 text-[var(--mc-fraco)]" />
+              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Símbolo, nome ou mercado (ex.: ouro, EUR, NAS)"
+                className="h-9 flex-1 bg-transparent text-base text-[var(--mc-forte)] outline-none placeholder:text-[var(--mc-fraco)]" />
+              <button type="button" onClick={() => setAberto(false)} className="rounded p-1 text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]" aria-label="Fechar"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="flex gap-1 overflow-x-auto border-b border-[var(--mc-borda)] px-3 py-1.5 text-xs [scrollbar-width:none]">
+              {["", ...classes].map((c) => (
+                <button key={c || "todas"} type="button" onClick={() => setClasse(c)}
+                  className={`shrink-0 rounded-full px-3 py-1 ${classe === c ? "bg-[#D2A63C] font-semibold text-black" : "bg-[var(--mc-hover)] text-[var(--mc-texto)] hover:text-[var(--mc-forte)]"}`}>
+                  {c ? NOME_CLASSE[c] ?? c : "Todas"}
                 </button>
-              </li>
-            ))}
-            {!res.length && <li className="px-2 py-3 text-xs text-[var(--mc-fraco)]">Sem resultados.</li>}
-          </ul>
+              ))}
+            </div>
+            {!q && !classe && recentes.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1 border-b border-[var(--mc-borda)] px-3 py-1.5 text-[11px]">
+                <span className="text-[var(--mc-fraco)]">Recentes:</span>
+                {recentes.map((r) => <button key={r} type="button" onClick={() => escolher(r)} className="rounded bg-[var(--mc-hover)] px-1.5 py-0.5 font-semibold" translate="no">{r}</button>)}
+              </div>
+            )}
+            <ul className="min-h-0 flex-1 overflow-y-auto py-1">
+              {res.map((s, i) => (
+                <li key={s.symbol} className={`group flex items-center gap-2 px-3 py-1.5 ${i === sel ? "bg-[#D2A63C]/10" : "hover:bg-[var(--mc-hover)]"}`} onMouseEnter={() => setSel(i)}>
+                  <button type="button" onClick={() => escolher(s.symbol)} className="flex min-w-0 flex-1 items-center gap-3 text-left text-sm">
+                    <span className="w-24 shrink-0 font-semibold text-[var(--mc-forte)]" translate="no">{s.symbol}</span>
+                    <span className="truncate text-xs text-[var(--mc-texto)]">{s.nome ?? ""}</span>
+                    <span className="ml-auto shrink-0 rounded bg-[var(--mc-hover)] px-1.5 py-0.5 text-[10px] uppercase text-[var(--mc-fraco)]">{NOME_CLASSE[s.classe ?? ""] ?? s.classe}</span>
+                  </button>
+                  {onJuntar && (
+                    <button type="button" onClick={() => onJuntar(s.symbol)} title={naLista?.(s.symbol) ? "Já está na lista" : "Juntar à lista de observação"} className="shrink-0 p-1">
+                      <Star className={`h-3.5 w-3.5 ${naLista?.(s.symbol) ? "fill-[#D2A63C] text-[#D2A63C]" : "text-[var(--mc-fraco)] opacity-0 group-hover:opacity-100"}`} />
+                    </button>
+                  )}
+                </li>
+              ))}
+              {!res.length && <li className="px-3 py-6 text-center text-xs text-[var(--mc-fraco)]">Sem resultados.</li>}
+              {res.length < total && (
+                <li className="px-3 py-2"><button type="button" onClick={() => setPagina((p) => p + 1)} className="w-full rounded-md border border-[var(--mc-borda)] py-1.5 text-xs text-[var(--mc-texto)] hover:text-[var(--mc-forte)]">Mostrar mais ({total - res.length})</button></li>
+              )}
+            </ul>
+            <div className="border-t border-[var(--mc-borda)] px-3 py-1.5 text-[10.5px] text-[var(--mc-fraco)]">{total} símbolos · ↑↓ para escolher, Enter para abrir, Esc para fechar</div>
+          </div>
         </div>
       )}
-    </div>
+    </>
   )
 }
 
@@ -767,7 +846,7 @@ function PainelAlertas({ simbolo, tfInicial, preco, onAbrir }: { simbolo: string
             </div>
           </div>
           <div className="mt-1 text-[11px] text-[var(--mc-fraco)]" translate="no">
-            {a.simbolo} · {a.tf} · {a.tipo === "estrategia" ? ESTRATEGIAS_CHARTS.find((e) => e.chave === a.estrategia)?.rotulo : `${a.condicao?.replace("_", " ")} ${a.preco}`}
+            {a.simbolo} · {a.tf} · {a.tipo === "estrategia" ? ESTRATEGIAS_CHARTS.find((e) => e.chave === a.estrategia)?.rotulo : `${ROTULO_CONDICAO[a.condicao as CondicaoPreco] ?? a.condicao} ${a.preco}${a.preco2 != null ? ` · ${a.preco2}` : ""}`}
             {" → "}{a.destino === "app" ? "app" : a.destino === "mtm" ? "webhook MTM" : "webhook"}
           </div>
           <div className="mt-0.5 text-[10px] text-[var(--mc-fraco)]">Último disparo {quando(a.ultimo_disparo_em)} · avaliado {quando(a.ultima_avaliacao_em)}</div>
@@ -788,16 +867,21 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado }: { simbolo: s
   const [url, setUrl] = useState("")
   const [mensagem, setMensagem] = useState("")
   const [umaVez, setUmaVez] = useState(false)
+  const [nivel2, setNivel2] = useState("")
+  const [expira, setExpira] = useState("")
+  const [nome, setNome] = useState("")
   const [erro, setErro] = useState<string | null>(null)
   const [aGravar, setAGravar] = useState(false)
   const est = ESTRATEGIAS_CHARTS.find((e) => e.chave === estrategia)
+  const dois = CONDICOES_COM_DOIS.has(condicao as CondicaoPreco)
+  const pct = condicao === "sobe_pct" || condicao === "desce_pct"
 
   async function gravar() {
     setAGravar(true); setErro(null)
     try {
       await json(await fetch("/api/mtmcharts/alertas", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ simbolo, tf, tipo, estrategia, condicao, preco: Number(nivel), destino, webhook_url: url, mensagem, uma_vez: umaVez }),
+        body: JSON.stringify({ simbolo, tf, tipo, estrategia, condicao, preco: Number(nivel), preco2: dois ? Number(nivel2) : undefined, expira_em: expira ? new Date(expira).toISOString() : undefined, nome: nome || undefined, destino, webhook_url: url, mensagem, uma_vez: umaVez }),
       }))
       onCriado()
     } catch (e) {
@@ -828,15 +912,22 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado }: { simbolo: s
           </select>
         </label>
       ) : (
-        <div className="grid grid-cols-2 gap-1">
+        <div className="space-y-1">
           <label className="block text-[10px] text-[var(--mc-fraco)]">Condição
             <select value={condicao} onChange={(e) => setCondicao(e.target.value)} className={campo}>
-              <option value="cruza">Cruza</option><option value="cruza_acima">Cruza para cima</option><option value="cruza_abaixo">Cruza para baixo</option>
+              {(Object.keys(ROTULO_CONDICAO) as CondicaoPreco[]).map((c) => <option key={c} value={c}>{ROTULO_CONDICAO[c]}</option>)}
             </select>
           </label>
-          <label className="block text-[10px] text-[var(--mc-fraco)]">Preço
-            <input value={nivel} onChange={(e) => setNivel(e.target.value)} inputMode="decimal" className={campo} translate="no" />
-          </label>
+          <div className="grid grid-cols-2 gap-1">
+            <label className="block text-[10px] text-[var(--mc-fraco)]">{pct ? "Variação %" : dois ? "Limite de baixo" : "Preço"}
+              <input value={nivel} onChange={(e) => setNivel(e.target.value)} inputMode="decimal" className={campo} translate="no" />
+            </label>
+            {dois && (
+              <label className="block text-[10px] text-[var(--mc-fraco)]">{pct ? "Em N velas" : "Limite de cima"}
+                <input value={nivel2} onChange={(e) => setNivel2(e.target.value)} inputMode="decimal" placeholder={pct ? "1" : ""} className={campo} translate="no" />
+              </label>
+            )}
+          </div>
         </div>
       )}
       <label className="block text-[10px] text-[var(--mc-fraco)]">Enviar para
@@ -860,6 +951,14 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado }: { simbolo: s
       <label className="flex items-center gap-2 text-[11px] text-[var(--mc-texto)]">
         <input type="checkbox" checked={umaVez} onChange={(e) => setUmaVez(e.target.checked)} />Só uma vez (desliga depois de disparar)
       </label>
+      <div className="grid grid-cols-2 gap-1">
+        <label className="block text-[10px] text-[var(--mc-fraco)]">Nome
+          <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="opcional" className={campo} />
+        </label>
+        <label className="block text-[10px] text-[var(--mc-fraco)]">Expira
+          <input type="datetime-local" value={expira} onChange={(e) => setExpira(e.target.value)} className={campo} />
+        </label>
+      </div>
       {erro && <p className="text-[11px] text-red-400">{erro}</p>}
       <button type="button" onClick={gravar} disabled={aGravar} className="w-full rounded bg-[#D2A63C] py-1.5 text-xs font-semibold text-black hover:bg-[var(--mc-ouro)] disabled:opacity-50">
         {aGravar ? "A gravar…" : "Criar alerta"}
@@ -971,13 +1070,34 @@ function PainelLista({ listas, precos, atual, onAbrir, onGravar }: { listas: Lis
   const [novo, setNovo] = useState("")
   const [fechadas, setFechadas] = useState<Set<string>>(new Set())
   const [marcando, setMarcando] = useState<string | null>(null)
-  // Preço anterior de cada símbolo: verde a subir, vermelho a descer (como o TradingView).
-  const anterior = useRef<Record<string, { bid: number; dir: number }>>({})
+  // Preço anterior de cada símbolo: verde a subir, vermelho a descer, e um piscar no tick (como o TradingView).
+  const anterior = useRef<Record<string, { bid: number; dir: number; em: number }>>({})
   for (const s of simbolosDe(lista)) {
     const b = precos[s]?.bid
     const a = anterior.current[s]
-    if (b != null && (!a || a.bid !== b)) anterior.current[s] = { bid: b, dir: a ? Math.sign(b - a.bid) : 0 }
+    if (b != null && (!a || a.bid !== b)) anterior.current[s] = { bid: b, dir: a ? Math.sign(b - a.bid) : 0, em: a ? Date.now() : 0 }
   }
+  // Variação do dia: a abertura da vela diária de cada símbolo (cache das velas, 10 min).
+  const [aberturas, setAberturas] = useState<Record<string, number>>({})
+  const chaveSimbolos = simbolosDe(lista).join(",")
+  useEffect(() => {
+    let vivo = true
+    const ler = async () => {
+      const novo: Record<string, number> = {}
+      for (const sym of chaveSimbolos.split(",").filter(Boolean).slice(0, 40)) {
+        try {
+          const r = await buscarRecentes(sym, "D1", 2)
+          const v = r.velas[r.velas.length - 1]
+          if (v) novo[sym] = v.o
+        } catch { /* sem velas */ }
+      }
+      if (vivo) setAberturas(novo)
+    }
+    const t = setTimeout(ler, 1200)
+    const id = setInterval(ler, 10 * 60_000)
+    return () => { vivo = false; clearTimeout(t); clearInterval(id) }
+  }, [chaveSimbolos])
+  const [verVar, setVerVar] = useState<"pct" | "abs">("pct")
   const acao = (f: () => void) => { f(); setMenu(false) }
   const baixarTexto = () => {
     const blob = new Blob([exportarLista(lista)], { type: "text/plain" })
@@ -1030,7 +1150,10 @@ function PainelLista({ listas, precos, atual, onAbrir, onGravar }: { listas: Lis
           className="min-w-0 flex-1 rounded-md border border-[var(--mc-borda)] bg-transparent px-2 py-1 text-xs text-[var(--mc-forte)] placeholder:text-[var(--mc-fraco)]" />
         <button type="submit" title="Juntar" className="rounded-md border border-[var(--mc-borda)] px-2 text-[var(--mc-texto)] hover:text-[var(--mc-forte)]"><Plus className="h-3.5 w-3.5" /></button>
       </form>
-      <div className="flex px-1 text-[10px] uppercase tracking-wide text-[var(--mc-fraco)]"><span className="flex-1">Símbolo</span><span>Último</span></div>
+      <div className="flex px-1 text-[10px] uppercase tracking-wide text-[var(--mc-fraco)]">
+        <span className="flex-1 pl-2.5">Símbolo</span><span className="w-20 text-right">Último</span>
+        <button type="button" onClick={() => setVerVar(verVar === "pct" ? "abs" : "pct")} title="Variação do dia: % ou valor" className="w-16 text-right uppercase hover:text-[var(--mc-forte)]">{verVar === "pct" ? "Var %" : "Var"}</button>
+      </div>
       <ul>
         {lista.itens.map((s) => {
           if (eSecao(s)) {
@@ -1055,8 +1178,19 @@ function PainelLista({ listas, precos, atual, onAbrir, onGravar }: { listas: Lis
               <button type="button" title="Marcar com cor" onClick={() => setMarcando(marcando === s ? null : s)}
                 className={`h-3 w-1 shrink-0 rounded-sm ${marca ? "" : "opacity-0 group-hover:opacity-40"}`} style={{ background: marca ?? "#787B86" }} />
               <button type="button" onClick={() => onAbrir(s)} className={`flex min-w-0 flex-1 items-center justify-between py-1.5 text-xs ${s === atual ? "text-[var(--mc-ouro)]" : "text-[var(--mc-texto)]"}`}>
-                <span className="truncate font-semibold" translate="no">{s}</span>
-                <span className={`tabular-nums ${pr?.dir > 0 ? "text-[#089981]" : pr?.dir < 0 ? "text-[#F23645]" : "text-[var(--mc-fraco)]"}`} translate="no">{precos[s]?.bid ?? "—"}</span>
+                <span className="min-w-0 flex-1 truncate text-left font-semibold" translate="no">{s}</span>
+                <span className={`w-20 rounded-sm text-right tabular-nums transition-colors duration-500 ${pr?.dir > 0 ? "text-[#089981]" : pr?.dir < 0 ? "text-[#F23645]" : "text-[var(--mc-texto)]"}`} translate="no"
+                  style={pr && Date.now() - pr.em < 600 ? { background: pr.dir > 0 ? "rgba(8,153,129,0.18)" : "rgba(242,54,69,0.18)" } : undefined}>
+                  {precos[s]?.bid != null ? precos[s].bid.toFixed(FICHAS.get(s)?.digits ?? digitosDe(s, precos[s].bid)) : "—"}
+                </span>
+                {(() => {
+                  const b = precos[s]?.bid, o = aberturas[s]
+                  if (b == null || !o) return <span className="w-16 text-right text-[var(--mc-fraco)]">—</span>
+                  const dv = b - o, pct = (dv / o) * 100
+                  return <span className={`w-16 text-right tabular-nums ${dv >= 0 ? "text-[#089981]" : "text-[#F23645]"}`} translate="no">
+                    {verVar === "pct" ? `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%` : `${dv >= 0 ? "+" : ""}${dv.toFixed(FICHAS.get(s)?.digits ?? digitosDe(s, b))}`}
+                  </span>
+                })()}
               </button>
               <span className="hidden shrink-0 items-center gap-0.5 group-hover:flex">
                 <button type="button" title="Subir" onClick={() => onGravar(moverItem(listas, s, "cima"))} className="text-[10px] text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">▲</button>

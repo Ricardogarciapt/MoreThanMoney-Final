@@ -17,6 +17,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { obterVelas } from '@/lib/mtmfunded/simulado/velas'
 import { TF_SEG_GRAFICO } from '@/lib/webtrader/timeframes'
 import type { Vela } from '@/lib/estudos/comum/velas'
+import { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco } from './condicoes'
+export { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco }
 import { estrategiaCharts, preencherMensagem, tfTradingView, type SinalComum } from './estrategias'
 
 export interface AlertaLinha {
@@ -27,8 +29,12 @@ export interface AlertaLinha {
   tf: string
   tipo: 'estrategia' | 'preco'
   estrategia: string | null
-  condicao: 'cruza' | 'cruza_acima' | 'cruza_abaixo' | null
+  condicao: CondicaoPreco | null
   preco: number | string | null
+  /** Segundo nível (canal: limite de cima) ou nº de velas (sobe/desce %). Coluna da migração 305. */
+  preco2?: number | string | null
+  /** Depois desta data o alerta desliga-se sozinho, como a «Expiration» do TradingView. */
+  expira_em?: string | null
   destino: 'app' | 'url' | 'mtm'
   webhook_url: string | null
   mensagem: string | null
@@ -56,6 +62,39 @@ export function soFechadas(velas: Vela[], tfSeg: number, agoraMs = Date.now()): 
   return (u.t + tfSeg) * 1000 <= agoraMs ? velas : velas.slice(0, -1)
 }
 
+/**
+ * Avalia QUALQUER condição de preço na última vela fechada, com a semântica do TradingView:
+ * cruzamentos e entrada/saída de canal olham para a vela anterior; maior/menor/dentro/fora valem
+ * em cada fecho que cumpra (a frequência «uma vez» desliga o alerta); sobe/desce % compara o fecho
+ * com o de há N velas (preco2, por omissão 1).
+ */
+export function condicaoPreco(velas: Vela[], condicao: CondicaoPreco | null, a: number, b?: number | null): 'cima' | 'baixo' | null {
+  if (!condicao || velas.length < 2 || !Number.isFinite(a)) return null
+  if (condicao === 'cruza' || condicao === 'cruza_acima' || condicao === 'cruza_abaixo') return cruzouPreco(velas, a, condicao)
+  const v = velas[velas.length - 1]
+  const antes = velas[velas.length - 2].c
+  if (condicao === 'maior') return v.c > a ? 'cima' : null
+  if (condicao === 'menor') return v.c < a ? 'baixo' : null
+  if (condicao === 'sobe_pct' || condicao === 'desce_pct') {
+    const n = Math.max(1, Math.min(500, Math.round(Number(b) || 1)))
+    if (velas.length <= n) return null
+    const ref = velas[velas.length - 1 - n].c
+    if (!(ref > 0)) return null
+    const pct = ((v.c - ref) / ref) * 100
+    if (condicao === 'sobe_pct') return pct >= a ? 'cima' : null
+    return -pct >= a ? 'baixo' : null
+  }
+  const nb = Number(b)
+  if (!Number.isFinite(nb)) return null
+  const baixo = Math.min(a, nb), cima = Math.max(a, nb)
+  const dentro = (x: number) => x >= baixo && x <= cima
+  if (condicao === 'dentro_canal') return dentro(v.c) ? 'cima' : null
+  if (condicao === 'fora_canal') return dentro(v.c) ? null : v.c > cima ? 'cima' : 'baixo'
+  if (condicao === 'entra_canal') return !dentro(antes) && dentro(v.c) ? (antes > cima ? 'baixo' : 'cima') : null
+  if (condicao === 'sai_canal') return dentro(antes) && !dentro(v.c) ? (v.c > cima ? 'cima' : 'baixo') : null
+  return null
+}
+
 /** Cruzamento do nível na última vela fechada (pela vela inteira, como o «Crossing» do TradingView). */
 export function cruzouPreco(velas: Vela[], nivel: number, condicao: AlertaLinha['condicao']): 'cima' | 'baixo' | null {
   if (velas.length < 2 || !Number.isFinite(nivel)) return null
@@ -81,10 +120,18 @@ export function decidir(a: AlertaLinha, velas: Vela[], tfSeg: number): { disparo
   if (a.tipo === 'preco') {
     const nivel = Number(a.preco)
     if (ultimoVisto != null && ultimoVisto >= ultima.t) return { disparo: null, ultimoSinalT: ultimoVisto }
-    const lado = cruzouPreco(velas, nivel, a.condicao)
+    const nivel2 = a.preco2 == null ? null : Number(a.preco2)
+    const lado = condicaoPreco(velas, a.condicao, nivel, nivel2)
     if (!lado) return { disparo: null, ultimoSinalT: ultimoVisto }
-    const resumo = `${a.simbolo} cruzou ${lado === 'cima' ? 'para cima de' : 'para baixo de'} ${nivel} (${a.tf})`
-    const corpo = { alert: a.nome, ticker: a.simbolo, timeframe: ctx.timeframe, condition: a.condicao, price: nivel, close: ultima.c, time: new Date(ultima.t * 1000).toISOString() }
+    const cond = a.condicao ?? 'cruza'
+    const resumo = cond.startsWith('cruza')
+      ? `${a.simbolo} cruzou ${lado === 'cima' ? 'para cima de' : 'para baixo de'} ${nivel} (${a.tf})`
+      : cond === 'sobe_pct' || cond === 'desce_pct'
+        ? `${a.simbolo} ${cond === 'sobe_pct' ? 'subiu' : 'desceu'} ${nivel}% em ${nivel2 ?? 1} vela(s) (${a.tf}) · ${ultima.c}`
+        : CONDICOES_COM_DOIS.has(cond)
+          ? `${a.simbolo} · ${ROTULO_CONDICAO[cond]} ${Math.min(nivel, nivel2 ?? nivel)}–${Math.max(nivel, nivel2 ?? nivel)} (${a.tf}) · ${ultima.c}`
+          : `${a.simbolo} ${ROTULO_CONDICAO[cond].toLowerCase()} ${nivel} (${a.tf}) · ${ultima.c}`
+    const corpo = { alert: a.nome, ticker: a.simbolo, timeframe: ctx.timeframe, condition: cond, price: nivel, price2: nivel2, close: ultima.c, time: new Date(ultima.t * 1000).toISOString() }
     const texto = a.mensagem?.trim()
       ? preencherMensagem(a.mensagem, { ticker: a.simbolo, exchange: '', interval: ctx.timeframe, close: ultima.c, time: ultima.t })
       : JSON.stringify(corpo)
@@ -179,6 +226,10 @@ export async function avaliarAlertas(db: SupabaseClient, opcoes: { userId?: stri
 
     for (const a of lista) {
       const agora = new Date().toISOString()
+      if (a.expira_em && Date.parse(a.expira_em) < Date.now()) {
+        await db.from('mtmcharts_alertas').update({ ativo: false, ultima_avaliacao_em: agora, erro: 'expirou' }).eq('id', a.id)
+        continue
+      }
       const { disparo, ultimoSinalT } = decidir(a, velas, tfSeg)
       const patch: Record<string, unknown> = { ultima_avaliacao_em: agora, ultimo_sinal_t: ultimoSinalT, erro: null }
       if (disparo) {
