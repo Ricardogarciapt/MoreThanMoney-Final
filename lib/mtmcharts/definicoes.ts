@@ -9,6 +9,11 @@ export interface DefinicoesGrafico {
   desce: string
   contorno: boolean
   pavio: boolean
+  /** Cores próprias do contorno e do pavio, como no TradingView ('' = a do corpo). */
+  contornoSobe: string
+  contornoDesce: string
+  pavioSobe: string
+  pavioDesce: string
   grelhaV: boolean
   grelhaH: boolean
   /** 0 normal, 1 íman (cola no OHLC), 3 íman forte, 2 livre. Valores do CrosshairMode. */
@@ -59,7 +64,8 @@ export interface DefinicoesGrafico {
 export const CHAVE_DEFINICOES = "mtmcharts_definicoes"
 export const EVENTO_DEFINICOES = "mtmcharts-definicoes"
 export const DEFINICOES_OMISSAO: DefinicoesGrafico = {
-  sobe: "#26A69A", desce: "#EF5350", contorno: false, pavio: true, grelhaV: true, grelhaH: true,
+  sobe: "#26A69A", desce: "#EF5350", contorno: false, pavio: true,
+  contornoSobe: "", contornoDesce: "", pavioSobe: "", pavioDesce: "", grelhaV: true, grelhaH: true,
   mira: 0, linhaPreco: true, marcaAgua: true, fundo: "", margemDireita: 6, segundos: false, contagem: true,
   corpo: true, precisao: "", fuso: "",
   legenda: true, legendaVariacao: true, botoesCompraVenda: true,
@@ -110,3 +116,24 @@ export function gravarDefinicoes(d: DefinicoesGrafico) {
   try { localStorage.setItem(CHAVE_DEFINICOES, JSON.stringify(d)) } catch { /* ok */ }
   try { window.dispatchEvent(new Event(EVENTO_DEFINICOES)) } catch { /* ok */ }
 }
+
+/**
+ * MODELOS das definições (o «Template» do TradingView): conjuntos com nome que se aplicam de uma vez.
+ * Também vão para a conta (prefixo mtmcharts_). 16/12: semeado com o aspecto do TradingView do Ricardo.
+ */
+export const CHAVE_MODELOS_DEFINICOES = "mtmcharts_modelos_definicoes"
+export type ModelosDefinicoes = Record<string, Partial<DefinicoesGrafico>>
+
+export function lerModelosDefinicoes(): ModelosDefinicoes {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAVE_MODELOS_DEFINICOES) || "null")
+    return v && typeof v === "object" && !Array.isArray(v) ? v as ModelosDefinicoes : {}
+  } catch { return {} }
+}
+
+export function gravarModelosDefinicoes(m: ModelosDefinicoes) {
+  try { localStorage.setItem(CHAVE_MODELOS_DEFINICOES, JSON.stringify(m)) } catch { /* cheio */ }
+}
+
+/** Aplica um modelo por cima das de origem (o que o modelo não diz fica como de origem). */
+export const aplicarModelo = (m: Partial<DefinicoesGrafico>): DefinicoesGrafico => ({ ...DEFINICOES_OMISSAO, ...m })

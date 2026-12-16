@@ -430,8 +430,8 @@ export default function GraficoLeve(props: GraficoProps & {
       if ((props.tipoGrafico ?? "velas") === "velas") {
         serie.applyOptions({
           upColor: defs.corpo ? defs.sobe : "rgba(0,0,0,0)", downColor: defs.corpo ? defs.desce : "rgba(0,0,0,0)",
-          borderVisible: defs.contorno || !defs.corpo, borderUpColor: defs.sobe, borderDownColor: defs.desce,
-          wickVisible: defs.pavio, wickUpColor: defs.sobe, wickDownColor: defs.desce,
+          borderVisible: defs.contorno || !defs.corpo, borderUpColor: defs.contornoSobe || defs.sobe, borderDownColor: defs.contornoDesce || defs.desce,
+          wickVisible: defs.pavio, wickUpColor: defs.pavioSobe || defs.sobe, wickDownColor: defs.pavioDesce || defs.desce,
         })
       }
       serie.applyOptions({ priceLineVisible: defs.linhaPreco, priceFormat: { type: "price", precision: dig, minMove: Math.pow(10, -dig) } })
