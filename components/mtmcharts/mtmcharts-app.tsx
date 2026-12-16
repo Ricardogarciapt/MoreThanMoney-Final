@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { AlarmClock, Camera, Maximize2, Redo2, Rewind, Undo2, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
+import { Table2, AlarmClock, Camera, Maximize2, Redo2, Rewind, Undo2, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { RascunhoProvider } from "@/components/funded/rascunho-ordem"
@@ -34,6 +34,8 @@ import { ESTRATEGIAS_CHARTS, tfTradingView, type SinalComum } from "@/lib/mtmcha
 import { INDICADORES, eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
 import { CONDICOES_INDICADOR, codificarRegra, descreverRegra, lerRegra, type CondicaoIndicador } from "@/lib/mtmcharts/alerta-indicador"
 import DialogoIndicadores from "./dialogo-indicadores"
+import Comparar from "./comparar"
+import JanelaDados from "./janela-dados"
 import PineAtivo from "./pine-ativo"
 
 const carregando = () => <div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-[#D2A63C]" /></div>
@@ -54,7 +56,7 @@ const ConsolaScripts = dynamic(() => import("./consola"), { ssr: false, loading:
  *   · Lista — símbolos favoritos com preço ao vivo.
  */
 
-type Separador = "mtmalerts" | "alertas" | "disparos" | "estrategias" | "lista"
+type Separador = "mtmalerts" | "alertas" | "disparos" | "estrategias" | "lista" | "dados"
 type Vista = "grafico" | "negociar"
 
 const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell; soAdmin?: boolean }> = [
@@ -62,6 +64,7 @@ const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell; soA
   { k: "alertas", rotulo: "Alertas", Icone: AlarmClock },
   { k: "mtmalerts", rotulo: "MTM Alerts", Icone: Radio },
   { k: "disparos", rotulo: "Registo de disparos", Icone: BellRing },
+  { k: "dados", rotulo: "Janela de dados", Icone: Table2 },
   // Mostra as rotas do webhook da casa e o JSON que lhes chega: só para admins.
   { k: "estrategias", rotulo: "Estratégias e webhooks", Icone: Zap, soAdmin: true },
 ]
@@ -522,9 +525,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const p = precos[simbolo]
   const botaoBarra = "flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-[13px] text-[var(--mc-texto)] hover:bg-[var(--mc-borda)]"
   return (
-    <div className="flex h-[100dvh] flex-col bg-[var(--mc-fundo)] text-[var(--mc-texto)]" style={{ ...VARS_TEMA[tema], colorScheme: tema === "claro" ? "light" : "dark" } as React.CSSProperties}>
+    <div className="flex h-[100dvh] w-full max-w-[100vw] flex-col overflow-hidden bg-[var(--mc-fundo)] text-[var(--mc-texto)]" style={{ ...VARS_TEMA[tema], colorScheme: tema === "claro" ? "light" : "dark" } as React.CSSProperties}>
       {/* Barra de cima, como a do TradingView: símbolo · indicadores · alerta · vista … consola · painel. */}
-      <header className="flex h-11 shrink-0 items-center gap-1 border-b border-[var(--mc-borda)] px-1.5">
+      <header className="flex h-11 min-w-0 shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--mc-borda)] px-1.5 [scrollbar-width:none] md:overflow-visible">
         <Link href="/mtmcharts" title="MTM Charts" className="flex h-8 items-center gap-1.5 rounded px-1.5 font-bold text-[var(--mc-ouro)] hover:bg-[var(--mc-borda)]">
           <LineChart className="h-5 w-5 text-[#D2A63C]" /><span className="hidden lg:inline">MTM Charts</span>
         </Link>
@@ -535,6 +538,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         </span>
         <span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
         {vista === "grafico" && <><div ref={setSlotBarra} className="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]" /><span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" /></>}
+        {vista === "grafico" && <Comparar obterGrafico={() => graficos.current[0]} versao={versaoGraficos} simboloPrincipal={simbolo} sugestoes={lista} botaoClasse={botaoBarra} />}
         <button type="button" onClick={() => setDialogoIndicadores(true)} className={botaoBarra} title="Indicadores e estratégias (/)">
           <span className="font-serif italic">ƒx</span><span className="hidden sm:inline">Indicadores</span>
           {(indicadores.length > 0 || (estrategias?.length ?? 0) > 0) && <span className="rounded bg-[#D2A63C]/20 px-1 text-[10px] text-[var(--mc-ouro)]">{indicadores.length + (estrategias?.length ?? 0)}</span>}
@@ -562,7 +566,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               {menuLayout && (
                 <>
                   <div className="fixed inset-0 z-[940]" onClick={() => setMenuLayout(false)} />
-                  <div className="absolute right-0 top-9 z-[950] w-[340px] rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-painel)] p-3 shadow-2xl">
+                  <div className="fixed inset-x-2 top-12 z-[950] w-auto md:absolute md:inset-x-auto md:right-0 md:top-9 md:w-[340px] rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-painel)] p-3 shadow-2xl">
                     <p className="pb-2 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)]">Tipo de layout</p>
                     {Object.entries(DISPOSICOES).map(([n, lista]) => (
                       <div key={n} className="flex items-start gap-2 border-b border-[var(--mc-borda)] py-1.5 last:border-0">
@@ -640,7 +644,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               </div>
             ) : (
               <div style={estiloGrelha(disp.linhas)}
-                className={`grid h-full gap-px bg-[var(--mc-borda)] ${nCelulas > 1 ? "snap-y snap-mandatory auto-rows-[minmax(52dvh,1fr)] grid-cols-1 overflow-y-auto md:snap-none md:overflow-hidden md:[grid-template-areas:var(--mc-areas)] md:[grid-template-columns:var(--mc-cols)] md:[grid-template-rows:var(--mc-rows)]" : "grid-cols-1"}`}>
+                className={`grid h-full gap-px bg-[var(--mc-borda)] md:[grid-template-areas:var(--mc-areas)] md:[grid-template-columns:var(--mc-cols)] md:[grid-template-rows:var(--mc-rows)] ${nCelulas > 1 ? "snap-y snap-mandatory auto-rows-[minmax(52dvh,1fr)] grid-cols-1 overflow-y-auto md:snap-none md:overflow-hidden" : "grid-cols-1 grid-rows-1"}`}>
               <div style={{ ["--mc-area" as string]: "c0" }} className={`relative min-h-0 min-w-0 snap-start bg-[var(--mc-fundo)] md:[grid-area:var(--mc-area)] ${nCelulas > 1 && celAtiva === 0 ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(0)}>
             {ficha ? (
               <>
@@ -744,6 +748,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               {sep === "alertas" && <PainelAlertas simbolo={simboloAtivo} tfInicial={tfInicial} preco={precos[simboloAtivo]?.bid ?? null} onAbrir={escolherSimbolo} pedido={pedidoAlerta} />}
               {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={escolherSimbolo} onTapToTrade={tapToTrade} />}
               {sep === "disparos" && <PainelDisparos />}
+              {sep === "dados" && <JanelaDados obterGrafico={() => graficos.current[celAtiva] ?? graficos.current[0]} versao={versaoGraficos + celAtiva * 1000} digitos={ficha?.digits ?? 5} />}
               {sep === "estrategias" && eAdminUI && <PainelEstrategias simbolo={simbolo} onTapToTrade={tapToTrade} />}
             </div>
           </aside>
