@@ -146,6 +146,8 @@ export function classePorNome(symbol: string): ClasseCatalogo | null {
   if (INDICES[s]) return 'indice'
   if (ENERGIA_E_AGRICOLAS[s]) return 'energia'
   if (/^(BTC|ETH|SOL|XRP|BNB|ADA|DOG|LTC|LNK|DOT|AVA|TRX|XLM|BCH)[A-Z]{3,4}$/.test(s)) return 'cripto'
+  // Pares em USDT (JUPUSDT, XRPUSDT…: os perpétuos dos alertas sem o «.P») são sempre cripto.
+  if (/^[A-Z0-9]{2,10}USDT$/.test(s)) return 'cripto'
   if (/^[A-Z]{6}$/.test(s)) return 'forex'
   return null
 }
