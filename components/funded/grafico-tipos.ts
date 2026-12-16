@@ -132,6 +132,10 @@ export interface GraficoProps {
   onModificarPosicao: (id: string, sl: number | null, tp: number | null) => Promise<unknown>
   onModificarPendente: (id: string, preco: number, sl: number | null, tp: number | null) => Promise<unknown>
   onFecharPosicao: (id: string) => Promise<unknown>
+  /** Gestão da posição no menu da linha (Auto BE, Auto TS, TS já), desenhada pelo trader da conta. */
+  gestaoPosicao?: (id: string) => import("react").ReactNode
+  /** Fecho parcial pelo menu da linha (volume a fechar). */
+  onFecharParcial?: (id: string, volume: number) => Promise<unknown>
   onCancelarPendente: (id: string) => Promise<unknown>
   /** Sinais dos estudos MTM (GoldKiller/Sensei/MTM Scanner) para este símbolo: setas no gráfico. */
   sinais?: SinalEstudo[]

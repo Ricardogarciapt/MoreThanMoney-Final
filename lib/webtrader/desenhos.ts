@@ -61,6 +61,42 @@ export interface EstiloDesenho {
   corTexto?: string
   tamTexto?: number
   negrito?: boolean
+  /** Mais definições à TradingView (16/12 tarde, estudo ferramenta a ferramenta num gráfico do TV):
+   *  texto em qualquer desenho e o seu alinhamento, itálico, fundo/borda do texto, pontas em seta,
+   *  ponto/linha do meio, estatísticas das linhas e entradas da posição longa/curta. */
+  rotulo?: string
+  alH?: 'esq' | 'centro' | 'dir'
+  alV?: 'cima' | 'meio' | 'baixo'
+  italico?: boolean
+  fundoTexto?: string
+  bordaTexto?: string
+  pIni?: 'normal' | 'seta'
+  pFim?: 'normal' | 'seta'
+  meio?: boolean
+  estat?: EstatLinha[]
+  estatSempre?: boolean
+  /** Posição longa/curta: tamanho da conta, risco (em % ou na moeda), cores e modo compacto. */
+  conta?: number
+  risco?: number
+  riscoModo?: 'pct' | 'usd'
+  corLucro?: string
+  corPerda?: string
+  compacto?: boolean
+}
+
+export type EstatLinha = 'preco' | 'pct' | 'barras' | 'data' | 'dist' | 'ang'
+/** Ferramentas de linha com estatísticas, pontas e ponto do meio (como «Trend line» no TV). */
+export const LINHAS_TV = new Set(['tendencia', 'raio', 'alargada', 'seta', 'infolinha', 'angulo'])
+
+/** Posição longa/curta: quantidade e valores a partir da conta e do risco (como no TradingView). */
+export function contasPosicao(d: { conta?: number; risco?: number; riscoModo?: 'pct' | 'usd' }, entrada: number, stop: number, alvo: number) {
+  const conta = d.conta && d.conta > 0 ? d.conta : 10000
+  const risco = d.risco && d.risco > 0 ? d.risco : 1
+  const emRisco = d.riscoModo === 'usd' ? risco : (conta * risco) / 100
+  const dist = Math.abs(entrada - stop)
+  const qtd = dist > 0 ? emRisco / dist : 0
+  const ganho = qtd * Math.abs(alvo - entrada)
+  return { conta, emRisco, qtd, ganho, rr: dist > 0 ? Math.abs(alvo - entrada) / dist : null }
 }
 
 export interface NivelDesenho { v: number; cor: string; on: boolean }

@@ -10,14 +10,15 @@
  */
 import { useState } from "react"
 import { RotateCcw, X } from "lucide-react"
-import { NIVEIS_OMISSAO, pontosDe, temNiveis, type Desenho, type NivelDesenho, type PontoDesenho } from "@/lib/webtrader/desenhos"
+import { LINHAS_TV, NIVEIS_OMISSAO, contasPosicao, pontosDe, temNiveis, type Desenho, type EstatLinha, type NivelDesenho, type PontoDesenho } from "@/lib/webtrader/desenhos"
 
 const CORES = ["#E9C46A", "#D2A63C", "#2962FF", "#089981", "#4CAF50", "#F23645", "#FF9800", "#9C27B0", "#00BCD4", "#E91E63", "#FFFFFF", "#787B86", "#131722"]
 const TFS = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"]
 const COM_FUNDO = new Set(["retangulo", "ganncaixa", "fibo", "fiboext", "circulo", "elipse", "triangulo", "caixa"])
-const COM_PROLONGAR = new Set(["tendencia", "raio", "alargada", "fibo", "fiboext"])
+const COM_PROLONGAR = new Set(["tendencia", "raio", "alargada", "seta", "infolinha", "angulo", "fibo", "fiboext", "retangulo"])
+const ESTATS: Array<[EstatLinha, string]> = [["preco", "Intervalo de preço"], ["pct", "Variação em %"], ["barras", "Intervalo de velas"], ["data", "Intervalo de tempo"], ["dist", "Distância"], ["ang", "Ângulo"]]
 
-type Sep = "estilo" | "niveis" | "texto" | "coord" | "vis"
+type Sep = "entradas" | "estilo" | "niveis" | "texto" | "coord" | "vis"
 
 export default function DefinicoesDesenho({ d, nome, coordenadas = true, onMudar, onFechar }: {
   d: Desenho
@@ -28,15 +29,18 @@ export default function DefinicoesDesenho({ d, nome, coordenadas = true, onMudar
   onFechar: () => void
 }) {
   const niveisPossiveis = temNiveis(d.tipo)
-  const temTexto = "texto" in d && d.tipo !== "icone" && d.tipo !== "sticker"
+  const temTexto = d.tipo !== "icone" && d.tipo !== "sticker"
+  const textoProprio = "texto" in d
+  const posicao = d.tipo === "longa" || d.tipo === "curta"
   const seps: Array<[Sep, string]> = [
+    ...(posicao ? [["entradas", "Entradas"] as [Sep, string]] : []),
     ["estilo", "Estilo"],
     ...(niveisPossiveis ? [["niveis", "Níveis"] as [Sep, string]] : []),
     ...(temTexto ? [["texto", "Texto"] as [Sep, string]] : []),
     ["coord", "Coordenadas"],
     ["vis", "Visibilidade"],
   ]
-  const [sep, setSep] = useState<Sep>("estilo")
+  const [sep, setSep] = useState<Sep>(posicao ? "entradas" : "estilo")
   const est = d.est ?? (d.tr ? "tracejado" : "solido")
   const caixa = "rounded border border-[var(--mc-borda,rgba(255,255,255,0.12))] bg-[var(--mc-fundo,#131722)] px-2 py-1 text-[12.5px] text-[var(--mc-forte,#e4e4e7)] outline-none focus:border-[#D2A63C]"
   const linhaCls = "flex items-center justify-between gap-3 py-1.5"
@@ -113,7 +117,58 @@ export default function DefinicoesDesenho({ d, nome, coordenadas = true, onMudar
               </div>
             </>)}
             {(d.tipo === "fibo" || d.tipo === "fiboext") && <Caixa on={!!d.inv} onTroca={(v) => onMudar({ inv: v })} texto="Inverter" />}
+            {LINHAS_TV.has(d.tipo) && (<>
+              <div className={linhaCls}><span className={rot}>Pontas da linha</span>
+                <span className="flex gap-1">
+                  <select aria-label="Início da linha" className={caixa} value={d.pIni ?? "normal"} onChange={(e) => onMudar({ pIni: e.target.value as Desenho["pIni"] })}><option value="normal">Início normal</option><option value="seta">Início em seta</option></select>
+                  <select aria-label="Fim da linha" className={caixa} value={d.pFim ?? (d.tipo === "seta" ? "seta" : "normal")} onChange={(e) => onMudar({ pFim: e.target.value as Desenho["pFim"] })}><option value="normal">Fim normal</option><option value="seta">Fim em seta</option></select>
+                </span>
+              </div>
+              <Caixa on={!!d.meio} onTroca={(v) => onMudar({ meio: v })} texto="Mostrar o ponto do meio" />
+              <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--mc-fraco,#a1a1aa)]">Estatísticas</p>
+              {ESTATS.map(([k, n]) => {
+                const atuais = d.estat ?? (d.tipo === "infolinha" ? ["preco", "pct", "barras", "data", "ang"] as EstatLinha[] : [])
+                return <Caixa key={k} on={atuais.includes(k)} onTroca={(v) => onMudar({ estat: v ? [...atuais, k] : atuais.filter((x) => x !== k) })} texto={n} />
+              })}
+              <Caixa on={!!d.estatSempre} onTroca={(v) => onMudar({ estatSempre: v })} texto="Mostrar sempre (não só ao selecionar)" />
+            </>)}
+            {d.tipo === "retangulo" && <Caixa on={!!d.meio} onTroca={(v) => onMudar({ meio: v })} texto="Linha do meio" />}
+            {posicao && (<>
+              <div className={linhaCls}><span className={rot}>Cor do lucro</span><Cor valor={d.corLucro} onCor={(c) => onMudar({ corLucro: c })} /></div>
+              <div className={linhaCls}><span className={rot}>Cor da perda</span><Cor valor={d.corPerda} onCor={(c) => onMudar({ corPerda: c })} /></div>
+              <div className={linhaCls}><span className={rot}>Opacidade</span>
+                <input type="range" min={0.05} max={0.6} step={0.01} value={d.opac ?? 0.22} onChange={(e) => onMudar({ opac: Number(e.target.value) })} className="w-32 accent-[#D2A63C]" /></div>
+              <Caixa on={!!d.compacto} onTroca={(v) => onMudar({ compacto: v })} texto="Modo compacto" />
+            </>)}
           </>)}
+
+          {sep === "entradas" && posicao && "c" in d && (() => {
+            const k = contasPosicao(d, d.a.p, d.b.p, d.c.p)
+            const num = (v: number) => v.toLocaleString("pt-PT", { maximumFractionDigits: 4 })
+            return (<>
+              <div className={linhaCls}><span className={rot}>Tamanho da conta</span>
+                <input inputMode="decimal" className={`${caixa} w-28 text-right font-mono`} translate="no" defaultValue={String(d.conta ?? 10000)}
+                  onBlur={(e) => { const v = Number(e.target.value.replace(",", ".")); if (Number.isFinite(v) && v > 0) onMudar({ conta: v }) }} /></div>
+              <div className={linhaCls}><span className={rot}>Risco</span>
+                <span className="flex gap-1">
+                  <input inputMode="decimal" className={`${caixa} w-20 text-right font-mono`} translate="no" defaultValue={String(d.risco ?? 1)}
+                    onBlur={(e) => { const v = Number(e.target.value.replace(",", ".")); if (Number.isFinite(v) && v > 0) onMudar({ risco: v }) }} />
+                  <select className={caixa} value={d.riscoModo ?? "pct"} onChange={(e) => onMudar({ riscoModo: e.target.value as Desenho["riscoModo"] })}><option value="pct">%</option><option value="usd">USD</option></select>
+                </span></div>
+              <div className={linhaCls}><span className={rot}>Preço de entrada</span>
+                <input inputMode="decimal" className={`${caixa} w-28 text-right font-mono`} translate="no" defaultValue={String(d.a.p)} onBlur={(e) => { const v = Number(e.target.value.replace(",", ".")); if (Number.isFinite(v) && v > 0) mudarPonto(0, { p: v }) }} /></div>
+              <div className={linhaCls}><span className={rot}>Nível de lucro (alvo)</span>
+                <input inputMode="decimal" className={`${caixa} w-28 text-right font-mono`} translate="no" defaultValue={String(d.c.p)} onBlur={(e) => { const v = Number(e.target.value.replace(",", ".")); if (Number.isFinite(v) && v > 0) mudarPonto(2, { p: v }) }} /></div>
+              <div className={linhaCls}><span className={rot}>Nível de stop</span>
+                <input inputMode="decimal" className={`${caixa} w-28 text-right font-mono`} translate="no" defaultValue={String(d.b.p)} onBlur={(e) => { const v = Number(e.target.value.replace(",", ".")); if (Number.isFinite(v) && v > 0) mudarPonto(1, { p: v }) }} /></div>
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-[var(--mc-borda,rgba(255,255,255,0.12))] pt-2 text-[12px]" translate="no">
+                <dt className="text-[var(--mc-fraco,#a1a1aa)]">Em risco</dt><dd className="text-right font-mono">{num(k.emRisco)}</dd>
+                <dt className="text-[var(--mc-fraco,#a1a1aa)]">Quantidade</dt><dd className="text-right font-mono">{num(k.qtd)}</dd>
+                <dt className="text-[var(--mc-fraco,#a1a1aa)]">Ganho no alvo</dt><dd className="text-right font-mono text-[#089981]">+{num(k.ganho)}</dd>
+                <dt className="text-[var(--mc-fraco,#a1a1aa)]">Risco:retorno</dt><dd className="text-right font-mono">{k.rr == null ? "—" : k.rr.toFixed(2)}</dd>
+              </dl>
+            </>)
+          })()}
 
           {sep === "niveis" && (<>
             <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1">
@@ -136,9 +191,10 @@ export default function DefinicoesDesenho({ d, nome, coordenadas = true, onMudar
             </div>
           </>)}
 
-          {sep === "texto" && "texto" in d && (<>
+          {sep === "texto" && (<>
             <label className="grid gap-1 py-1.5"><span className={rot}>Texto</span>
-              <textarea className={`${caixa} min-h-[70px]`} defaultValue={String(d.texto ?? "")} onBlur={(e) => { const t = e.target.value.trim(); if (t) onMudar({ texto: t.slice(0, 240) } as Partial<Desenho>) }} />
+              <textarea className={`${caixa} min-h-[70px]`} defaultValue={String(textoProprio ? (d as { texto?: string }).texto ?? "" : d.rotulo ?? "")}
+                onBlur={(e) => { const t = e.target.value.trim().slice(0, 240); if (textoProprio) { if (t) onMudar({ texto: t } as Partial<Desenho>) } else onMudar({ rotulo: t || undefined }) }} />
             </label>
             <div className={linhaCls}><span className={rot}>Cor do texto</span><Cor valor={d.corTexto} onCor={(c) => onMudar({ corTexto: c })} /></div>
             <div className={linhaCls}><span className={rot}>Tamanho</span>
@@ -147,6 +203,19 @@ export default function DefinicoesDesenho({ d, nome, coordenadas = true, onMudar
               </select>
             </div>
             <Caixa on={d.negrito !== false} onTroca={(v) => onMudar({ negrito: v })} texto="Negrito" />
+            <Caixa on={!!d.italico} onTroca={(v) => onMudar({ italico: v })} texto="Itálico" />
+            {!textoProprio && (
+              <div className={linhaCls}><span className={rot}>Alinhamento</span>
+                <span className="flex gap-1">
+                  <select aria-label="Alinhamento vertical" className={caixa} value={d.alV ?? (LINHAS_TV.has(d.tipo) ? "cima" : "meio")} onChange={(e) => onMudar({ alV: e.target.value as Desenho["alV"] })}><option value="cima">Em cima</option><option value="meio">Ao meio</option><option value="baixo">Em baixo</option></select>
+                  <select aria-label="Alinhamento horizontal" className={caixa} value={d.alH ?? "centro"} onChange={(e) => onMudar({ alH: e.target.value as Desenho["alH"] })}><option value="esq">À esquerda</option><option value="centro">Ao centro</option><option value="dir">À direita</option></select>
+                </span>
+              </div>
+            )}
+            <div className={linhaCls}><span className={rot}>Fundo do texto</span>
+              <span className="flex items-center gap-2"><Cor valor={d.fundoTexto} onCor={(c) => onMudar({ fundoTexto: c })} />{d.fundoTexto && <button type="button" className="text-[11px] text-[var(--mc-fraco,#a1a1aa)] underline" onClick={() => onMudar({ fundoTexto: undefined })}>tirar</button>}</span></div>
+            <div className={linhaCls}><span className={rot}>Borda do texto</span>
+              <span className="flex items-center gap-2"><Cor valor={d.bordaTexto} onCor={(c) => onMudar({ bordaTexto: c })} />{d.bordaTexto && <button type="button" className="text-[11px] text-[var(--mc-fraco,#a1a1aa)] underline" onClick={() => onMudar({ bordaTexto: undefined })}>tirar</button>}</span></div>
           </>)}
 
           {sep === "coord" && (
@@ -188,7 +257,7 @@ export default function DefinicoesDesenho({ d, nome, coordenadas = true, onMudar
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-[var(--mc-borda,rgba(255,255,255,0.12))] px-4 py-2.5 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={() => onMudar({ est: undefined, tr: undefined, w: undefined, cor: undefined, fundo: undefined, opac: undefined, ext: undefined, niveis: undefined, inv: undefined, semPrecos: undefined, semRotulos: undefined, corTexto: undefined, tamTexto: undefined, negrito: undefined })}
+          <button type="button" onClick={() => onMudar({ est: undefined, tr: undefined, w: undefined, cor: undefined, fundo: undefined, opac: undefined, ext: undefined, niveis: undefined, inv: undefined, semPrecos: undefined, semRotulos: undefined, corTexto: undefined, tamTexto: undefined, negrito: undefined, italico: undefined, alH: undefined, alV: undefined, fundoTexto: undefined, bordaTexto: undefined, pIni: undefined, pFim: undefined, meio: undefined, estat: undefined, estatSempre: undefined, corLucro: undefined, corPerda: undefined, compacto: undefined })}
             className="flex items-center gap-1 rounded px-2 py-1.5 text-[12.5px] text-[var(--mc-fraco,#a1a1aa)] hover:text-[var(--mc-forte,#fff)]"><RotateCcw className="h-3.5 w-3.5" />Repor</button>
           <button type="button" onClick={onFechar} className="rounded-md bg-[#D2A63C] px-4 py-1.5 text-[13px] font-semibold text-black">Ok</button>
         </div>

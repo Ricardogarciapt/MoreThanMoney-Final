@@ -24,7 +24,7 @@ import { ordemParaCorretora } from "@/lib/webtrader/pedido-real"
 import { canonicoDe } from "@/lib/webtrader/corretoras/regras"
 import type { Prefill } from "@/components/funded/funded-ticket"
 import { COR_PLATAFORMA, ErroWT, NOME_PLATAFORMA, pedirWT } from "./api-corretoras"
-import type { EstadoGestaoCorretora } from "@/components/funded/gestao-auto"
+import { GestaoAutoCorretora, type EstadoGestaoCorretora } from "@/components/funded/gestao-auto"
 import { CartoesOrdens, CartoesPosicoes } from "./cartoes-reais"
 const LayoutPro = dynamic(() => import("@/components/funded/layout-pro"), { ssr: false })
 const LayoutCharts = dynamic(() => import("@/components/funded/layout-charts"), { ssr: false })
@@ -458,6 +458,16 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
       ))}
     />,
     ferramentaGrafico: true,
+    // Menu da linha da posição no gráfico: as mesmas fichas de gestão dos cartões (servidor executa).
+    gestaoGrafico: podeNegociar ? (id) => {
+      const p = posicoes.find((q) => q.id === id)
+      if (!p) return null
+      const v = mapa[p.symbol]
+      const precoFecho = v ? (p.direcao === "buy" ? v.bid : v.ask) : null
+      const dg = fichas[p.symbol]?.digits ?? digitos
+      return <GestaoAutoCorretora pos={p} digits={dg} preco={precoFecho} estado={gestaoAuto.find((g) => g.position_id === p.id) ?? null}
+        onGuardar={(descricao, pedido, confirmar) => accao(descricao, "gestao-auto", { positionId: p.id, digits: dg, gestao: pedido }, confirmar)} />
+    } : undefined,
   }
 
   return (

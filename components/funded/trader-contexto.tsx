@@ -112,6 +112,8 @@ export interface TraderBase {
   ticket: ReactNode
   /** A ferramenta Long/Short do gráfico só existe onde o rascunho envia mesmo a ordem. */
   ferramentaGrafico: boolean
+  /** As fichas de gestão (Auto BE, Auto TS, TS já) de uma posição, para o menu da linha no gráfico. */
+  gestaoGrafico?: (posId: string) => ReactNode
 }
 
 /** O trader de uma conta MTM Funded: o contrato comum MAIS o estado do motor simulado. */
@@ -217,6 +219,7 @@ export function GraficoConta({ t, ficha, chaveTf, preencher, alturaClasse }: { t
       onModificarPosicao={(id, sl, tp) => t.executar("modificar", { positionId: id, sl, tp })}
       onModificarPendente={(id, preco, sl, tp) => t.executar("modificar_pendente", { orderId: id, preco, sl, tp })}
       onFecharPosicao={(id) => t.executar("fechar", { positionId: id })}
+      gestaoPosicao={t.gestaoGrafico} onFecharParcial={(id, volume) => t.executar("fechar", { positionId: id, volume })}
       onCancelarPendente={(id) => t.executar("cancelar", { orderId: id })}
       onMudarSimbolo={(s) => { if (onSimboloPedido) onSimboloPedido(s); else void t.selecionarPorNome(s) }}
     />

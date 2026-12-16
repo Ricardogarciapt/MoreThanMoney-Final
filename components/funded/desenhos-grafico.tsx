@@ -11,11 +11,12 @@ import {
 } from "lucide-react"
 import {
   ANCORADOS, CLIQUES, COM_TEXTO, clonarDesenho, comPontos, criarDesenho, distSegmento, guardarDesenhos, lerDesenhos, moverDesenho,
-  niveisDe, pontosDe, precoNaLinha, riscoRetorno, simplificarTraco, tracoDe,
+  niveisDe, pontosDe, precoNaLinha, riscoRetorno, simplificarTraco, tracoDe, contasPosicao, LINHAS_TV,
   type Desenho, type FerramentaDesenho, type PontoDesenho,
 } from "@/lib/webtrader/desenhos"
 import { desenharExtra } from "./desenhos-extra"
 import DefinicoesDesenho from "./definicoes-desenho"
+import { ICONES_DESENHO } from "./icones-desenho"
 import { emitir, EVENTO_ARVORE, EVENTO_ORDEM_EM, EVENTO_ALERTAS_MUDARAM, EVENTO_LINHA_H, type PedidoOrdem, type PedidoLinhaH } from "@/lib/mtmcharts/eventos"
 
 /**
@@ -159,6 +160,85 @@ class PrimitivaDesenhos {
               }
               ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke()
             }
+            const fonteDe = (d: Desenho, base = 12) => `${d.italico ? "italic " : ""}${d.negrito === false ? "400" : "600"} ${d.tamTexto ?? base}px ui-sans-serif, system-ui`
+            const ponta = (ax: number, ay: number, bx: number, by: number) => {
+              const ang = Math.atan2(by - ay, bx - ax), k = 9 + (ctx.lineWidth || 1.5)
+              ctx.save(); ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(bx, by)
+              ctx.lineTo(bx - k * Math.cos(ang - 0.45), by - k * Math.sin(ang - 0.45))
+              ctx.lineTo(bx - k * Math.cos(ang + 0.45), by - k * Math.sin(ang + 0.45))
+              ctx.closePath(); ctx.fill(); ctx.restore()
+            }
+            // Texto num desenho qualquer (TV: separador «Texto» de linhas, retângulos e formas), com
+            // alinhamento horizontal/vertical, fundo e borda.
+            const textoEm = (d: Desenho, txt: string, x1: number, y1: number, x2: number, y2: number, linhaInclinada: boolean) => {
+              if (!txt) return
+              ctx.save(); ctx.setLineDash([])
+              ctx.font = fonteDe(d)
+              const aH = d.alH ?? "centro", aV = d.alV ?? (linhaInclinada ? "cima" : "meio")
+              const l = Math.min(x1, x2), r = Math.max(x1, x2), t = Math.min(y1, y2), b = Math.max(y1, y2)
+              let px = aH === "esq" ? l + 4 : aH === "dir" ? r - 4 : (l + r) / 2
+              let py = aV === "cima" ? t - 6 : aV === "baixo" ? b + 6 : (t + b) / 2
+              if (linhaInclinada) {
+                const f = aH === "esq" ? 0.08 : aH === "dir" ? 0.92 : 0.5
+                px = x1 + (x2 - x1) * f; py = y1 + (y2 - y1) * f + (aV === "cima" ? -6 : aV === "baixo" ? 6 : 0)
+              } else if (!linhaInclinada && aV !== "meio") { py = aV === "cima" ? t + 4 : b - 4 }
+              ctx.textAlign = aH === "esq" ? "left" : aH === "dir" ? "right" : "center"
+              ctx.textBaseline = linhaInclinada ? (aV === "cima" ? "bottom" : aV === "baixo" ? "top" : "middle") : aV === "cima" ? "top" : aV === "baixo" ? "bottom" : "middle"
+              const linhas = txt.split("\n"), lh = (d.tamTexto ?? 12) + 3
+              const larg = Math.max(...linhas.map((q) => ctx.measureText(q).width))
+              const alt = linhas.length * lh
+              const bx = ctx.textAlign === "left" ? px : ctx.textAlign === "right" ? px - larg : px - larg / 2
+              const by0 = ctx.textBaseline === "top" ? py : ctx.textBaseline === "bottom" ? py - alt : py - alt / 2
+              if (d.fundoTexto || d.bordaTexto) {
+                if (d.fundoTexto) { ctx.fillStyle = d.fundoTexto; ctx.fillRect(bx - 5, by0 - 3, larg + 10, alt + 6) }
+                if (d.bordaTexto) { ctx.strokeStyle = d.bordaTexto; ctx.lineWidth = 1; ctx.strokeRect(bx - 5, by0 - 3, larg + 10, alt + 6) }
+              }
+              ctx.fillStyle = d.corTexto ?? d.cor ?? COR
+              ctx.textBaseline = "top"
+              linhas.forEach((q, i) => ctx.fillText(q, px, by0 + i * lh))
+              ctx.restore()
+            }
+            // Estatísticas das linhas (TV «Stats»): intervalo de preço, %, velas, tempo, distância e ângulo.
+            const estatisticas = (d: Desenho, a: { t: number; p: number }, b: { t: number; p: number }, x1: number, y1: number, x2: number, y2: number) => {
+              const quais = d.estat ?? (d.tipo === "infolinha" ? ["preco", "pct", "barras", "data", "ang"] as const : [])
+              if (!quais.length || (!d.estatSempre && this.selecionado !== d.id && d.tipo !== "infolinha")) return
+              const partes: string[] = []
+              const dif = b.p - a.p
+              if (quais.includes("preco")) partes.push(`${dif >= 0 ? "+" : ""}${fmt(dif)}`)
+              if (quais.includes("pct") && a.p) partes.push(`${dif >= 0 ? "+" : ""}${((dif / a.p) * 100).toFixed(2)}%`)
+              const velas = this.velasEntre?.(a.t, b.t) ?? null
+              if (quais.includes("barras") && velas != null) partes.push(`${velas} velas`)
+              if (quais.includes("data")) { const s2 = Math.abs(b.t - a.t); const dd = Math.floor(s2 / 86400), hh = Math.floor((s2 % 86400) / 3600), mm = Math.floor((s2 % 3600) / 60); partes.push(dd ? `${dd}d ${hh}h` : hh ? `${hh}h ${mm}m` : `${mm}m`) }
+              if (quais.includes("dist")) partes.push(`${Math.round(Math.hypot(x2 - x1, y2 - y1))} px`)
+              if (quais.includes("ang")) partes.push(`${(Math.atan2(y1 - y2, x2 - x1) * 180 / Math.PI).toFixed(1)}°`)
+              if (!partes.length || d.tipo === "infolinha") { if (d.tipo !== "infolinha" || !d.estat) return }
+              ctx.save(); ctx.setLineDash([]); ctx.font = "11px ui-sans-serif, system-ui"
+              const txt = partes.join("  ·  ")
+              etiqueta(txt, Math.min(Math.max(4, x2 + 8), W - ctx.measureText(txt).width - 12), y2 + (y2 >= y1 ? 20 : -6), "rgba(19,23,34,0.9)")
+              ctx.restore()
+            }
+            const decorar = (d: Desenho) => {
+              const ps = pontosDe(d)
+              if (LINHAS_TV.has(d.tipo) && ps.length >= 2) {
+                const [a, b] = ps, x1 = x(a.t), x2 = x(b.t), y1 = y(a.p), y2 = y(b.p)
+                if (x1 == null || x2 == null || y1 == null || y2 == null) return
+                ctx.fillStyle = d.cor ?? COR
+                if (d.pIni === "seta") ponta(x2, y2, x1, y1)
+                if (d.pFim === "seta" && d.tipo !== "seta") ponta(x1, y1, x2, y2)
+                if (d.meio) { ctx.beginPath(); ctx.arc((x1 + x2) / 2, (y1 + y2) / 2, 3.5, 0, Math.PI * 2); ctx.fill() }
+                if (d.rotulo) textoEm(d, d.rotulo, x1, y1, x2, y2, true)
+                estatisticas(d, a, b, x1, y1, x2, y2)
+                return
+              }
+              if (d.tipo === "texto") return
+              if (!d.rotulo && !(d.meio && d.tipo === "retangulo")) return
+              const xs = ps.map((q) => x(q.t)).filter((v): v is number => v != null)
+              const ys = ps.map((q) => y(q.p)).filter((v): v is number => v != null)
+              if (!xs.length || !ys.length) return
+              const l = Math.min(...xs), r = Math.max(...xs, l + 1), t = Math.min(...ys), b = Math.max(...ys)
+              if (d.meio && d.tipo === "retangulo") { ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = d.cor ?? COR; ctx.beginPath(); ctx.moveTo(l, (t + b) / 2); ctx.lineTo(d.ext === "dir" || d.ext === "ambos" ? W : r, (t + b) / 2); ctx.stroke(); ctx.restore() }
+              if (d.rotulo) textoEm(d, d.rotulo, l, t, r, b, false)
+            }
             for (const d of todos) {
               const cor = d.cor ?? COR
               ctx.lineWidth = d.w ?? 1.5
@@ -177,7 +257,7 @@ class PrimitivaDesenhos {
                   this.geo.set(d.id, g)
                 }
               }
-              if ("pts" in d) { desenharExtra(d, { ...ajudas, cor }); ctx.lineWidth = d.w ?? 1.5; continue }
+              if ("pts" in d) { desenharExtra(d, { ...ajudas, cor }); ctx.lineWidth = d.w ?? 1.5; decorar(d); continue }
               if (d.tipo === "horizontal") {
                 const yy = y(d.p); if (yy == null) continue
                 ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke()
@@ -188,7 +268,7 @@ class PrimitivaDesenhos {
                 const x1 = x(d.a.t), x2 = x(d.b.t), y1 = y(d.a.p), y2 = y(d.b.p)
                 if (x1 == null || x2 == null || y1 == null || y2 == null) continue
                 linha(x1, y1, x2, y2, d.ext ?? (d.tipo === "raio" ? "dir" : d.tipo === "alargada" ? "ambos" : "nao"))
-                if (d.tipo === "seta") {
+                if (d.tipo === "seta" && d.pFim !== "normal") {
                   const ang = Math.atan2(y2 - y1, x2 - x1), k = 10
                   ctx.beginPath(); ctx.moveTo(x2, y2)
                   ctx.lineTo(x2 - k * Math.cos(ang - 0.45), y2 - k * Math.sin(ang - 0.45))
@@ -198,11 +278,13 @@ class PrimitivaDesenhos {
               } else if (d.tipo === "retangulo") {
                 const x1 = x(d.a.t), x2 = x(d.b.t), y1 = y(d.a.p), y2 = y(d.b.p)
                 if (x1 == null || x2 == null || y1 == null || y2 == null) continue
+                const rl = d.ext === "esq" || d.ext === "ambos" ? 0 : Math.min(x1, x2)
+                const rr2 = d.ext === "dir" || d.ext === "ambos" ? W : Math.max(x1, x2)
                 ctx.globalAlpha = d.opac ?? 0.12
                 if (d.fundo) ctx.fillStyle = d.fundo
-                ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1))
+                ctx.fillRect(rl, Math.min(y1, y2), rr2 - rl, Math.abs(y2 - y1))
                 ctx.globalAlpha = 1
-                ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1))
+                ctx.strokeRect(rl, Math.min(y1, y2), rr2 - rl, Math.abs(y2 - y1))
               } else if (d.tipo === "canal") {
                 const x1 = x(d.a.t), x2 = x(d.b.t), y1 = y(d.a.p), y2 = y(d.b.p)
                 const desvio = d.c.p - precoNaLinha(d.a, d.b, d.c.t)
@@ -254,26 +336,43 @@ class PrimitivaDesenhos {
                 const txt = `${dif >= 0 ? "+" : ""}${fmt(dif)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)${velas != null ? ` · ${velas} velas` : ""}`
                 etiqueta(txt, Math.min(x1, x2), sobe ? Math.min(y1, y2) - 4 : Math.max(y1, y2) + 18, sobe ? "#2962FF" : "#F23645")
               } else if (d.tipo === "longa" || d.tipo === "curta") {
+                // Posição longa/curta à TradingView: conta, risco (% ou valor), quantidade, P&L no alvo e
+                // no stop, R:R, cores de lucro/perda e modo compacto (definições → «Entradas»).
                 const x1 = x(d.a.t), x2r = x(d.c.t), ye = y(d.a.p), ys = y(d.b.p), ya = y(d.c.p)
                 if (x1 == null || ye == null || ys == null || ya == null) continue
                 const x2 = x2r != null && Math.abs(x2r - x1) > 20 ? x2r : x1 + 120
                 const l = Math.min(x1, x2), w = Math.abs(x2 - x1)
-                ctx.fillStyle = "rgba(8,153,129,0.22)"; ctx.fillRect(l, Math.min(ye, ya), w, Math.abs(ya - ye))
-                ctx.fillStyle = "rgba(242,54,69,0.22)"; ctx.fillRect(l, Math.min(ye, ys), w, Math.abs(ys - ye))
+                const op = d.opac ?? 0.22
+                ctx.globalAlpha = op
+                ctx.fillStyle = d.corLucro ?? "#089981"; ctx.fillRect(l, Math.min(ye, ya), w, Math.abs(ya - ye))
+                ctx.fillStyle = d.corPerda ?? "#F23645"; ctx.fillRect(l, Math.min(ye, ys), w, Math.abs(ys - ye))
+                ctx.globalAlpha = 1
                 ctx.strokeStyle = "#787B86"; ctx.beginPath(); ctx.moveTo(l, ye); ctx.lineTo(l + w, ye); ctx.stroke()
-                const rr = riscoRetorno(d.a.p, d.b.p, d.c.p)
-                etiqueta(`Alvo ${fmt(d.c.p)} (${fmt(Math.abs(d.c.p - d.a.p))})`, l, d.tipo === "longa" ? Math.min(ya, ye) - 4 : Math.max(ya, ye) + 18, "#089981")
-                etiqueta(`Stop ${fmt(d.b.p)} (${fmt(Math.abs(d.b.p - d.a.p))})`, l, d.tipo === "longa" ? Math.max(ys, ye) + 18 : Math.min(ys, ye) - 4, "#F23645")
-                const rotulo = `${d.tipo === "longa" ? "Longa" : "Curta"} · R:R ${rr == null ? "—" : rr.toFixed(2)}`
+                const k = contasPosicao(d, d.a.p, d.b.p, d.c.p)
+                const pct = (v: number) => (d.a.p ? `${((Math.abs(v - d.a.p) / d.a.p) * 100).toFixed(2)}%` : "")
+                const din = (v: number) => v.toLocaleString("pt-PT", { maximumFractionDigits: 2 })
+                const txtAlvo = d.compacto ? `${fmt(d.c.p)}` : `Alvo ${fmt(d.c.p)} (${fmt(Math.abs(d.c.p - d.a.p))} · ${pct(d.c.p)}) · +${din(k.ganho)}`
+                const txtStop = d.compacto ? `${fmt(d.b.p)}` : `Stop ${fmt(d.b.p)} (${fmt(Math.abs(d.b.p - d.a.p))} · ${pct(d.b.p)}) · −${din(k.emRisco)}`
+                etiqueta(txtAlvo, l, d.tipo === "longa" ? Math.min(ya, ye) - 4 : Math.max(ya, ye) + 18, d.corLucro ?? "#089981")
+                etiqueta(txtStop, l, d.tipo === "longa" ? Math.max(ys, ye) + 18 : Math.min(ys, ye) - 4, d.corPerda ?? "#F23645")
+                const rotulo = d.compacto
+                  ? `R:R ${k.rr == null ? "—" : k.rr.toFixed(2)}`
+                  : `${d.tipo === "longa" ? "Longa" : "Curta"} · Qtd ${k.qtd >= 100 ? Math.round(k.qtd) : k.qtd.toFixed(k.qtd >= 1 ? 2 : 4)} · R:R ${k.rr == null ? "—" : k.rr.toFixed(2)}`
                 const lr = ctx.measureText(rotulo).width + 12
                 // À direita do caixote; se não couber antes da escala de preços, por dentro, à esquerda.
                 etiqueta(rotulo, l + w + lr < W ? l + w + 4 : l + 4, ye + 5, "#434651")
               } else if (d.tipo === "texto") {
                 const xx = x(d.a.t), yy = y(d.a.p)
                 if (xx == null || yy == null) continue
-                ctx.font = `${d.negrito === false ? "400" : "600"} ${d.tamTexto ?? 12}px ui-sans-serif, system-ui`
-                if (d.corTexto) ctx.fillStyle = d.corTexto
-                ctx.fillText(d.texto, xx, yy)
+                ctx.font = fonteDe(d)
+                const linhasT = d.texto.split("\n"), lhT = (d.tamTexto ?? 12) + 3
+                if (d.fundoTexto || d.bordaTexto) {
+                  const lg = Math.max(...linhasT.map((q) => ctx.measureText(q).width))
+                  if (d.fundoTexto) { ctx.fillStyle = d.fundoTexto; ctx.fillRect(xx - 5, yy - lhT - 1, lg + 10, linhasT.length * lhT + 6) }
+                  if (d.bordaTexto) { ctx.strokeStyle = d.bordaTexto; ctx.lineWidth = 1; ctx.setLineDash([]); ctx.strokeRect(xx - 5, yy - lhT - 1, lg + 10, linhasT.length * lhT + 6) }
+                }
+                ctx.fillStyle = d.corTexto ?? cor
+                linhasT.forEach((q, i) => ctx.fillText(q, xx, yy + i * lhT))
                 ctx.font = "11px ui-sans-serif, system-ui"
               }
             }
@@ -1145,14 +1244,14 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
         {/* 2–7. Grupos de ferramentas */}
         {GRUPOS.map((g, gi) => {
           const f = g.itens[ultimo[gi]]
-          const Ic = INFO[f][1]
+          const Ic = ICONES_DESENHO[f] ?? INFO[f][1]
           const noGrupo = !especial && ferramenta != null && g.itens.includes(ferramenta)
           return (
             <div key={g.nome} className="relative flex">
               <button type="button" title={`${INFO[f][0]}`} aria-label={INFO[f][0]} aria-pressed={ferramenta === f && !especial}
                 onClick={() => (ferramenta === f && !especial ? setFerramenta(null) : escolher(gi, ultimo[gi]))}
                 className={`${botao} ${noGrupo ? ativo : ""}`}>
-                <Ic className={`h-4 w-4 ${f === "longa" ? "text-[#089981]" : f === "curta" ? "text-[#F23645]" : ""}`} />
+                <Ic className={`h-5 w-5 ${f === "longa" ? "text-[#089981]" : f === "curta" ? "text-[#F23645]" : ""}`} />
               </button>
               <button type="button" title={g.nome} aria-label={`Mais: ${g.nome}`} aria-expanded={aberto === gi}
                 onClick={() => setAberto(aberto === gi ? null : gi)}
@@ -1207,7 +1306,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
       {typeof aberto === "number" && (
         <div role="menu" aria-label={GRUPOS[aberto].nome} data-desenhos className={menuCls}>
           {GRUPOS[aberto].itens.map((f, k) => {
-            const [nome, Ic] = INFO[f]
+            const nome = INFO[f][0], Ic = ICONES_DESENHO[f] ?? INFO[f][1]
             const secao = GRUPOS[aberto].secoes?.find(([, i]) => i === k)?.[0]
             return (
               <div key={f}>
@@ -1267,7 +1366,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
             <GripVertical className="h-3.5 w-3.5" />
           </span>
           {favoritas.map((f) => {
-            const [nome, Ic] = INFO[f]
+            const nome = INFO[f][0], Ic = ICONES_DESENHO[f] ?? INFO[f][1]
             return (
               <button key={f} type="button" title={nome} aria-label={nome} aria-pressed={ferramenta === f && !especial} onClick={() => escolherFerramenta(f)}
                 className={`${botao} ${ferramenta === f && !especial ? ativo : ""}`}>
