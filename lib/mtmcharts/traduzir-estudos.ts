@@ -68,3 +68,99 @@ export function useTradutorGrafico(lingua: string | null | undefined) {
     return () => { vivo = false; definirTradutorTexto(null) }
   }, [l])
 }
+
+/**
+ * Tradução da INTERFACE do MTM Charts com o dicionário próprio (16/12, Ricardo: «com os dicionários
+ * já não é preciso» o Google Translate). Em vez de substituir nós (o que parte o React, como faz o
+ * tradutor do Google), troca só o texto de cada nó de texto e os atributos title / placeholder /
+ * aria-label, e guarda o original para voltar a traduzir quando se muda de língua. O que estiver
+ * marcado translate="no" (preços, símbolos, nomes já traduzidos) fica como está.
+ */
+const ATRIBUTOS = ["title", "placeholder", "aria-label"] as const
+type Reg = { orig: string; feito: string }
+
+export function useTradutorInterface(lingua: string | null | undefined) {
+  const l = normalizarLingua(lingua)
+  useEffect(() => {
+    if (typeof document === "undefined") return
+    let vivo = true
+    let obs: MutationObserver | null = null
+    const textos = new WeakMap<Text, Reg>()
+    const atrs = new WeakMap<Element, Partial<Record<string, Reg>>>()
+    const vistos = new Set<WeakRef<Text>>()
+    carregar(l).then((dic) => {
+      if (!vivo) return
+      const tr = (s: string) => (l === "pt" ? s : traduzirCom(dic, s))
+      const bloqueado = (el: Element | null) => {
+        for (let e = el; e && e !== document.body; e = e.parentElement) {
+          const t = e.getAttribute("translate")
+          if (t === "no" || e.classList.contains("notranslate")) return true
+          if (t === "yes") return false
+          const tag = e.tagName
+          if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "CODE" || tag === "PRE" || (e as HTMLElement).isContentEditable) return true
+        }
+        return false
+      }
+      const fazerTexto = (n: Text) => {
+        const v = n.nodeValue ?? ""
+        if (!/[A-Za-zÀ-ú]{2}/.test(v)) return
+        const r = textos.get(n)
+        if (r && v === r.feito) return
+        if (bloqueado(n.parentElement)) return
+        const t = tr(v)
+        textos.set(n, { orig: v, feito: t })
+        if (!r) vistos.add(new WeakRef(n))
+        if (t !== v) n.nodeValue = t
+      }
+      const fazerAtrs = (el: Element) => {
+        let m = atrs.get(el)
+        for (const a of ATRIBUTOS) {
+          const v = el.getAttribute(a)
+          if (!v || !/[A-Za-zÀ-ú]{2}/.test(v)) continue
+          const r = m?.[a]
+          if (r && v === r.feito) continue
+          if (bloqueado(el)) return
+          const t = tr(v)
+          m ??= {}
+          m[a] = { orig: v, feito: t }
+          atrs.set(el, m)
+          if (t !== v) el.setAttribute(a, t)
+        }
+      }
+      const percorrer = (raiz: Node) => {
+        if (raiz.nodeType === 3) { fazerTexto(raiz as Text); return }
+        if (raiz.nodeType !== 1) return
+        fazerAtrs(raiz as Element)
+        const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
+        for (let n = w.nextNode(); n; n = w.nextNode()) {
+          if (n.nodeType === 3) fazerTexto(n as Text)
+          else fazerAtrs(n as Element)
+        }
+      }
+      percorrer(document.body)
+      obs = new MutationObserver((muts) => {
+        for (const m of muts) {
+          if (m.type === "characterData") fazerTexto(m.target as Text)
+          else if (m.type === "attributes") fazerAtrs(m.target as Element)
+          else m.addedNodes.forEach(percorrer)
+        }
+      })
+      obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...ATRIBUTOS] })
+    }).catch(() => {})
+    return () => {
+      vivo = false
+      obs?.disconnect()
+      // Repõe os originais para a próxima língua partir do português.
+      for (const ref of vistos) {
+        const n = ref.deref()
+        const r = n && textos.get(n)
+        if (n && r && n.nodeValue === r.feito && r.orig !== r.feito) n.nodeValue = r.orig
+      }
+      document.querySelectorAll("[title],[placeholder],[aria-label]").forEach((el) => {
+        const m = atrs.get(el)
+        if (!m) return
+        for (const a of ATRIBUTOS) { const r = m[a]; if (r && el.getAttribute(a) === r.feito && r.orig !== r.feito) el.setAttribute(a, r.orig) }
+      })
+    }
+  }, [l])
+}

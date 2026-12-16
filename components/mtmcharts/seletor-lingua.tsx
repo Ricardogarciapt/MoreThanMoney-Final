@@ -29,9 +29,8 @@ export default function SeletorLingua({ className = "" }: { className?: string }
     setAberto(false)
     if (code === lang) return
     setLang(code)
+    // O resto do site continua com o tradutor; aqui a interface muda logo, com o dicionário próprio.
     applyGoogleTranslate(code)
-    // A tradução só reprocessa a página no carregamento seguinte (o estado fica gravado na conta).
-    setTimeout(() => window.location.reload(), 150)
   }
 
   return (
