@@ -3,11 +3,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { AlarmClock, Bell, Columns2, LayoutGrid, Link2, Monitor, Rows2, Square, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
+import { AlarmClock, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Columns2, LayoutGrid, Link2, Monitor, Rows2, Square, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { RascunhoProvider } from "@/components/funded/rascunho-ordem"
 import { aplicar as aplicarEstado, fotografar } from "@/lib/mtmcharts/estado"
+import {
+  CHAVE_LISTAS, CORES_MARCA, apagarLista, criarLista, duplicarLista, eSecao, escolherLista, exportar as exportarLista, importar, juntar,
+  juntarSecao, lerListas, listaAtiva, marcar, mover as moverItem, nomeSecao, ordenar as ordenarLista, renomearLista, simbolosDe, tirar,
+  vizinho, type Listas,
+} from "@/lib/mtmcharts/listas"
 import { usePrecos } from "@/components/funded/use-precos"
 import { InterruptorModo } from "@/components/funded/modo-webtrader"
 import type { SimboloFicha } from "@/components/funded/api"
@@ -88,8 +93,6 @@ const ICONE_TEMA = { auto: Monitor, escuro: Moon, claro: Sun } as const
 const ROTULO_TEMA = { auto: "Tema: automático (segue o sistema)", escuro: "Tema: escuro", claro: "Tema: claro" } as const
 
 const TFS_ALERTA = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"]
-const CHAVE_LISTA = "mtmcharts_lista"
-const LISTA_OMISSAO = ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "NAS100", "US30", "BTCUSD"]
 
 interface AlertaUI {
   id: string; nome: string; simbolo: string; tf: string; tipo: "estrategia" | "preco"; estrategia: string | null
@@ -228,7 +231,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const [erroFicha, setErroFicha] = useState<string | null>(null)
   const [sep, setSep] = useState<Separador>("lista")
   const [painelAberto, setPainelAberto] = useState(true)
-  const [lista, setLista] = useState<string[]>(LISTA_OMISSAO)
+  const [listas, setListas] = useState<Listas>(() => lerListas(null))
+  const lista = useMemo(() => simbolosDe(listaAtiva(listas)), [listas])
   const [vista, setVista] = useState<Vista>("grafico")
   const [consolaAberta, setConsolaAberta] = useState(false)
   const [prefTema, setPrefTema] = useState<PreferenciaTema>("auto")
@@ -266,12 +270,12 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   }
 
   useEffect(() => {
-    try { const v = JSON.parse(localStorage.getItem(CHAVE_LISTA) || "null"); if (Array.isArray(v) && v.length) setLista(v) } catch { /* omissão */ }
+    setListas(lerListas(localStorage))
     try { const v = JSON.parse(localStorage.getItem(CHAVE_INDICADORES) || "null"); if (Array.isArray(v)) setIndicadores(v.filter((c) => typeof c === "string" && eChaveIndicador(c))) } catch { /* omissão */ }
     try { const v = localStorage.getItem(CHAVE_VISTA); if (v === "grafico" || v === "negociar") setVista(v) } catch { /* omissão */ }
     try { const v = JSON.parse(localStorage.getItem(CHAVE_PINE) || "null"); if (v?.scriptId) setPine(v) } catch { /* omissão */ }
   }, [])
-  const gravarLista = (l: string[]) => { setLista(l); try { localStorage.setItem(CHAVE_LISTA, JSON.stringify(l)) } catch { /* ok */ } }
+  const gravarListas = (l: Listas) => { setListas(l); try { localStorage.setItem(CHAVE_LISTAS, JSON.stringify(l)) } catch { /* ok */ } }
   const gravarIndicadores = (l: ChaveIndicador[]) => { setIndicadores(l); try { localStorage.setItem(CHAVE_INDICADORES, JSON.stringify(l)) } catch { /* ok */ } }
   const mudarVista = (v: Vista) => { setVista(v); try { localStorage.setItem(CHAVE_VISTA, v) } catch { /* ok */ } }
 
@@ -475,7 +479,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               ))}
             </nav>
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
-              {sep === "lista" && <PainelLista lista={lista} precos={precos} atual={simboloAtivo} onAbrir={escolherSimbolo} onGravar={gravarLista} />}
+              {sep === "lista" && <PainelLista listas={listas} precos={precos} atual={simboloAtivo} onAbrir={escolherSimbolo} onGravar={gravarListas} />}
               {sep === "alertas" && <PainelAlertas simbolo={simboloAtivo} tfInicial={tfInicial} preco={precos[simboloAtivo]?.bid ?? null} onAbrir={escolherSimbolo} />}
               {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={escolherSimbolo} />}
               {sep === "disparos" && <PainelDisparos />}
@@ -912,27 +916,116 @@ function PainelEstrategias({ simbolo }: { simbolo: string }) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-function PainelLista({ lista, precos, atual, onAbrir, onGravar }: { lista: string[]; precos: Record<string, { bid: number }>; atual: string; onAbrir: (s: string) => void; onGravar: (l: string[]) => void }) {
-  const tem = lista.includes(atual)
+function PainelLista({ listas, precos, atual, onAbrir, onGravar }: { listas: Listas; precos: Record<string, { bid: number }>; atual: string; onAbrir: (s: string) => void; onGravar: (l: Listas) => void }) {
+  const lista = listaAtiva(listas)
+  const tem = lista.itens.includes(atual)
+  const [menu, setMenu] = useState(false)
+  const [novo, setNovo] = useState("")
+  const [fechadas, setFechadas] = useState<Set<string>>(new Set())
+  const [marcando, setMarcando] = useState<string | null>(null)
+  // Preço anterior de cada símbolo: verde a subir, vermelho a descer (como o TradingView).
+  const anterior = useRef<Record<string, { bid: number; dir: number }>>({})
+  for (const s of simbolosDe(lista)) {
+    const b = precos[s]?.bid
+    const a = anterior.current[s]
+    if (b != null && (!a || a.bid !== b)) anterior.current[s] = { bid: b, dir: a ? Math.sign(b - a.bid) : 0 }
+  }
+  const acao = (f: () => void) => { f(); setMenu(false) }
+  const baixarTexto = () => {
+    const blob = new Blob([exportarLista(lista)], { type: "text/plain" })
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${lista.nome.replace(/[^\w-]+/g, "_") || "lista"}.txt`; a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  const teclado = (e: React.KeyboardEvent) => {
+    if ((e.target as HTMLElement).tagName === "INPUT") return
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault()
+      const v = vizinho(lista, atual, e.key === "ArrowDown" ? 1 : -1)
+      if (v) onAbrir(v)
+    } else if ((e.key === "Delete" || e.key === "Backspace") && tem) onGravar(tirar(listas, atual))
+  }
+  let secaoAtual = ""
+  const item = "flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--mc-texto)] hover:bg-[var(--mc-hover,rgba(255,255,255,0.06))]"
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <Titulo>Lista</Titulo>
-        <button type="button" onClick={() => onGravar(tem ? lista.filter((s) => s !== atual) : [...lista, atual])}
-          className="flex items-center gap-1 rounded-md border border-[var(--mc-borda)] px-2 py-1 text-[11px] text-[var(--mc-texto)] hover:text-[var(--mc-forte)]">
+    <div className="space-y-2 outline-none" tabIndex={0} onKeyDown={teclado} aria-label="Listas de observação (setas para mudar de símbolo)">
+      <div className="relative flex items-center justify-between gap-2">
+        <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu} title="Escolher ou gerir listas"
+          className="flex min-w-0 items-center gap-1 rounded-md px-1 py-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">
+          <ListChecks className="h-3.5 w-3.5 shrink-0 text-[#D2A63C]" /><span className="truncate">{lista.nome}</span><ChevronDown className="h-3 w-3 shrink-0" />
+        </button>
+        <button type="button" onClick={() => onGravar(tem ? tirar(listas, atual) : juntar(listas, [atual]))}
+          className="flex shrink-0 items-center gap-1 rounded-md border border-[var(--mc-borda)] px-2 py-1 text-[11px] text-[var(--mc-texto)] hover:text-[var(--mc-forte)]">
           <Star className={`h-3 w-3 ${tem ? "fill-[#D2A63C] text-[#D2A63C]" : ""}`} />{tem ? "Tirar" : "Juntar"} {atual}
         </button>
+        {menu && (
+          <div className="absolute left-0 top-7 z-20 w-64 rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-fundo)] py-1 shadow-xl">
+            <p className="px-3 pb-1 pt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)]">As minhas listas</p>
+            {listas.listas.map((l) => (
+              <button key={l.id} type="button" className={`${item} ${l.id === lista.id ? "text-[var(--mc-ouro)]" : ""}`} onClick={() => acao(() => onGravar(escolherLista(listas, l.id)))}>
+                <span className="flex-1 truncate">{l.nome}</span><span className="text-[10px] text-[var(--mc-fraco)]">{simbolosDe(l).length}</span>
+              </button>
+            ))}
+            <div className="my-1 h-px bg-[var(--mc-borda)]" />
+            <button type="button" className={item} onClick={() => acao(() => { const n = window.prompt("Nome da nova lista"); if (n?.trim()) onGravar(criarLista(listas, n)) })}><Plus className="h-3.5 w-3.5" />Criar nova lista</button>
+            <button type="button" className={item} onClick={() => acao(() => { const n = window.prompt("Novo nome", lista.nome); if (n?.trim()) onGravar(renomearLista(listas, n)) })}><Pencil className="h-3.5 w-3.5" />Mudar o nome</button>
+            <button type="button" className={item} onClick={() => acao(() => onGravar(duplicarLista(listas)))}><Copy className="h-3.5 w-3.5" />Duplicar</button>
+            <button type="button" className={item} onClick={() => acao(() => { const n = window.prompt("Nome da secção (ex.: Forex)"); if (n?.trim()) onGravar(juntarSecao(listas, n)) })}><Rows2 className="h-3.5 w-3.5" />Juntar secção</button>
+            <button type="button" className={item} onClick={() => acao(() => onGravar(ordenarLista(listas, (a, b) => a.localeCompare(b))))}><ArrowDownAZ className="h-3.5 w-3.5" />Ordenar por símbolo</button>
+            <button type="button" className={item} onClick={() => acao(() => { const t = window.prompt("Cola os símbolos (vírgulas ou linhas; ###Secção para secções)"); if (t) onGravar(juntar(listas, importar(t).filter((x) => !x.startsWith("### ")))) })}><Upload className="h-3.5 w-3.5" />Importar símbolos</button>
+            <button type="button" className={item} onClick={() => acao(baixarTexto)}><Download className="h-3.5 w-3.5" />Exportar (.txt)</button>
+            <button type="button" className={`${item} hover:text-[#F23645]`} onClick={() => acao(() => { if (window.confirm(`Apagar a lista «${lista.nome}»?`)) onGravar(apagarLista(listas)) })}><Trash2 className="h-3.5 w-3.5" />Apagar lista</button>
+          </div>
+        )}
       </div>
-      <ul className="divide-y divide-white/5">
-        {lista.map((s) => (
-          <li key={s}>
-            <button type="button" onClick={() => onAbrir(s)} className={`flex w-full items-center justify-between px-1 py-2 text-xs ${s === atual ? "text-[var(--mc-ouro)]" : "text-[var(--mc-texto)]"}`}>
-              <span className="font-semibold" translate="no">{s}</span>
-              <span className="tabular-nums text-[var(--mc-fraco)]" translate="no">{precos[s]?.bid ?? "—"}</span>
-            </button>
-          </li>
-        ))}
+      <form onSubmit={(e) => { e.preventDefault(); const sy = importar(novo); if (sy.length) { onGravar(juntar(listas, sy.filter((x) => !x.startsWith("### ")))); setNovo("") } }} className="flex gap-1">
+        <input value={novo} onChange={(e) => setNovo(e.target.value)} placeholder="Juntar símbolo (ex.: GBPJPY)" aria-label="Juntar símbolo à lista"
+          className="min-w-0 flex-1 rounded-md border border-[var(--mc-borda)] bg-transparent px-2 py-1 text-xs text-[var(--mc-forte)] placeholder:text-[var(--mc-fraco)]" />
+        <button type="submit" title="Juntar" className="rounded-md border border-[var(--mc-borda)] px-2 text-[var(--mc-texto)] hover:text-[var(--mc-forte)]"><Plus className="h-3.5 w-3.5" /></button>
+      </form>
+      <div className="flex px-1 text-[10px] uppercase tracking-wide text-[var(--mc-fraco)]"><span className="flex-1">Símbolo</span><span>Último</span></div>
+      <ul>
+        {lista.itens.map((s) => {
+          if (eSecao(s)) {
+            secaoAtual = s
+            const fechada = fechadas.has(s)
+            return (
+              <li key={s} className="group flex items-center gap-1 border-t border-[var(--mc-borda)] px-1 pt-2 pb-1">
+                <button type="button" onClick={() => { const n = new Set(fechadas); if (fechada) n.delete(s); else n.add(s); setFechadas(n) }}
+                  className="flex flex-1 items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">
+                  <ChevronRight className={`h-3 w-3 transition-transform ${fechada ? "" : "rotate-90"}`} />{nomeSecao(s)}
+                </button>
+                <button type="button" title="Subir" onClick={() => onGravar(moverItem(listas, s, "cima"))} className="hidden text-[10px] text-[var(--mc-fraco)] group-hover:block">▲</button>
+                <button type="button" title="Tirar secção" onClick={() => onGravar(tirar(listas, s))} className="hidden text-[var(--mc-fraco)] hover:text-[#F23645] group-hover:block"><X className="h-3 w-3" /></button>
+              </li>
+            )
+          }
+          if (secaoAtual && fechadas.has(secaoAtual)) return null
+          const pr = anterior.current[s]
+          const marca = listas.marcas[s]
+          return (
+            <li key={s} className={`group relative flex items-center gap-1.5 rounded px-1 ${s === atual ? "bg-[#D2A63C]/10" : "hover:bg-[var(--mc-hover,rgba(255,255,255,0.05))]"}`}>
+              <button type="button" title="Marcar com cor" onClick={() => setMarcando(marcando === s ? null : s)}
+                className={`h-3 w-1 shrink-0 rounded-sm ${marca ? "" : "opacity-0 group-hover:opacity-40"}`} style={{ background: marca ?? "#787B86" }} />
+              <button type="button" onClick={() => onAbrir(s)} className={`flex min-w-0 flex-1 items-center justify-between py-1.5 text-xs ${s === atual ? "text-[var(--mc-ouro)]" : "text-[var(--mc-texto)]"}`}>
+                <span className="truncate font-semibold" translate="no">{s}</span>
+                <span className={`tabular-nums ${pr?.dir > 0 ? "text-[#089981]" : pr?.dir < 0 ? "text-[#F23645]" : "text-[var(--mc-fraco)]"}`} translate="no">{precos[s]?.bid ?? "—"}</span>
+              </button>
+              <span className="hidden shrink-0 items-center gap-0.5 group-hover:flex">
+                <button type="button" title="Subir" onClick={() => onGravar(moverItem(listas, s, "cima"))} className="text-[10px] text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">▲</button>
+                <button type="button" title="Descer" onClick={() => onGravar(moverItem(listas, s, "baixo"))} className="text-[10px] text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">▼</button>
+                <button type="button" title="Tirar da lista" onClick={() => onGravar(tirar(listas, s))} className="text-[var(--mc-fraco)] hover:text-[#F23645]"><X className="h-3 w-3" /></button>
+              </span>
+              {marcando === s && (
+                <div className="absolute left-3 top-7 z-20 flex gap-1 rounded-md border border-[var(--mc-borda)] bg-[var(--mc-fundo)] p-1.5 shadow-xl">
+                  {CORES_MARCA.map((c) => <button key={c} type="button" aria-label={`Marca ${c}`} onClick={() => { onGravar(marcar(listas, s, c)); setMarcando(null) }} className="h-4 w-4 rounded-sm" style={{ background: c }} />)}
+                  <button type="button" title="Sem marca" onClick={() => { onGravar(marcar(listas, s, null)); setMarcando(null) }} className="grid h-4 w-4 place-items-center rounded-sm border border-[var(--mc-borda)] text-[var(--mc-fraco)]"><X className="h-3 w-3" /></button>
+                </div>
+              )}
+            </li>
+          )
+        })}
       </ul>
+      {!simbolosDe(lista).length && <p className="px-1 text-xs text-[var(--mc-fraco)]">Lista vazia. Escreve um símbolo acima ou usa «Juntar».</p>}
     </div>
   )
 }
