@@ -244,6 +244,38 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const [vista, setVista] = useState<Vista>("grafico")
   const [defsAbertas, setDefsAbertas] = useState(false)
   const [consolaAberta, setConsolaAberta] = useState(false)
+  // Barra de cima única, como a do TradingView: as temporalidades e o tipo do gráfico principal entram aqui.
+  const [slotBarra, setSlotBarra] = useState<HTMLElement | null>(null)
+  // Painel lateral e consola com tamanho à escolha (arrastar a aresta), guardado na conta.
+  const [larguraPainel, setLarguraPainel] = useState(340)
+  const [alturaConsola, setAlturaConsola] = useState(320)
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("mtmcharts_tamanhos") || "null")
+      if (v && Number.isFinite(v.painel)) setLarguraPainel(Math.min(720, Math.max(260, v.painel)))
+      if (v && Number.isFinite(v.consola)) setAlturaConsola(Math.min(900, Math.max(160, v.consola)))
+    } catch { /* ok */ }
+  }, [])
+  const arrastarAresta = (eixo: "x" | "y") => (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const inicio = eixo === "x" ? e.clientX : e.clientY
+    const base = eixo === "x" ? larguraPainel : alturaConsola
+    let ultimo = base
+    const mexer = (ev: PointerEvent) => {
+      const d = (eixo === "x" ? ev.clientX : ev.clientY) - inicio
+      ultimo = eixo === "x" ? Math.min(720, Math.max(260, base - d)) : Math.min(window.innerHeight - 200, Math.max(160, base - d))
+      if (eixo === "x") setLarguraPainel(ultimo); else setAlturaConsola(ultimo)
+    }
+    const largar = () => {
+      window.removeEventListener("pointermove", mexer); window.removeEventListener("pointerup", largar)
+      try {
+        const v = JSON.parse(localStorage.getItem("mtmcharts_tamanhos") || "{}") || {}
+        v[eixo === "x" ? "painel" : "consola"] = ultimo
+        localStorage.setItem("mtmcharts_tamanhos", JSON.stringify(v))
+      } catch { /* ok */ }
+    }
+    window.addEventListener("pointermove", mexer); window.addEventListener("pointerup", largar)
+  }
   const [prefTema, setPrefTema] = useState<PreferenciaTema>("auto")
   const [sistemaClaro, setSistemaClaro] = useState(false)
   useEffect(() => {
@@ -375,6 +407,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
           {p ? `${p.bid}` : ""}
         </span>
         <span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
+        {vista === "grafico" && <><div ref={setSlotBarra} className="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]" /><span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" /></>}
         <button type="button" onClick={() => setDialogoIndicadores(true)} className={botaoBarra} title="Indicadores e estratégias (/)">
           <span className="font-serif italic">ƒx</span><span className="hidden sm:inline">Indicadores</span>
           {(indicadores.length > 0 || (estrategias?.length ?? 0) > 0) && <span className="rounded bg-[#D2A63C]/20 px-1 text-[10px] text-[var(--mc-ouro)]">{indicadores.length + (estrategias?.length ?? 0)}</span>}
@@ -382,13 +415,6 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         <button type="button" onClick={() => { setPainelAberto(true); setSep("alertas") }} className={botaoBarra} title="Criar alerta (Alt+A)">
           <AlarmClock className="h-4 w-4" /><span className="hidden sm:inline">Alerta</span>
         </button>
-        <span className="mx-0.5 hidden h-5 w-px bg-[var(--mc-borda)] sm:inline" />
-        <div className="flex h-8 items-center rounded border border-[var(--mc-borda)] p-0.5 text-[12px]" role="tablist" aria-label="Vista">
-          {([["grafico", "Gráfico"], ["negociar", "Negociar"]] as const).map(([k, rotulo]) => (
-            <button key={k} type="button" role="tab" aria-selected={vista === k} onClick={() => mudarVista(k)}
-              className={`h-full rounded px-2 ${vista === k ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : "text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"}`}>{rotulo}</button>
-          ))}
-        </div>
         <div className="ml-auto flex items-center gap-1">
           <InterruptorModo compacto />
           <div className="hidden items-center rounded border border-[var(--mc-borda)] p-0.5 sm:flex" role="group" aria-label="Disposição dos gráficos">
@@ -416,6 +442,10 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
           <button type="button" onClick={() => setConsolaAberta((v) => !v)} aria-pressed={consolaAberta} className={`${botaoBarra} ${consolaAberta ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Consola de scripts Pine">
             <Code2 className="h-4 w-4" /><span className="hidden md:inline">Consola Pine</span>
           </button>
+          <button type="button" onClick={() => mudarVista(vista === "negociar" ? "grafico" : "negociar")} aria-pressed={vista === "negociar"} title="Negociar nas tuas contas sem sair do gráfico"
+            className={`flex h-8 shrink-0 items-center gap-1.5 rounded px-3 text-[13px] font-semibold ${vista === "negociar" ? "bg-[#D2A63C] text-black" : "bg-[var(--mc-forte)] text-[var(--mc-fundo)] hover:opacity-90"}`}>
+            {vista === "negociar" ? "Gráfico" : "Negociar"}
+          </button>
           <button type="button" onClick={() => setPainelAberto((v) => !v)} aria-pressed={painelAberto} className={`${botaoBarra} ${painelAberto ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Painel lateral">
             <PanelRight className="h-4 w-4" />
           </button>
@@ -424,7 +454,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <main className={`relative min-w-0 ${consolaAberta ? "min-h-[40dvh] flex-[3]" : "min-h-[55dvh] flex-1"} md:min-h-0`}>
+          <main className="relative min-h-[55dvh] min-w-0 flex-1 md:min-h-0">
             {vista === "negociar" ? (
               // Negociar NO gráfico do MTM Charts (16/12, pedido do Ricardo): as contas ligadas do utilizador
               // (MTM Funded, MT5/TradeLocker do MTM Auto e do T2T) com o trader do WebTrader — ticket,
@@ -470,6 +500,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                 onCancelarPendente={async () => undefined}
                 onMudarSimbolo={(s) => setSimbolo(s.toUpperCase())}
                 onChart={registos[0]}
+                barraExterna={slotBarra}
               />
               </SemNegociar>
               </>
@@ -488,8 +519,10 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               </div>
             )}
           </main>
+          {vista === "grafico" && <BarraIntervalos grafico={() => graficos.current[celAtiva]?.chart ?? graficos.current[0]?.chart} />}
           {consolaAberta && (
-            <section className="flex min-h-[45dvh] flex-[2] flex-col border-t border-[var(--mc-borda)] bg-[var(--mc-fundo2)] md:min-h-0" aria-label="Consola Pine">
+            <section className="relative flex shrink-0 flex-col border-t border-[var(--mc-borda)] bg-[var(--mc-fundo2)]" style={{ height: alturaConsola }} aria-label="Consola Pine">
+              <div onPointerDown={arrastarAresta("y")} title="Arrastar para mudar a altura" className="absolute inset-x-0 -top-1 z-10 h-2 cursor-row-resize hover:bg-[#D2A63C]/40" />
               <div className="flex h-8 shrink-0 items-center gap-2 border-b border-[var(--mc-borda)] px-2 text-xs">
                 <Code2 className="h-3.5 w-3.5 text-[#D2A63C]" /><span className="font-semibold text-[var(--mc-forte)]">Consola Pine</span>
                 <button type="button" onClick={() => setConsolaAberta(false)} className="ml-auto rounded p-1 text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]" aria-label="Fechar consola"><X className="h-3.5 w-3.5" /></button>
@@ -508,7 +541,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         </div>
 
         {painelAberto && (
-          <aside className="flex min-h-0 w-full shrink-0 flex-col border-t border-[var(--mc-borda)] md:w-[340px] md:flex-row-reverse md:border-l md:border-t-0">
+          <aside className="relative flex min-h-0 w-full shrink-0 flex-col border-t border-[var(--mc-borda)] md:w-[var(--mc-larg-painel)] md:flex-row-reverse md:border-l md:border-t-0" style={{ ["--mc-larg-painel" as string]: `${larguraPainel}px` }}>
+            <div onPointerDown={arrastarAresta("x")} title="Arrastar para mudar a largura" className="absolute inset-y-0 -left-1 z-10 hidden w-2 cursor-col-resize hover:bg-[#D2A63C]/40 md:block" />
             {/* Barra de ícones à direita, como a do TradingView. */}
             <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--mc-borda)] p-1 md:w-12 md:flex-col md:border-b-0 md:border-l">
               {SEPARADORES.filter((x) => !x.soAdmin || eAdminUI).map(({ k, rotulo, Icone }) => (
@@ -1214,4 +1248,32 @@ function PainelLista({ listas, precos, atual, onAbrir, onGravar }: { listas: Lis
 
 function Titulo({ children }: { children: React.ReactNode }) {
   return <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--mc-fraco)]"><ListChecks className="h-3.5 w-3.5 text-[#D2A63C]" />{children}</h2>
+}
+
+/** A barra de baixo do TradingView: intervalos de datas (1D … Tudo) e o relógio com o fuso. */
+function BarraIntervalos({ grafico }: { grafico: () => any }) {
+  const [agora, setAgora] = useState<Date | null>(null)
+  useEffect(() => { setAgora(new Date()); const t = setInterval(() => setAgora(new Date()), 1000); return () => clearInterval(t) }, [])
+  const DIA = 86400
+  const ir = (k: string) => {
+    const chart = grafico()
+    if (!chart) return
+    const ts = chart.timeScale()
+    if (k === "tudo") { ts.fitContent(); return }
+    const fim = Math.floor(Date.now() / 1000)
+    const ini = k === "ytd" ? Math.floor(new Date(new Date().getFullYear(), 0, 1).getTime() / 1000)
+      : fim - ({ "1d": 1, "5d": 5, "1m": 30, "3m": 91, "6m": 182, "1a": 365 } as Record<string, number>)[k] * DIA
+    try { ts.setVisibleRange({ from: ini, to: fim }) } catch { ts.fitContent() }
+  }
+  const fuso = agora ? (() => { const m = -agora.getTimezoneOffset(); return `UTC${m >= 0 ? "+" : "−"}${Math.floor(Math.abs(m) / 60)}${m % 60 ? ":" + String(Math.abs(m) % 60).padStart(2, "0") : ""}` })() : ""
+  return (
+    <div className="flex h-8 shrink-0 items-center gap-0.5 border-t border-[var(--mc-borda)] px-2 text-[12px]">
+      {([["1d", "1D"], ["5d", "5D"], ["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["ytd", "YTD"], ["1a", "1A"], ["tudo", "Tudo"]] as const).map(([k, r]) => (
+        <button key={k} type="button" onClick={() => ir(k)} className="rounded px-1.5 py-0.5 text-[var(--mc-texto)] hover:bg-[var(--mc-borda)]">{r}</button>
+      ))}
+      <span className="ml-auto tabular-nums text-[var(--mc-fraco)]" translate="no">
+        {agora ? `${agora.toLocaleTimeString("pt-PT")} ${fuso}` : ""}
+      </span>
+    </div>
+  )
 }

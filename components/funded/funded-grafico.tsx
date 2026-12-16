@@ -2,6 +2,7 @@
 
 import { eIndicadorCasa, temPineCasa } from "@/lib/mtmcharts/pine-casa"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { Lock, Zap, Eye, EyeOff, Maximize2, Minimize2 } from "lucide-react"
 import { useModoWebtrader } from "./modo-webtrader"
 import { useAuth } from "@/contexts/auth-context"
@@ -178,7 +179,7 @@ export default function FundedGrafico(props: GraficoProps) {
     // Uma estratégia que saiu do menu (Sensei, GoldKiller…) dá lugar ao Premium.
     const menu: ReadonlyArray<{ chave: string }> = props.estrategiasTodas ? ESTUDOS_WEBTRADER : ESTRATEGIAS_WEBTRADER
     if (props.estrategiasTodas) {
-      const validos = guardados.filter((g) => menu.some((e) => e.chave === g))
+      const validos = guardados.filter((g) => menu.some((e) => e.chave === g) || eIndicadorCasa(g))
       setEstudos(validos)
       props.onEstrategias?.(validos)
     } else setEstudos(guardados.length && !menu.some((e) => e.chave === guardados[0]) ? ["PremiumScanner"] : guardados)
@@ -231,7 +232,7 @@ export default function FundedGrafico(props: GraficoProps) {
   // MTM Charts (16/12): as estratégias com Pine original desenham-se com ele (igual ao TradingView);
   // o motor portado e as setas por webhook ficam só para o WebTrader e para o TrendShot.
   const todosPermitidos = scannersPermitidos(user ?? null) === null
-  const extrasCasa = (props.estrategiasAtivas ?? []).filter((c) => eIndicadorCasa(c)).join(",")
+  const extrasCasa = (estudos as string[]).filter((c) => eIndicadorCasa(c)).join(",")
   const pinesCasa = useMemo(
     () => (multi ? [...ativos.filter((c) => temPineCasa(c)), ...(todosPermitidos && extrasCasa ? extrasCasa.split(",") : [])] : []) as ChaveEstudoWebtrader[],
     [multi, ativos, todosPermitidos, extrasCasa],
@@ -325,7 +326,14 @@ export default function FundedGrafico(props: GraficoProps) {
       data-grafico-cheio={cheio || undefined}
     >
       {/* Linha 1 — símbolo, bid/spread/ask, ⚡ (no SIMPLE não: a barra de cima já diz o símbolo e o preço) */}
-      {simples ? (
+      {props.barraExterna ? createPortal(
+        <div className="flex items-center gap-1 text-[12px]">
+          <SeletorTf tf={tf} setTf={setTf} />
+          <select aria-label="Tipo de gráfico" value={tipoGrafico} onChange={(e) => { const v = e.target.value as TipoGrafico | TipoSemTempo; setTipoGrafico(v); guardar(CHAVE_TIPO, v) }}
+            className="h-8 shrink-0 rounded border-0 bg-transparent px-1 text-[12.5px] hover:bg-[var(--mc-borda)]" style={{ color: TVC.texto, colorScheme: "var(--mc-esquema, dark)" as never }}>
+            {tiposMenu.map(([k, nome]) => <option key={k} value={k}>{nome}</option>)}
+          </select>
+        </div>, props.barraExterna) : simples ? (
         <BarraSimples
           tf={tf} setTf={setTf} permitidos={permitidos} ativos={ativos} alternarEstudo={alternarEstudo} simbolo={simbolo.symbol}
           cheio={cheio} entrar={entrar} sair={sair} umClique={podeNegociar && Boolean(rascunho)}

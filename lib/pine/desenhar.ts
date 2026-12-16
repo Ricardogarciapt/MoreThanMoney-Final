@@ -60,7 +60,9 @@ export function aplicarPine(LW: any, chart: any, serieVelas: any, velas: VelaP[]
     const base = { priceLineVisible: false, lastValueVisible: !!p.titulo && p.tipo === "plot", crosshairMarkerVisible: false, priceFormat: fmt, title: "" }
     let s: any
     if (p.tipo === "candle") s = chart.addSeries(LW.CandlestickSeries, { ...base, upColor: "#089981", downColor: "#F23645", wickUpColor: "#089981", wickDownColor: "#F23645", borderVisible: false }, pane)
-    else if (estilo.includes("histogram") || estilo.includes("columns")) s = chart.addSeries(LW.HistogramSeries, { ...base, base: Number(p.opcoes.histbase ?? 0) }, pane)
+    // No painel das velas o TradingView desenha as colunas a partir do fundo do gráfico sem meter a base (0) na
+    // escala: aqui também não entram no auto-escalar (senão a escala ia até 0 e as velas ficavam espalmadas).
+    else if (estilo.includes("histogram") || estilo.includes("columns")) s = chart.addSeries(LW.HistogramSeries, { ...base, base: Number(p.opcoes.histbase ?? 0), ...(overlay ? { autoscaleInfoProvider: () => null } : {}) }, pane)
     else if (estilo.includes("area")) s = chart.addSeries(LW.AreaSeries, { ...base, lineWidth: largura }, pane)
     else s = chart.addSeries(LW.LineSeries, {
       ...base, lineWidth: largura, lineType: estilo.includes("step") ? 1 : 0,
