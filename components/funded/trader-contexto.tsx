@@ -198,6 +198,15 @@ export type ExtrasGrafico = Partial<Pick<GraficoProps, "desenhos" | "estrategias
   onSimboloPedido?: (symbol: string) => void
   /** O gráfico de análise, para quando o símbolo pedido não existe na conta aberta. */
   graficoAnalise?: ReactNode
+  /**
+   * Ticket de ordem no PAINEL LATERAL do MTM Charts (16/12, Ricardo): o layout desenha o ticket
+   * neste elemento (portal) em vez de uma coluna própria. `ordemAberta`/`onOrdem` abrem e fecham o
+   * separador; `onOrdemDisponivel` diz à app se há conta para negociar (mostra o ícone).
+   */
+  ordemSlot?: HTMLElement | null
+  ordemAberta?: boolean
+  onOrdem?: (aberta: boolean) => void
+  onOrdemDisponivel?: (sim: boolean) => void
 }
 export const ExtrasGraficoContexto = createContext<ExtrasGrafico | null>(null)
 
@@ -208,7 +217,7 @@ export function GraficoConta({ t, ficha, chaveTf, preencher, alturaClasse }: { t
     // No layout do MTM Charts é o próprio layout que segue o símbolo (sabe quando a conta não o tem).
     if (pedido && pedido !== ficha.symbol && !chaveTf && !extras?.layoutCharts) void t.selecionarPorNome(pedido)
   }, [pedido]) // eslint-disable-line react-hooks/exhaustive-deps
-  const { simboloPedido: _s, layoutCharts: _l, chaveTfGrafico, onSimboloPedido, graficoAnalise: _g, ...props } = extras ?? {}
+  const { simboloPedido: _s, layoutCharts: _l, chaveTfGrafico, onSimboloPedido, graficoAnalise: _g, ordemSlot: _os, ordemAberta: _oa, onOrdem: _oo, onOrdemDisponivel: _od, ...props } = extras ?? {}
   return (
     <FundedGrafico
       {...props}

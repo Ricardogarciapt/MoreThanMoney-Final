@@ -463,10 +463,11 @@ async function comCache(cache: LRU<RespostaVelas>, symbol: string, tf: string, l
   if (emCurso) return emCurso
 
   const trabalho = (async (): Promise<RespostaVelas> => {
-    if (!TF_METAAPI[tf]) return { symbol, tf, velas: [], fonte: null, motivo: 'timeframe inválido' }
+    if (!TF_METAAPI[tf] && tf !== 'S1') return { symbol, tf, velas: [], fonte: null, motivo: 'timeframe inválido' }
     // Referências públicas primeiro; a MetaApi só se a chave a ligar E as referências vierem vazias.
     const reserva = await velasDeReserva(symbol, tf, lim, ate).catch((): RespostaVelas => ({ symbol, tf, velas: [], fonte: null, motivo: 'reservas falharam' }))
     if (reserva.velas.length) return reserva
+    if (tf === 'S1') return reserva // a MetaApi não tem velas de segundos
     const meta = await velasMetaApiComPrazo(symbol, tf, lim, ate)
     if (meta?.velas.length) return meta
     return { ...reserva, motivo: meta?.motivo ? `${reserva.motivo ?? 'sem reserva'}; ${meta.motivo}` : reserva.motivo }

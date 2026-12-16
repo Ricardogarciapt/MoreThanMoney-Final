@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { Table2, AlarmClock, Camera, Maximize2, Redo2, Rewind, Undo2, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
+import { Receipt, Table2, AlarmClock, Camera, Maximize2, Redo2, Rewind, Undo2, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { RascunhoProvider } from "@/components/funded/rascunho-ordem"
@@ -69,9 +69,11 @@ const ConsolaScripts = dynamic(() => import("./consola"), { ssr: false, loading:
  *   · Lista — símbolos favoritos com preço ao vivo.
  */
 
-type Separador = "mtmalerts" | "alertas" | "disparos" | "estrategias" | "lista" | "dados"
+type Separador = "mtmalerts" | "alertas" | "disparos" | "estrategias" | "lista" | "dados" | "ordem"
 
-const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell; soAdmin?: boolean }> = [
+const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell; soAdmin?: boolean; soConta?: boolean }> = [
+  // O ticket de ordem (F9) vive aqui desde 16/12 (Ricardo); só aparece com uma conta para negociar.
+  { k: "ordem", rotulo: "Ordem (F9)", Icone: Receipt, soConta: true },
   { k: "lista", rotulo: "Lista de observação", Icone: ListChecks },
   { k: "alertas", rotulo: "Alertas", Icone: AlarmClock },
   { k: "mtmalerts", rotulo: "MTM Alerts", Icone: Radio },
@@ -85,7 +87,8 @@ const CHAVE_PINE = "mtmcharts_pine"
 const CHAVE_TEMA = "mtmcharts_tema"
 const CHAVE_LAYOUT = "mtmcharts_layout"
 const CHAVE_EXTRAS = "mtmcharts_extras"
-const CHAVE_SINC = "mtmcharts_sinc"
+// v2 (16/12, Ricardo): cada gráfico do layout rola e tem o seu ativo; sincronizar é opção, não omissão.
+const CHAVE_SINC = "mtmcharts_sinc_v2"
 
 /**
  * TIPOS DE LAYOUT (16/12, como o TradingView): de 1 a 9 gráficos, com as disposições dele. Cada
@@ -241,7 +244,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const [extras, setExtras] = useState<string[]>(EXTRAS_OMISSAO)
   const [ativa, setAtiva] = useState(0)
   // Sincronização entre gráficos (TradingView): mira sempre; tempo e símbolo à escolha.
-  const [sinc, setSinc] = useState<{ tempo: boolean; simbolo: boolean }>({ tempo: true, simbolo: false })
+  const [sinc, setSinc] = useState<{ tempo: boolean; simbolo: boolean }>({ tempo: false, simbolo: false })
   const disp = disposicaoDe(layout)
   const nCelulas = disp.n
   const [menuLayout, setMenuLayout] = useState(false)
@@ -258,7 +261,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   useEffect(() => {
     try { const v = localStorage.getItem(CHAVE_LAYOUT); if (v && /^[1-9](\.\d+)?$|^2h$|^2v$/.test(v)) setLayout(v) } catch { /* ok */ }
     try { const v = JSON.parse(localStorage.getItem(CHAVE_EXTRAS) || "null"); if (Array.isArray(v) && v.every((x) => typeof x === "string")) setExtras([...v, ...EXTRAS_OMISSAO.slice(v.length)].slice(0, 8)) } catch { /* ok */ }
-    try { const v = JSON.parse(localStorage.getItem(CHAVE_SINC) || "null"); if (v && typeof v === "object") setSinc({ tempo: v.tempo !== false, simbolo: v.simbolo === true }) } catch { /* ok */ }
+    try { const v = JSON.parse(localStorage.getItem(CHAVE_SINC) || "null"); if (v && typeof v === "object") setSinc({ tempo: v.tempo === true, simbolo: v.simbolo === true }) } catch { /* ok */ }
   }, [])
   // Gráficos vivos por célula: a mira e o intervalo de tempo de um repetem-se nos outros.
   const graficos = useRef<Array<{ chart: any; serie: any } | null>>(Array(9).fill(null))
@@ -317,6 +320,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   // Barra de cima única, como a do TradingView: as temporalidades e o tipo do gráfico principal entram aqui.
   const [slotBarra, setSlotBarra] = useState<HTMLElement | null>(null)
   const [slotConta, setSlotConta] = useState<HTMLElement | null>(null)
+  const [slotOrdem, setSlotOrdem] = useState<HTMLElement | null>(null)
+  const [ordemDisponivel, setOrdemDisponivel] = useState(false)
   // Painel lateral e consola com tamanho à escolha (arrastar a aresta), guardado na conta.
   const [larguraPainel, setLarguraPainel] = useState(340)
   // Recolhido: fica só a barra de ícones (como no TradingView); clicar no ícone ativo recolhe/abre.
@@ -701,7 +706,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
           </button>
           {/* A conta onde se negoceia (16/12): o seletor do WebTrader vem para aqui, como a corretora no TradingView. */}
           <div ref={setSlotConta} className="flex shrink-0 items-center" />
-          <button type="button" onClick={() => setPainelAberto((v) => !v)} aria-pressed={painelAberto} className={`${botaoBarra} ${painelAberto ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Painel lateral">
+          <button type="button" onClick={() => { setPainelAberto(true); recolher(!recolhido) }} aria-pressed={!recolhido} className={`${botaoBarra} ${!recolhido ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Painel lateral (escondido fica só a barra de ícones)">
             <PanelRight className="h-4 w-4" />
           </button>
         </div>
@@ -755,6 +760,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                 estrategiasAtivas: estVisiveis, onEstrategias: aoMudarEstrategias, simboloPedido: simbolo,
                 layoutCharts: true, chaveTfGrafico: "mtmcharts", barraExterna: slotBarra, onChart: registos[0],
                 onSimboloPedido: (s) => setSimbolo(s.toUpperCase()), graficoAnalise: graficoAnalise,
+                ordemSlot: slotOrdem, ordemAberta: painelAberto && !recolhido && sep === "ordem",
+                onOrdem: (v) => { if (v) abrirSep("ordem"); else if (sep === "ordem") recolher(true) },
+                onOrdemDisponivel: setOrdemDisponivel,
               }}>
                 <FundedWebtrader contexto="charts" barraConta={slotConta} semConta={graficoAnalise} />
               </ExtrasGraficoContexto.Provider>
@@ -809,7 +817,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
             </div>
             {/* Barra de ícones à direita, como a do TradingView. */}
             <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--mc-borda)] p-1 md:w-12 md:flex-col md:border-b-0 md:border-l">
-              {SEPARADORES.filter((x) => !x.soAdmin || eAdminUI).map(({ k, rotulo, Icone }) => (
+              {SEPARADORES.filter((x) => (!x.soAdmin || eAdminUI) && (!x.soConta || ordemDisponivel)).map(({ k, rotulo, Icone }) => (
                 <button key={k} type="button" onClick={() => { if (sep === k && !recolhido) recolher(true); else abrirSep(k) }} title={rotulo} aria-label={rotulo}
                   className={`flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs md:h-10 md:w-10 md:justify-center md:px-0 ${sep === k && !recolhido ? "bg-[var(--mc-borda)] text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
                   <Icone className="h-[18px] w-[18px]" /><span className="md:hidden">{rotulo}</span>
@@ -835,11 +843,12 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                 const dx = t.clientX - i.x, dy = t.clientY - i.y
                 if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return
                 if ((e.target as HTMLElement).closest("input, textarea, select, [data-sem-deslize]")) return
-                const lista = SEPARADORES.filter((x) => !x.soAdmin || eAdminUI).map((x) => x.k)
+                const lista = SEPARADORES.filter((x) => (!x.soAdmin || eAdminUI) && (!x.soConta || ordemDisponivel)).map((x) => x.k)
                 const i0 = lista.indexOf(sep)
                 const prox = lista[(i0 + (dx < 0 ? 1 : -1) + lista.length) % lista.length]
                 if (prox) setSep(prox)
               }}>
+              {sep === "ordem" && <div ref={setSlotOrdem} className="-m-3" />}
               {sep === "lista" && <PainelLista listas={listas} precos={precos} atual={simboloAtivo} onAbrir={escolherSimbolo} onGravar={gravarListas} />}
               {sep === "alertas" && <PainelAlertas simbolo={simboloAtivo} tfInicial={tfAtual ?? tfInicial} preco={precos[simboloAtivo]?.bid ?? null} onAbrir={escolherSimbolo} pedido={pedidoAlerta} />}
               {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={escolherSimbolo} onTapToTrade={tapToTrade} />}

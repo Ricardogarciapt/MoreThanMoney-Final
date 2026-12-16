@@ -38,6 +38,7 @@ export const dynamic = 'force-dynamic'
  * se nota (o gráfico cola o preço vivo por cima da última vela) e um W1/MN quase não muda.
  */
 const S_MAXAGE: Record<string, number> = {
+  S5: 2, S15: 3, S30: 4,
   M1: 5, M2: 8, M3: 10, M5: 10, M10: 15, M15: 15, M30: 20,
   H1: 30, H2: 45, H4: 60, H6: 90, H8: 90, H12: 120, D1: 120, W1: 300, MN: 600,
 }

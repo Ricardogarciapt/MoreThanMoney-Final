@@ -1,8 +1,9 @@
 "use client"
 
 import { useContext, useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelHandle } from "react-resizable-panels"
-import { ChevronDown, ChevronUp, Loader2, Receipt } from "lucide-react"
+import { ChevronDown, ChevronUp, Loader2 } from "lucide-react"
 import { metricasDaConta } from "./layout-pro"
 import { px } from "./api"
 import { PainelNegociacaoMtm, TicketMtm } from "@/components/mtmcharts/negociacao"
@@ -77,7 +78,19 @@ function AvisoRecusado({ simbolo }: { simbolo: string }) {
 function Arrumacao({ t, recusado, largo }: { t: TraderBase; recusado: string | null; largo: boolean }) {
   const extras = useContext(ExtrasGraficoContexto)
   const simbolo = t.simbolo!
-  const [ticket, setTicket] = useState(false)
+  // No ecrã largo o ticket vive no PAINEL LATERAL do MTM Charts (separador «Ordem», 16/12); no
+  // telemóvel continua a ser uma folha que sobe.
+  const lateral = largo && !!extras?.onOrdem
+  const [ticketLocal, setTicketLocal] = useState(false)
+  const ticket = lateral ? !!extras?.ordemAberta : ticketLocal
+  const ticketRef = useRef(ticket)
+  ticketRef.current = ticket
+  const setTicket = (v: boolean | ((a: boolean) => boolean)) => {
+    const novo = typeof v === "function" ? v(ticketRef.current) : v
+    if (lateral) extras?.onOrdem?.(novo); else setTicketLocal(novo)
+  }
+  const setTicketRef = useRef(setTicket)
+  setTicketRef.current = setTicket
   // Painel de baixo: arrastável pela pega e colapsável pelo botão na própria pega (16/12, pedido do Ricardo).
   const negRef = useRef<ImperativePanelHandle>(null)
   const [negAberto, setNegAberto] = useState(true)
@@ -86,7 +99,7 @@ function Arrumacao({ t, recusado, largo }: { t: TraderBase; recusado: string | n
 
   // F9 abre/fecha o ticket, como no WebTrader e nas plataformas de corretora.
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.key === "F9") { e.preventDefault(); setTicket((v) => !v) } }
+    const tecla = (e: KeyboardEvent) => { if (e.key === "F9") { e.preventDefault(); setTicketRef.current((v) => !v) } }
     window.addEventListener("keydown", tecla)
     return () => window.removeEventListener("keydown", tecla)
   }, [])
@@ -94,6 +107,11 @@ function Arrumacao({ t, recusado, largo }: { t: TraderBase; recusado: string | n
   const escolhido = k.r.escolhido
   useEffect(() => { if (escolhido && t.podeNegociar) setTicket(true) }, [escolhido]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const disponivel = t.podeNegociar && !recusado
+  useEffect(() => {
+    extras?.onOrdemDisponivel?.(disponivel)
+    return () => extras?.onOrdemDisponivel?.(false)
+  }, [disponivel]) // eslint-disable-line react-hooks/exhaustive-deps
   const preco = t.vivos[simbolo.symbol]
   const d = simbolo.digits ?? 5
   const abrirLado = (l: "buy" | "sell") => { k.set({ lado: l, visivel: true }); setTicket(true) }
@@ -109,19 +127,12 @@ function Arrumacao({ t, recusado, largo }: { t: TraderBase; recusado: string | n
               <div className="relative min-w-0 flex-1">
                 {recusado ? extras?.graficoAnalise : <GraficoConta t={t} ficha={simbolo} preencher />}
               </div>
-              {largo && ticket && (
+              {largo && !lateral && ticket && (
                 <aside className="w-[272px] shrink-0 overflow-y-auto border-l border-[var(--mc-borda)] bg-[var(--mc-fundo)]" aria-label="Ordem">
                   <TicketMtm t={t} onFechar={() => setTicket(false)} />
                 </aside>
               )}
-              {largo && (
-                <div className="flex w-9 shrink-0 flex-col items-center gap-1 border-l border-[var(--mc-borda)] bg-[var(--mc-fundo)] py-1.5">
-                  <button type="button" title="Ordem (F9)" aria-label="Ordem" aria-pressed={ticket} onClick={() => setTicket((v) => !v)}
-                    className={`grid h-8 w-8 place-items-center rounded ${ticket ? "bg-[#D2A63C]/20 text-[#D2A63C]" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
-                    <Receipt className="h-4 w-4" />
-                  </button>
-                </div>
-              )}
+              {lateral && ticket && extras?.ordemSlot && createPortal(<TicketMtm t={t} onFechar={() => setTicket(false)} />, extras.ordemSlot)}
             </div>
           </Panel>
           <PanelResizeHandle hitAreaMargins={{ coarse: 16, fine: 6 }} className="relative h-1 shrink-0 bg-[var(--mc-borda)] transition-colors hover:bg-[#D2A63C]/60 data-[resize-handle-state=drag]:bg-[#D2A63C] after:absolute after:inset-x-0 after:-inset-y-1.5">

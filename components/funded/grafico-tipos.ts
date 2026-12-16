@@ -179,6 +179,9 @@ export interface GraficoProps {
  * `inicioDaVela` (W1/MN pelo calendário, não pela época).
  */
 export const TIMEFRAMES = [
+  { chave: "S5", seg: 5, rotulo: "5s" },
+  { chave: "S15", seg: 15, rotulo: "15s" },
+  { chave: "S30", seg: 30, rotulo: "30s" },
   { chave: "M1", seg: 60, rotulo: "1m" },
   { chave: "M2", seg: 120, rotulo: "2m" },
   { chave: "M3", seg: 180, rotulo: "3m" },
@@ -197,7 +200,7 @@ export const TIMEFRAMES = [
   { chave: "MN", seg: 2592000, rotulo: "1M" },
 ] as const
 export type Tf = (typeof TIMEFRAMES)[number]["chave"]
-export const tfPorChave = (c: string) => TIMEFRAMES.find((t) => t.chave === c) ?? TIMEFRAMES[3]
+export const tfPorChave = (c: string) => TIMEFRAMES.find((t) => t.chave === c) ?? TIMEFRAMES[6]
 export { inicioDaVela } from "@/lib/webtrader/timeframes"
 
 /** A paleta escura do TradingView — o nosso gráfico veste-a para não parecer outra app. */

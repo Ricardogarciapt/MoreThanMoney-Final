@@ -40,8 +40,8 @@ export interface RefMercado {
 }
 
 export const TFS = ['M1', 'M5', 'M15', 'H1', 'H4', 'D1'] as const
-export const TF_SEG: Record<string, number> = { M1: 60, M5: 300, M15: 900, H1: 3600, H4: 14400, D1: 86400 }
-export const TF_BINANCE: Record<string, string> = { M1: '1m', M5: '5m', M15: '15m', H1: '1h', H4: '4h', D1: '1d' }
+export const TF_SEG: Record<string, number> = { S1: 1, M1: 60, M5: 300, M15: 900, H1: 3600, H4: 14400, D1: 86400 }
+export const TF_BINANCE: Record<string, string> = { S1: '1s', M1: '1m', M5: '5m', M15: '15m', H1: '1h', H4: '4h', D1: '1d' }
 /** H4 não existe no Yahoo: pede-se 1h e agrega-se (alinhado à época UTC, como a MetaApi). */
 export const TF_YAHOO: Record<string, string> = { M1: '1m', M5: '5m', M15: '15m', H1: '60m', H4: '60m', D1: '1d' }
 /** Quanto para trás o Yahoo serve cada intervalo (dias) e o maior intervalo de tempo num só pedido. */

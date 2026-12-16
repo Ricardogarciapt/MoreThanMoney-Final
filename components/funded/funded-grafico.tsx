@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { scannersPermitidos } from "@/lib/mtmfunded/acesso"
 import { ESTRATEGIAS_WEBTRADER, ESTUDOS_WEBTRADER, saidasDaEstrategia, type ChaveEstudoWebtrader } from "@/lib/scanners/estudos"
 import SeletorTf from "./seletor-tf"
+import TfTeclado from "./tf-teclado"
 import type { Direcao } from "@/lib/mtmfunded/simulado/matematica"
 import { px } from "./api"
 import { eSemTempo, TIPOS_SEM_TEMPO, type TipoSemTempo } from "@/lib/webtrader/sem-tempo"
@@ -321,10 +322,12 @@ export default function FundedGrafico(props: GraficoProps) {
 
   return (
     <div
-      className={`overflow-hidden border ${cheio ? "fixed inset-0 z-[940] flex flex-col rounded-none" : `rounded-md ${props.preencher ? "flex h-full min-h-0 flex-col" : ""}`}`}
+      className={`overflow-hidden border ${cheio ? "fixed inset-0 z-[940] flex flex-col rounded-none" : `relative rounded-md ${props.preencher ? "flex h-full min-h-0 flex-col" : ""}`}`}
       style={{ background: TVC.fundo, borderColor: TVC.borda, color: TVC.texto, ...(cheio ? { paddingTop: "env(safe-area-inset-top, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)", paddingLeft: "env(safe-area-inset-left, 0px)", paddingRight: "env(safe-area-inset-right, 0px)" } : {}) }}
       data-grafico-cheio={cheio || undefined}
     >
+      {/* Escrever um número muda a temporalidade (como no TradingView) — só o gráfico principal do MTM Charts. */}
+      {props.barraExterna && <TfTeclado setTf={setTf} />}
       {/* Linha 1 — símbolo, bid/spread/ask, ⚡ (no SIMPLE não: a barra de cima já diz o símbolo e o preço) */}
       {props.barraExterna ? createPortal(
         <div className="flex items-center gap-1 text-[12px]">

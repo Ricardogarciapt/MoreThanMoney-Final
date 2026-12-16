@@ -9,11 +9,14 @@
  * (lib/webtrader/feed-directo/tipos.ts): servem para medir, nunca para alinhar velas.
  */
 
-export const TF_NATIVOS = ['M1', 'M5', 'M15', 'H1', 'H4', 'D1'] as const
-export const TIMEFRAMES_GRAFICO = ['M1', 'M2', 'M3', 'M5', 'M10', 'M15', 'M30', 'H1', 'H2', 'H4', 'H6', 'H8', 'H12', 'D1', 'W1', 'MN'] as const
+// S1 (16/12, Ricardo: velas de segundos como no TradingView): só a Binance spot o serve (cripto e
+// ouro via PAXG); nos outros o gráfico começa vazio e constrói-se pelos preços ao vivo.
+export const TF_NATIVOS = ['S1', 'M1', 'M5', 'M15', 'H1', 'H4', 'D1'] as const
+export const TIMEFRAMES_GRAFICO = ['S5', 'S15', 'S30', 'M1', 'M2', 'M3', 'M5', 'M10', 'M15', 'M30', 'H1', 'H2', 'H4', 'H6', 'H8', 'H12', 'D1', 'W1', 'MN'] as const
 export type TfGrafico = (typeof TIMEFRAMES_GRAFICO)[number]
 
-export const TF_SEG_GRAFICO: Record<TfGrafico, number> = {
+export const TF_SEG_GRAFICO: Record<TfGrafico | 'S1', number> = {
+  S1: 1, S5: 5, S15: 15, S30: 30,
   M1: 60, M2: 120, M3: 180, M5: 300, M10: 600, M15: 900, M30: 1800,
   H1: 3600, H2: 7200, H4: 14400, H6: 21600, H8: 28800, H12: 43200, D1: 86400, W1: 604800, MN: 2592000,
 }
@@ -22,6 +25,7 @@ export type Calendario = 'semana' | 'mes'
 
 /** De que nativo se deriva cada timeframe e quantas velas dele cabem numa (W1/MN: aproximado, para pedir que chegue). */
 export const DERIVACAO: Record<string, { de: string; fator: number; calendario?: Calendario }> = {
+  S5: { de: 'S1', fator: 5 }, S15: { de: 'S1', fator: 15 }, S30: { de: 'S1', fator: 30 },
   M2: { de: 'M1', fator: 2 }, M3: { de: 'M1', fator: 3 },
   M10: { de: 'M5', fator: 2 },
   M30: { de: 'M15', fator: 2 },
@@ -44,7 +48,7 @@ export function inicioCalendario(t: number, tipo: Calendario): number {
 export function inicioDaVela(t: number, tf: string): number {
   const cal = DERIVACAO[tf]?.calendario
   if (cal) return inicioCalendario(t, cal)
-  const seg = TF_SEG_GRAFICO[tf as TfGrafico] ?? 300
+  const seg = TF_SEG_GRAFICO[tf as TfGrafico | 'S1'] ?? 300
   return Math.floor(t / seg) * seg
 }
 

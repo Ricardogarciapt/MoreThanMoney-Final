@@ -101,6 +101,8 @@ async function yahoo(symbol: string, tf: string, limite: number, ateSeg: number 
  */
 export function buscarVelasRef(ref: RefMercado, tf: string, limite: number, ateSeg: number | null = null): Promise<VelaRef[]> {
   if (!TF_SEG[tf]) return Promise.resolve([])
+  // Velas de 1 s só na Binance spot (o Yahoo e os futuros não as têm).
+  if (tf === 'S1' && ref.kind !== 'binance-spot') return Promise.resolve([])
   const ttl = ateSeg ? 10 * 60_000 : Math.min(60_000, Math.max(5_000, TF_SEG[tf] * 50))
   const chave = `v:${ref.kind}:${ref.symbol}:${tf}:${limite}:${ateSeg ?? ''}`
   return memo(chave, ttl, async () => {
