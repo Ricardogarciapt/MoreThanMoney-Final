@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { promises as fs } from 'fs'
 import path from 'path'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
-import { userIdDoPedido } from '@/lib/sessao-do-pedido'
-import { eAdmin } from '@/lib/mtmcharts/servidor'
+import { eAdmin, membroDoPedido } from '@/lib/mtmcharts/servidor'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,8 +15,8 @@ const PASTA = path.join(process.cwd(), 'docs', 'pine')
 const NOME_VALIDO = /^[A-Za-z0-9._-]+\.(pine|txt)$/
 
 export async function GET(request: NextRequest) {
-  const uid = await userIdDoPedido(request)
-  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const uid = await membroDoPedido(request)
+  if (typeof uid !== 'string') return uid
   if (!(await eAdmin(getSupabaseAdmin(), uid))) return NextResponse.json({ error: 'Só para administradores.' }, { status: 403 })
   const nome = request.nextUrl.searchParams.get('nome')
   try {

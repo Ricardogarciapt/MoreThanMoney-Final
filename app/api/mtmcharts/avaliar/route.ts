@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { membroDoPedido } from '@/lib/mtmcharts/servidor'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { isCronAuthorized } from '@/lib/cron-auth'
-import { userIdDoPedido } from '@/lib/sessao-do-pedido'
 import { getSiteOrigin } from '@/lib/site-url'
 import { avaliarAlertas } from '@/lib/mtmcharts/avaliar'
 
@@ -20,8 +20,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const uid = await userIdDoPedido(request)
-  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const uid = await membroDoPedido(request)
+  if (typeof uid !== 'string') return uid
   const r = await avaliarAlertas(getSupabaseAdmin(), { userId: uid, origem: getSiteOrigin() })
   return NextResponse.json({ ok: true, ...r })
 }

@@ -7,6 +7,8 @@ export function isMemberProtectedPath(pathname: string): boolean {
   }
   if (pathname.startsWith("/app-mobile")) return true
   if (pathname.startsWith("/member-area")) return true
+  // /mtmcharts (gráficos e alertas próprios): mesma porta que a área de membro.
+  if (pathname === "/mtmcharts" || pathname.startsWith("/mtmcharts/")) return true
   if (pathname === "/conteudomagnetico" || pathname.startsWith("/conteudomagnetico/")) return true
   if (pathname === "/estudio" || pathname.startsWith("/estudio/")) return true
   return false

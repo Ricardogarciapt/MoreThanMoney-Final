@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
-import { userIdDoPedido } from '@/lib/sessao-do-pedido'
-import { MAX_ALERTAS_POR_UTILIZADOR, eAdmin, validarAlerta } from '@/lib/mtmcharts/servidor'
+import { MAX_ALERTAS_POR_UTILIZADOR, eAdmin, validarAlerta, membroDoPedido } from '@/lib/mtmcharts/servidor'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,8 +10,8 @@ export const dynamic = 'force-dynamic'
  *   POST → cria um alerta (corpo: simbolo, tf, tipo, estrategia | preco+condicao, destino, webhook_url, mensagem, uma_vez)
  */
 export async function GET(request: NextRequest) {
-  const uid = await userIdDoPedido(request)
-  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const uid = await membroDoPedido(request)
+  if (typeof uid !== 'string') return uid
   const db = getSupabaseAdmin()
   const [a, d, admin] = await Promise.all([
     db.from('mtmcharts_alertas').select('*').eq('user_id', uid).order('criado_em', { ascending: false }),
@@ -24,8 +23,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const uid = await userIdDoPedido(request)
-  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const uid = await membroDoPedido(request)
+  if (typeof uid !== 'string') return uid
   const corpo = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (!corpo) return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 })
   const db = getSupabaseAdmin()

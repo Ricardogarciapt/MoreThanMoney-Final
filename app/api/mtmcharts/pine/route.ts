@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
-import { userIdDoPedido } from '@/lib/sessao-do-pedido'
-import { eAdmin } from '@/lib/mtmcharts/servidor'
+import { eAdmin, membroDoPedido } from '@/lib/mtmcharts/servidor'
 import { MAX_SCRIPTS_POR_UTILIZADOR, validarScript } from '@/lib/mtmcharts/scripts'
 
 export const dynamic = 'force-dynamic'
@@ -12,8 +11,8 @@ export const dynamic = 'force-dynamic'
  *   POST → cria { nome?, codigo, origem_url?, autor?, licenca? } (+ permanente, só admin)
  */
 export async function GET(request: NextRequest) {
-  const uid = await userIdDoPedido(request)
-  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const uid = await membroDoPedido(request)
+  if (typeof uid !== 'string') return uid
   const db = getSupabaseAdmin()
   const campos = 'id, nome, tipo, origem_url, autor, licenca, permanente, criado_em, atualizado_em'
   const [s, p, admin] = await Promise.all([
@@ -26,8 +25,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const uid = await userIdDoPedido(request)
-  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const uid = await membroDoPedido(request)
+  if (typeof uid !== 'string') return uid
   const corpo = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (!corpo) return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 })
   const v = validarScript(corpo)

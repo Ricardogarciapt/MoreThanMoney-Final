@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { membroDoPedido } from '@/lib/mtmcharts/servidor'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
-import { userIdDoPedido } from '@/lib/sessao-do-pedido'
 import { correrPine, eFalha, type VelaP } from '@/lib/pine'
 
 export const dynamic = 'force-dynamic'
@@ -15,8 +15,8 @@ const MAX_VELAS = 5000
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const uid = await userIdDoPedido(request)
-  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const uid = await membroDoPedido(request)
+  if (typeof uid !== 'string') return uid
   const corpo = (await request.json().catch(() => null)) as { velas?: unknown; ticker?: unknown; mintick?: unknown; tfSeg?: unknown; inputs?: unknown } | null
   if (!corpo || !Array.isArray(corpo.velas)) return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 })
   const velas: VelaP[] = []
