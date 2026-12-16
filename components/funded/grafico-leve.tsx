@@ -2057,7 +2057,7 @@ export default function GraficoLeve(props: GraficoProps & {
           const dig = defs?.precisao ? Number(defs.precisao) : simbolo.digits
           const spread = simbolo.pip_size ? (ask - bid) / simbolo.pip_size : 0
           return (
-            <div className="absolute left-12 top-[26px] z-[7] flex items-stretch overflow-hidden rounded text-[11px] font-semibold leading-tight shadow" translate="no">
+            <div data-topo-grafico className="absolute left-12 top-[26px] z-[7] flex items-stretch overflow-hidden rounded text-[11px] font-semibold leading-tight shadow" translate="no">
               <button type="button" title="Vender a mercado" onClick={() => pedirOrdem("sell", null)} className="flex flex-col items-start px-2 py-1 text-white" style={{ background: "#F23645" }}>
                 <span className="tabular-nums">{bid.toFixed(dig)}</span><span className="text-[9px] font-normal opacity-90">VENDER</span>
               </button>

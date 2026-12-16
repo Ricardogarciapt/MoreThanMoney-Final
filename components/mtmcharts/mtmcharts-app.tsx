@@ -45,6 +45,7 @@ import { ESTUDOS_WEBTRADER } from "@/lib/scanners/estudos"
 import PineAtivo from "./pine-ativo"
 import DefinicoesEstudo from "./definicoes-estudo"
 import AvisosAlertas from "./avisos-alertas"
+import SeletorLingua from "./seletor-lingua"
 import { EVENTO_PREFS_ESTUDOS, lerVisibilidade, visivelNoIntervalo } from "@/lib/mtmcharts/estudos-prefs"
 
 const carregando = () => <div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-[#D2A63C]" /></div>
@@ -688,6 +689,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
           <button type="button" onClick={() => { try { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen() } catch { /* ok */ } }} className={`${botaoBarra} hidden sm:flex`} title="Ecrã inteiro" aria-label="Ecrã inteiro">
             <Maximize2 className="h-4 w-4" />
           </button>
+          <SeletorLingua />
           <button type="button" onClick={mudarTema} className={botaoBarra} title={ROTULO_TEMA[prefTema]} aria-label={ROTULO_TEMA[prefTema]}>
             <IconeTema className="h-4 w-4" />
           </button>
