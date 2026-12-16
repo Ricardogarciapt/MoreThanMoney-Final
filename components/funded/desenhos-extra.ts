@@ -7,7 +7,7 @@
  */
 import {
   ANGULOS_GANN, NIVEIS_FIBO_CIRC, NIVEIS_FIBO_FAN, NIVEIS_FIBO_TEMPO_TEND, ROTULOS, SEQ_FIBO_TEMPO,
-  ANCORADOS, anguloEcra, niveisFiboExt, perfilVolume, razao, regressaoLinear, vwapAncorado,
+  ANCORADOS, anguloEcra, niveisDe, tracoDe, perfilVolume, razao, regressaoLinear, vwapAncorado,
   type Desenho, type FerramentaPontos, type PontoDesenho,
 } from "@/lib/webtrader/desenhos"
 
@@ -478,11 +478,26 @@ export function desenharExtra(d: DesenhoPts, h: Ajudas): boolean {
   if (tipo === "fiboext") {
     const x0 = Math.min(xy[0][0], xy[2][0])
     ctx.setLineDash([4, 4]); seg(ctx, xy[0][0], xy[0][1], xy[1][0], xy[1][1]); seg(ctx, xy[1][0], xy[1][1], xy[2][0], xy[2][1]); ctx.setLineDash([])
-    niveisFiboExt(d.pts[0].p, d.pts[1].p, d.pts[2].p).forEach(({ nivel, preco }, k) => {
-      const yy = h.y(preco); if (yy == null) return
-      ctx.strokeStyle = COR_NIVEIS[k % COR_NIVEIS.length]; ctx.fillStyle = ctx.strokeStyle
-      seg(ctx, x0, yy, W, yy); ctx.fillText(`${nivel} (${h.fmt(preco)})`, x0 + 4, yy - 3)
-    })
+    ctx.setLineDash(tracoDe(d))
+    const ext = d.ext ?? "dir"
+    const xd = Math.max(xy[0][0], xy[2][0])
+    const ini = ext === "esq" || ext === "ambos" ? 0 : x0, fim = ext === "dir" || ext === "ambos" ? W : xd
+    const [pa, pb] = d.inv ? [d.pts[1].p, d.pts[0].p] : [d.pts[0].p, d.pts[1].p]
+    const ns = niveisDe(d).map((n) => { const preco = d.pts[2].p + (pb - pa) * n.v; return { ...n, preco, yy: h.y(preco) } })
+    const op = d.opac ?? 0.06
+    if (op > 0) for (let i = 0; i < ns.length - 1; i++) {
+      const n1 = ns[i], n2 = ns[i + 1]
+      if (n1.yy == null || n2.yy == null) continue
+      ctx.fillStyle = alfa(n2.cor, op); ctx.fillRect(ini, Math.min(n1.yy, n2.yy), fim - ini, Math.abs(n2.yy - n1.yy))
+    }
+    for (const n of ns) {
+      if (n.yy == null) continue
+      ctx.strokeStyle = n.cor; ctx.fillStyle = n.cor
+      seg(ctx, ini, n.yy, fim, n.yy)
+      const partes = [d.semRotulos ? "" : String(n.v), d.semPrecos ? "" : `(${h.fmt(n.preco)})`].filter(Boolean)
+      if (partes.length) ctx.fillText(partes.join(" "), x0 + 4, n.yy - 3)
+    }
+    ctx.setLineDash([])
     return true
   }
   if (tipo === "fibocirculos" || tipo === "fiboarcos") {
@@ -518,13 +533,17 @@ export function desenharExtra(d: DesenhoPts, h: Ajudas): boolean {
   if (tipo === "ganncaixa") {
     const [[x1, y1], [x2, y2]] = xy
     const l = Math.min(x1, x2), t = Math.min(y1, y2), w = Math.abs(x2 - x1), hh = Math.abs(y2 - y1)
-    ctx.fillStyle = alfa("#4CAF50", 0.06); ctx.fillRect(l, t, w, hh)
+    ctx.fillStyle = alfa(d.fundo ?? "#4CAF50", d.opac ?? 0.06); ctx.fillRect(l, t, w, hh)
     ctx.strokeStyle = cor; ctx.strokeRect(l, t, w, hh)
-    const div = [0.25, 0.382, 0.5, 0.618, 0.75]
-    div.forEach((n, k) => {
-      ctx.strokeStyle = alfa(COR_NIVEIS[k + 2], 0.8)
-      seg(ctx, l + w * n, t, l + w * n, t + hh); seg(ctx, l, t + hh * n, l + w, t + hh * n)
-    })
+    // Divisões = os níveis do desenho (definições); 0 e 1 são as bordas.
+    ctx.setLineDash(tracoDe(d))
+    for (const n of niveisDe(d)) {
+      if (n.v <= 0 || n.v >= 1) continue
+      ctx.strokeStyle = alfa(n.cor, 0.8); ctx.fillStyle = n.cor
+      seg(ctx, l + w * n.v, t, l + w * n.v, t + hh); seg(ctx, l, t + hh * n.v, l + w, t + hh * n.v)
+      if (!d.semRotulos) { ctx.fillText(String(n.v), l + w * n.v + 2, t - 3); ctx.fillText(String(n.v), l - 28, t + hh * n.v + 3) }
+    }
+    ctx.setLineDash([])
     ctx.strokeStyle = alfa(cor, 0.7); seg(ctx, x1, y1, x2, y2); seg(ctx, x1, y2, x2, y1)
     return true
   }

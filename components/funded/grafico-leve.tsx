@@ -1409,6 +1409,7 @@ export default function GraficoLeve(props: GraficoProps & {
   escalaRef.current = escala
   const mudarEscala = (e: Escala) => { setEscala(e); try { localStorage.setItem("mtmcharts_escala", JSON.stringify(e)) } catch { /* ok */ } }
   const [versaoSeries, setVersaoSeries] = useState(0)
+  const ultimaEscalaRef = useRef<{ e: Escala; g: unknown } | null>(null)
   useEffect(() => {
     if (!pronto || !props.desenhos) return
     const g = graficoRef.current
@@ -1417,8 +1418,14 @@ export default function GraficoLeve(props: GraficoProps & {
     try {
       // À esquerda a barra de desenho fica por cima: a escala ganha largura mínima para os números
       // ficarem à direita da barra (o texto da escala esquerda encosta ao gráfico).
-      g.applyOptions({ leftPriceScale: { visible: Boolean(escala.esquerda), minimumWidth: escala.esquerda ? 108 : 0 }, rightPriceScale: { visible: !escala.esquerda } })
-      g.priceScale(lado).applyOptions({ mode: escala.modo, invertScale: escala.inv, autoScale: !escala.fixa })
+      const escalaNova = ultimaEscalaRef.current?.e !== escala || ultimaEscalaRef.current?.g !== g
+      if (escalaNova) g.applyOptions({ leftPriceScale: { visible: Boolean(escala.esquerda), minimumWidth: escala.esquerda ? 108 : 0 }, rightPriceScale: { visible: !escala.esquerda } })
+      // A escala automática só se repõe quando a escolha da escala muda — não a cada volta das séries
+      // (a cada 4 s), senão o eixo que a pessoa arrastou/esticou voltava ao automático a meio (16/12).
+      if (escalaNova) {
+        ultimaEscalaRef.current = { e: escala, g }
+        g.priceScale(lado).applyOptions({ mode: escala.modo, invertScale: escala.inv, autoScale: !escala.fixa })
+      }
     } catch { /* ok */ }
     // Todas as séries do painel principal mudam de lado juntas (senão ficavam em escalas diferentes);
     // «apenas escala de preço»: as outras séries deixam de puxar a escala.
