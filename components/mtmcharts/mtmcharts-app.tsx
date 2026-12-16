@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { AlarmClock, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Columns2, LayoutGrid, Link2, Monitor, Rows2, Square, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
+import { AlarmClock, Camera, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Columns2, LayoutGrid, Link2, Monitor, Rows2, Square, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { RascunhoProvider } from "@/components/funded/rascunho-ordem"
@@ -18,6 +18,8 @@ import { buscarRecentes, preBuscar } from "@/components/funded/armazem-velas"
 import { ExtrasGraficoContexto } from "@/components/funded/trader-contexto"
 import CartaoSinal, { digitosDe } from "./cartao-sinal"
 import DefinicoesDialogo from "./definicoes-dialogo"
+import MenuPartilha from "./partilha"
+import { guardarDesenhos, lerDesenhos, type Desenho } from "@/lib/webtrader/desenhos"
 import { emitir, EVENTO_ALERTA_EM, EVENTO_ORDEM_EM, EVENTO_ABRIR_DEFINICOES, EVENTO_REMOVER_INDICADORES, EVENTO_ALERTAS_MUDARAM, type PedidoAlerta, type PedidoOrdem } from "@/lib/mtmcharts/eventos"
 
 /** Um sinal a negociar (Tap to Trade). */
@@ -245,6 +247,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const [vista, setVista] = useState<Vista>("grafico")
   const [defsAbertas, setDefsAbertas] = useState<false | string>(false)
   const [pedidoAlerta, setPedidoAlerta] = useState<{ preco: number; n: number } | null>(null)
+  const [partilhaAberta, setPartilhaAberta] = useState(false)
+  const [avisoPartilha, setAvisoPartilha] = useState<string | null>(null)
   const [consolaAberta, setConsolaAberta] = useState(false)
   // Barra de cima única, como a do TradingView: as temporalidades e o tipo do gráfico principal entram aqui.
   const [slotBarra, setSlotBarra] = useState<HTMLElement | null>(null)
@@ -372,6 +376,25 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Link de partilha (/g/<slug> → /mtmcharts?partilha=<slug>): abre o símbolo e junta os desenhos.
+  useEffect(() => {
+    let slug: string | null = null
+    try { slug = new URL(window.location.href).searchParams.get("partilha") } catch { /* ok */ }
+    if (!slug) return
+    fetch(`/api/mtmcharts/partilhas/${encodeURIComponent(slug)}`).then((r) => (r.ok ? r.json() : null)).then((p: { simbolo: string; tf: string | null; desenhos: Desenho[]; autor: string | null } | null) => {
+      if (!p) { setAvisoPartilha("Esta partilha já não existe."); return }
+      const meus = lerDesenhos(p.simbolo)
+      const ids = new Set(meus.map((d) => d.id))
+      const novos = (p.desenhos ?? []).map((d) => (ids.has(d.id) ? { ...d, id: `${d.id}-${slug}` } : d)).map((d) => ({ ...d, grupo: `Partilha ${slug}` }) as Desenho)
+      guardarDesenhos(p.simbolo, [...meus.filter((d) => !d.id.endsWith(`-${slug}`) && (d as { grupo?: string }).grupo !== `Partilha ${slug}`), ...novos])
+      if (p.tf) { try { localStorage.setItem("mtmfunded_tfmtmcharts", JSON.stringify(p.tf)) } catch { /* ok */ } }
+      setSimbolo(p.simbolo.toUpperCase())
+      window.dispatchEvent(new StorageEvent("storage", { key: `mtm_desenhos:${p.simbolo}` }))
+      setAvisoPartilha(`Análise de ${p.autor ?? "um membro"} aberta: ${novos.length} desenho${novos.length === 1 ? "" : "s"} na pasta «Partilha ${slug}».`)
+      try { const u = new URL(window.location.href); u.searchParams.delete("partilha"); window.history.replaceState(null, "", u.toString()) } catch { /* ok */ }
+    }).catch(() => setAvisoPartilha("Não deu para abrir a partilha."))
+  }, [])
+
   // Ficha do símbolo (dígitos, classe…) — o gráfico precisa dela.
   useEffect(() => {
     let vivo = true
@@ -451,6 +474,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         <button type="button" onClick={() => { setPainelAberto(true); setSep("alertas") }} className={botaoBarra} title="Criar alerta (Alt+A)">
           <AlarmClock className="h-4 w-4" /><span className="hidden sm:inline">Alerta</span>
         </button>
+        <button type="button" onClick={() => setPartilhaAberta(true)} className={botaoBarra} title="Captura e partilha (imagem, link curto, comunidade)">
+          <Camera className="h-4 w-4" /><span className="hidden lg:inline">Partilhar</span>
+        </button>
         <div className="ml-auto flex items-center gap-1">
           <InterruptorModo compacto />
           <div className="hidden items-center rounded border border-[var(--mc-borda)] p-0.5 sm:flex" role="group" aria-label="Disposição dos gráficos">
@@ -490,7 +516,13 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <main className="relative min-h-[55dvh] min-w-0 flex-1 md:min-h-0">
+          <main id="mtmcharts-area" className="relative min-h-[55dvh] min-w-0 flex-1 md:min-h-0">
+            {avisoPartilha && (
+              <div className="absolute left-1/2 top-2 z-[30] flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-md border border-[#D2A63C]/40 bg-[var(--mc-painel)] px-3 py-1.5 text-xs text-[var(--mc-ouro)] shadow-lg">
+                <span>{avisoPartilha}</span>
+                <button type="button" onClick={() => setAvisoPartilha(null)} aria-label="Fechar" className="text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"><X className="h-3.5 w-3.5" /></button>
+              </div>
+            )}
             {vista === "negociar" ? (
               // Negociar NO gráfico do MTM Charts (16/12, pedido do Ricardo): as contas ligadas do utilizador
               // (MTM Funded, MT5/TradeLocker do MTM Auto e do T2T) com o trader do WebTrader — ticket,
@@ -601,6 +633,11 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
       <p className="shrink-0 border-t border-[var(--mc-borda)] px-3 py-1 text-[10px] text-[var(--mc-fraco)]">
         Conteúdo educativo, não é consultoria financeira. Gráficos com Lightweight Charts™ da <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline">TradingView</a>.
       </p>
+      {partilhaAberta && (() => {
+        let tfAtual = tfInicial
+        try { const v = JSON.parse(localStorage.getItem("mtmfunded_tfmtmcharts") ?? "null"); if (typeof v === "string") tfAtual = v } catch { /* ok */ }
+        return <MenuPartilha simbolo={simboloAtivo} tf={tfAtual} onFechar={() => setPartilhaAberta(false)} />
+      })()}
       {defsAbertas && (
         <DefinicoesDialogo email={user?.email ?? null} nome={(user as { user_metadata?: { name?: string; full_name?: string } } | null)?.user_metadata?.full_name ?? null}
           tema={prefTema} onTema={mudarTema} onFechar={() => setDefsAbertas(false)} separadorInicial={defsAbertas}
