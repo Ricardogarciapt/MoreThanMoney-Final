@@ -2,7 +2,7 @@
 
 import PartilharAuditoria from "@/components/funded/partilhar-auditoria"
 import dynamic from "next/dynamic"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { AlertTriangle, History, Info, ListOrdered, Loader2, ScrollText, Search, User, Wallet, X } from "lucide-react"
 import PainelRegisto from "@/components/funded/painel-registo"
 import { semCripto, ehSimboloCripto } from "@/lib/ios-sem-cripto"
@@ -18,7 +18,7 @@ import { AccaoCancelada, InterruptorUmClique, UmCliqueProvider, useUmClique } fr
 import { useRascunhoOpcional } from "@/components/funded/rascunho-ordem"
 import { useModoWebtrader } from "@/components/funded/modo-webtrader"
 import LayoutSimples from "@/components/funded/layout-simples"
-import type { PainelTrader, TraderBase } from "@/components/funded/trader-contexto"
+import { ExtrasGraficoContexto, type PainelTrader, type TraderBase } from "@/components/funded/trader-contexto"
 import { validarTicketReal } from "@/lib/webtrader/ticket"
 import { ordemParaCorretora } from "@/lib/webtrader/pedido-real"
 import { canonicoDe } from "@/lib/webtrader/corretoras/regras"
@@ -27,6 +27,7 @@ import { COR_PLATAFORMA, ErroWT, NOME_PLATAFORMA, pedirWT } from "./api-corretor
 import type { EstadoGestaoCorretora } from "@/components/funded/gestao-auto"
 import { CartoesOrdens, CartoesPosicoes } from "./cartoes-reais"
 const LayoutPro = dynamic(() => import("@/components/funded/layout-pro"), { ssr: false })
+const LayoutCharts = dynamic(() => import("@/components/funded/layout-charts"), { ssr: false })
 
 /**
  * O WEBTRADER DE UMA CONTA REAL (TradeLocker ou MT5) — só fala com /api/webtrader/{plataforma}/….
@@ -68,6 +69,8 @@ export default function CorretoraTrader(props: { contaRef: string; plataforma: P
 function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraPermitida }: { contaRef: string; plataforma: PlataformaWT; altura?: string; prefill: Prefill | null; simboloInicial: string | null; compraPermitida: boolean }) {
   const u = useUmClique()
   const { modo } = useModoWebtrader()
+  // Dentro do MTM Charts o trader arruma-se como no TradingView (layout-charts.tsx).
+  const emCharts = Boolean(useContext(ExtrasGraficoContexto)?.layoutCharts)
   const [info, setInfo] = useState<{ conta: ContaWT; podeNegociar: boolean; capacidades: CapacidadesWT } | null>(null)
   const [erro, setErro] = useState<{ texto: string; status: number; codigo?: string } | null>(null)
   const [aLigar, setALigar] = useState(false)
@@ -458,8 +461,8 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
   }
 
   return (
-    <div className="relative flex flex-col overflow-hidden bg-[#131722] text-white" style={{ height: altura ?? "calc(100dvh - 120px)", minHeight: "min(420px, 100dvh)" }}>
-      {modo === "pro" ? <LayoutPro t={t} /> : <LayoutSimples t={t} />}
+    <div className="relative flex flex-col overflow-hidden bg-[#131722] text-white" style={{ height: altura ?? "calc(100dvh - 120px)", minHeight: emCharts ? 0 : "min(420px, 100dvh)" }}>
+      {emCharts ? <LayoutCharts t={t} /> : modo === "pro" ? <LayoutPro t={t} /> : <LayoutSimples t={t} />}
       {pedeAceite && (
         <div className="fixed inset-0 z-[1002] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Conta real">
           <div className="w-full max-w-sm rounded-xl border border-rose-500/40 bg-[#131722] p-4 text-[12.5px] shadow-2xl">

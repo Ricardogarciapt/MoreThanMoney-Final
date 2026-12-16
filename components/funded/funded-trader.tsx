@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic"
 import { semCripto, ehSimboloCripto } from "@/lib/ios-sem-cripto"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { BarChart3, Bell, History, ListOrdered, Loader2, ScrollText, User, Wallet } from "lucide-react"
 import PainelRegisto from "./painel-registo"
 import { type MapaPrecos, estadoDaConta } from "@/lib/mtmfunded/simulado/matematica"
@@ -20,13 +20,14 @@ import { UmCliqueProvider } from "./um-clique"
 import { useModoWebtrader } from "./modo-webtrader"
 import { useAlertas } from "./funded-alertas"
 import { useDiario } from "./funded-diario"
-import { AvisosConta, negociosSimulados, ordensSimuladas, posicoesSimuladas, type Estado, type PainelTrader, type Trader } from "./trader-contexto"
+import { AvisosConta, ExtrasGraficoContexto, negociosSimulados, ordensSimuladas, posicoesSimuladas, type Estado, type PainelTrader, type Trader } from "./trader-contexto"
 import FundedTicket from "./funded-ticket"
 import ListaPosicoes from "./lista-posicoes"
 import FundedAlertas from "./funded-alertas"
 import PainelConta from "./painel-conta"
 import LayoutSimples from "./layout-simples"
 const LayoutPro = dynamic(() => import("./layout-pro"), { ssr: false })
+const LayoutCharts = dynamic(() => import("./layout-charts"), { ssr: false })
 const FundedEstatisticas = dynamic(() => import("./funded-estatisticas"), { ssr: false })
 
 /**
@@ -63,6 +64,8 @@ export default function FundedTrader({ accountId, prefill, simboloInicial, altur
   const [tentativa, setTentativa] = useState(0)
   const [avisoSimbolo, setAvisoSimbolo] = useState<string | null>(null)
   const { modo } = useModoWebtrader()
+  // Dentro do MTM Charts o trader arruma-se como no TradingView (layout-charts.tsx).
+  const emCharts = Boolean(useContext(ExtrasGraficoContexto)?.layoutCharts)
   const alertas = useAlertas(accountId)
   const diario = useDiario(accountId)
 
@@ -352,14 +355,14 @@ export default function FundedTrader({ accountId, prefill, simboloInicial, altur
   return (
     <UmCliqueProvider accountId={accountId} investor={dados.modo !== "master"}>
       {/* minHeight com min(): num telemóvel deitado (~375 px de altura) 420 px obrigava a página a fazer scroll. */}
-      <div className="relative flex flex-col overflow-hidden bg-[#131722] text-white" style={{ height: altura ?? "calc(100dvh - 120px)", minHeight: "min(420px, 100dvh)" }}>
+      <div className="relative flex flex-col overflow-hidden bg-[#131722] text-white" style={{ height: altura ?? "calc(100dvh - 120px)", minHeight: emCharts ? 0 : "min(420px, 100dvh)" }}>
         {(avisoSimbolo || erro) && (
           <p role="status" className="flex shrink-0 items-center gap-2 bg-amber-500/10 px-3 py-1 text-[11px] text-amber-200">
             <span className="min-w-0 flex-1 truncate">{erro ? `Sem ligação ao servidor (${erro}) — a tentar outra vez…` : avisoSimbolo}</span>
             {!erro && <button type="button" onClick={() => setAvisoSimbolo(null)} aria-label="fechar aviso" className="grid h-8 w-8 place-items-center text-amber-200/70">×</button>}
           </p>
         )}
-        {modo === "pro" ? <LayoutPro t={t} /> : <LayoutSimples t={t} />}
+        {emCharts ? <LayoutCharts t={t} /> : modo === "pro" ? <LayoutPro t={t} /> : <LayoutSimples t={t} />}
       </div>
     </UmCliqueProvider>
   )
