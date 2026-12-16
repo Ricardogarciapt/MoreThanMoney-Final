@@ -375,6 +375,7 @@ class PrimitivaDesenhos {
                 linhasT.forEach((q, i) => ctx.fillText(q, xx, yy + i * lhT))
                 ctx.font = "11px ui-sans-serif, system-ui"
               }
+              decorar(d)
             }
             ctx.setLineDash([])
             // Pegas do desenho selecionado.

@@ -44,7 +44,7 @@ export default function DefinicoesDesenho({ d, nome, coordenadas = true, onMudar
   const est = d.est ?? (d.tr ? "tracejado" : "solido")
   const caixa = "rounded border border-[var(--mc-borda,rgba(255,255,255,0.12))] bg-[var(--mc-fundo,#131722)] px-2 py-1 text-[12.5px] text-[var(--mc-forte,#e4e4e7)] outline-none focus:border-[#D2A63C]"
   const linhaCls = "flex items-center justify-between gap-3 py-1.5"
-  const rot = "text-[12.5px] text-[var(--mc-texto,#d4d4d8)]"
+  const rot = "shrink-0 whitespace-nowrap text-[12.5px] text-[var(--mc-texto,#d4d4d8)]"
 
   const Cor = ({ valor, onCor }: { valor: string | undefined; onCor: (c: string) => void }) => (
     <div className="flex flex-wrap justify-end gap-1">
