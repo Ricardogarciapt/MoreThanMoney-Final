@@ -524,7 +524,6 @@ const CURSORES: Array<[ModoCursor, string, Icone]> = [
   ["borracha", "Borracha (apaga ao clicar)", ic(Eraser)],
 ]
 
-const CORES = ["#E9C46A", "#2962FF", "#089981", "#F23645", "#FF9800", "#9C27B0", "#00BCD4", "#FFFFFF", "#787B86"]
 const TFS = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"]
 const ALERTAVEIS = new Set(["horizontal", "raioh", "etiquetapreco", "notapreco", "tendencia", "raio", "alargada", "infolinha"])
 const CHAVE_MODELOS = "mtmcharts_modelos"
