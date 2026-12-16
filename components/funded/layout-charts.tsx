@@ -1,18 +1,16 @@
 "use client"
 
-import dynamic from "next/dynamic"
 import { useContext, useEffect, useRef, useState } from "react"
-import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelHandle } from "react-resizable-panels"
-import { CalendarDays, Loader2, Receipt } from "lucide-react"
-import LayoutSimples from "./layout-simples"
-import PainelInferior from "./painel-inferior"
+import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels"
+import { Loader2, Receipt } from "lucide-react"
 import { metricasDaConta } from "./layout-pro"
-import { AplicarPrefill, ExtrasGraficoContexto, FaixaPrefill, GraficoConta, ProvedorRascunho, type TraderBase } from "./trader-contexto"
+import { px } from "./api"
+import { PainelNegociacaoMtm, TicketMtm } from "@/components/mtmcharts/negociacao"
+import { ExtrasGraficoContexto, GraficoConta, ProvedorRascunho, type TraderBase } from "./trader-contexto"
 import { useRascunho } from "./rascunho-ordem"
 import { useMediaQuery } from "./use-media"
 import { MQ_TABLET_OU_MAIS } from "@/lib/webtrader/layout"
 import { EVENTO_NEGOCIAR, marcarTraderNoGrafico, tirarPedidoNegociar, type PedidoNegociar } from "@/lib/mtmcharts/eventos"
-const CalendarioEconomico = dynamic(() => import("./calendario-economico"), { ssr: false })
 
 /**
  * NEGOCIAR DENTRO DO MTM CHARTS (16/12, pedido do Ricardo: «o ter o negociar e abrir o webtrader
@@ -23,9 +21,10 @@ const CalendarioEconomico = dynamic(() => import("./calendario-economico"), { ss
  *   │                                                                               │        │ ▮ │
  *   ├ Painel de negociação: Posições | Ordens | Histórico | … · saldo, equity…  ───┴────────┴───┤
  *
- * As peças são as do WebTrader (o mesmo `TraderBase`, o mesmo rascunho, os mesmos painéis): aqui só
- * se arrumam. A conta escolhe-se na barra de cima do MTM Charts. Abaixo de 768 px fica o SIMPLE
- * (gráfico, SELL/BUY grandes e gaveta), que é o que funciona com o dedo.
+ * Os dados e o envio são os do WebTrader (o mesmo `TraderBase`, o mesmo rascunho — sem camadas a
+ * mais entre o clique e a corretora); a apresentação é NATIVA do MTM Charts, no tema dele
+ * (components/mtmcharts/negociacao.tsx). A conta escolhe-se na barra de cima. O pré-preenchimento
+ * por endereço (?dir&sl&tp) não entra aqui: deixava avisos velhos de outro par.
  *
  * Se o símbolo pedido pela lista do MTM Charts não existe na conta aberta, mostra-se o gráfico de
  * análise desse símbolo (sem negociação) com o aviso — o gráfico nunca fica preso no anterior.
@@ -56,99 +55,97 @@ export default function LayoutCharts({ t }: { t: TraderBase }) {
 
   return (
     <ProvedorRascunho t={t} ficha={simbolo} volume={t.volume} setVolume={t.setVolume}>
-      <AplicarPrefill prefill={t.prefill} simboloInicial={t.simboloInicial} />
       <PedidosDeFora t={t} />
-      {largo ? <Largo t={t} recusado={recusado} /> : (
-        recusado
-          ? <><AvisoRecusado simbolo={recusado} />{extras?.graficoAnalise}</>
-          : <LayoutSimples t={t} />
-      )}
+      <Arrumacao t={t} recusado={recusado} largo={largo} />
     </ProvedorRascunho>
   )
 }
 
 function AvisoRecusado({ simbolo }: { simbolo: string }) {
   return (
-    <p className="flex shrink-0 items-center gap-1.5 bg-amber-500/10 px-3 py-1 text-[11px] text-amber-200">
+    <p className="flex shrink-0 items-center gap-1.5 bg-amber-500/10 px-3 py-1 text-[11px] text-amber-600">
       {simbolo} não existe nesta conta — gráfico só de análise. Escolhe outro ativo ou outra conta para negociar.
     </p>
   )
 }
 
-function Largo({ t, recusado }: { t: TraderBase; recusado: string | null }) {
+/**
+ * Gráfico em cima, painel de negociação em baixo (redimensionável) e o ticket: coluna à direita
+ * com largura fixa no ecrã largo, folha que sobe no telemóvel. Tudo com as peças NATIVAS do MTM
+ * Charts (components/mtmcharts/negociacao.tsx), no tema dele.
+ */
+function Arrumacao({ t, recusado, largo }: { t: TraderBase; recusado: string | null; largo: boolean }) {
   const extras = useContext(ExtrasGraficoContexto)
   const simbolo = t.simbolo!
-  const ticketRef = useRef<ImperativePanelHandle>(null)
-  const [lateral, setLateral] = useState<"ticket" | "calendario">("ticket")
-  const [ticketAberto, setTicketAberto] = useState(false)
+  const [ticket, setTicket] = useState(false)
   const k = useRascunho()
+  const irPara = (s: string) => { if (extras?.onSimboloPedido) extras.onSimboloPedido(s); else void t.selecionarPorNome(s) }
 
-  const abrir = (qual: "ticket" | "calendario") => {
-    const p = ticketRef.current
-    if (ticketAberto && lateral === qual) { p?.collapse(); return }
-    setLateral(qual)
-    p?.expand()
-    if (qual === "ticket") setTimeout(() => document.querySelector<HTMLInputElement>("[data-ticket] input")?.focus(), 60)
-  }
-  // F9 abre o ticket, como no WebTrader e nas plataformas de corretora.
+  // F9 abre/fecha o ticket, como no WebTrader e nas plataformas de corretora.
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.key === "F9") { e.preventDefault(); abrir("ticket") } }
+    const tecla = (e: KeyboardEvent) => { if (e.key === "F9") { e.preventDefault(); setTicket((v) => !v) } }
     window.addEventListener("keydown", tecla)
     return () => window.removeEventListener("keydown", tecla)
-  })
-  // Um pedido de fora (Tap to Trade, botão direito) com o ticket fechado abre-o.
+  }, [])
+  // Um pedido de fora (Tap to Trade, botão direito, SELL/BUY sem um clique) abre o ticket.
   const escolhido = k.r.escolhido
-  useEffect(() => { if (escolhido && t.podeNegociar && !ticketAberto) { setLateral("ticket"); ticketRef.current?.expand() } }, [escolhido]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (escolhido && t.podeNegociar) setTicket(true) }, [escolhido]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const puxador = (vertical = false) => (
-    <PanelResizeHandle hitAreaMargins={{ coarse: 16, fine: 6 }} className={`group relative shrink-0 bg-[#2A2E39] transition-colors hover:bg-[#D2A63C]/60 data-[resize-handle-state=drag]:bg-[#D2A63C] ${vertical ? "h-1 after:absolute after:inset-x-0 after:-inset-y-1.5" : "w-1 after:absolute after:inset-y-0 after:-inset-x-1.5"}`} />
-  )
+  const preco = t.vivos[simbolo.symbol]
+  const d = simbolo.digits ?? 5
+  const abrirLado = (l: "buy" | "sell") => { k.set({ lado: l, visivel: true }); setTicket(true) }
 
   return (
     <>
       {t.avisos}
-      <FaixaPrefill t={t} />
       {recusado && <AvisoRecusado simbolo={recusado} />}
       <div className="min-h-0 flex-1">
-        <PanelGroup direction="vertical" autoSaveId="mtmcharts-negociar-v">
-          <Panel id="grafico" order={1} defaultSize={74} minSize={25}>
+        <PanelGroup direction="vertical" autoSaveId={largo ? "mtmcharts-negociar-v2" : "mtmcharts-negociar-v2-movel"}>
+          <Panel id="grafico" order={1} defaultSize={largo ? 72 : 62} minSize={25}>
             <div className="flex h-full min-h-0">
-              <PanelGroup direction="horizontal" autoSaveId="mtmcharts-negociar-h" className="min-w-0 flex-1">
-                <Panel id="g" order={1} defaultSize={78} minSize={40}>
-                  <div className="relative h-full">
-                    {recusado ? extras?.graficoAnalise : <GraficoConta t={t} ficha={simbolo} preencher />}
-                  </div>
-                </Panel>
-                {puxador()}
-                <Panel id="ticket" order={2} ref={ticketRef} defaultSize={0} minSize={16} maxSize={40} collapsible collapsedSize={0}
-                  onCollapse={() => setTicketAberto(false)} onExpand={() => setTicketAberto(true)}>
-                  <div className="flex h-full min-h-0 flex-col bg-[#131722]" data-ticket>
-                    <p className="flex h-8 shrink-0 items-center gap-1.5 border-b border-[#2A2E39] px-2 text-[12px] font-semibold text-white">
-                      {lateral === "ticket" ? <><Receipt className="h-3.5 w-3.5 text-[#D2A63C]" /> Ordem · {simbolo.symbol}</> : <><CalendarDays className="h-3.5 w-3.5 text-[#D2A63C]" /> Calendário económico</>}
-                    </p>
-                    <div className="min-h-0 flex-1 overflow-y-auto p-1.5 [scrollbar-width:thin] [scrollbar-color:#363A45_transparent]">
-                      {lateral === "calendario" ? <CalendarioEconomico altura="100%" /> : t.ticket}
-                    </div>
-                  </div>
-                </Panel>
-              </PanelGroup>
-              {/* A coluna de botões da direita, como a do TradingView: abre e fecha o ticket e o calendário. */}
-              <div className="flex w-9 shrink-0 flex-col items-center gap-1 border-l border-[#2A2E39] bg-[#131722] py-1.5">
-                {([["ticket", "Ordem (F9)", Receipt], ["calendario", "Calendário económico", CalendarDays]] as const).map(([v, nome, Icone]) => (
-                  <button key={v} type="button" title={nome} aria-label={nome} aria-pressed={ticketAberto && lateral === v} onClick={() => abrir(v)}
-                    className={`grid h-8 w-8 place-items-center rounded ${ticketAberto && lateral === v ? "bg-[#D2A63C]/20 text-[#E9C46A]" : "text-zinc-400 hover:bg-white/5 hover:text-white"}`}>
-                    <Icone className="h-4 w-4" />
-                  </button>
-                ))}
+              <div className="relative min-w-0 flex-1">
+                {recusado ? extras?.graficoAnalise : <GraficoConta t={t} ficha={simbolo} preencher />}
               </div>
+              {largo && ticket && (
+                <aside className="w-[272px] shrink-0 overflow-y-auto border-l border-[var(--mc-borda)] bg-[var(--mc-fundo)]" aria-label="Ordem">
+                  <TicketMtm t={t} onFechar={() => setTicket(false)} />
+                </aside>
+              )}
+              {largo && (
+                <div className="flex w-9 shrink-0 flex-col items-center gap-1 border-l border-[var(--mc-borda)] bg-[var(--mc-fundo)] py-1.5">
+                  <button type="button" title="Ordem (F9)" aria-label="Ordem" aria-pressed={ticket} onClick={() => setTicket((v) => !v)}
+                    className={`grid h-8 w-8 place-items-center rounded ${ticket ? "bg-[#D2A63C]/20 text-[#D2A63C]" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
+                    <Receipt className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
           </Panel>
-          {puxador(true)}
-          <Panel id="negociacao" order={2} defaultSize={26} minSize={8} collapsible collapsedSize={5}>
-            <PainelInferior paineis={t.paineis} chaveGuardar={t.chavePaineis} metricas={metricasDaConta(t)} />
+          <PanelResizeHandle hitAreaMargins={{ coarse: 16, fine: 6 }} className="relative h-1 shrink-0 bg-[var(--mc-borda)] transition-colors hover:bg-[#D2A63C]/60 data-[resize-handle-state=drag]:bg-[#D2A63C] after:absolute after:inset-x-0 after:-inset-y-1.5" />
+          <Panel id="negociacao" order={2} defaultSize={largo ? 28 : 38} minSize={6} collapsible collapsedSize={6}>
+            <PainelNegociacaoMtm t={t} metricas={metricasDaConta(t)} onSimbolo={irPara} />
           </Panel>
         </PanelGroup>
       </div>
+      {/* Telemóvel: SELL | BUY grandes por baixo do gráfico; o ticket sobe numa folha. */}
+      {!largo && t.podeNegociar && !recusado && (
+        <div className="grid shrink-0 grid-cols-2 gap-1.5 border-t border-[var(--mc-borda)] bg-[var(--mc-fundo)] p-1.5" translate="no">
+          <button type="button" onClick={() => abrirLado("sell")} className="flex h-11 flex-col items-center justify-center rounded-md bg-rose-500 text-white">
+            <span className="text-[10px] font-semibold uppercase">Vender</span><span className="font-mono text-[13px] font-bold">{px(preco?.bid, d)}</span>
+          </button>
+          <button type="button" onClick={() => abrirLado("buy")} className="flex h-11 flex-col items-center justify-center rounded-md bg-sky-600 text-white">
+            <span className="text-[10px] font-semibold uppercase">Comprar</span><span className="font-mono text-[13px] font-bold">{px(preco?.ask, d)}</span>
+          </button>
+        </div>
+      )}
+      {!largo && ticket && (
+        <div className="fixed inset-0 z-[960] bg-black/40" onClick={() => setTicket(false)} role="dialog" aria-modal="true" aria-label="Ordem">
+          <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-xl border-t border-[var(--mc-borda)] bg-[var(--mc-fundo)] pb-[env(safe-area-inset-bottom)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mt-1.5 h-1 w-10 rounded-full bg-[var(--mc-borda)]" />
+            <TicketMtm t={t} onFechar={() => setTicket(false)} />
+          </div>
+        </div>
+      )}
     </>
   )
 }
