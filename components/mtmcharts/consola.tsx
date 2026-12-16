@@ -180,7 +180,7 @@ export default function ConsolaScripts({ estado, noGrafico, onCorrer, onCorrerSc
             <span className="ml-auto shrink-0 text-[9px] uppercase text-[var(--mc-fraco)]">{s.tipo === "estrategia" ? "estr." : s.tipo === "biblioteca" ? "bibl." : "ind."}</span>
           </button>
         ))}
-        {partilhados.length > 0 && (
+        {admin && partilhados.length > 0 && (
           <>
             <p className="mt-3 px-1 pb-1 text-[10px] uppercase tracking-wide text-[var(--mc-fraco)]">Partilhados pela MTM</p>
             {partilhados.map((s) => (

@@ -10,17 +10,18 @@ import { GRUPOS_INDICADORES, INDICADORES, type ChaveIndicador } from "@/lib/webt
 
 /**
  * O DIÁLOGO DE INDICADORES do MTM Charts — o «Indicadores, métricas e estratégias» do TradingView:
- * pesquisa em cima, categorias à esquerda, a lista à direita. As estratégias MTM são uma de cada vez
- * (o motor de cada uma é pesado); os indicadores da biblioteca gratuita somam-se.
+ * pesquisa em cima, categorias à esquerda, a lista à direita. Estratégias MTM e indicadores da
+ * biblioteca gratuita somam-se (várias ao mesmo tempo, 16/12).
  */
 type Categoria = "mtm" | "scripts" | (typeof GRUPOS_INDICADORES)[number]["chave"] | "todos"
 interface ScriptLinha { id: string; nome: string; permanente: boolean }
 
-export default function DialogoIndicadores({ ativos, onMudar, estrategia, onEstrategia, pine, onPine, onFechar }: {
+export default function DialogoIndicadores({ ativos, onMudar, estrategias: ligadas, onEstrategia, pine, onPine, onFechar }: {
   ativos: ChaveIndicador[]
   onMudar: (l: ChaveIndicador[]) => void
-  estrategia: string | null
-  onEstrategia: (c: string | null) => void
+  /** As estratégias MTM no gráfico (várias ao mesmo tempo); tocar liga ou desliga. */
+  estrategias: string[]
+  onEstrategia: (c: string) => void
   /** Script Pine no gráfico (um de cada vez): os meus e os partilhados pela MTM. */
   pine?: PineNoGrafico | null
   onPine?: (p: PineNoGrafico | null) => void
@@ -84,9 +85,9 @@ export default function DialogoIndicadores({ ativos, onMudar, estrategia, onEstr
               <>
                 <p className="px-3 pb-1 pt-1 text-[11px] uppercase tracking-wide text-[var(--mc-fraco)]">Estratégias MTM · uma de cada vez</p>
                 {estrategias.map((e) => {
-                  const on = estrategia === e.chave
+                  const on = ligadas.includes(e.chave)
                   return (
-                    <button key={e.chave} type="button" onClick={() => onEstrategia(on ? null : e.chave)} className={item}>
+                    <button key={e.chave} type="button" onClick={() => onEstrategia(e.chave)} className={item}>
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: e.cor }} />
                       <span className="flex-1 text-[var(--mc-forte)]">{e.rotulo}</span>
                       {on && <Check className="h-4 w-4 text-[var(--mc-ouro)]" />}

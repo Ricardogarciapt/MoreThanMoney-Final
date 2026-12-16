@@ -14,6 +14,12 @@ import {
   vizinho, type Listas,
 } from "@/lib/mtmcharts/listas"
 import { usePrecos } from "@/components/funded/use-precos"
+import { preBuscar } from "@/components/funded/armazem-velas"
+import { ExtrasGraficoContexto } from "@/components/funded/trader-contexto"
+import CartaoSinal from "./cartao-sinal"
+
+/** Um sinal a negociar (Tap to Trade). */
+interface PedidoTap { simbolo: string; direcao: "buy" | "sell"; sl: number | null; tp: number | null }
 import { InterruptorModo } from "@/components/funded/modo-webtrader"
 import type { SimboloFicha } from "@/components/funded/api"
 import type { MapaPrecos } from "@/lib/mtmfunded/simulado/matematica"
@@ -257,7 +263,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const IconeTema = ICONE_TEMA[prefTema]
   const [dialogoIndicadores, setDialogoIndicadores] = useState(false)
   const [indicadores, setIndicadores] = useState<ChaveIndicador[]>([])
-  const [estrategia, setEstrategia] = useState<string | null | undefined>(undefined)
+  // Várias estratégias ao mesmo tempo (16/12, pedido do Ricardo); undefined = o gráfico lê as guardadas.
+  const [estrategias, setEstrategias] = useState<string[] | undefined>(undefined)
   // Script Pine no gráfico (motor MTM): da consola (com o código) ou do menu (só o id, corre no servidor).
   const [pine, setPine] = useState<PineNoGrafico | null>(null)
   const [estadoPine, setEstadoPine] = useState<EstadoPineGrafico | null>(null)
@@ -278,19 +285,30 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const gravarListas = (l: Listas) => { setListas(l); try { localStorage.setItem(CHAVE_LISTAS, JSON.stringify(l)) } catch { /* ok */ } }
   const gravarIndicadores = (l: ChaveIndicador[]) => { setIndicadores(l); try { localStorage.setItem(CHAVE_INDICADORES, JSON.stringify(l)) } catch { /* ok */ } }
   const mudarVista = (v: Vista) => { setVista(v); try { localStorage.setItem(CHAVE_VISTA, v) } catch { /* ok */ } }
+  /**
+   * Tap to Trade (16/12): um sinal → «Negociar» com o ticket preenchido (lado, SL, TP) no ativo dele.
+   * O trader lê o pré-preenchimento do endereço (?symbol&dir&sl&tp&origem), como os links das ideias.
+   */
+  const tapToTrade = (p: PedidoTap) => {
+    try {
+      const u = new URL(window.location.href)
+      u.searchParams.set("symbol", p.simbolo); u.searchParams.set("dir", p.direcao); u.searchParams.set("origem", "scanner")
+      if (p.sl != null) u.searchParams.set("sl", String(p.sl)); else u.searchParams.delete("sl")
+      if (p.tp != null) u.searchParams.set("tp", String(p.tp)); else u.searchParams.delete("tp")
+      window.history.replaceState(null, "", u.toString())
+    } catch { /* ok */ }
+    setSimbolo(p.simbolo)
+    mudarVista("negociar")
+  }
 
   // Ficha do símbolo (dígitos, classe…) — o gráfico precisa dela.
   useEffect(() => {
     let vivo = true
     setErroFicha(null)
-    fetch(`/api/mtmfunded/simulado/precos?symbols=${encodeURIComponent(simbolo)}&specs=1`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => {
-        if (!vivo) return
-        const f = (d?.simbolos ?? [])[0] as SimboloFicha | undefined
-        if (f) setFicha(f)
-        else setErroFicha(`${simbolo} não está no catálogo.`)
-      })
+    const emCache = FICHAS.get(simbolo)
+    if (emCache) setFicha(emCache)
+    else fichaDe(simbolo)
+      .then((f) => { if (!vivo) return; if (f) setFicha(f); else setErroFicha(`${simbolo} não está no catálogo.`) })
       .catch(() => vivo && setErroFicha("Não foi possível ler o símbolo."))
     try {
       const u = new URL(window.location.href)
@@ -312,6 +330,15 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
     return () => window.removeEventListener("keydown", f)
   }, [])
 
+  // Pré-carga: fichas de toda a lista e velas dos símbolos da lista na temporalidade aberta, em tempo
+  // morto — clicar num símbolo da lista abre o gráfico já com velas.
+  useEffect(() => {
+    void carregarFichas(lista).catch(() => {})
+    let tfAtual = "M15"
+    try { tfAtual = JSON.parse(localStorage.getItem("mtmfunded_tfmtmcharts") || '"M15"') || "M15" } catch { /* omissão */ }
+    const id = setTimeout(() => { for (const s of lista.slice(0, 16)) preBuscar(s, [tfAtual]) }, 2500)
+    return () => clearTimeout(id)
+  }, [lista])
   const { precos } = usePrecos(useMemo(() => [...new Set([simbolo, ...extras.slice(0, Math.max(0, nCelulas - 1)), ...lista])], [simbolo, extras, nCelulas, lista]))
   const mapa: MapaPrecos = useMemo(() => {
     const m: MapaPrecos = {}
@@ -347,7 +374,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         <span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
         <button type="button" onClick={() => setDialogoIndicadores(true)} className={botaoBarra} title="Indicadores e estratégias (/)">
           <span className="font-serif italic">ƒx</span><span className="hidden sm:inline">Indicadores</span>
-          {(indicadores.length > 0 || estrategia) && <span className="rounded bg-[#D2A63C]/20 px-1 text-[10px] text-[var(--mc-ouro)]">{indicadores.length + (estrategia ? 1 : 0)}</span>}
+          {(indicadores.length > 0 || (estrategias?.length ?? 0) > 0) && <span className="rounded bg-[#D2A63C]/20 px-1 text-[10px] text-[var(--mc-ouro)]">{indicadores.length + (estrategias?.length ?? 0)}</span>}
         </button>
         <button type="button" onClick={() => { setPainelAberto(true); setSep("alertas") }} className={botaoBarra} title="Criar alerta (Alt+A)">
           <AlarmClock className="h-4 w-4" /><span className="hidden sm:inline">Alerta</span>
@@ -393,10 +420,17 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <main className={`relative min-w-0 ${consolaAberta ? "min-h-[40dvh] flex-[3]" : "min-h-[55dvh] flex-1"} md:min-h-0`}>
             {vista === "negociar" ? (
-              // As contas ligadas do utilizador (MTM Funded, MT5/TradeLocker do MTM Auto e do T2T): o
-              // WebTrader inteiro, com a ferramenta Long/Short, SL/TP arrastáveis e confirmação na conta real.
-              <div className="h-full overflow-y-auto" style={VARS_TEMA.escuro as React.CSSProperties}>
-                <FundedWebtrader contexto="app" onSimbolo={(s) => setSimbolo(s.toUpperCase())} />
+              // Negociar NO gráfico do MTM Charts (16/12, pedido do Ricardo): as contas ligadas do utilizador
+              // (MTM Funded, MT5/TradeLocker do MTM Auto e do T2T) com o trader do WebTrader — ticket,
+              // Long/Short, SL/TP arrastáveis, um clique — mas o gráfico leva desenhos, várias estratégias,
+              // indicadores e Pine. A lista de observação manda no símbolo do trader.
+              <div className="h-full" style={VARS_TEMA.escuro as React.CSSProperties}>
+                <ExtrasGraficoContexto.Provider value={{
+                  desenhos: true, estrategiasTodas: true, indicadores, pine, onPine: setEstadoPine, tema,
+                  estrategiasAtivas: estrategias, onEstrategias: setEstrategias, simboloPedido: simbolo,
+                }}>
+                  <FundedWebtrader contexto="charts" onSimbolo={(s) => setSimbolo(s.toUpperCase())} />
+                </ExtrasGraficoContexto.Provider>
               </div>
             ) : (
               <div className={`grid h-full gap-px bg-[var(--mc-borda)] ${LAYOUTS.find((l) => l.k === layout)?.grelha ?? "grid-cols-1"}`}>
@@ -421,8 +455,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                 tema={tema}
                 pine={pine}
                 onPine={setEstadoPine}
-                estrategiaAtiva={estrategia}
-                onEstrategia={(c) => setEstrategia(c)}
+                estrategiasAtivas={estrategias}
+                onEstrategias={setEstrategias}
                 chaveTf="mtmcharts"
                 onModificarPosicao={async () => undefined}
                 onModificarPendente={async () => undefined}
@@ -441,7 +475,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               </div>
               {extras.slice(0, nCelulas - 1).map((s, k) => (
                 <div key={k} className={`relative min-h-0 min-w-0 bg-[var(--mc-fundo)] ${celAtiva === k + 1 ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(k + 1)}>
-                  <CelulaGrafico indice={k + 1} simbolo={s} precos={precos} mapa={mapa} indicadores={indicadores} estrategia={estrategia} tema={tema}
+                  <CelulaGrafico indice={k + 1} simbolo={s} precos={precos} mapa={mapa} indicadores={indicadores} estrategias={estrategias} tema={tema}
                     onChart={registos[k + 1]} onMudarSimbolo={(x) => { setAtiva(k + 1); setExtras((e) => { const n = [...e]; n[k] = x.toUpperCase(); try { localStorage.setItem(CHAVE_EXTRAS, JSON.stringify(n)) } catch { /* ok */ } return n }) }} />
                 </div>
               ))}
@@ -481,9 +515,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
               {sep === "lista" && <PainelLista listas={listas} precos={precos} atual={simboloAtivo} onAbrir={escolherSimbolo} onGravar={gravarListas} />}
               {sep === "alertas" && <PainelAlertas simbolo={simboloAtivo} tfInicial={tfInicial} preco={precos[simboloAtivo]?.bid ?? null} onAbrir={escolherSimbolo} />}
-              {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={escolherSimbolo} />}
+              {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={escolherSimbolo} onTapToTrade={tapToTrade} />}
               {sep === "disparos" && <PainelDisparos />}
-              {sep === "estrategias" && eAdminUI && <PainelEstrategias simbolo={simbolo} />}
+              {sep === "estrategias" && eAdminUI && <PainelEstrategias simbolo={simbolo} onTapToTrade={tapToTrade} />}
             </div>
           </aside>
         )}
@@ -494,7 +528,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
       {dialogoIndicadores && (
         <DialogoIndicadores
           ativos={indicadores} onMudar={gravarIndicadores}
-          estrategia={estrategia ?? null} onEstrategia={(c) => setEstrategia(c)}
+          estrategias={estrategias ?? []} onEstrategia={(c) => setEstrategias((l) => { const a = l ?? []; return a.includes(c) ? a.filter((x) => x !== c) : [...a, c] })}
           pine={pine} onPine={porPine}
           onFechar={() => setDialogoIndicadores(false)}
         />
@@ -505,21 +539,43 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
 
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Fichas dos símbolos (dígitos, classe) em memória: mudar de ativo já não espera pela rede antes de
+ * o gráfico começar a pedir velas. A lista de observação pré-carrega as fichas todas num só pedido.
+ */
+const FICHAS = new Map<string, SimboloFicha>()
+const FICHAS_A_CAMINHO = new Map<string, Promise<SimboloFicha | null>>()
+async function carregarFichas(simbolos: string[]): Promise<void> {
+  const faltam = simbolos.filter((s) => s && !FICHAS.has(s) && !FICHAS_A_CAMINHO.has(s)).slice(0, 60)
+  if (!faltam.length) return
+  const p = fetch(`/api/mtmfunded/simulado/precos?symbols=${encodeURIComponent(faltam.join(","))}&specs=1`, { cache: "no-store" })
+    .then((r) => r.json())
+    .then((d) => { for (const f of (d?.simbolos ?? []) as SimboloFicha[]) FICHAS.set(f.symbol, f) })
+  for (const s of faltam) FICHAS_A_CAMINHO.set(s, p.then(() => FICHAS.get(s) ?? null).finally(() => FICHAS_A_CAMINHO.delete(s)))
+  await p
+}
+async function fichaDe(simbolo: string): Promise<SimboloFicha | null> {
+  if (FICHAS.has(simbolo)) return FICHAS.get(simbolo)!
+  if (!FICHAS_A_CAMINHO.has(simbolo)) void carregarFichas([simbolo]).catch(() => {})
+  return (await FICHAS_A_CAMINHO.get(simbolo)) ?? FICHAS.get(simbolo) ?? null
+}
+
 /** Um gráfico extra da disposição (TradingView Premium): símbolo e temporalidade próprios, mesmos indicadores. */
-function CelulaGrafico({ indice, simbolo, precos, mapa, indicadores, estrategia, tema, onChart, onMudarSimbolo }: {
+function CelulaGrafico({ indice, simbolo, precos, mapa, indicadores, estrategias, tema, onChart, onMudarSimbolo }: {
   indice: number; simbolo: string; precos: ReturnType<typeof usePrecos>["precos"]; mapa: MapaPrecos; indicadores: ChaveIndicador[]
-  estrategia: string | null | undefined; tema: TemaGrafico; onChart: (c: any | null, s: any | null) => void; onMudarSimbolo: (s: string) => void
+  estrategias: string[] | undefined; tema: TemaGrafico; onChart: (c: any | null, s: any | null) => void; onMudarSimbolo: (s: string) => void
 }) {
   const [ficha, setFicha] = useState<SimboloFicha | null>(null)
   const [erro, setErro] = useState<string | null>(null)
-  const [est, setEst] = useState<string | null | undefined>(estrategia)
-  useEffect(() => { setEst(estrategia) }, [estrategia])
+  const [est, setEst] = useState<string[] | undefined>(estrategias)
+  useEffect(() => { setEst(estrategias) }, [estrategias])
   useEffect(() => {
     let vivo = true
-    setErro(null); setFicha(null)
-    fetch(`/api/mtmfunded/simulado/precos?symbols=${encodeURIComponent(simbolo)}&specs=1`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => { if (!vivo) return; const f = (d?.simbolos ?? [])[0] as SimboloFicha | undefined; if (f) setFicha(f); else setErro(`${simbolo} não está no catálogo.`) })
+    setErro(null)
+    const emCache = FICHAS.get(simbolo)
+    if (emCache) { setFicha(emCache); return }
+    fichaDe(simbolo)
+      .then((f) => { if (!vivo) return; if (f) setFicha(f); else setErro(`${simbolo} não está no catálogo.`) })
       .catch(() => vivo && setErro("Não foi possível ler o símbolo."))
     return () => { vivo = false }
   }, [simbolo])
@@ -527,7 +583,6 @@ function CelulaGrafico({ indice, simbolo, precos, mapa, indicadores, estrategia,
   return (
     <SemNegociar simbolo={ficha} preco={precos[ficha.symbol]} precos={mapa}>
     <FundedGrafico
-      key={ficha.symbol}
       simbolo={ficha}
       preco={precos[ficha.symbol]}
       precos={mapa}
@@ -541,8 +596,8 @@ function CelulaGrafico({ indice, simbolo, precos, mapa, indicadores, estrategia,
       estrategiasTodas
       indicadores={indicadores}
       tema={tema}
-      estrategiaAtiva={est}
-      onEstrategia={(c) => setEst(c)}
+      estrategiasAtivas={est}
+      onEstrategias={setEst}
       chaveTf={`mtmcharts:${indice}`}
       onModificarPosicao={async () => undefined}
       onModificarPendente={async () => undefined}
@@ -611,7 +666,7 @@ function PesquisaSimbolo({ atual, onEscolher }: { atual: string; onEscolher: (s:
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-function PainelMtmAlerts({ onAbrir }: { onAbrir: (s: string) => void }) {
+function PainelMtmAlerts({ onAbrir, onTapToTrade }: { onAbrir: (s: string) => void; onTapToTrade: (p: PedidoTap) => void }) {
   const [alertas, setAlertas] = useState<MtmAlertUI[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const carregar = useCallback(() => {
@@ -626,26 +681,17 @@ function PainelMtmAlerts({ onAbrir }: { onAbrir: (s: string) => void }) {
       <Titulo>MTM Alerts · sinais das estratégias</Titulo>
       {erro && <p className="text-xs text-red-400">{erro}</p>}
       {!alertas && !erro && <Loader2 className="h-4 w-4 animate-spin text-[var(--mc-fraco)]" />}
-      {alertas?.map((a) => (
-        <button key={a.id} type="button" onClick={() => a.ticker && onAbrir(a.ticker.replace(/^.*:/, "").toUpperCase())}
-          className="w-full rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-subtil)] p-2 text-left hover:border-[#D2A63C]/40">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[var(--mc-forte)]" translate="no">{a.ticker} <span className="text-[var(--mc-fraco)]">{a.timeframe}</span></span>
-            <span className={a.direction === "buy" ? "text-emerald-400" : a.direction === "sell" ? "text-red-400" : "text-[var(--mc-fraco)]"}>
-              {a.direction === "buy" ? "COMPRA" : a.direction === "sell" ? "VENDA" : "—"}
-            </span>
-          </div>
-          <div className="mt-0.5 flex items-center justify-between text-[11px] text-[var(--mc-fraco)]">
-            <span>{a.strategy ?? a.alertName ?? "MTM"}</span><span>{quando(a.createdAt)}</span>
-          </div>
-          {a.entry != null && (
-            <div className="mt-1 text-[11px] tabular-nums text-[var(--mc-texto)]" translate="no">
-              E {a.entry} · SL {a.stopLoss ?? "—"} · TP {a.takeProfits?.[0] ?? "—"}
-              {a.tradeStatus && <span className="ml-1 text-[var(--mc-fraco)]">({a.tradeStatus})</span>}
-            </div>
-          )}
-        </button>
-      ))}
+      {alertas?.map((a) => {
+        const sym = (a.ticker ?? "").replace(/^.*:/, "").toUpperCase()
+        const dir = a.direction === "buy" || a.direction === "sell" ? a.direction : null
+        const tps = (a.takeProfits ?? []).map(Number).filter((x) => Number.isFinite(x))
+        return (
+          <CartaoSinal key={a.id}
+            s={{ simbolo: sym || "—", direcao: dir, entrada: a.entry ?? null, sl: a.stopLoss ?? null, tps, estrategia: a.strategy ?? a.alertName ?? "MTM", tf: a.timeframe, em: a.createdAt, estado: a.tradeStatus }}
+            onAbrir={() => sym && onAbrir(sym)}
+            onTapToTrade={sym && dir ? () => onTapToTrade({ simbolo: sym, direcao: dir, sl: a.stopLoss ?? null, tp: tps[0] ?? null }) : undefined} />
+        )
+      })}
       {alertas && !alertas.length && <p className="text-xs text-[var(--mc-fraco)]">Ainda não há sinais.</p>}
     </div>
   )
@@ -853,7 +899,7 @@ function PainelDisparos() {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-function PainelEstrategias({ simbolo }: { simbolo: string }) {
+function PainelEstrategias({ simbolo, onTapToTrade }: { simbolo: string; onTapToTrade: (p: PedidoTap) => void }) {
   const [tf, setTf] = useState("M15")
   const [res, setRes] = useState<Record<string, SinalComum | null | "erro"> | null>(null)
   const [aberto, setAberto] = useState<string | null>(null)
@@ -891,22 +937,24 @@ function PainelEstrategias({ simbolo }: { simbolo: string }) {
       {res && ESTRATEGIAS_CHARTS.map((e) => {
         const s = res[e.chave]
         return (
-          <div key={e.chave} className="rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-subtil)] p-2 text-[11px]">
-            <button type="button" onClick={() => setAberto(aberto === e.chave ? null : e.chave)} className="flex w-full items-center justify-between text-left">
-              <span className="flex items-center gap-1.5 font-semibold text-[var(--mc-forte)]"><span className="h-2 w-2 rounded-full" style={{ background: e.cor }} />{e.rotulo}</span>
-              <span className="text-[var(--mc-fraco)]">
-                {s === "erro" ? "erro no motor" : s ? <><span className={s.direcao === "buy" ? "text-emerald-400" : "text-red-400"}>{s.direcao === "buy" ? "COMPRA" : "VENDA"}</span> · {new Date(s.t * 1000).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</> : "sem sinal"}
-              </span>
-            </button>
-            {s && s !== "erro" && (
-              <div className="mt-0.5 tabular-nums text-[var(--mc-fraco)]" translate="no">E {s.entrada ?? "—"} · SL {s.sl ?? "—"} · TP {s.tps.join(" / ") || "—"}</div>
+          <div key={e.chave} className="space-y-1 text-[11px]">
+            {s && s !== "erro" ? (
+              <CartaoSinal digits={FICHAS.get(simbolo)?.digits}
+                s={{ simbolo, direcao: s.direcao, entrada: s.entrada ?? null, sl: s.sl ?? null, tps: s.tps, estrategia: e.rotulo, cor: e.cor, tf, em: s.t }}
+                onAbrir={() => setAberto(aberto === e.chave ? null : e.chave)}
+                onTapToTrade={() => onTapToTrade({ simbolo, direcao: s.direcao, sl: s.sl ?? null, tp: s.tps[0] ?? null })} />
+            ) : (
+              <div className="flex items-center justify-between rounded-xl border border-[var(--mc-borda)] bg-[var(--mc-subtil)] px-2.5 py-2">
+                <span className="flex items-center gap-1.5 font-semibold text-[var(--mc-forte)]"><span className="h-2 w-2 rounded-full" style={{ background: e.cor }} />{e.rotulo}</span>
+                <span className="text-[var(--mc-fraco)]">{s === "erro" ? "erro no motor" : "sem sinal"}</span>
+              </div>
             )}
             {aberto === e.chave && s && s !== "erro" && (
               <pre className="mt-1 overflow-x-auto rounded bg-[var(--mc-fundo2)] p-2 text-[10px] text-[var(--mc-texto)]" translate="no">
                 {JSON.stringify(e.payload(s, { ticker: simbolo, exchange: "", timeframe: tfTradingView(tf) }), null, 2)}
               </pre>
             )}
-            <div className="mt-0.5 text-[10px] text-[var(--mc-fraco)]">{e.webhook ? `webhook: ?strategy=${e.webhook}` : "só app / webhook próprio"}</div>
+            <div className="px-1 text-[10px] text-[var(--mc-fraco)]">{e.webhook ? `webhook: ?strategy=${e.webhook} · toca no cartão para ver o JSON` : "só app / webhook próprio"}</div>
           </div>
         )
       })}

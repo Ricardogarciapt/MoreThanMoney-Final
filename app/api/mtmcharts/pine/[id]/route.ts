@@ -17,9 +17,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   if (!data || (data.user_id !== uid && !data.permanente)) return NextResponse.json({ error: 'Script não encontrado.' }, { status: 404 })
   const meu = data.user_id === uid
-  // A fonte de um script da casa (sem origem no TradingView) não sai para quem não é o dono:
-  // os clientes usam-no pelo motor, como os estudos MTM. Os importados open-source vêm com o código.
-  if (!meu && !data.origem_url) return NextResponse.json({ script: { ...data, codigo: null, fechado: true, meu } })
+  // 16/12 (Ricardo): quem não é admin só vê o código dos SEUS scripts. Os partilhados pela MTM usam-se
+  // pelo motor no servidor (menu de indicadores), como os estudos MTM, e a fonte não sai.
+  if (!meu && !(await eAdmin(getSupabaseAdmin(), uid))) return NextResponse.json({ script: { ...data, codigo: null, fechado: true, meu } })
   return NextResponse.json({ script: { ...data, meu } })
 }
 

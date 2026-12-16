@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 import { estadoEmFrase } from "@/lib/webtrader/textos"
 import { AlertTriangle, Eye, ShieldCheck, type LucideIcon } from "lucide-react"
 import type { MapaPrecos } from "@/lib/mtmfunded/simulado/matematica"
@@ -9,7 +9,7 @@ import { gestaoDaLinha } from "@/lib/mtmfunded/simulado/avancadas"
 import { type PrecoVivo, type SimboloFicha, corDoEstado, usd } from "./api"
 import FundedGrafico from "./funded-grafico"
 import type { Prefill } from "./funded-ticket"
-import type { AlertaGrafico, NegocioGrafico, OrdemGrafico, PosicaoGrafico } from "./grafico-tipos"
+import type { AlertaGrafico, GraficoProps, NegocioGrafico, OrdemGrafico, PosicaoGrafico } from "./grafico-tipos"
 import { RascunhoProvider, useRascunho, type PedidoOrdem } from "./rascunho-ordem"
 import ModalSinal from "./modal-sinal"
 import ModalTravas from "./modal-travas"
@@ -176,9 +176,27 @@ export function ProvedorRascunho({ t, ficha, volume, setVolume, children }: { t:
  * O gráfico de negociação de um símbolo desta conta — posições, pendentes, alertas e as acções.
  * Os estudos (Sensei, GoldKiller, MTM Scanner) vêm do próprio FundedGrafico: não se tocam aqui.
  */
+/**
+ * O MTM Charts negoceia com as contas do WebTrader (16/12, pedido do Ricardo): o mesmo trader, mas o
+ * gráfico leva as ferramentas do MTM Charts — desenhos, várias estratégias, indicadores, Pine, tema.
+ * Fora do MTM Charts não há provedor e o gráfico fica igual ao do WebTrader.
+ */
+export type ExtrasGrafico = Partial<Pick<GraficoProps, "desenhos" | "estrategiasTodas" | "indicadores" | "pine" | "onPine" | "tema" | "estrategiasAtivas" | "onEstrategias" | "onChart">> & {
+  /** O símbolo que o MTM Charts escolheu fora (lista de observação): o trader segue-o. */
+  simboloPedido?: string
+}
+export const ExtrasGraficoContexto = createContext<ExtrasGrafico | null>(null)
+
 export function GraficoConta({ t, ficha, chaveTf, preencher, alturaClasse }: { t: TraderBase; ficha: SimboloFicha; chaveTf?: string; preencher?: boolean; alturaClasse?: string }) {
+  const extras = useContext(ExtrasGraficoContexto)
+  const pedido = extras?.simboloPedido
+  useEffect(() => {
+    if (pedido && pedido !== ficha.symbol && !chaveTf) void t.selecionarPorNome(pedido)
+  }, [pedido]) // eslint-disable-line react-hooks/exhaustive-deps
+  const { simboloPedido: _s, ...props } = extras ?? {}
   return (
     <FundedGrafico
+      {...props}
       simbolo={ficha} preco={t.vivos[ficha.symbol]} precos={t.mapa} volume={t.volume} ferramenta={t.ferramentaGrafico}
       posicoes={posicoesDoGrafico(t, ficha.symbol)} ordens={ordensDoGrafico(t, ficha.symbol)} podeNegociar={t.podeNegociar}
       preencher={preencher} alturaClasse={alturaClasse} chaveTf={chaveTf} alertas={t.alertasGrafico(ficha.symbol)}

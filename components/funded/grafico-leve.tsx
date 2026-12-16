@@ -634,6 +634,8 @@ export default function GraficoLeve(props: GraficoProps & {
         setVersaoVelas((x) => x + 1)
         // Os vizinhos (em M15: H1 e M5) em tempo morto — a próxima troca de timeframe já não espera.
         preBuscar(symbol, TF_VIZINHOS[tf] ?? [])
+        // MTM Charts: as temporalidades da barra também (de duas em duas, em tempo morto).
+        if (props.desenhos) for (const par of [["M1", "M5"], ["M15", "H1"], ["H4", "D1"], ["M3", "M30"]]) preBuscar(symbol, par.filter((x) => x !== tf))
       } catch {
         if (vivo) {
           if (!velasRef.current.length) { try { serieRef.current?.setData([]) } catch { /* ok */ } setEstadoVelas("ao_vivo"); setFalhaHistorico(true) }
