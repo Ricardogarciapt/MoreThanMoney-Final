@@ -155,7 +155,10 @@ class PrimitivaDesenhos {
                 const rr = riscoRetorno(d.a.p, d.b.p, d.c.p)
                 etiqueta(`Alvo ${fmt(d.c.p)} (${fmt(Math.abs(d.c.p - d.a.p))})`, l, d.tipo === "longa" ? Math.min(ya, ye) - 4 : Math.max(ya, ye) + 18, "#089981")
                 etiqueta(`Stop ${fmt(d.b.p)} (${fmt(Math.abs(d.b.p - d.a.p))})`, l, d.tipo === "longa" ? Math.max(ys, ye) + 18 : Math.min(ys, ye) - 4, "#F23645")
-                etiqueta(`${d.tipo === "longa" ? "Longa" : "Curta"} · R:R ${rr == null ? "—" : rr.toFixed(2)}`, l + w + 4, ye + 5, "#434651")
+                const rotulo = `${d.tipo === "longa" ? "Longa" : "Curta"} · R:R ${rr == null ? "—" : rr.toFixed(2)}`
+                const lr = ctx.measureText(rotulo).width + 12
+                // À direita do caixote; se não couber antes da escala de preços, por dentro, à esquerda.
+                etiqueta(rotulo, l + w + lr < W ? l + w + 4 : l + 4, ye + 5, "#434651")
               } else if (d.tipo === "texto") {
                 const xx = x(d.a.t), yy = y(d.a.p)
                 if (xx == null || yy == null) continue

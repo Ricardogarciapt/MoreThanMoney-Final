@@ -6,6 +6,7 @@ import dynamic from "next/dynamic"
 import { AlarmClock, Bell, Columns2, LayoutGrid, Link2, Monitor, Rows2, Square, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
+import { RascunhoProvider } from "@/components/funded/rascunho-ordem"
 import { usePrecos } from "@/components/funded/use-precos"
 import { InterruptorModo } from "@/components/funded/modo-webtrader"
 import type { SimboloFicha } from "@/components/funded/api"
@@ -353,6 +354,7 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
             {ficha ? (
               <>
               {pine && <PineAtivo pine={pine} estado={estadoPine} onInputs={(v) => porPine({ ...pine, inputs: v })} onTirar={() => porPine(null)} />}
+              <SemNegociar simbolo={ficha} preco={precos[ficha.symbol]} precos={mapa}>
               <FundedGrafico
                 simbolo={ficha}
                 preco={precos[ficha.symbol]}
@@ -379,6 +381,7 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
                 onMudarSimbolo={(s) => setSimbolo(s.toUpperCase())}
                 onChart={registos[0]}
               />
+              </SemNegociar>
               </>
             ) : (
               <div className="flex h-full items-center justify-center text-sm text-[var(--mc-fraco)]">
@@ -472,6 +475,7 @@ function CelulaGrafico({ indice, simbolo, precos, mapa, indicadores, estrategia,
   }, [simbolo])
   if (!ficha) return <div className="flex h-full items-center justify-center text-sm text-[var(--mc-fraco)]">{erro ?? <Loader2 className="h-5 w-5 animate-spin" />}</div>
   return (
+    <SemNegociar simbolo={ficha} preco={precos[ficha.symbol]} precos={mapa}>
     <FundedGrafico
       key={ficha.symbol}
       simbolo={ficha}
@@ -497,6 +501,19 @@ function CelulaGrafico({ indice, simbolo, precos, mapa, indicadores, estrategia,
       onMudarSimbolo={onMudarSimbolo}
       onChart={onChart}
     />
+    </SemNegociar>
+  )
+}
+
+/**
+ * O gráfico partilhado lê o rascunho da ordem (ferramenta Long/Short) do WebTrader. Na vista de análise
+ * não se negoceia: um rascunho vazio que nunca envia. Sem isto o gráfico rebentava ao montar.
+ */
+function SemNegociar({ simbolo, preco, precos, children }: { simbolo: SimboloFicha; preco: ReturnType<typeof usePrecos>["precos"][string] | undefined; precos: MapaPrecos; children: React.ReactNode }) {
+  return (
+    <RascunhoProvider simbolo={simbolo} preco={preco} precos={precos} volume={0.01} setVolume={() => undefined} alavancagem={100} margemLivre={null} saldo={null} onEnviar={async () => undefined}>
+      {children}
+    </RascunhoProvider>
   )
 }
 
