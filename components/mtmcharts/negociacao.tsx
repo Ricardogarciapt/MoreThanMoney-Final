@@ -1,10 +1,13 @@
 "use client"
 
 import { useMemo, useState, type ReactNode } from "react"
-import { Loader2, Minus, Plus, X } from "lucide-react"
-import { lucroUsd, normalizarVolume, precoDeFecho } from "@/lib/mtmfunded/simulado/matematica"
+import { Loader2, Minus, Plus, TrendingDown, TrendingUp, X } from "lucide-react"
+import { lucroUsd, normalizarVolume, pips, precoDeFecho } from "@/lib/mtmfunded/simulado/matematica"
+import { percentagemDeUsd, valorDoNivel } from "@/lib/mtmfunded/simulado/niveis-financeiros"
+import { modoNiveisPermitido } from "@/lib/webtrader/ticket"
+import OrdensAvancadas from "@/components/funded/ordens-avancadas"
 import { px, usd } from "@/components/funded/api"
-import { useRascunho, type TipoOrdem } from "@/components/funded/rascunho-ordem"
+import { useRascunho, type ModoNiveis, type ModoVolume, type TipoOrdem } from "@/components/funded/rascunho-ordem"
 import type { TraderBase } from "@/components/funded/trader-contexto"
 
 /**
@@ -29,87 +32,239 @@ export function TicketMtm({ t, onFechar }: { t: TraderBase; onFechar?: () => voi
   const lado = k.r.lado
   const preco = k.preco
   const passo = s.volume_step || 0.01
-  const mudarVolume = (v: number) => { const n = normalizarVolume(s, Math.max(s.volume_min || passo, v)); if (n != null) k.setVolume(n) }
+  const modo = k.r.modoNiveis
+  const emRisco = k.modoVolume !== "lote"
+  // No modo risco o $/% do SL É o risco: o campo do SL só o mostra.
+  const slPeloRisco = emRisco && (modo === "usd" || modo === "pct")
+  const [edicao, setEdicao] = useState<{ campo: "entrada" | "sl" | "tp"; texto: string } | null>(null)
+  const [textoVolume, setTextoVolume] = useState<string | null>(null)
+  const [textoRisco, setTextoRisco] = useState<string | null>(null)
+  const [avancadoAberto, setAvancadoAberto] = useState(false)
+  const mudarVolume = (v: number) => { const n = normalizarVolume(s, Math.max(s.volume_min || passo, Math.round(v / passo) * passo)); if (n != null) { k.setVolume(n); k.set({ visivel: true }) } }
   const erro = Object.values(k.erros).find(Boolean) ?? k.erroEnvio
-  const tipos: Array<[TipoOrdem, string]> = [["mercado", "Mercado"], ["limit", "Limit"], ["stop", "Stop"]]
+  const tipos: Array<[TipoOrdem, string]> = [["mercado", "Mercado"], ["limit", "Limite"], ["stop", "Stop"]]
   const campo = "h-8 w-full min-w-0 rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo)] px-2 font-mono text-[12.5px] text-[var(--mc-forte)] outline-none focus:border-[#D2A63C]"
+  const rotulo = "text-[11px] text-[var(--mc-fraco)]"
+
+  const dinheiro = (v: number | null) =>
+    v == null || k.entrada == null ? null : valorDoNivel(s, lado, k.entrada, v, k.volume, { ...k.precos, ...(preco ? { [s.symbol]: preco } : {}) })
+  const mostrado = (c: "entrada" | "sl" | "tp") => {
+    if (edicao?.campo === c) return edicao.texto
+    if (c === "entrada") return k.r.entrada == null ? "" : px(k.r.entrada, d)
+    const v = c === "sl" ? k.sl : k.tp
+    if (v == null) return ""
+    if (modo === "pips" && k.entrada != null) return String(pips(s, k.entrada, v))
+    if (modo === "usd") { const x = dinheiro(v); return x == null ? "" : x.toFixed(2) }
+    if (modo === "pct") { const x = percentagemDeUsd(dinheiro(v), k.saldo); return x == null ? "" : String(x) }
+    return px(v, d)
+  }
+  const escrever = (c: "entrada" | "sl" | "tp", texto: string) => {
+    setEdicao({ campo: c, texto })
+    const n = num(texto)
+    const pos = n != null && n > 0 ? n : null
+    if (c === "entrada") return k.set({ entrada: pos, visivel: true })
+    if (modo === "pips") k.definirPips(c, pos)
+    else if (modo === "usd" || modo === "pct") k.definirValor(c, modo, pos)
+    else k.definirNivel(c, pos)
+  }
+  /** Por baixo de cada campo, as outras formas do mesmo nível. */
+  const legenda = (c: "sl" | "tp") => {
+    const v = c === "sl" ? k.sl : k.tp
+    if (v == null || k.entrada == null) return null
+    const x = dinheiro(v)
+    const pct = percentagemDeUsd(x, k.saldo)
+    const partes: string[] = []
+    if (modo !== "preco") partes.push(px(v, d))
+    if (modo !== "pips") partes.push(`${pips(s, k.entrada, v)} pips`)
+    if (modo !== "usd") partes.push(`${c === "sl" ? "−" : "+"}${usd(x)} $`)
+    if (modo !== "pct" && pct != null) partes.push(`${pct}%`)
+    return partes.join(" · ")
+  }
+  const trocarTipo = (v: TipoOrdem) => {
+    setEdicao(null)
+    if (v === "mercado") return k.set({ tipo: v, entrada: null })
+    k.set({ tipo: v, entrada: k.r.entrada ?? (lado === "buy" ? preco?.ask : preco?.bid) ?? null, visivel: true })
+  }
+  const nomeTipo = k.r.tipo === "limit" ? "limite" : k.r.tipo === "stop" ? "stop" : "a mercado"
+  const resumo = k.resumo
 
   if (!t.podeNegociar) return <p className="p-4 text-center text-[12px] text-[var(--mc-fraco)]">Esta conta não aceita ordens (só leitura).</p>
 
   return (
     <div className="flex flex-col gap-2.5 p-2.5 text-[12px] text-[var(--mc-texto)]">
-      {onFechar && (
-        <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0" translate="no">
           <b className="text-[13px] text-[var(--mc-forte)]">{s.symbol}</b>
-          <button type="button" onClick={onFechar} aria-label="Fechar" className="grid h-8 w-8 place-items-center rounded text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)]"><X className="h-4 w-4" /></button>
+          <span className="ml-1.5 text-[10.5px] text-[var(--mc-fraco)]">{s.nome ? `${s.nome} · ` : ""}spread {s.spread_pontos ?? "—"} pts</span>
         </div>
-      )}
-      {/* SELL | BUY com o preço vivo, como no TradingView. */}
-      <div className="grid grid-cols-2 gap-1.5" translate="no">
+        {onFechar && <button type="button" onClick={onFechar} aria-label="Fechar" className="grid h-8 w-8 shrink-0 place-items-center rounded text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)]"><X className="h-4 w-4" /></button>}
+      </div>
+
+      {/* VENDER | COMPRAR com o preço vivo, como no TradingView. */}
+      <div className="grid grid-cols-2 gap-1.5">
         {(["sell", "buy"] as const).map((l) => {
           const ativo = lado === l
           const p = l === "sell" ? preco?.bid : preco?.ask
           return (
-            <button key={l} type="button" onClick={() => k.set({ lado: l, visivel: true })} aria-pressed={ativo}
+            <button key={l} type="button" onClick={() => { setEdicao(null); k.set({ lado: l, visivel: true }) }} aria-pressed={ativo}
               className={`flex flex-col items-start rounded-md border px-2.5 py-1.5 text-left transition-colors ${ativo
                 ? l === "sell" ? "border-rose-500 bg-rose-500 text-white" : "border-sky-600 bg-sky-600 text-white"
                 : "border-[var(--mc-borda)] text-[var(--mc-texto)] hover:border-[var(--mc-fraco)]"}`}>
               <span className="text-[10.5px] font-semibold uppercase opacity-80">{l === "sell" ? "Vender" : "Comprar"}</span>
-              <span className="font-mono text-[14px] font-bold">{px(p, d)}</span>
+              <span className="font-mono text-[14px] font-bold" translate="no">{px(p, d)}</span>
             </button>
           )
         })}
       </div>
 
-      <div role="radiogroup" aria-label="Tipo de ordem" className="grid grid-cols-3 rounded-md border border-[var(--mc-borda)] p-0.5">
-        {tipos.map(([v, nome]) => (
-          <button key={v} type="button" role="radio" aria-checked={k.r.tipo === v}
-            onClick={() => k.set(v === "mercado" ? { tipo: v, entrada: null } : { tipo: v, entrada: k.r.entrada ?? (lado === "buy" ? preco?.ask : preco?.bid) ?? null, visivel: true })}
-            className={`h-7 rounded text-[12px] font-semibold ${k.r.tipo === v ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : "text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"}`}>{nome}</button>
-        ))}
-      </div>
+      <Segmentos rotulo="Tipo de ordem" opcoes={tipos} ativo={k.r.tipo} onEscolher={trocarTipo} cheio />
 
       {k.r.tipo !== "mercado" && (
-        <label className="grid gap-1"><span className="text-[11px] text-[var(--mc-fraco)]">Preço</span>
-          <input inputMode="decimal" className={campo} defaultValue={k.r.entrada ?? ""} key={`e${k.r.entrada}`} onBlur={(e) => k.definirNivel("entrada", num(e.target.value))} />
+        <label className="grid gap-1"><span className={rotulo}>Preço de entrada ({k.r.tipo === "limit" ? "limite" : "stop"})</span>
+          <input inputMode="decimal" className={`${campo} ${k.erros.entrada ? "border-rose-500" : ""}`} value={mostrado("entrada")} placeholder={px(lado === "buy" ? preco?.ask : preco?.bid, d)}
+            onChange={(e) => escrever("entrada", e.target.value)} onBlur={() => setEdicao(null)} translate="no" />
         </label>
       )}
 
-      <label className="grid gap-1"><span className="text-[11px] text-[var(--mc-fraco)]">Volume (lotes)</span>
-        <div className="flex items-center gap-1">
-          <button type="button" aria-label="Menos" onClick={() => mudarVolume(k.volume - passo)} className="grid h-8 w-8 shrink-0 place-items-center rounded border border-[var(--mc-borda)] hover:border-[var(--mc-fraco)]"><Minus className="h-3.5 w-3.5" /></button>
-          <input inputMode="decimal" aria-label="volume em lotes" className={`${campo} text-center`} defaultValue={k.volume} key={`v${k.volume}`} onBlur={(e) => { const v = num(e.target.value); if (v != null) mudarVolume(v) }} />
-          <button type="button" aria-label="Mais" onClick={() => mudarVolume(k.volume + passo)} className="grid h-8 w-8 shrink-0 place-items-center rounded border border-[var(--mc-borda)] hover:border-[var(--mc-fraco)]"><Plus className="h-3.5 w-3.5" /></button>
+      {/* Volume: lotes à mão, ou o lote calculado pelo risco ($ ou % do saldo) e pela distância ao SL. */}
+      <div className="grid gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className={rotulo}>Volume</span>
+          <Segmentos rotulo="Modo do volume" opcoes={[["lote", "Lotes"], ["risco_usd", "Risco $"], ["risco_pct", "Risco %"]]} ativo={k.modoVolume}
+            onEscolher={(m) => { setTextoRisco(null); k.definirModoVolume(m as ModoVolume) }} />
         </div>
-      </label>
-
-      <div className="grid grid-cols-2 gap-1.5">
-        {(["sl", "tp"] as const).map((c) => (
-          <label key={c} className="grid gap-1">
-            <span className="flex items-center justify-between text-[11px] text-[var(--mc-fraco)]">
-              {c === "sl" ? "Stop loss" : "Take profit"}
-              {k[c] != null && <button type="button" onClick={() => k.definirNivel(c, null)} className="text-[10.5px] hover:text-[var(--mc-forte)]">tirar</button>}
+        {!emRisco ? (
+          <div className="flex items-center gap-1">
+            <button type="button" aria-label="Menos" onClick={() => mudarVolume(k.volume - passo)} className="grid h-8 w-8 shrink-0 place-items-center rounded border border-[var(--mc-borda)] hover:border-[var(--mc-fraco)]"><Minus className="h-3.5 w-3.5" /></button>
+            <input inputMode="decimal" aria-label="Volume em lotes" className={`${campo} text-center ${k.erros.volume ? "border-rose-500" : ""}`} translate="no"
+              value={textoVolume ?? String(k.volume)}
+              onChange={(e) => { setTextoVolume(e.target.value); const v = num(e.target.value); if (v != null && v > 0) { k.setVolume(v); k.set({ visivel: true }) } }}
+              onBlur={() => { setTextoVolume(null); mudarVolume(k.volume) }} />
+            <button type="button" aria-label="Mais" onClick={() => mudarVolume(k.volume + passo)} className="grid h-8 w-8 shrink-0 place-items-center rounded border border-[var(--mc-borda)] hover:border-[var(--mc-fraco)]"><Plus className="h-3.5 w-3.5" /></button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5">
+            <div className="relative min-w-0 flex-1">
+              <input inputMode="decimal" aria-label={k.modoVolume === "risco_usd" ? "Risco em dólares" : "Risco em % do saldo"} className={`${campo} pr-6 ${k.erros.volume ? "border-rose-500" : ""}`} translate="no"
+                value={textoRisco ?? (k.riscoEscrito == null ? "" : String(k.riscoEscrito))} placeholder={k.modoVolume === "risco_usd" ? "Risco" : "Risco do saldo"}
+                onChange={(e) => { setTextoRisco(e.target.value); const v = num(e.target.value); k.definirRisco(v != null && v > 0 ? v : null); k.set({ visivel: true }) }}
+                onBlur={() => setTextoRisco(null)} />
+              <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--mc-fraco)]">{k.modoVolume === "risco_usd" ? "$" : "%"}</span>
+            </div>
+            <span className="text-[var(--mc-fraco)]">=</span>
+            <span className="h-8 shrink-0 rounded border border-[var(--mc-borda)] px-2 font-mono leading-8 text-[var(--mc-forte)]" title="Lote calculado pelo risco e pela distância ao SL" translate="no">
+              {k.dimensionamento?.volume != null ? `${k.dimensionamento.volume} lotes` : "— lotes"}
             </span>
-            <input inputMode="decimal" placeholder="—" className={campo} defaultValue={k[c] ?? ""} key={`${c}${k[c]}`} onBlur={(e) => k.definirNivel(c, num(e.target.value))} />
-          </label>
-        ))}
+          </div>
+        )}
+        {emRisco && k.sl == null && <p className="text-[10.5px] text-[var(--mc-fraco)]">Põe o stop loss para calcular o lote pelo risco.</p>}
+        {emRisco && k.dimensionamento?.limitado && k.dimensionamento.volume != null && (
+          <p className="text-[10.5px] text-amber-600">Lote preso ao {k.dimensionamento.limitado === "min" ? "mínimo" : "máximo"} ({k.dimensionamento.volume}): risco real {usd(k.dimensionamento.riscoReal)} $.</p>
+        )}
+        <p className="text-[10.5px] text-[var(--mc-fraco)]" translate="no">mín. {s.volume_min} · passo {passo}{s.volume_max ? ` · máx. ${s.volume_max}` : ""}</p>
       </div>
 
-      {/* O resumo: o que se arrisca e o que se ganha, antes de enviar. */}
+      {/* Desenhar no gráfico: a mesma ordem marcada com a ferramenta de posição. */}
+      <div className="flex items-center justify-between gap-2">
+        <span className={rotulo}>Desenhar no gráfico</span>
+        <div className="flex gap-1">
+          {(["buy", "sell"] as const).map((l) => {
+            const on = k.ferramenta === l
+            const Icone = l === "buy" ? TrendingUp : TrendingDown
+            return (
+              <button key={l} type="button" aria-pressed={on} title={l === "buy" ? "Posição longa: entrada, SL e TP no gráfico" : "Posição curta: entrada, SL e TP no gráfico"}
+                onClick={() => { if (on) { k.setFerramenta(null); return } k.setFerramenta(l); k.colocar(l, k.r.tipo === "mercado" ? null : k.r.entrada) }}
+                className={`flex h-7 items-center gap-1 rounded border px-1.5 text-[11px] ${on ? "border-[#2962FF] bg-[#2962FF]/15 text-[var(--mc-forte)]" : "border-[var(--mc-borda)] text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"}`}>
+                <Icone className="h-3.5 w-3.5" />{l === "buy" ? "Longa" : "Curta"}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* SL / TP em preço, pips, dinheiro ou % do saldo. */}
+      <div className="grid gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className={rotulo}>Stop loss / Take profit</span>
+          <Segmentos rotulo="Modo do SL e TP" opcoes={[["preco", "Preço"], ["pips", "Pips"], ["usd", "$"], ["pct", "%"]]} ativo={modo}
+            onEscolher={(m) => { setEdicao(null); k.definirModoNiveis(m as ModoNiveis) }}
+            desactivado={(m) => (modoNiveisPermitido(k.modoVolume, m as ModoNiveis) ? null : "No modo Risco o SL escreve-se em preço ou pips: o risco já é o dinheiro")} />
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {(["sl", "tp"] as const).map((c) => {
+            const ligado = k[c] != null
+            return (
+              <div key={c} className="grid gap-0.5">
+                <span className="flex items-center justify-between text-[11px]">
+                  <span className={c === "sl" ? "text-rose-500" : "text-emerald-600"}>{c === "sl" ? "Stop loss" : "Take profit"}</span>
+                  {ligado && !(c === "sl" && slPeloRisco) && <button type="button" onClick={() => { setEdicao(null); k.definirNivel(c, null) }} className="text-[10.5px] text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">tirar</button>}
+                </span>
+                <input inputMode="decimal" aria-label={c === "sl" ? "Stop loss" : "Take profit"} translate="no"
+                  placeholder={PLACEHOLDER_NIVEIS[modo][c]}
+                  readOnly={c === "sl" && slPeloRisco}
+                  className={`${campo} ${k.erros[c] ? "border-rose-500" : ""} ${c === "sl" && slPeloRisco ? "opacity-60" : ""}`}
+                  value={mostrado(c)} onChange={(e) => escrever(c, e.target.value)} onBlur={() => setEdicao(null)} />
+                {legenda(c) && <span className="font-mono text-[10px] text-[var(--mc-fraco)]" translate="no">{legenda(c)}</span>}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* O resumo completo: o que se arrisca e o que se ganha, antes de enviar. */}
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-md bg-[var(--mc-borda)]/40 px-2.5 py-2 font-mono text-[11.5px]" translate="no">
-        <dt className="font-sans text-[var(--mc-fraco)]">Risco</dt><dd className="text-right text-rose-500">{k.resumo.risco != null ? `${usd(k.resumo.risco)} $` : "—"}</dd>
-        <dt className="font-sans text-[var(--mc-fraco)]">Alvo</dt><dd className="text-right text-emerald-500">{k.resumo.ganho != null ? `${usd(k.resumo.ganho)} $` : "—"}</dd>
-        <dt className="font-sans text-[var(--mc-fraco)]">R:R</dt><dd className="text-right">{k.resumo.rr ?? "—"}</dd>
-        <dt className="font-sans text-[var(--mc-fraco)]">Margem</dt><dd className="text-right">{k.resumo.margem != null ? `${usd(k.resumo.margem)} $` : "—"}</dd>
+        <dt className="font-sans text-[var(--mc-fraco)]">Risco</dt>
+        <dd className="text-right text-rose-500">{resumo.risco != null ? `−${usd(Math.abs(resumo.risco))} $${resumo.riscoPct != null ? ` · ${resumo.riscoPct}%` : ""}` : "—"}</dd>
+        <dt className="font-sans text-[var(--mc-fraco)]">Alvo</dt>
+        <dd className="text-right text-emerald-600">{resumo.ganho != null ? `+${usd(resumo.ganho)} $${resumo.ganhoPct != null ? ` · ${resumo.ganhoPct}%` : ""}` : "—"}</dd>
+        <dt className="font-sans text-[var(--mc-fraco)]">Pips SL / TP</dt><dd className="text-right">{resumo.pipsSl ?? "—"} / {resumo.pipsTp ?? "—"}</dd>
+        <dt className="font-sans text-[var(--mc-fraco)]">Risco:retorno</dt><dd className="text-right">{resumo.rr ?? "—"}</dd>
+        <dt className="font-sans text-[var(--mc-fraco)]">Valor do pip</dt><dd className="text-right">{resumo.valorPip != null ? `${usd(resumo.valorPip)} $` : "—"}</dd>
+        <dt className="font-sans text-[var(--mc-fraco)]">Margem necessária</dt><dd className={`text-right ${k.erros.margem ? "text-rose-500" : ""}`}>{resumo.margem != null ? `${usd(resumo.margem)} $` : "—"}</dd>
+        <dt className="font-sans text-[var(--mc-fraco)]">Comissão</dt><dd className="text-right">{resumo.comissao != null ? `${usd(resumo.comissao)} $` : "—"}</dd>
+        {k.saldo != null && (<><dt className="font-sans text-[var(--mc-fraco)]">Saldo</dt><dd className="text-right">{usd(k.saldo)} $</dd></>)}
       </dl>
 
+      {/* Avançado: TPs parciais, trailing, break-even, expiração e OCO (o motor executa-os). */}
+      <div className="rounded-md border border-[var(--mc-borda)]">
+        <button type="button" onClick={() => setAvancadoAberto((v) => !v)} aria-expanded={avancadoAberto}
+          className="flex w-full items-center justify-between px-2.5 py-2 text-[12px] font-semibold text-[var(--mc-forte)]">
+          Ordens avançadas
+          <span className="text-[10.5px] font-normal text-[var(--mc-fraco)]">TPs parciais · trailing · BE · expiração · OCO</span>
+        </button>
+        {avancadoAberto && <div className="rounded-b-md bg-[#131722] p-2 text-zinc-200"><OrdensAvancadas /></div>}
+      </div>
+
       {erro && <p className="text-[11.5px] text-rose-500">{erro}</p>}
-      <button type="button" disabled={k.temErros || k.aEnviar || k.entrada == null} onClick={() => void k.enviar()}
+      <button type="button" disabled={k.temErros || k.aEnviar || k.entrada == null || !preco} onClick={() => void k.enviar()}
         className={`flex h-10 items-center justify-center gap-2 rounded-md text-[13px] font-bold text-white disabled:opacity-50 ${lado === "sell" ? "bg-rose-500 hover:bg-rose-600" : "bg-sky-600 hover:bg-sky-700"}`}>
         {k.aEnviar && <Loader2 className="h-4 w-4 animate-spin" />}
-        {lado === "sell" ? "Vender" : "Comprar"} {k.volume} {k.r.tipo === "mercado" ? "a mercado" : `${k.r.tipo} ${px(k.entrada, d)}`}
+        <span>{lado === "sell" ? "Vender" : "Comprar"} <span translate="no">{k.volume}</span> {nomeTipo}{k.r.tipo !== "mercado" && <span translate="no"> @ {px(k.entrada, d)}</span>}</span>
       </button>
       <p className="text-[10.5px] leading-snug text-[var(--mc-fraco)]">Arrasta a entrada, o SL e o TP no gráfico. Conteúdo educativo, não é consultoria financeira.</p>
+    </div>
+  )
+}
+
+const PLACEHOLDER_NIVEIS: Record<ModoNiveis, { sl: string; tp: string }> = {
+  preco: { sl: "Preço", tp: "Preço" },
+  pips: { sl: "Pips", tp: "Pips" },
+  usd: { sl: "$ a perder", tp: "$ a ganhar" },
+  pct: { sl: "% do saldo", tp: "% do saldo" },
+}
+
+function Segmentos<T extends string>({ opcoes, ativo, onEscolher, rotulo, desactivado, cheio }: {
+  opcoes: Array<[T, string]>; ativo: T; onEscolher: (v: T) => void; rotulo: string; desactivado?: (v: T) => string | null; cheio?: boolean
+}) {
+  return (
+    <div role="radiogroup" aria-label={rotulo} className={`${cheio ? "grid" : "inline-grid"} rounded-md border border-[var(--mc-borda)] p-0.5`} style={{ gridTemplateColumns: `repeat(${opcoes.length}, minmax(0, 1fr))` }}>
+      {opcoes.map(([v, nome]) => {
+        const motivo = desactivado?.(v) ?? null
+        return (
+          <button key={v} type="button" role="radio" aria-checked={ativo === v} disabled={motivo != null} title={motivo ?? undefined} onClick={() => onEscolher(v)}
+            className={`${cheio ? "h-7 text-[12px]" : "h-6 px-2 text-[11px]"} rounded font-semibold disabled:cursor-not-allowed disabled:opacity-30 ${ativo === v ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : "text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"}`}>{nome}</button>
+        )
+      })}
     </div>
   )
 }
