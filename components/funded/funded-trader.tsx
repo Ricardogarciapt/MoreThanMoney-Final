@@ -4,6 +4,7 @@ import dynamic from "next/dynamic"
 import { semCripto, ehSimboloCripto } from "@/lib/ios-sem-cripto"
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { BarChart3, Bell, History, ListOrdered, Loader2, ScrollText, User, Wallet } from "lucide-react"
+import { BotoesGestaoAuto } from "./gestao-auto"
 import PainelRegisto from "./painel-registo"
 import { type MapaPrecos, estadoDaConta } from "@/lib/mtmfunded/simulado/matematica"
 import { limitesDaConta, posicaoDaLinha, simbolosParaMedir } from "@/lib/mtmfunded/simulado/ordens"
@@ -350,6 +351,15 @@ export default function FundedTrader({ accountId, prefill, simboloInicial, altur
       <p className="p-4 text-center text-[12px] text-zinc-500">{dados.modo === "investor" ? "Sessão investor — só leitura." : "Conta sem negociação."}</p>
     ),
     ferramentaGrafico: true,
+    // Menu da linha da posição no gráfico (16/12, Ricardo): Auto BE, Auto TS e TS já, como na lista.
+    gestaoGrafico: podeNegociar ? (id) => {
+      const pos = dados.posicoes.find((p) => String(p.id) === id)
+      const s = pos ? fichas[String(pos.symbol)] : null
+      if (!pos || !s) return null
+      const v = vivos[s.symbol]
+      const precoFecho = v ? (pos.direcao === "buy" ? v.bid : v.ask) : null
+      return <BotoesGestaoAuto pos={pos} s={s} precoFecho={precoFecho} ocupado={false} correr={async (_d, accao, corpo) => { await executar(accao, corpo) }} />
+    } : undefined,
   }
 
   return (

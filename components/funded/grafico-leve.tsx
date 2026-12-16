@@ -2212,7 +2212,7 @@ export default function GraficoLeve(props: GraficoProps & {
           )
         })()}
         {menu && (
-          <div data-linha-botao className="absolute z-20 min-w-[160px] rounded-md p-1 text-[12px] shadow-xl" style={{ left: Math.min(menu.x, 200), top: menu.y + 8, background: TVC.painel, border: `1px solid ${TVC.borda}`, color: TVC.texto }}>
+          <div data-linha-botao className="absolute z-20 min-w-[230px] rounded-md p-1 text-[12px] shadow-xl" style={{ left: Math.max(4, Math.min(menu.x, (caixaRef.current?.clientWidth ?? 600) - 300)), top: menu.y + 8, background: TVC.painel, border: `1px solid ${TVC.borda}`, color: TVC.texto }}>
             {menu.dono.tipo === "pos" && (() => {
               const dono = menu.dono as Extract<Dono, { tipo: "pos" }>
               const p = posicoes.find((q) => q.id === dono.id)
@@ -2222,6 +2222,21 @@ export default function GraficoLeve(props: GraficoProps & {
               return (
                 <>
                   <button className="block w-full rounded px-2 py-1.5 text-left text-rose-300 hover:bg-white/5" onClick={() => { setMenu(null); accao(`Fechar ${simbolo.symbol} ${p.volume}`, () => props.onFecharPosicao(p.id)).catch(() => {}) }}>Fechar posição</button>
+                  {props.onFecharParcial && [50, 25].map((pc) => {
+                    // Fecho parcial à TradingView, arredondado ao passo do lote e nunca abaixo do mínimo.
+                    const passo = simbolo.volume_step || 0.01, min = simbolo.volume_min || passo
+                    const v = Math.max(min, Math.floor((p.volume * pc) / 100 / passo) * passo)
+                    const vol = Number(v.toFixed(6))
+                    if (!(vol < p.volume)) return null
+                    return <button key={pc} className="block w-full rounded px-2 py-1.5 text-left hover:bg-white/5" onClick={() => { setMenu(null); accao(`Fechar ${pc}% de ${simbolo.symbol} (${vol})`, () => props.onFecharParcial!(p.id, vol)).catch(() => {}) }}>Fechar {pc}% <span className="tabular-nums" style={{ color: TVC.textoFraco }}>({vol})</span></button>
+                  })}
+                  <button className="block w-full rounded px-2 py-1.5 text-left hover:bg-white/5" title="Move o stop para o preço de entrada" onClick={() => { setMenu(null); accao(`Break-even em ${simbolo.symbol}: SL para ${arred(p.preco_entrada)}`, () => props.onModificarPosicao(p.id, arred(p.preco_entrada), p.tp)).catch(() => {}) }}>BE já (SL na entrada)</button>
+                  {props.gestaoPosicao && (
+                    <div className="mt-1 border-t px-2 pb-1 pt-1.5" style={{ borderColor: TVC.borda }} onClick={(e) => e.stopPropagation()}>
+                      <p className="mb-1 text-[10.5px] uppercase tracking-wide" style={{ color: TVC.textoFraco }}>Gestão automática</p>
+                      {props.gestaoPosicao(p.id)}
+                    </div>
+                  )}
                   {p.sl == null && <button className="block w-full rounded px-2 py-1.5 text-left hover:bg-white/5" onClick={() => { setMenu(null); accao(`Pôr SL em ${simbolo.symbol}`, () => props.onModificarPosicao(p.id, arred(p.preco_entrada - s * d), p.tp)).catch(() => {}) }}>Pôr SL (arrasta depois)</button>}
                   {p.tp == null && <button className="block w-full rounded px-2 py-1.5 text-left hover:bg-white/5" onClick={() => { setMenu(null); accao(`Pôr TP em ${simbolo.symbol}`, () => props.onModificarPosicao(p.id, p.sl, arred(p.preco_entrada + s * 2 * d))).catch(() => {}) }}>Pôr TP (arrasta depois)</button>}
                   {(dono.campo === "sl" || dono.campo === "tp") && (
