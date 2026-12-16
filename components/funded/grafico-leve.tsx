@@ -1414,7 +1414,9 @@ export default function GraficoLeve(props: GraficoProps & {
     if (!g) return
     const lado = escala.esquerda ? "left" : "right"
     try {
-      g.applyOptions({ leftPriceScale: { visible: Boolean(escala.esquerda) }, rightPriceScale: { visible: !escala.esquerda } })
+      // À esquerda a barra de desenho fica por cima: a escala ganha largura mínima para os números
+      // ficarem à direita da barra (o texto da escala esquerda encosta ao gráfico).
+      g.applyOptions({ leftPriceScale: { visible: Boolean(escala.esquerda), minimumWidth: escala.esquerda ? 108 : 0 }, rightPriceScale: { visible: !escala.esquerda } })
       g.priceScale(lado).applyOptions({ mode: escala.modo, invertScale: escala.inv, autoScale: !escala.fixa })
     } catch { /* ok */ }
     // Todas as séries do painel principal mudam de lado juntas (senão ficavam em escalas diferentes);
@@ -2128,8 +2130,8 @@ export default function GraficoLeve(props: GraficoProps & {
           const largura = caixaRef.current?.clientWidth ?? 600
           const altura = caixaRef.current?.clientHeight ?? 400
           return (
-            <div data-menu-grafico data-linha-botao className="absolute z-30 min-w-[250px] rounded-md py-1 text-[12.5px] shadow-2xl"
-              style={{ left: Math.max(4, Math.min(mg.x, largura - 260)), top: Math.max(4, Math.min(mg.y, altura - (mg.escala ? 330 : 380))), background: TVC.painel, border: `1px solid ${TVC.borda}`, color: TVC.texto }}
+            <div data-menu-grafico data-linha-botao className="absolute z-30 min-w-[250px] overflow-y-auto rounded-md py-1 text-[12.5px] shadow-2xl"
+              style={{ left: Math.max(4, Math.min(mg.x, largura - 260)), top: Math.max(4, Math.min(mg.y, altura - (mg.escala ? 520 : 380))), maxHeight: altura - 8, background: TVC.painel, border: `1px solid ${TVC.borda}`, color: TVC.texto }}
               onContextMenu={(ev) => ev.preventDefault()}>
               {mg.mais ? (
                 <>
