@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { AlarmClock, Camera, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
+import { AlarmClock, Camera, Maximize2, Redo2, Rewind, Undo2, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { RascunhoProvider } from "@/components/funded/rascunho-ordem"
@@ -20,7 +20,7 @@ import CartaoSinal, { digitosDe } from "./cartao-sinal"
 import DefinicoesDialogo from "./definicoes-dialogo"
 import MenuPartilha from "./partilha"
 import { guardarDesenhos, lerDesenhos, type Desenho } from "@/lib/webtrader/desenhos"
-import { emitir, EVENTO_ALERTA_EM, EVENTO_ORDEM_EM, EVENTO_ABRIR_DEFINICOES, EVENTO_REMOVER_INDICADORES, EVENTO_ALERTAS_MUDARAM, type PedidoAlerta, type PedidoOrdem } from "@/lib/mtmcharts/eventos"
+import { emitir, EVENTO_ALERTA_EM, EVENTO_ORDEM_EM, EVENTO_ABRIR_DEFINICOES, EVENTO_REMOVER_INDICADORES, EVENTO_ALERTAS_MUDARAM, EVENTO_REPLAY, type PedidoAlerta, type PedidoOrdem } from "@/lib/mtmcharts/eventos"
 
 /** Um sinal a negociar (Tap to Trade). */
 interface PedidoTap { simbolo: string; direcao: "buy" | "sell"; sl: number | null; tp: number | null }
@@ -521,6 +521,12 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         <button type="button" onClick={() => { setPainelAberto(true); setSep("alertas") }} className={botaoBarra} title="Criar alerta (Alt+A)">
           <AlarmClock className="h-4 w-4" /><span className="hidden sm:inline">Alerta</span>
         </button>
+        <button type="button" onClick={() => { if (vista !== "grafico") mudarVista("grafico"); setTimeout(() => emitir(EVENTO_REPLAY), 50) }} className={botaoBarra} title="Replay de velas (Bar Replay)">
+          <Rewind className="h-4 w-4" /><span className="hidden lg:inline">Replay</span>
+        </button>
+        <span className="mx-0.5 hidden h-5 w-px bg-[var(--mc-borda)] sm:block" />
+        <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true }))} className={`${botaoBarra} hidden sm:flex`} title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><Undo2 className="h-4 w-4" /></button>
+        <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true }))} className={`${botaoBarra} hidden sm:flex`} title="Refazer (Ctrl+Y)" aria-label="Refazer"><Redo2 className="h-4 w-4" /></button>
         <button type="button" onClick={() => setPartilhaAberta(true)} className={botaoBarra} title="Captura e partilha (imagem, link curto, comunidade)">
           <Camera className="h-4 w-4" /><span className="hidden lg:inline">Partilhar</span>
         </button>
@@ -567,6 +573,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               </>
             )}
           </div>
+          <button type="button" onClick={() => { try { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen() } catch { /* ok */ } }} className={`${botaoBarra} hidden sm:flex`} title="Ecrã inteiro" aria-label="Ecrã inteiro">
+            <Maximize2 className="h-4 w-4" />
+          </button>
           <button type="button" onClick={mudarTema} className={botaoBarra} title={ROTULO_TEMA[prefTema]} aria-label={ROTULO_TEMA[prefTema]}>
             <IconeTema className="h-4 w-4" />
           </button>

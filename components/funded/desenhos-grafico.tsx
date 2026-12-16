@@ -499,6 +499,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
   }
   const prim = useRef<PrimitivaDesenhos | null>(null)
   const historico = useRef<Desenho[][]>([])
+  const refazer = useRef<Desenho[][]>([])
   const zooms = useRef<any[]>([])
   const traco = useRef<Array<PontoDesenho & { x: number; y: number }> | null>(null)
   const eu = useRef(`d${++instancias}`)
@@ -644,9 +645,18 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
       if (e.key === "Escape") { setFerramenta(null); setPontos([]); setSelecionado(null); setAberto(null); setEspecial(null); setMedicao(null); setMenuDesenho(null) }
       else if (e.key === "Enter" && f && CLIQUES[f] === 0 && pontos.length >= 2) acabar(pontos)
       else if ((e.key === "Delete" || e.key === "Backspace") && sel) { e.preventDefault(); mudar(ds.filter((d) => d.id !== sel)); setSelecionado(null) }
+      else if ((e.ctrlKey || e.metaKey) && ((e.key.toLowerCase() === "z" && e.shiftKey) || e.key.toLowerCase() === "y")) {
+        // Refazer (Ctrl+Shift+Z / Ctrl+Y), como o TradingView.
+        const prox = refazer.current.pop()
+        if (!prox) return
+        e.preventDefault()
+        historico.current = [...historico.current.slice(-49), estado.current.desenhos]
+        setDesenhos(prox); guardar(prox); setSelecionado(null)
+      }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && historico.current.length) {
         e.preventDefault()
         const ant = historico.current.pop()!
+        refazer.current = [...refazer.current.slice(-49), estado.current.desenhos]
         setDesenhos(ant); guardar(ant); setSelecionado(null)
       }
     }
