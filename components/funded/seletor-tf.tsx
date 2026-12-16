@@ -12,6 +12,7 @@ import { type Tf, TIMEFRAMES, TV, TVC } from "./grafico-tipos"
 const CHAVE_FAVORITAS = "mtmfunded_tf_favoritas"
 const FAVORITAS_DE_ORIGEM: Tf[] = ["M1", "M3", "M15", "H1"]
 const GRUPOS: Array<[string, Tf[]]> = [
+  ["Segundos", ["S5", "S15", "S30"]],
   ["Minutos", ["M1", "M2", "M3", "M5", "M10", "M15", "M30"]],
   ["Horas", ["H1", "H2", "H4", "H6", "H8", "H12"]],
   ["Dias", ["D1", "W1", "MN"]],

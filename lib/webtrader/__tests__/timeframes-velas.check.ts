@@ -26,10 +26,10 @@ const utc = (a: number, m: number, d: number, h = 0) => Math.floor(Date.UTC(a, m
 async function main() {
   console.log('\nTIMEFRAMES E VELAS\n')
 
-  await teste('16 timeframes; os derivados apontam para um nativo', () => {
-    assert.deepEqual([...TIMEFRAMES_GRAFICO], ['M1', 'M2', 'M3', 'M5', 'M10', 'M15', 'M30', 'H1', 'H2', 'H4', 'H6', 'H8', 'H12', 'D1', 'W1', 'MN'])
+  await teste('19 timeframes (com segundos); os derivados apontam para um nativo', () => {
+    assert.deepEqual([...TIMEFRAMES_GRAFICO], ['S5', 'S15', 'S30', 'M1', 'M2', 'M3', 'M5', 'M10', 'M15', 'M30', 'H1', 'H2', 'H4', 'H6', 'H8', 'H12', 'D1', 'W1', 'MN'])
     for (const [tf, d] of Object.entries(DERIVACAO)) {
-      assert.ok(['M1', 'M5', 'M15', 'H1', 'D1'].includes(d.de), `${tf} deriva de um nativo`)
+      assert.ok(['S1', 'M1', 'M5', 'M15', 'H1', 'D1'].includes(d.de), `${tf} deriva de um nativo`)
       if (!d.calendario) assert.equal(TF_SEG_GRAFICO[tf as 'M2'] % TF_SEG_GRAFICO[d.de as 'M1'], 0, `${tf} é múltiplo de ${d.de}`)
     }
     assert.equal(tfValido('H12'), true)

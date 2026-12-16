@@ -408,6 +408,9 @@ export default function GraficoLeve(props: GraficoProps & {
     if (!c || !serie || !pronto || !defs) return
     const g = defs.corGrelha || corGrelha(props.tema)
     const dig = defs.precisao === "" ? simbolo.digits : Number(defs.precisao)
+    // Velas de segundos (S5/S15/S30): o eixo e a mira mostram os segundos.
+    const emSegundos = tf.startsWith("S")
+    const defsTempo = emSegundos ? { ...defs, segundos: true } : defs
     try {
       const fundo = defs.fundo
         ? (defs.fundo2 ? { type: "gradient", topColor: defs.fundo, bottomColor: defs.fundo2 } : { type: "solid", color: defs.fundo })
@@ -417,11 +420,11 @@ export default function GraficoLeve(props: GraficoProps & {
         grid: { vertLines: { visible: defs.grelhaV, color: g }, horzLines: { visible: defs.grelhaH, color: g } },
         crosshair: { mode: defs.mira, vertLine: linhaMira, horzLine: linhaMira },
         timeScale: {
-          rightOffset: defs.margemDireita, secondsVisible: defs.segundos,
-          tickMarkFormatter: (t: number, tipo: number) => formatarTempo(Number(t), defs, tipo <= 0 ? "ano" : tipo === 1 ? "mes" : tipo === 2 ? "dia" : tipo === 3 ? "hora" : "segundos"),
+          rightOffset: defs.margemDireita, secondsVisible: defs.segundos || emSegundos,
+          tickMarkFormatter: (t: number, tipo: number) => formatarTempo(Number(t), defsTempo, tipo <= 0 ? "ano" : tipo === 1 ? "mes" : tipo === 2 ? "dia" : tipo === 3 ? "hora" : "segundos"),
         },
         rightPriceScale: { scaleMargins: { top: defs.margemTopo / 100, bottom: defs.margemBaixo / 100 } },
-        localization: { priceFormatter: (x: number) => x.toFixed(dig), timeFormatter: (t: number) => formatarTempo(Number(t), defs, "completo") },
+        localization: { priceFormatter: (x: number) => x.toFixed(dig), timeFormatter: (t: number) => formatarTempo(Number(t), defsTempo, "completo") },
         layout: { fontSize: defs.tamanhoTexto, ...(defs.corTexto ? { textColor: defs.corTexto } : {}), ...(fundo ? { background: fundo } : {}) },
       })
       if ((props.tipoGrafico ?? "velas") === "velas") {
@@ -434,7 +437,7 @@ export default function GraficoLeve(props: GraficoProps & {
       serie.applyOptions({ priceLineVisible: defs.linhaPreco, priceFormat: { type: "price", precision: dig, minMove: Math.pow(10, -dig) } })
       marcaAguaRef.current?.applyOptions({ visible: defs.marcaAgua })
     } catch { /* gráfico a desmontar */ }
-  }, [defs, pronto, props.tema, props.tipoGrafico, simbolo.digits])
+  }, [defs, pronto, props.tema, props.tipoGrafico, simbolo.digits, tf])
   // Linhas dos alertas MTM Charts deste símbolo (Definições › Alertas, como no TradingView).
   const [alertasMtm, setAlertasMtm] = useState<Array<{ id: string; preco: number; nota?: string | null }>>([])
   useEffect(() => {
@@ -568,7 +571,13 @@ export default function GraficoLeve(props: GraficoProps & {
           const base = original()
           // «Scale price chart only» (09/12, pedido do Ricardo): os níveis das ESTRATÉGIAS (sinais, TPs
           // parciais, alertas) não esticam a escala — só as velas e as linhas que são do utilizador.
-          const niveis = linhasRef.current.filter((l) => l.dono?.tipo !== "sinal").map((l) => l.preco).filter((p) => Number.isFinite(p) && p > 0)
+          // 16/12 (Ricardo): repor a vista tem de mostrar as VELAS — um TP/SL muito longe (ex.: TP a
+          // 90 000 com o BTC a 44 000) achatava tudo numa linha. Só entram as linhas perto das velas
+          // (até 1,5× a amplitude visível, mínimo 0,3 % do preço); as longe ficam na etiqueta do eixo.
+          const lo = base?.priceRange?.minValue, hi = base?.priceRange?.maxValue
+          const folga = Number.isFinite(lo) && Number.isFinite(hi) ? Math.max((hi - lo) * 1.5, Math.abs(hi) * 0.003) : Infinity
+          const niveis = linhasRef.current.filter((l) => l.dono?.tipo !== "sinal").map((l) => l.preco)
+            .filter((p) => Number.isFinite(p) && p > 0 && (!Number.isFinite(folga) || (p >= lo - folga && p <= hi + folga)))
           const r = !base || !niveis.length ? base : {
             ...base,
             priceRange: {
