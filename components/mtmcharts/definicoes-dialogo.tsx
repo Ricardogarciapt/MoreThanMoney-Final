@@ -62,7 +62,7 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
   const Limpar = ({ on }: { on: () => void }) => <button type="button" onClick={on} className="text-xs text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">do tema</button>
   const SEPS: Array<[Sep, string, typeof User]> = [
     ["simbolo", "Símbolo", CandlestickChart], ["estado", "Linha de estado", SlidersHorizontal], ["escalas", "Escalas e linhas", Ruler],
-    ["tela", "Tela", Paintbrush], ["negociacao", "Negociação", TrendingUp], ["alertas", "Alertas", Bell], ["conta", "Conta", User], ["atalhos", "Atalhos", Keyboard],
+    ["tela", "Aparência", Paintbrush], ["negociacao", "Negociação", TrendingUp], ["alertas", "Alertas", Bell], ["conta", "Conta", User], ["atalhos", "Atalhos", Keyboard],
   ]
 
   return (
