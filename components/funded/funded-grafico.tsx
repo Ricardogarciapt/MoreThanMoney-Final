@@ -9,6 +9,7 @@ import { ESTRATEGIAS_WEBTRADER, ESTUDOS_WEBTRADER, saidasDaEstrategia, type Chav
 import SeletorTf from "./seletor-tf"
 import type { Direcao } from "@/lib/mtmfunded/simulado/matematica"
 import { px } from "./api"
+import { eSemTempo, TIPOS_SEM_TEMPO, type TipoSemTempo } from "@/lib/webtrader/sem-tempo"
 import { type GraficoProps, type Tf, type TipoGrafico, TIMEFRAMES, TIPOS_GRAFICO, TV, TVC } from "./grafico-tipos"
 import { proximoEvento, type EventoCalendario } from "@/lib/webtrader/calendario"
 import GraficoLeve from "./grafico-leve"
@@ -143,7 +144,9 @@ export default function FundedGrafico(props: GraficoProps) {
   // O que o gráfico mostra além das velas (guardado no browser, como os estudos).
   const [verNegocios, setVerNegocios] = useState(true)
   const [verAsk, setVerAsk] = useState(false)
-  const [tipoGrafico, setTipoGrafico] = useState<TipoGrafico>("velas")
+  const [tipoGrafico, setTipoGrafico] = useState<TipoGrafico | TipoSemTempo>("velas")
+  // Renko, Kagi, Line Break e PnF só no MTM Charts (no WebTrader as posições vivem no gráfico de velas).
+  const tiposMenu: Array<[string, string]> = props.estrategiasTodas ? [...TIPOS_GRAFICO, ...TIPOS_SEM_TEMPO] : TIPOS_GRAFICO
   // Eventos do calendário económico das moedas do símbolo (rota /api/webtrader/calendario, Finnhub).
   const [verEventos, setVerEventos] = useState(true)
   const [eventos, setEventos] = useState<EventoCalendario[]>([])
@@ -164,7 +167,7 @@ export default function FundedGrafico(props: GraficoProps) {
   useEffect(() => {
     setVerNegocios(ler(CHAVE_NEGOCIOS, true)); setVerAsk(ler(CHAVE_ASK, false))
     const t = ler<string>(CHAVE_TIPO, "velas")
-    if (TIPOS_GRAFICO.some(([k]) => k === t)) setTipoGrafico(t as TipoGrafico)
+    if (TIPOS_GRAFICO.some(([k]) => k === t) || (props.estrategiasTodas && eSemTempo(t))) setTipoGrafico(t as TipoGrafico)
   }, [])
 
   useEffect(() => {
@@ -325,9 +328,9 @@ export default function FundedGrafico(props: GraficoProps) {
           saíram daqui (a posição longa/curta desenha-se a partir do ticket). */}
       <div className="flex items-center gap-1.5 overflow-x-auto border-b px-2 py-1 text-[12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ borderColor: TVC.borda }}>
         <SeletorTf tf={tf} setTf={setTf} />
-        <select aria-label="Tipo de gráfico" value={tipoGrafico} onChange={(e) => { const v = e.target.value as TipoGrafico; setTipoGrafico(v); guardar(CHAVE_TIPO, v) }}
+        <select aria-label="Tipo de gráfico" value={tipoGrafico} onChange={(e) => { const v = e.target.value as TipoGrafico | TipoSemTempo; setTipoGrafico(v); guardar(CHAVE_TIPO, v) }}
           className="min-h-[30px] shrink-0 rounded border bg-transparent px-1.5 text-[11.5px]" style={{ borderColor: TVC.borda, color: TVC.texto, colorScheme: "var(--mc-esquema, dark)" as never }}>
-          {TIPOS_GRAFICO.map(([k, nome]) => <option key={k} value={k}>{nome}</option>)}
+          {tiposMenu.map(([k, nome]) => <option key={k} value={k}>{nome}</option>)}
         </select>
         <span className="mx-0.5 h-4 w-px shrink-0" style={{ background: TVC.borda }} />
         <SeletorEstrategia permitidos={permitidos} ativos={ativos} alternarEstudo={alternarEstudo} simbolo={simbolo.symbol} />
