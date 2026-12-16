@@ -714,6 +714,42 @@ export const DEMOS_DIARIAS: DemoDiaria[] = [
     pecas: ['WhatsApp Cloud API', 'Ficha do aluno com turma e pagamentos', 'Página de inscrições com o horário do recital'],
     segmentos: ['negocio_local'],
   },
+  {
+    slug: 'floristas-datas-especiais',
+    data: '2026-12-23',
+    titulo: 'Encomendas para datas especiais recebidas e confirmadas numa conversa',
+    para: 'Floristas e lojas de flores',
+    dor: 'Antes das datas grandes passo o dia a responder a mensagens iguais: qual a hora de recolha, se há entrega, se o ramo pode ser de outra cor. Quando fecho a loja ainda há pedidos por ver.',
+    promessa: 'O cliente escolhe o arranjo, a data e a hora de entrega numa conversa, e a loja só entra quando há algo que precise mesmo de uma pessoa.',
+    roteiro: [
+      { quem: 'sistema', texto: 'Campanha de Natal enviada a clientes com encomenda no último ano · 2 arranjos em stock para entrega sexta.' },
+      { quem: 'cliente', texto: 'Queria um ramo para a minha mãe no dia 24, entregue de manhã. Têm algo em tons brancos?' },
+      { quem: 'agente', texto: 'Temos, sim. Ramo branco e verde, com o preço do catálogo, entrega no dia 24 entre as 9h e as 11h. Quer adicionar um cartão com mensagem?' },
+      { quem: 'sistema', texto: 'Encomenda registada · entrega 24 às 9h–11h · pagamento com link enviado · cartão com mensagem em rascunho.' },
+      { quem: 'dono', texto: 'Só preparo o ramo e confirmo a rota. As alterações fora do normal chegam-me já com a hora.' },
+    ],
+    fica: ['Campanha antes das datas a quem já comprou', 'Escolha do arranjo, hora de entrega e cartão numa conversa', 'Pedidos fora do normal encaminhados para a loja'],
+    pecas: ['WhatsApp Cloud API', 'Catálogo de arranjos com stock', 'Ficha de cliente com datas importantes'],
+    segmentos: ['negocio_local'],
+  },
+  {
+    slug: 'obra-fotos-semanais-ao-cliente',
+    data: '2026-12-24',
+    titulo: 'Estado da obra enviado ao cliente todas as semanas, com fotos',
+    para: 'Empreiteiros, pequenas obras e remodelações',
+    dor: 'O cliente liga a perguntar se a obra está a andar e eu paro o trabalho para explicar. Quando não mando fotos, desconfia; quando mando, passo a noite a escolher o que enviar.',
+    promessa: 'Todas as semanas o cliente recebe o ponto da obra com as fotos do dia e a próxima etapa, sem ter de perguntar e sem interromper a equipa.',
+    roteiro: [
+      { quem: 'sistema', texto: 'Relatório semanal da obra da Rua do Moinho · 6 fotos da equipa de sexta · etapa seguinte: estuque da sala.' },
+      { quem: 'cliente', texto: 'Já viram o azulejo da casa de banho? A minha mulher quer saber se chega até sexta.' },
+      { quem: 'agente', texto: 'Chega. O azulejo está na obra desde quinta e a colocação fica feita antes de sexta. Envio a foto de hoje para ver o alinhamento.' },
+      { quem: 'sistema', texto: 'Resposta enviada com foto · pergunta registada no diário da obra · próxima visita marcada para quinta.' },
+      { quem: 'dono', texto: 'Deixei de andar a enviar fotos à mão. Só entro quando há uma alteração ao orçamento, e essa aprovo eu.' },
+    ],
+    fica: ['Relatório semanal com fotos e próxima etapa', 'Perguntas do cliente respondidas com o diário da obra', 'Alterações ao orçamento aprovadas pelo dono'],
+    pecas: ['WhatsApp Cloud API', 'Diário de obra com fotos por etapa', 'Ficha de cliente com orçamento e calendário'],
+    segmentos: ['negocio_local'],
+  },
 ]
 
 /** YYYY-MM-DD em Lisboa. */
