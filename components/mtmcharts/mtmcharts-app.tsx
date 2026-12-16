@@ -7,6 +7,7 @@ import { AlarmClock, Bell, Columns2, LayoutGrid, Link2, Monitor, Rows2, Square, 
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { RascunhoProvider } from "@/components/funded/rascunho-ordem"
+import { aplicar as aplicarEstado, fotografar } from "@/lib/mtmcharts/estado"
 import { usePrecos } from "@/components/funded/use-precos"
 import { InterruptorModo } from "@/components/funded/modo-webtrader"
 import type { SimboloFicha } from "@/components/funded/api"
@@ -110,7 +111,52 @@ async function json<T>(r: Response): Promise<T> {
   return j as T
 }
 
-export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloInicial: string; tfInicial: string }) {
+/**
+ * O espaço de trabalho vive na CONTA (lib/mtmcharts/estado.ts): ao abrir, o que está guardado na conta
+ * passa para o browser antes de o gráfico ler; depois, de 4 em 4 s (e ao sair da página), o que mudou
+ * — desenhos, indicadores, disposição, tema, temporalidades — volta para a conta.
+ */
+export default function MtmChartsApp(props: { simboloInicial: string; tfInicial: string }) {
+  const { user, isLoading } = useAuth()
+  const [pronto, setPronto] = useState(false)
+  const ultimo = useRef<string>("")
+  useEffect(() => {
+    if (isLoading) return
+    if (!user) { setPronto(true); return }
+    let vivo = true
+    fetch("/api/mtmcharts/estado", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { dados?: Record<string, string> } | null) => {
+        if (!vivo) return
+        const dados = d?.dados ?? {}
+        if (Object.keys(dados).length) { aplicarEstado(localStorage, dados); ultimo.current = JSON.stringify(fotografar(localStorage)) }
+      })
+      .catch(() => { /* sem rede: fica o que está no browser */ })
+      .finally(() => vivo && setPronto(true))
+    return () => { vivo = false }
+  }, [user, isLoading])
+  useEffect(() => {
+    if (!pronto || !user) return
+    const gravar = (sair = false) => {
+      let txt = ""
+      try { txt = JSON.stringify(fotografar(localStorage)) } catch { return }
+      if (txt === ultimo.current) return
+      ultimo.current = txt
+      fetch("/api/mtmcharts/estado", { method: "PUT", headers: { "Content-Type": "application/json" }, body: `{"dados":${txt}}`, keepalive: sair && txt.length < 60_000 })
+        .catch(() => { ultimo.current = "" })
+    }
+    const t = window.setInterval(() => gravar(), 4000)
+    const escondida = () => { if (document.visibilityState === "hidden") gravar(true) }
+    document.addEventListener("visibilitychange", escondida)
+    const sair = () => gravar(true)
+    window.addEventListener("pagehide", sair)
+    return () => { window.clearInterval(t); document.removeEventListener("visibilitychange", escondida); window.removeEventListener("pagehide", sair); gravar() }
+  }, [pronto, user])
+  if (!pronto) return <div className="flex h-[100dvh] items-center justify-center bg-[#131722]"><Loader2 className="h-5 w-5 animate-spin text-[#D2A63C]" /></div>
+  return <MtmChartsInterno {...props} />
+}
+
+function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: string; tfInicial: string }) {
   const { user, isLoading } = useAuth()
   const eAdminUI = user?.user_type === "admin"
   const [simbolo, setSimbolo] = useState(simboloInicial)
