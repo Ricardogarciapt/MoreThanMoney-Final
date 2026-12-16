@@ -73,8 +73,8 @@ export function useTradutorGrafico(lingua: string | null | undefined) {
  * Tradução da INTERFACE do MTM Charts com o dicionário próprio (16/12, Ricardo: «com os dicionários
  * já não é preciso» o Google Translate). Em vez de substituir nós (o que parte o React, como faz o
  * tradutor do Google), troca só o texto de cada nó de texto e os atributos title / placeholder /
- * aria-label, e guarda o original para voltar a traduzir quando se muda de língua. O que estiver
- * marcado translate="no" (preços, símbolos, nomes já traduzidos) fica como está.
+ * aria-label, e guarda o original para voltar a traduzir quando se muda de língua. Só muda textos
+ * que existem no dicionário (preços e símbolos nunca lá estão).
  */
 const ATRIBUTOS = ["title", "placeholder", "aria-label"] as const
 type Reg = { orig: string; feito: string }
@@ -93,9 +93,9 @@ export function useTradutorInterface(lingua: string | null | undefined) {
       const tr = (s: string) => (l === "pt" ? s : traduzirCom(dic, s))
       const bloqueado = (el: Element | null) => {
         for (let e = el; e && e !== document.body; e = e.parentElement) {
-          const t = e.getAttribute("translate")
-          if (t === "no" || e.classList.contains("notranslate")) return true
-          if (t === "yes") return false
+          // translate="no" protegia os números do tradutor do Google; aqui só mudam textos que estão
+          // no dicionário, por isso não conta. Para excluir um bloco: data-sem-traducao.
+          if (e.hasAttribute("data-sem-traducao")) return true
           const tag = e.tagName
           if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "CODE" || tag === "PRE" || (e as HTMLElement).isContentEditable) return true
         }
