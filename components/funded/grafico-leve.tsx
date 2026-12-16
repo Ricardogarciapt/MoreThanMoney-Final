@@ -1715,6 +1715,42 @@ export default function GraficoLeve(props: GraficoProps & {
     }
   }, [pronto, agendarCoordenadas])
 
+  // Roda do rato no eixo dos preços = zoom vertical (como no TV). Fora do eixo fica o zoom no tempo.
+  useEffect(() => {
+    const chart = graficoRef.current
+    const caixa = caixaRef.current
+    if (!pronto || !chart || !caixa) return
+    const naRoda = (e: WheelEvent) => {
+      const esquerda = escalaRef.current.esquerda
+      const lado = esquerda ? "left" : "right"
+      let ps
+      try { ps = chart.priceScale(lado) } catch { return }
+      const r = caixa.getBoundingClientRect()
+      const x = e.clientX - r.left
+      const y = e.clientY - r.top
+      const larg = ps.width()
+      const noEixo = esquerda ? x >= 0 && x <= larg : x >= r.width - larg && x <= r.width
+      let altPainel = r.height
+      try { altPainel = chart.panes()[0]?.getHeight() ?? r.height } catch { /* ok */ }
+      if (!noEixo || y < 0 || y > altPainel || !larg) return
+      const vis = ps.getVisibleRange()
+      if (!vis || !(vis.to > vis.from)) return
+      e.preventDefault()
+      e.stopPropagation()
+      const passo = Math.max(-1, Math.min(1, e.deltaY / 100))
+      const fator = Math.pow(1.12, passo)
+      const meio = (vis.from + vis.to) / 2
+      const meia = ((vis.to - vis.from) / 2) * fator
+      try {
+        ps.applyOptions({ autoScale: false })
+        ps.setVisibleRange({ from: meio - meia, to: meio + meia })
+      } catch { /* ok */ }
+      agendarCoordenadas()
+    }
+    caixa.addEventListener("wheel", naRoda, { capture: true, passive: false })
+    return () => caixa.removeEventListener("wheel", naRoda, { capture: true })
+  }, [pronto, agendarCoordenadas])
+
   // ── interacção ──
   const precoNoY = (y: number): number | null => {
     const p = serieRef.current?.coordinateToPrice(y)
