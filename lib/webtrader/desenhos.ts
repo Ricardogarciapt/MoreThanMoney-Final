@@ -19,25 +19,35 @@ export type FerramentaClassica =
  * pincel desenha-se a arrastar).
  */
 export type FerramentaPontos =
-  // Linhas
-  | 'raioh' | 'cruz' | 'regressao' | 'ciclicas'
+  // Linhas e canais
+  | 'raioh' | 'cruz' | 'regressao' | 'ciclicas' | 'infolinha' | 'angulo' | 'topoplano' | 'fundoplano' | 'canaldisjunto' | 'vwap'
   // Fibonacci e Gann
   | 'fiboext' | 'fibotempo' | 'fibotempotend' | 'fibocirculos' | 'fiboarcos' | 'fibofan' | 'gannfan' | 'ganncaixa'
-  | 'pitchfork' | 'schiff' | 'schiffmod' | 'pitchforkint'
-  // Padrões e ondas
-  | 'xabcd' | 'abcd' | 'ombros' | 'triangulopad' | 'tresimpulsos'
-  | 'elliott5' | 'elliottabc' | 'elliotttri' | 'elliottwxy' | 'elliottwxyxz'
+  | 'fibocanal' | 'fiboespiral' | 'fibocunha' | 'gannquadrado' | 'gannquadradofixo'
+  | 'pitchfork' | 'schiff' | 'schiffmod' | 'pitchforkint' | 'pitchfan'
+  // Padrões, ondas e ciclos
+  | 'xabcd' | 'cypher' | 'abcd' | 'ombros' | 'triangulopad' | 'tresimpulsos'
+  | 'elliott5' | 'elliottabc' | 'elliotttri' | 'elliottwxy' | 'elliottwxyxz' | 'ciclostempo' | 'senoide'
   // Previsão e medição
-  | 'intervalopreco' | 'intervalodatas' | 'previsao' | 'projecao'
+  | 'intervalopreco' | 'intervalodatas' | 'previsao' | 'projecao' | 'padraobarras' | 'ghostfeed' | 'perfilvolume' | 'setor'
   // Formas
-  | 'circulo' | 'elipse' | 'triangulo' | 'arco' | 'curva' | 'polilinha' | 'pincel' | 'marcador'
+  | 'circulo' | 'elipse' | 'triangulo' | 'arco' | 'curva' | 'curvadupla' | 'retrodado' | 'caminho' | 'polilinha' | 'pincel' | 'marcador'
   // Anotações
-  | 'nota' | 'etiquetapreco' | 'setacima' | 'setabaixo' | 'bandeira'
+  | 'nota' | 'etiquetapreco' | 'setacima' | 'setabaixo' | 'setaesq' | 'setadir' | 'marcadorseta' | 'bandeira'
+  | 'textoancorado' | 'notapreco' | 'notaancorada' | 'balao' | 'comentario' | 'placa' | 'pin' | 'tabela' | 'ideia'
+  // Ícones, stickers e emojis (o símbolo vai no texto)
+  | 'icone' | 'sticker'
 
 export type FerramentaDesenho = FerramentaClassica | FerramentaPontos
 
 /** Estilo opcional de cada desenho (a barra do desenho selecionado muda-o). */
-export interface EstiloDesenho { cor?: string; w?: number; tr?: boolean }
+export interface EstiloDesenho {
+  cor?: string; w?: number; tr?: boolean
+  /** Árvore de objetos: nome, pasta, oculto e bloqueado por desenho. */
+  nome?: string; grupo?: string; oculto?: boolean; bloq?: boolean
+  /** Visibilidade por temporalidade (vazio/ausente = em todas). */
+  tfs?: string[]
+}
 
 export interface PontoDesenho { t: number; p: number }
 
@@ -66,14 +76,28 @@ export const CLIQUES: Record<FerramentaDesenho, number> = {
   intervalopreco: 2, intervalodatas: 2, previsao: 2, projecao: 3,
   circulo: 2, elipse: 2, triangulo: 3, arco: 3, curva: 3, polilinha: 0, pincel: 0, marcador: 0,
   nota: 2, etiquetapreco: 1, setacima: 1, setabaixo: 1, bandeira: 1,
+  infolinha: 2, angulo: 2, topoplano: 3, fundoplano: 3, canaldisjunto: 3, vwap: 1,
+  fibocanal: 3, fiboespiral: 2, fibocunha: 3, gannquadrado: 2, gannquadradofixo: 1, pitchfan: 3,
+  cypher: 5, ciclostempo: 2, senoide: 2,
+  padraobarras: 2, ghostfeed: 0, perfilvolume: 2, setor: 3,
+  curvadupla: 3, retrodado: 3, caminho: 0,
+  setaesq: 1, setadir: 1, marcadorseta: 2,
+  textoancorado: 1, notapreco: 2, notaancorada: 1, balao: 2, comentario: 1, placa: 1, pin: 1, tabela: 1, ideia: 1,
+  icone: 1, sticker: 1,
 }
 
+/** Presos ao ecrã (não ao preço/tempo): t e p guardam a fração de largura e altura (0–1). */
+export const ANCORADOS = new Set<FerramentaDesenho>(['textoancorado', 'notaancorada'])
+
 /** Ferramentas que pedem texto ao acabar. */
-export const COM_TEXTO = new Set<FerramentaDesenho>(['texto', 'nota'])
+export const COM_TEXTO = new Set<FerramentaDesenho>([
+  'texto', 'nota', 'textoancorado', 'notapreco', 'notaancorada', 'balao', 'comentario', 'placa', 'pin', 'tabela', 'ideia', 'icone', 'sticker',
+])
 
 /** Rótulos das ondas e padrões, ponto a ponto (vazio = sem rótulo). */
 export const ROTULOS: Partial<Record<FerramentaPontos, string[]>> = {
   xabcd: ['X', 'A', 'B', 'C', 'D'],
+  cypher: ['X', 'A', 'B', 'C', 'D'],
   abcd: ['A', 'B', 'C', 'D'],
   ombros: ['', 'Ombro', '', 'Cabeça', '', 'Ombro', ''],
   triangulopad: ['A', 'B', 'C', 'D'],
@@ -116,6 +140,52 @@ export function regressaoLinear(valores: number[]): { declive: number; origem: n
   const origem = (sy - declive * sx) / n
   const desvio = Math.sqrt(valores.reduce((s, v, i) => s + (v - (origem + declive * i)) ** 2, 0) / n)
   return { declive, origem, desvio }
+}
+
+/**
+ * VWAP ancorado: a partir do índice `inicio`, Σ(preço típico × volume) ÷ Σ volume, vela a vela.
+ * Sem volume (0) cada vela pesa 1 (média do preço típico).
+ */
+export function vwapAncorado(velas: Array<{ high: number; low: number; close: number; volume?: number }>, inicio: number): number[] {
+  const out: number[] = []
+  let pv = 0, v = 0
+  for (let i = Math.max(0, inicio); i < velas.length; i++) {
+    const c = velas[i]
+    const tp = (c.high + c.low + c.close) / 3
+    const vol = c.volume && c.volume > 0 ? c.volume : 1
+    pv += tp * vol; v += vol
+    out.push(pv / v)
+  }
+  return out
+}
+
+/**
+ * Perfil de volume de intervalo fixo: divide [min, max] em `linhas` faixas e soma o volume de cada
+ * vela pelas faixas que ela toca (repartido por igual). Devolve as faixas e o POC (faixa de maior volume).
+ */
+export function perfilVolume(velas: Array<{ high: number; low: number; close: number; open?: number; volume?: number }>, linhas = 24):
+  { min: number; max: number; faixas: Array<{ de: number; ate: number; vol: number; sobe: number }>; poc: number } | null {
+  if (!velas.length) return null
+  const min = Math.min(...velas.map((c) => c.low)), max = Math.max(...velas.map((c) => c.high))
+  if (!(max > min)) return null
+  const passo = (max - min) / linhas
+  const faixas = Array.from({ length: linhas }, (_, i) => ({ de: min + i * passo, ate: min + (i + 1) * passo, vol: 0, sobe: 0 }))
+  for (const c of velas) {
+    const vol = c.volume && c.volume > 0 ? c.volume : 1
+    const i1 = Math.max(0, Math.min(linhas - 1, Math.floor((c.low - min) / passo)))
+    const i2 = Math.max(0, Math.min(linhas - 1, Math.floor((c.high - min) / passo)))
+    const parte = vol / (i2 - i1 + 1)
+    const alta = c.open == null || c.close >= c.open
+    for (let i = i1; i <= i2; i++) { faixas[i].vol += parte; if (alta) faixas[i].sobe += parte }
+  }
+  let poc = 0
+  faixas.forEach((f, i) => { if (f.vol > faixas[poc].vol) poc = i })
+  return { min, max, faixas, poc }
+}
+
+/** Ângulo (graus) de uma linha no ecrã; positivo a subir. */
+export function anguloEcra(x1: number, y1: number, x2: number, y2: number): number {
+  return (Math.atan2(y1 - y2, x2 - x1) * 180) / Math.PI
 }
 
 /** Razão de Fibonacci entre duas pernas (|perna2| ÷ |perna1|), para os rótulos dos padrões. */

@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
-  Activity, ArrowBigDown, ArrowBigUp, ArrowLeftRight, ArrowUpDown, ArrowUpRight, Brush, CalendarRange, Circle, Copy, Crosshair,
-  Eye, EyeOff, Flag, GitFork, Grid3x3, Highlighter, Lock, Magnet, MessageSquare, Minus, MousePointer2, MoveRight, Orbit, PenLine,
-  Pin, Radius, Route, Ruler, Slash, Spline, Square, Tag, Trash2, Triangle, TrendingDown, TrendingUp, Type, Undo2, Unlock,
-  Waves, Workflow, XCircle,
+  Activity, ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, ArrowLeftRight, ArrowUpDown, ArrowUpRight, AudioWaveform, BarChart3, Baseline,
+  Bell, BookmarkPlus, Brush, CalendarRange, ChartNoAxesColumn, Circle, Clock, Copy, Crosshair, Dot, Eraser, Eye, EyeOff, Flag, Folder, Ghost,
+  GitFork, Grid3x3, Hash, Highlighter, Info, LayoutTemplate, Lightbulb, Link2, ListTree, Lock, Magnet, MapPin, MessageCircle, MessageSquare,
+  Minus, MousePointer2, MoveRight, Orbit, PenLine, Pencil, PieChart, Presentation, Radius, RectangleHorizontal, Route, Ruler, Shell, Signpost,
+  Slash, Smile, Sparkles, Spline, Square, Sticker, StickyNote, Table, Tag, Trash2, Triangle, TriangleRight, TrendingDown, TrendingUp, Type,
+  Undo2, Unlock, Waves, Workflow, XCircle, ZoomIn, ZoomOut,
 } from "lucide-react"
 import {
-  CLIQUES, COM_TEXTO, clonarDesenho, comPontos, criarDesenho, distSegmento, guardarDesenhos, lerDesenhos, moverDesenho,
+  ANCORADOS, CLIQUES, COM_TEXTO, clonarDesenho, comPontos, criarDesenho, distSegmento, guardarDesenhos, lerDesenhos, moverDesenho,
   niveisFibo, pontosDe, precoNaLinha, riscoRetorno, simplificarTraco,
   type Desenho, type FerramentaDesenho, type PontoDesenho,
 } from "@/lib/webtrader/desenhos"
@@ -45,7 +47,8 @@ function xDoTempo(chart: any, t: number): number | null {
 /** Pegas e caixas de seleção de cada desenho, em píxeis (calculadas no último draw). */
 interface Geo { pts: Array<[number, number]>; caixa: boolean; linhaH?: number; linhaV?: number; desdeX?: number }
 /** Desenhos que se apanham pela área (não só pelas linhas). */
-const CAIXA = new Set(["retangulo", "regua", "longa", "curta", "fibo", "fiboext", "intervalopreco", "intervalodatas", "ganncaixa", "elipse", "xabcd", "ombros", "triangulopad", "triangulo", "nota"])
+const CAIXA = new Set(["retangulo", "regua", "longa", "curta", "fibo", "fiboext", "intervalopreco", "intervalodatas", "ganncaixa", "elipse", "xabcd", "cypher", "ombros", "triangulopad", "triangulo", "nota",
+  "gannquadrado", "perfilvolume", "padraobarras", "topoplano", "fundoplano", "canaldisjunto", "retrodado", "setor", "fibocunha", "notapreco", "balao", "infolinha"])
 
 class PrimitivaDesenhos {
   private serie: any = null
@@ -67,8 +70,11 @@ class PrimitivaDesenhos {
   }
   attached(p: { series: any; requestUpdate: () => void }) { this.serie = p.series; this.pedir = p.requestUpdate }
   detached() { this.serie = null; this.pedir = null }
-  definir(desenhos: Desenho[], provisorio: Desenho | null, visiveis: boolean, selecionado: string | null) {
-    this.desenhos = desenhos; this.provisorio = provisorio; this.visiveis = visiveis; this.selecionado = selecionado
+  tf = ""
+  definir(desenhos: Desenho[], provisorio: Desenho | null, visiveis: boolean, selecionado: string | null, tf = "") {
+    // Ocultos (árvore de objetos) e fora da temporalidade escolhida não se desenham nem se apanham.
+    this.desenhos = desenhos.filter((d) => !d.oculto && (!d.tfs?.length || !tf || d.tfs.includes(tf)))
+    this.provisorio = provisorio; this.visiveis = visiveis; this.selecionado = selecionado; this.tf = tf
     this.pedir?.()
   }
   /** Velas da série (cache por tamanho; para o íman, regressão e tempo futuro). */
@@ -129,6 +135,8 @@ class PrimitivaDesenhos {
               indice: (t: number) => this.indice(t),
               xi: (i: number) => ts.logicalToCoordinate(i) as number | null,
               fechos: (i1: number, i2: number) => this.cacheDados.slice(Math.max(0, i1), i2 + 1).map((v: any) => Number(v.close ?? v.value)).filter(Number.isFinite),
+              velas: (i1: number, i2: number) => this.cacheDados.slice(Math.max(0, i1), i2 + 1).filter((v: any) => v.high != null),
+              ultimo: () => this.cacheDados.length - 1,
               fmt: (p: number) => fmt(p),
               etiqueta: (txt: string, xx: number, yy: number, fundo: string) => etiqueta(txt, xx, yy, fundo),
             }
@@ -156,7 +164,8 @@ class PrimitivaDesenhos {
               ctx.strokeStyle = cor; ctx.fillStyle = cor
               if (d !== this.provisorio) {
                 // Pegas e área para selecionar (em píxeis).
-                const ps = pontosDe(d).map((q) => [d.tipo === "horizontal" ? W / 2 : x(q.t), d.tipo === "vertical" ? H / 2 : y(q.p)] as [number | null, number | null])
+                const anc = ANCORADOS.has(d.tipo)
+                const ps = pontosDe(d).map((q) => (anc ? [q.t * W, q.p * H] : [d.tipo === "horizontal" ? W / 2 : x(q.t), d.tipo === "vertical" ? H / 2 : y(q.p)]) as [number | null, number | null])
                 if (ps.every(([a, b]) => a != null && b != null)) {
                   const g: Geo = { pts: ps as Array<[number, number]>, caixa: CAIXA.has(d.tipo) }
                   if (d.tipo === "horizontal" || d.tipo === "raioh" || d.tipo === "cruz") g.linhaH = ps[0][1] as number
@@ -270,73 +279,135 @@ const ic = (C: unknown) => C as Icone
 /** Nome e ícone de cada ferramenta. */
 const INFO: Record<FerramentaDesenho, [string, Icone]> = {
   tendencia: ["Linha de tendência", ic(TrendingUp)],
-  raio: ["Raio", ic(MoveRight)],
-  alargada: ["Linha alargada", ic(Slash)],
   seta: ["Seta", ic(ArrowUpRight)],
+  raio: ["Raio", ic(MoveRight)],
+  infolinha: ["Linha de informação (distância, velas, ângulo)", ic(Info)],
+  alargada: ["Linha estendida", ic(Slash)],
+  angulo: ["Ângulo de tendência", ic(TriangleRight)],
   horizontal: ["Linha horizontal", ic(Minus)],
   raioh: ["Raio horizontal", ic(ArrowLeftRight)],
   vertical: ["Linha vertical", VerticalIcone],
   cruz: ["Linha cruzada", ic(Crosshair)],
   canal: ["Canal paralelo", CanalIcone],
   regressao: ["Tendência de regressão", ic(Activity)],
-  ciclicas: ["Linhas cíclicas", ic(Grid3x3)],
+  topoplano: ["Topo plano", ic(Baseline)],
+  fundoplano: ["Fundo plano", ic(Baseline)],
+  canaldisjunto: ["Canal disjunto", CanalIcone],
+  vwap: ["VWAP ancorado", ic(AudioWaveform)],
   fibo: ["Retração de Fibonacci", FiboIcone],
   fiboext: ["Extensão de Fibonacci pela tendência", FiboIcone],
+  fibocanal: ["Canal de Fibonacci", CanalIcone],
   fibotempo: ["Zonas temporais de Fibonacci", ic(CalendarRange)],
   fibotempotend: ["Tempo de Fibonacci pela tendência", ic(CalendarRange)],
   fibocirculos: ["Círculos de Fibonacci", ic(Orbit)],
-  fiboarcos: ["Arcos de resistência de Fibonacci", ic(Radius)],
-  fibofan: ["Leque de resistência de Fibonacci", ic(Workflow)],
-  gannfan: ["Leque de Gann", ic(Workflow)],
+  fiboespiral: ["Espiral de Fibonacci", ic(Shell)],
+  fiboarcos: ["Arcos de velocidade e resistência de Fibonacci", ic(Radius)],
+  fibofan: ["Leque de velocidade e resistência de Fibonacci", ic(Workflow)],
+  fibocunha: ["Cunha de Fibonacci", ic(PieChart)],
+  pitchfork: ["Forcado (Andrews)", ic(GitFork)],
+  schiff: ["Forcado de Schiff", ic(GitFork)],
+  schiffmod: ["Forcado de Schiff modificado", ic(GitFork)],
+  pitchforkint: ["Forcado interno", ic(GitFork)],
+  pitchfan: ["Leque de forcado (pitchfan)", ic(Workflow)],
   ganncaixa: ["Caixa de Gann", ic(Grid3x3)],
-  pitchfork: ["Forquilha (Andrews)", ic(GitFork)],
-  schiff: ["Forquilha de Schiff", ic(GitFork)],
-  schiffmod: ["Forquilha de Schiff modificada", ic(GitFork)],
-  pitchforkint: ["Forquilha interior", ic(GitFork)],
-  xabcd: ["Padrão XABCD (Gartley, Borboleta, Caranguejo, Morcego)", ic(Waves)],
+  gannquadrado: ["Quadrado de Gann", ic(Hash)],
+  gannquadradofixo: ["Quadrado de Gann fixo", ic(Hash)],
+  gannfan: ["Leque de Gann", ic(Workflow)],
+  xabcd: ["Padrão XABCD", ic(Waves)],
+  cypher: ["Padrão Cypher", ic(Waves)],
   abcd: ["Padrão ABCD", ic(Waves)],
-  ombros: ["Ombro-cabeça-ombro", ic(Waves)],
   triangulopad: ["Padrão de triângulo", ic(Triangle)],
   tresimpulsos: ["Três impulsos (three drives)", ic(Waves)],
+  ombros: ["Cabeça e ombros", ic(Waves)],
   elliott5: ["Onda de impulso de Elliott (12345)", ic(Route)],
-  elliottabc: ["Onda de correção de Elliott (ABC)", ic(Route)],
-  elliotttri: ["Triângulo de Elliott (ABCDE)", ic(Route)],
-  elliottwxy: ["Combinação dupla de Elliott (WXY)", ic(Route)],
-  elliottwxyxz: ["Combinação tripla de Elliott (WXYXZ)", ic(Route)],
-  longa: ["Posição longa (entrada, stop, alvo)", ic(TrendingUp)],
-  curta: ["Posição curta (entrada, stop, alvo)", ic(TrendingDown)],
-  regua: ["Régua: preço, % e velas", ic(Ruler)],
-  intervalopreco: ["Intervalo de preço", ic(ArrowUpDown)],
-  intervalodatas: ["Intervalo de datas", ic(ArrowLeftRight)],
+  elliottabc: ["Onda corretiva de Elliott (ABC)", ic(Route)],
+  elliotttri: ["Onda triângulo de Elliott (ABCDE)", ic(Route)],
+  elliottwxy: ["Dupla combinação de Elliott (WXY)", ic(Route)],
+  elliottwxyxz: ["Tripla combinação de Elliott (WXYXZ)", ic(Route)],
+  ciclicas: ["Linhas cíclicas", ic(Grid3x3)],
+  ciclostempo: ["Ciclos de tempo", ic(Orbit)],
+  senoide: ["Linha senoidal", ic(AudioWaveform)],
+  longa: ["Posição comprada (entrada, stop, alvo)", ic(TrendingUp)],
+  curta: ["Posição vendida (entrada, stop, alvo)", ic(TrendingDown)],
   previsao: ["Previsão", ic(TrendingUp)],
+  padraobarras: ["Padrão de barras (copia um movimento)", ic(BarChart3)],
+  ghostfeed: ["Ghost feed (velas futuras; duplo clique acaba)", ic(Ghost)],
   projecao: ["Projeção", ic(Spline)],
+  intervalopreco: ["Intervalo de preços", ic(ArrowUpDown)],
+  intervalodatas: ["Intervalo de datas", ic(ArrowLeftRight)],
+  regua: ["Intervalo de data e preço", ic(Ruler)],
+  perfilvolume: ["Perfil de volume de intervalo fixo", ic(ChartNoAxesColumn)],
+  setor: ["Setor", ic(PieChart)],
   pincel: ["Pincel (arrastar)", ic(Brush)],
   marcador: ["Marcador (arrastar)", ic(Highlighter)],
   retangulo: ["Retângulo", ic(Square)],
+  retrodado: ["Retângulo rodado", ic(RectangleHorizontal)],
   circulo: ["Círculo", ic(Circle)],
   elipse: ["Elipse", ic(Circle)],
   triangulo: ["Triângulo", ic(Triangle)],
   arco: ["Arco", ic(Spline)],
   curva: ["Curva", ic(Spline)],
+  curvadupla: ["Curva dupla", ic(Spline)],
+  caminho: ["Caminho (duplo clique acaba)", ic(Route)],
   polilinha: ["Polilinha (duplo clique acaba)", ic(PenLine)],
   texto: ["Texto", ic(Type)],
-  nota: ["Nota com seta (balão)", ic(MessageSquare)],
+  textoancorado: ["Texto ancorado (fixo no ecrã)", ic(Type)],
+  nota: ["Nota", ic(StickyNote)],
+  notapreco: ["Nota de preço", ic(Tag)],
+  notaancorada: ["Nota ancorada (fixa no ecrã)", ic(StickyNote)],
+  balao: ["Balão de fala (callout)", ic(MessageSquare)],
+  comentario: ["Comentário", ic(MessageCircle)],
   etiquetapreco: ["Etiqueta de preço", ic(Tag)],
-  setacima: ["Marca de seta para cima", ic(ArrowBigUp)],
-  setabaixo: ["Marca de seta para baixo", ic(ArrowBigDown)],
+  placa: ["Placa (signpost)", ic(Signpost)],
+  pin: ["Pin", ic(MapPin)],
+  tabela: ["Tabela (colunas com |, linhas com ;)", ic(Table)],
+  ideia: ["Ideia", ic(Lightbulb)],
+  marcadorseta: ["Marcador de seta", ic(ArrowUpRight)],
+  setaesq: ["Seta para a esquerda", ic(ArrowBigLeft)],
+  setadir: ["Seta para a direita", ic(ArrowBigRight)],
+  setacima: ["Seta para cima", ic(ArrowBigUp)],
+  setabaixo: ["Seta para baixo", ic(ArrowBigDown)],
   bandeira: ["Bandeira", ic(Flag)],
+  icone: ["Ícone", ic(Smile)],
+  sticker: ["Sticker", ic(Sticker)],
 }
 
-const GRUPOS: Array<{ nome: string; itens: FerramentaDesenho[] }> = [
-  { nome: "Linhas", itens: ["tendencia", "raio", "alargada", "seta", "horizontal", "raioh", "vertical", "cruz", "canal", "regressao", "ciclicas"] },
-  { nome: "Fibonacci e Gann", itens: ["fibo", "fiboext", "fibotempo", "fibotempotend", "fibocirculos", "fiboarcos", "fibofan", "gannfan", "ganncaixa", "pitchfork", "schiff", "schiffmod", "pitchforkint"] },
-  { nome: "Padrões e ondas", itens: ["xabcd", "abcd", "ombros", "triangulopad", "tresimpulsos", "elliott5", "elliottabc", "elliotttri", "elliottwxy", "elliottwxyxz"] },
-  { nome: "Previsão e medição", itens: ["longa", "curta", "regua", "intervalopreco", "intervalodatas", "previsao", "projecao"] },
-  { nome: "Formas e pincel", itens: ["pincel", "marcador", "retangulo", "circulo", "elipse", "triangulo", "arco", "curva", "polilinha"] },
-  { nome: "Anotações", itens: ["texto", "nota", "etiquetapreco", "setacima", "setabaixo", "bandeira"] },
+const GRUPOS: Array<{ nome: string; itens: FerramentaDesenho[]; secoes?: Array<[string, number]> }> = [
+  { nome: "Linhas de tendência", itens: ["tendencia", "seta", "raio", "infolinha", "alargada", "angulo", "horizontal", "raioh", "vertical", "cruz", "canal", "regressao", "topoplano", "fundoplano", "canaldisjunto", "vwap"],
+    secoes: [["Linhas", 0], ["Canais", 10], ["Volume ancorado", 15]] },
+  { nome: "Gann e Fibonacci", itens: ["fibo", "fiboext", "fibocanal", "fibotempo", "fibotempotend", "fibocirculos", "fiboespiral", "fiboarcos", "fibofan", "fibocunha", "pitchfork", "schiff", "schiffmod", "pitchforkint", "pitchfan", "ganncaixa", "gannquadrado", "gannquadradofixo", "gannfan"],
+    secoes: [["Fibonacci", 0], ["Forcados", 10], ["Gann", 15]] },
+  { nome: "Padrões", itens: ["xabcd", "cypher", "abcd", "triangulopad", "tresimpulsos", "ombros", "elliott5", "elliottabc", "elliotttri", "elliottwxy", "elliottwxyxz", "ciclicas", "ciclostempo", "senoide"],
+    secoes: [["Padrões", 0], ["Ondas de Elliott", 6], ["Ciclos", 11]] },
+  { nome: "Previsão e medição", itens: ["longa", "curta", "previsao", "padraobarras", "ghostfeed", "projecao", "intervalopreco", "intervalodatas", "regua", "perfilvolume", "setor"],
+    secoes: [["Previsão", 0], ["Medição", 6]] },
+  { nome: "Formas geométricas", itens: ["pincel", "marcador", "retangulo", "retrodado", "circulo", "elipse", "triangulo", "arco", "curva", "curvadupla", "caminho", "polilinha"],
+    secoes: [["Pincéis", 0], ["Formas", 2]] },
+  { nome: "Anotações", itens: ["texto", "textoancorado", "nota", "notapreco", "notaancorada", "balao", "comentario", "etiquetapreco", "placa", "pin", "tabela", "ideia", "marcadorseta", "setaesq", "setadir", "setacima", "setabaixo", "bandeira"],
+    secoes: [["Texto e notas", 0], ["Marcadores", 12]] },
+]
+
+/** Ícones, stickers e emojis (grupo 8). */
+const ICONES = ["★", "✓", "✗", "⚠", "⚑", "♦", "●", "▲", "▼", "◆", "⬆", "⬇", "➜", "↗", "↘", "⟲", "$", "€", "%", "∞"]
+const EMOJIS = ["🚀", "🔥", "🎯", "💰", "💎", "📈", "📉", "⏰", "⚡", "🐂", "🐻", "👀", "✅", "❌", "⚠️", "💡", "🧠", "🏆", "📌", "🛑", "🟢", "🔴", "🟡", "🤑"]
+const STICKERS = ["🚀", "🐂", "🐻", "💎", "🔥", "🏆", "🎯", "🤑", "😱", "🥳", "🙌", "👑"]
+
+type ModoCursor = "mira" | "ponto" | "seta" | "demo" | "magico" | "borracha"
+const CURSORES: Array<[ModoCursor, string, Icone]> = [
+  ["mira", "Mira", ic(Crosshair)],
+  ["ponto", "Ponto", ic(Dot)],
+  ["seta", "Seta", ic(MousePointer2)],
+  ["demo", "Demonstração", ic(Presentation)],
+  ["magico", "Mágico (rasto)", ic(Sparkles)],
+  ["borracha", "Borracha (apaga ao clicar)", ic(Eraser)],
 ]
 
 const CORES = ["#E9C46A", "#2962FF", "#089981", "#F23645", "#FF9800", "#9C27B0", "#00BCD4", "#FFFFFF", "#787B86"]
+const TFS = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"]
+const ALERTAVEIS = new Set(["horizontal", "raioh", "etiquetapreco", "notapreco", "tendencia", "raio", "alargada", "infolinha"])
+const CHAVE_MODELOS = "mtmcharts_modelos"
+type Modelos = Record<string, Array<{ nome: string; cor?: string; w?: number; tr?: boolean }>>
+const lerModelos = (): Modelos => { try { return JSON.parse(localStorage.getItem(CHAVE_MODELOS) ?? "{}") ?? {} } catch { return {} } }
 
 function VerticalIcone({ className }: { className?: string }) {
   return <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden><path d="M8 1v14" /></svg>
@@ -364,7 +435,7 @@ function acertar(geo: Map<string, Geo>, ordem: string[], selecionado: string | n
     if (g.linhaH != null && Math.abs(py - g.linhaH) <= 5 && (g.desdeX == null || px >= g.desdeX - 5)) return { id: ordem[i], pega: null }
     if (g.linhaV != null && Math.abs(px - g.linhaV) <= 5) return { id: ordem[i], pega: null }
     if (g.linhaH != null || g.linhaV != null) continue
-    if (g.pts.length === 1) { if (Math.hypot(g.pts[0][0] - px, g.pts[0][1] - py) <= 14) return { id: ordem[i], pega: null }; continue }
+    if (g.pts.length === 1) { if (Math.hypot(g.pts[0][0] - px, g.pts[0][1] - py) <= 16) return { id: ordem[i], pega: null }; continue }
     if (g.caixa) {
       const xs = g.pts.map((q) => q[0]), ys = g.pts.map((q) => q[1])
       if (px >= Math.min(...xs) - 4 && px <= Math.max(...xs) + 4 && py >= Math.min(...ys) - 4 && py <= Math.max(...ys) + 4) return { id: ordem[i], pega: null }
@@ -376,25 +447,63 @@ function acertar(geo: Map<string, Geo>, ordem: string[], selecionado: string | n
   return null
 }
 
-export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; serie: any; symbol: string }) {
+let instancias = 0
+
+export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcultar }: {
+  chart: any; serie: any; symbol: string; tf?: string
+  /** Ocultar indicadores e posições/ordens (o gráfico trata deles). */
+  onOcultar?: (o: { indicadores: boolean; posicoes: boolean }) => void
+}) {
   const [desenhos, setDesenhos] = useState<Desenho[]>([])
   const [ferramenta, setFerramenta] = useState<FerramentaDesenho | null>(null)
   const [pontos, setPontos] = useState<PontoDesenho[]>([])
   const [rato, setRato] = useState<PontoDesenho | null>(null)
   const [visiveis, setVisiveis] = useState(true)
   const [selecionado, setSelecionado] = useState<string | null>(null)
-  const [aberto, setAberto] = useState<number | null>(null)
+  const [aberto, setAberto] = useState<number | "cursores" | "icones" | "ocultar" | null>(null)
   const [ultimo, setUltimo] = useState<number[]>(() => GRUPOS.map(() => 0))
-  const [ima, setIma] = useState(false)
+  const [ima, setIma] = useState<"nao" | "fraco" | "forte">("nao")
   const [manter, setManter] = useState(false)
   const [bloqueado, setBloqueado] = useState(false)
+  const [cursor, setCursor] = useState<ModoCursor>("mira")
+  const [especial, setEspecial] = useState<"medir" | "zoom" | null>(null)
+  const [medicao, setMedicao] = useState<Desenho | null>(null)
+  const [simbolo, setSimbolo] = useState<string>("★")
+  const [sincronizar, setSincronizar] = useState(true)
+  const [arvore, setArvore] = useState(false)
+  const [ocultos, setOcultos] = useState({ indicadores: false, posicoes: false })
+  const [menuDesenho, setMenuDesenho] = useState<"modelos" | "tfs" | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
   const prim = useRef<PrimitivaDesenhos | null>(null)
   const historico = useRef<Desenho[][]>([])
+  const zooms = useRef<any[]>([])
   const traco = useRef<Array<PontoDesenho & { x: number; y: number }> | null>(null)
-  const estado = useRef({ desenhos, selecionado, bloqueado, visiveis, ferramenta })
-  estado.current = { desenhos, selecionado, bloqueado, visiveis, ferramenta }
+  const eu = useRef(`d${++instancias}`)
+  const camada = useRef<HTMLCanvasElement | null>(null)
+  const estado = useRef({ desenhos, selecionado, bloqueado, visiveis, ferramenta, cursor, sincronizar, medicao })
+  estado.current = { desenhos, selecionado, bloqueado, visiveis, ferramenta, cursor, sincronizar, medicao }
 
   useEffect(() => { setDesenhos(lerDesenhos(symbol)); setFerramenta(null); setPontos([]); setSelecionado(null); historico.current = [] }, [symbol])
+  useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 3500); return () => clearTimeout(t) }, [aviso])
+  useEffect(() => { onOcultar?.(ocultos) }, [ocultos, onOcultar])
+
+  // Sincronizar desenhos: outros gráficos do mesmo símbolo (neste layout ou noutro separador) relêem.
+  useEffect(() => {
+    const reler = (sym: string, origem?: string) => {
+      if (!estado.current.sincronizar || sym !== symbol || origem === eu.current) return
+      setDesenhos(lerDesenhos(symbol))
+    }
+    const local = (e: Event) => { const d = (e as CustomEvent).detail; reler(d?.symbol, d?.origem) }
+    const outro = (e: StorageEvent) => { if (e.key === `mtm_desenhos:${symbol}`) reler(symbol) }
+    window.addEventListener("mtm-desenhos", local)
+    window.addEventListener("storage", outro)
+    return () => { window.removeEventListener("mtm-desenhos", local); window.removeEventListener("storage", outro) }
+  }, [symbol])
+
+  const guardar = useCallback((ds: Desenho[]) => {
+    guardarDesenhos(symbol, ds)
+    if (estado.current.sincronizar) window.dispatchEvent(new CustomEvent("mtm-desenhos", { detail: { symbol, origem: eu.current } }))
+  }, [symbol])
 
   useEffect(() => {
     if (!chart || !serie) return
@@ -404,27 +513,104 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
     return () => { try { serie.detachPrimitive(p as any) } catch { /* série já removida */ } prim.current = null }
   }, [chart, serie])
 
+  // Cursores: a mira do gráfico some em «ponto», «seta», «demonstração» e «mágico».
+  useEffect(() => {
+    if (!chart) return
+    const linhas = cursor === "mira" || cursor === "borracha"
+    try { chart.applyOptions({ crosshair: { vertLine: { visible: linhas, labelVisible: true }, horzLine: { visible: linhas, labelVisible: true } } }) } catch { /* ok */ }
+    const el: HTMLElement | null = chart.chartElement?.() ?? null
+    if (el) el.dataset.cursorMtm = cursor
+  }, [chart, cursor])
+
+  // Camada dos cursores ponto / demonstração / mágico (não apanha cliques).
+  useEffect(() => {
+    const el: HTMLElement | null = chart?.chartElement?.() ?? null
+    const cv = camada.current
+    if (!el || !cv || cursor === "mira" || cursor === "seta" || cursor === "borracha") { if (cv) cv.getContext("2d")?.clearRect(0, 0, cv.width, cv.height); return }
+    const rasto: Array<{ x: number; y: number; t: number }> = []
+    let pos: { x: number; y: number } | null = null
+    let raf = 0
+    const pintar = () => {
+      const r = el.getBoundingClientRect(), dpr = window.devicePixelRatio || 1
+      if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr) }
+      const ctx = cv.getContext("2d"); if (!ctx) return
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.width, r.height)
+      const agora = performance.now()
+      while (rasto.length && agora - rasto[0].t > 600) rasto.shift()
+      if (cursor === "magico" && rasto.length > 1) {
+        for (let k = 1; k < rasto.length; k++) {
+          const a = 1 - (agora - rasto[k].t) / 600
+          ctx.strokeStyle = `rgba(233,196,106,${a})`; ctx.lineWidth = 1 + a * 4; ctx.lineCap = "round"
+          ctx.beginPath(); ctx.moveTo(rasto[k - 1].x, rasto[k - 1].y); ctx.lineTo(rasto[k].x, rasto[k].y); ctx.stroke()
+        }
+      }
+      if (pos) {
+        if (cursor === "ponto" || cursor === "magico") { ctx.fillStyle = "#E9C46A"; ctx.beginPath(); ctx.arc(pos.x, pos.y, 3, 0, Math.PI * 2); ctx.fill() }
+        if (cursor === "demo") {
+          ctx.fillStyle = "rgba(242,54,69,0.25)"; ctx.beginPath(); ctx.arc(pos.x, pos.y, 18, 0, Math.PI * 2); ctx.fill()
+          ctx.strokeStyle = "rgba(242,54,69,0.8)"; ctx.lineWidth = 2; ctx.stroke()
+        }
+      }
+      if (rasto.length || cursor !== "magico") raf = requestAnimationFrame(pintar)
+    }
+    const mexer = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect()
+      pos = { x: e.clientX - r.left, y: e.clientY - r.top }
+      rasto.push({ ...pos, t: performance.now() })
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(pintar)
+    }
+    const sair = () => { pos = null; raf = requestAnimationFrame(pintar) }
+    el.addEventListener("pointermove", mexer); el.addEventListener("pointerleave", sair)
+    return () => { el.removeEventListener("pointermove", mexer); el.removeEventListener("pointerleave", sair); cancelAnimationFrame(raf) }
+  }, [chart, cursor])
+
   // O desenho a meio (do primeiro clique até ao rato) vê-se tracejado.
   const livre = ferramenta != null && CLIQUES[ferramenta] === 0
   const provisorio = ferramenta && pontos.length && (rato || livre)
     ? criarDesenho(ferramenta, rato && ferramenta !== "pincel" && ferramenta !== "marcador" ? [...pontos, rato] : pontos, "…")
     : null
-  useEffect(() => { prim.current?.definir(desenhos, provisorio, visiveis, selecionado) })
+  useEffect(() => {
+    prim.current?.definir(medicao ? [...desenhos, { ...medicao, id: "medicao" }] : desenhos, provisorio, visiveis, selecionado, tf)
+  })
 
   const mudar = useCallback((novos: Desenho[], guardarHistorico = true) => {
     if (guardarHistorico) historico.current = [...historico.current.slice(-49), estado.current.desenhos]
-    setDesenhos(novos); guardarDesenhos(symbol, novos)
-  }, [symbol])
+    setDesenhos(novos); guardar(novos)
+  }, [guardar])
+
+  /** Dimensões do painel de preço (para os desenhos ancorados ao ecrã). */
+  const painel = () => {
+    const el: HTMLElement | null = chart?.chartElement?.() ?? null
+    const ts = chart?.timeScale()
+    const w = ts?.width?.() ?? el?.clientWidth ?? 1
+    const h = (el?.clientHeight ?? 1) - (ts?.height?.() ?? 0)
+    return { w: Math.max(1, w), h: Math.max(1, h) }
+  }
+  const ultimoXY = useRef<[number, number]>([0, 0])
 
   const acabar = useCallback((juntos: PontoDesenho[]) => {
     const f = estado.current.ferramenta
     if (!f) return
-    const texto = COM_TEXTO.has(f) ? window.prompt(f === "nota" ? "Texto da nota" : "Texto no gráfico") ?? "" : ""
-    const d = criarDesenho(f, juntos, texto)
-    if (d) { mudar([...estado.current.desenhos, d]); setSelecionado(d.id) }
+    if (especial === "medir") { setMedicao(criarDesenho("regua", juntos)); setPontos([]); setRato(null); setFerramenta(null); setEspecial(null); return }
+    if (especial === "zoom") {
+      const ts = chart?.timeScale()
+      const a = prim.current?.indice(juntos[0].t), b = prim.current?.indice(juntos[1].t)
+      if (ts && a != null && b != null && Math.abs(b - a) >= 2) { zooms.current.push(ts.getVisibleLogicalRange()); ts.setVisibleLogicalRange({ from: Math.min(a, b), to: Math.max(a, b) }) }
+      setPontos([]); setRato(null); setFerramenta(null); setEspecial(null); return
+    }
+    let pts = juntos
+    if (ANCORADOS.has(f)) { const { w, h } = painel(); pts = [{ t: ultimoXY.current[0] / w, p: ultimoXY.current[1] / h }] }
+    const texto = f === "icone" || f === "sticker" ? simbolo
+      : COM_TEXTO.has(f) ? window.prompt(f === "tabela" ? "Tabela: colunas separadas por |, linhas por ; (ex.: Par | Entrada; XAUUSD | 2650)" : "Texto") ?? "" : ""
+    const d = criarDesenho(f, pts, texto)
+    if (d) {
+      const predef = lerModelos()[d.tipo]?.find((m) => m.nome === "__predef")
+      const final = predef ? { ...d, cor: predef.cor, w: predef.w, tr: predef.tr } as Desenho : d
+      mudar([...estado.current.desenhos, final]); setSelecionado(final.id)
+    }
     setPontos([]); setRato(null)
     if (!manter) setFerramenta(null)
-  }, [manter, mudar])
+  }, [manter, mudar, especial, chart, simbolo]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Teclado: Esc cancela/desseleciona; Enter acaba a polilinha; Delete apaga; Ctrl+Z desfaz.
   useEffect(() => {
@@ -432,21 +618,21 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
       const alvo = e.target as HTMLElement | null
       if (alvo && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable)) return
       const { selecionado: sel, desenhos: ds, ferramenta: f } = estado.current
-      if (e.key === "Escape") { setFerramenta(null); setPontos([]); setSelecionado(null); setAberto(null) }
-      else if (e.key === "Enter" && f === "polilinha" && pontos.length >= 2) acabar(pontos)
+      if (e.key === "Escape") { setFerramenta(null); setPontos([]); setSelecionado(null); setAberto(null); setEspecial(null); setMedicao(null); setMenuDesenho(null) }
+      else if (e.key === "Enter" && f && CLIQUES[f] === 0 && pontos.length >= 2) acabar(pontos)
       else if ((e.key === "Delete" || e.key === "Backspace") && sel) { e.preventDefault(); mudar(ds.filter((d) => d.id !== sel)); setSelecionado(null) }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && historico.current.length) {
         e.preventDefault()
         const ant = historico.current.pop()!
-        setDesenhos(ant); guardarDesenhos(symbol, ant); setSelecionado(null)
+        setDesenhos(ant); guardar(ant); setSelecionado(null)
       }
     }
     window.addEventListener("keydown", tecla)
     return () => window.removeEventListener("keydown", tecla)
-  }, [acabar, mudar, pontos, symbol])
+  }, [acabar, mudar, pontos, guardar])
 
-  /** Tempo e preço de um ponto do ecrã (com tempo para lá da última vela e íman nos OHLC). */
-  const pontoEm = useCallback((x: number, y: number, comIma: boolean): PontoDesenho | null => {
+  /** Tempo e preço de um ponto do ecrã (tempo para lá da última vela; íman fraco ≤ 40 px, forte sempre). */
+  const pontoEm = useCallback((x: number, y: number, modoIma: "nao" | "fraco" | "forte"): PontoDesenho | null => {
     const p = serie?.coordinateToPrice(y)
     const ts = chart?.timeScale()
     let t: number | null = ts?.coordinateToTime(x) ?? null
@@ -456,14 +642,15 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
     }
     if (p == null || t == null) return null
     let preco = Number(p)
-    if (comIma && prim.current) {
+    if (modoIma !== "nao" && prim.current) {
       const dados = prim.current.dados()
       const i = prim.current.indice(Number(t))
       const v = i != null && Number.isInteger(i) ? dados[i] : null
       if (v && v.open != null) {
         const cands = [v.open, v.high, v.low, v.close].map(Number)
-        const melhor = cands.reduce((m, c) => Math.abs((serie.priceToCoordinate(c) ?? 1e9) - y) < Math.abs((serie.priceToCoordinate(m) ?? 1e9) - y) ? c : m)
-        if (Math.abs((serie.priceToCoordinate(melhor) ?? 1e9) - y) <= 40) preco = melhor
+        const dist = (c: number) => Math.abs((serie.priceToCoordinate(c) ?? 1e9) - y)
+        const melhor = cands.reduce((m, c) => (dist(c) < dist(m) ? c : m))
+        if (modoIma === "forte" || dist(melhor) <= 40) preco = melhor
       }
     }
     return { t: Number(t), p: preco }
@@ -478,13 +665,14 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
     if (!ferramenta) return
     e.preventDefault(); e.stopPropagation()
     const [lx, ly] = local(e)
-    const pt = pontoEm(lx, ly, ima); if (!pt) return
+    ultimoXY.current = [lx, ly]
+    const pt = pontoEm(lx, ly, especial ? "nao" : ima); if (!pt) return
     if (ferramenta === "pincel" || ferramenta === "marcador") {
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
       traco.current = [{ ...pt, x: lx, y: ly }]
       setPontos([pt]); return
     }
-    if (e.detail >= 2 && ferramenta === "polilinha") { if (pontos.length >= 2) acabar(pontos); return }
+    if (e.detail >= 2 && CLIQUES[ferramenta] === 0) { if (pontos.length >= 2) acabar(pontos); return }
     const juntos = [...pontos, pt]
     if (CLIQUES[ferramenta] === 0 || juntos.length < CLIQUES[ferramenta]) { setPontos(juntos); return }
     acabar(juntos)
@@ -492,12 +680,12 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
   const mexer = (e: React.PointerEvent<HTMLDivElement>) => {
     const [lx, ly] = local(e)
     if (traco.current) {
-      const pt = pontoEm(lx, ly, false); if (!pt) return
+      const pt = pontoEm(lx, ly, "nao"); if (!pt) return
       traco.current.push({ ...pt, x: lx, y: ly })
       setPontos(simplificarTraco(traco.current).map(({ t, p }) => ({ t, p })))
       return
     }
-    if (pontos.length) setRato(pontoEm(lx, ly, ima))
+    if (pontos.length) setRato(pontoEm(lx, ly, especial ? "nao" : ima))
   }
   const largar = () => {
     if (!traco.current) return
@@ -506,8 +694,8 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
     if (pts.length >= 2) acabar(pts); else setPontos([])
   }
 
-  // Selecionar e arrastar desenhos com o cursor: escuta em captura no gráfico e, se acertar num
-  // desenho, engole o evento (o gráfico não arrasta).
+  // Selecionar, arrastar e apagar (borracha) com o cursor: escuta em captura no gráfico e, se acertar
+  // num desenho, engole o evento (o gráfico não arrasta).
   useEffect(() => {
     const el: HTMLElement | null = chart?.chartElement?.() ?? null
     if (!el || !serie) return
@@ -517,16 +705,21 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
     const baixo = (e: PointerEvent) => {
       const s = estado.current
       if (s.ferramenta || !s.visiveis || !prim.current || e.button > 0) return
+      if (s.medicao) setMedicao(null)
       const r = el.getBoundingClientRect()
       const px = e.clientX - r.left, py = e.clientY - r.top
       const hit = acertar(prim.current.geo, s.desenhos.map((d) => d.id), s.selecionado, px, py)
       if (!hit) { engolir = false; if (s.selecionado) setSelecionado(null); return }
       engolir = true
       e.stopPropagation(); e.preventDefault()
-      setSelecionado(hit.id)
       const orig = s.desenhos.find((d) => d.id === hit.id)
-      if (!orig || s.bloqueado) return
-      arrasto = { id: hit.id, pega: hit.pega, x0: px, y0: py, orig, ini: pontoEm(px, py, false), mexeu: false }
+      if (s.cursor === "borracha") {
+        if (orig && !orig.bloq) { historico.current = [...historico.current.slice(-49), s.desenhos]; const ds = s.desenhos.filter((d) => d.id !== hit.id); setDesenhos(ds); guardar(ds) }
+        return
+      }
+      setSelecionado(hit.id)
+      if (!orig || s.bloqueado || orig.bloq) return
+      arrasto = { id: hit.id, pega: hit.pega, x0: px, y0: py, orig, ini: pontoEm(px, py, "nao"), mexeu: false }
       window.addEventListener("pointermove", mover)
       window.addEventListener("pointerup", soltar, { once: true })
     }
@@ -536,25 +729,31 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
       const px = e.clientX - r.left, py = e.clientY - r.top
       if (!arrasto.mexeu && Math.hypot(px - arrasto.x0, py - arrasto.y0) < 3) return
       arrasto.mexeu = true
-      const agora = pontoEm(px, py, arrasto.pega != null && ima)
-      if (!agora || !arrasto.ini) return
       let novo: Desenho
-      if (arrasto.pega != null) {
-        const pts = pontosDe(arrasto.orig).slice()
-        pts[arrasto.pega] = agora
-        novo = comPontos(arrasto.orig, pts)
+      if (ANCORADOS.has(arrasto.orig.tipo)) {
+        const { w, h } = painel()
+        const [q] = pontosDe(arrasto.orig)
+        novo = comPontos(arrasto.orig, [{ t: q.t + (px - arrasto.x0) / w, p: q.p + (py - arrasto.y0) / h }])
       } else {
-        // Mover tudo: em velas (índice lógico) para não escorregar nos fins de semana.
-        const i0 = prim.current.indice(arrasto.ini.t), i1 = prim.current.indice(agora.t)
-        const dp = agora.p - arrasto.ini.p
-        if (i0 == null || i1 == null) novo = moverDesenho(arrasto.orig, agora.t - arrasto.ini.t, dp)
-        else {
-          const di = Math.round(i1 - i0)
-          novo = comPontos(arrasto.orig, pontosDe(arrasto.orig).map((q) => {
-            const iq = prim.current!.indice(q.t)
-            const t = iq == null ? q.t : prim.current!.tempoDoIndice(iq + di) ?? q.t
-            return { t: arrasto!.orig.tipo === "horizontal" ? q.t : t, p: q.p + dp }
-          }))
+        const agora = pontoEm(px, py, arrasto.pega != null ? ima : "nao")
+        if (!agora || !arrasto.ini) return
+        if (arrasto.pega != null) {
+          const pts = pontosDe(arrasto.orig).slice()
+          pts[arrasto.pega] = agora
+          novo = comPontos(arrasto.orig, pts)
+        } else {
+          // Mover tudo: em velas (índice lógico) para não escorregar nos fins de semana.
+          const i0 = prim.current.indice(arrasto.ini.t), i1 = prim.current.indice(agora.t)
+          const dp = agora.p - arrasto.ini.p
+          if (i0 == null || i1 == null) novo = moverDesenho(arrasto.orig, agora.t - arrasto.ini.t, dp)
+          else {
+            const di = Math.round(i1 - i0)
+            novo = comPontos(arrasto.orig, pontosDe(arrasto.orig).map((q) => {
+              const iq = prim.current!.indice(q.t)
+              const t = iq == null ? q.t : prim.current!.tempoDoIndice(iq + di) ?? q.t
+              return { t: arrasto!.orig.tipo === "horizontal" ? q.t : t, p: q.p + dp }
+            }))
+          }
         }
       }
       const ds = estado.current.desenhos.map((d) => (d.id === arrasto!.id ? novo : d))
@@ -565,7 +764,7 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
       engolir = false
       if (arrasto?.mexeu) {
         historico.current = [...historico.current.slice(-49), estado.current.desenhos.map((d) => (d.id === arrasto!.id ? arrasto!.orig : d))]
-        guardarDesenhos(symbol, estado.current.desenhos)
+        guardar(estado.current.desenhos)
       }
       arrasto = null
     }
@@ -581,21 +780,60 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
       el.removeEventListener("mousemove", parar, op)
       window.removeEventListener("pointermove", mover)
     }
-  }, [chart, serie, symbol, pontoEm, ima])
+  }, [chart, serie, symbol, pontoEm, ima, guardar]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const sel = selecionado ? desenhos.find((d) => d.id === selecionado) ?? null : null
-  const estilo = (mud: Partial<Desenho>) => { if (sel) mudar(desenhos.map((d) => (d.id === sel.id ? ({ ...d, ...mud } as Desenho) : d))) }
+  const alterar = (id: string, mud: Partial<Desenho>) => mudar(desenhos.map((d) => (d.id === id ? ({ ...d, ...mud } as Desenho) : d)))
+  const estilo = (mud: Partial<Desenho>) => { if (sel) alterar(sel.id, mud) }
 
   const escolher = (g: number, k: number) => {
     const f = GRUPOS[g].itens[k]
     setUltimo((u) => u.map((v, i) => (i === g ? k : v)))
-    setFerramenta(f); setPontos([]); setAberto(null); setSelecionado(null)
+    setFerramenta(f); setPontos([]); setAberto(null); setSelecionado(null); setEspecial(null)
+  }
+  const especialAtivar = (m: "medir" | "zoom") => {
+    if (especial === m) { setEspecial(null); setFerramenta(null); return }
+    setEspecial(m); setFerramenta(m === "medir" ? "regua" : "retangulo"); setPontos([]); setSelecionado(null); setAberto(null)
+  }
+
+  /** Alerta de preço na linha selecionada (o preço da linha agora; cruza acima/abaixo do último fecho). */
+  const criarAlerta = async () => {
+    if (!sel || !prim.current) return
+    const dados = prim.current.dados()
+    const ult = dados[dados.length - 1]
+    const agora = Number(ult?.time ?? 0)
+    const [a, b] = pontosDe(sel)
+    const preco = sel.tipo === "horizontal" || sel.tipo === "raioh" || sel.tipo === "etiquetapreco" || sel.tipo === "notapreco" || !b ? a.p : precoNaLinha(a, b, agora)
+    const fecho = Number(ult?.close ?? preco)
+    const r = await fetch("/api/mtmcharts/alertas", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ simbolo: symbol, tf: tf || "M15", tipo: "preco", preco: Number(preco.toFixed(6)), condicao: preco >= fecho ? "cruza_acima" : "cruza_abaixo", destino: "app", uma_vez: true, nome: `${INFO[sel.tipo as FerramentaDesenho]?.[0] ?? "Linha"} ${symbol}` }),
+    }).catch(() => null)
+    const j = await r?.json().catch(() => null)
+    setAviso(r?.ok ? `Alerta criado: ${symbol} ${preco >= fecho ? "acima de" : "abaixo de"} ${preco.toFixed(5).replace(/0+$/, "")}` : j?.error ?? "Não deu para criar o alerta.")
+  }
+
+  const modelos = typeof window === "undefined" ? {} : lerModelos()
+  const guardarModelo = (nome: string) => {
+    if (!sel) return
+    const m = lerModelos()
+    const lista = (m[sel.tipo] ?? []).filter((x) => x.nome !== nome)
+    m[sel.tipo] = [...lista, { nome, cor: sel.cor, w: sel.w, tr: sel.tr }].slice(-20)
+    try { localStorage.setItem(CHAVE_MODELOS, JSON.stringify(m)) } catch { /* cheio */ }
+    setAviso(nome === "__predef" ? "Predefinido para esta ferramenta." : `Modelo «${nome}» guardado.`)
+    setMenuDesenho(null)
   }
 
   const botao = "grid h-7 w-8 place-items-center rounded-md text-[var(--mc-fraco,#a1a1aa)] hover:bg-[var(--mc-hover,rgba(255,255,255,0.1))] hover:text-[var(--mc-forte,#fff)]"
   const ativo = "bg-[#D2A63C]/20 text-[#D2A63C]"
+  const menuCls = "absolute left-11 top-10 z-[10] max-h-[calc(100%-5rem)] w-72 overflow-y-auto rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] py-1 shadow-xl"
+  const itemCls = "flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[12.5px] text-[var(--mc-forte,#e4e4e7)] hover:bg-[var(--mc-hover,rgba(255,255,255,0.08))]"
+  const CursorIc = CURSORES.find((c) => c[0] === cursor)![2]
+  const pastas = Array.from(new Set(desenhos.map((d) => d.grupo ?? ""))).sort()
   return (
     <>
+      <style>{`[data-cursor-mtm="seta"] canvas,[data-cursor-mtm="demo"] canvas{cursor:default!important}[data-cursor-mtm="ponto"] canvas,[data-cursor-mtm="magico"] canvas{cursor:none!important}[data-cursor-mtm="borracha"] canvas{cursor:cell!important}`}</style>
+      <canvas ref={camada} aria-hidden className="pointer-events-none absolute inset-0 z-[7] h-full w-full" />
       {ferramenta && (
         <div
           data-desenhos
@@ -606,16 +844,18 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
           aria-label="Clica no gráfico para desenhar"
         />
       )}
-      {ferramenta && (
+      {(ferramenta || aviso) && (
         <div data-desenhos className="pointer-events-none absolute left-1/2 top-2 z-[9] -translate-x-1/2 rounded-md bg-[var(--mc-fundo,#131722)]/90 px-2 py-0.5 text-[11px] text-[var(--mc-fraco,#a1a1aa)] ring-1 ring-[var(--mc-borda,rgba(255,255,255,0.1))]">
-          {INFO[ferramenta][0]}
-          {CLIQUES[ferramenta] > 1 ? ` · ponto ${Math.min(pontos.length + 1, CLIQUES[ferramenta])} de ${CLIQUES[ferramenta]}` : ferramenta === "polilinha" ? " · duplo clique ou Enter para acabar" : ""}
-          {" · Esc cancela"}
+          {aviso ?? <>
+            {especial === "medir" ? "Medir: clica no início e no fim" : especial === "zoom" ? "Zoom: escolhe o início e o fim da área" : INFO[ferramenta!][0]}
+            {!especial && CLIQUES[ferramenta!] > 1 ? ` · ponto ${Math.min(pontos.length + 1, CLIQUES[ferramenta!])} de ${CLIQUES[ferramenta!]}` : !especial && CLIQUES[ferramenta!] === 0 && ferramenta !== "pincel" && ferramenta !== "marcador" ? " · duplo clique ou Enter para acabar" : ""}
+            {" · Esc cancela"}
+          </>}
         </div>
       )}
-      {sel && !ferramenta && (
+      {sel && !ferramenta && !aviso && (
         <div role="toolbar" aria-label="Desenho selecionado" data-desenhos className="absolute left-1/2 top-2 z-[9] flex -translate-x-1/2 items-center gap-1 rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] px-1.5 py-1 shadow-lg">
-          <span className="px-1 text-[11px] text-[var(--mc-fraco,#a1a1aa)]">{INFO[sel.tipo as FerramentaDesenho]?.[0]}</span>
+          <span className="max-w-[140px] truncate px-1 text-[11px] text-[var(--mc-fraco,#a1a1aa)]">{sel.nome ?? INFO[sel.tipo as FerramentaDesenho]?.[0]}</span>
           {CORES.map((c) => (
             <button key={c} type="button" title="Cor" aria-label={`Cor ${c}`} onClick={() => estilo({ cor: c })}
               className={`h-4 w-4 rounded-full ring-1 ${(sel.cor ?? COR) === c ? "ring-2 ring-[#D2A63C]" : "ring-black/30"}`} style={{ background: c }} />
@@ -630,27 +870,76 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
           <button type="button" title="Tracejado" aria-pressed={!!sel.tr} onClick={() => estilo({ tr: !sel.tr })} className={`${botao} h-6 w-6 ${sel.tr ? ativo : ""}`}>
             <span className="block w-3.5 border-t-2 border-dashed border-current" />
           </button>
-          {(sel.tipo === "texto" || sel.tipo === "nota") && (
+          {"texto" in sel && sel.tipo !== "icone" && sel.tipo !== "sticker" && (
             <button type="button" title="Editar texto" onClick={() => {
-              const atual = "texto" in sel ? sel.texto ?? "" : ""
-              const novo = window.prompt("Texto", atual)?.trim()
+              const novo = window.prompt("Texto", ("texto" in sel ? sel.texto : "") ?? "")?.trim()
               if (novo) estilo({ texto: novo.slice(0, 120) } as Partial<Desenho>)
             }} className={`${botao} h-6 w-6`}><Type className="h-3.5 w-3.5" /></button>
           )}
+          {ALERTAVEIS.has(sel.tipo) && (
+            <button type="button" title="Criar alerta nesta linha" onClick={criarAlerta} className={`${botao} h-6 w-6`}><Bell className="h-3.5 w-3.5" /></button>
+          )}
+          <div className="relative">
+            <button type="button" title="Modelos" aria-expanded={menuDesenho === "modelos"} onClick={() => setMenuDesenho(menuDesenho === "modelos" ? null : "modelos")} className={`${botao} h-6 w-6 ${menuDesenho === "modelos" ? ativo : ""}`}><LayoutTemplate className="h-3.5 w-3.5" /></button>
+            {menuDesenho === "modelos" && (
+              <div className="absolute left-0 top-8 w-56 rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] py-1 shadow-xl">
+                <button type="button" className={itemCls} onClick={() => { const n = window.prompt("Nome do modelo")?.trim(); if (n) guardarModelo(n.slice(0, 40)) }}><BookmarkPlus className="h-4 w-4" />Guardar como modelo…</button>
+                <button type="button" className={itemCls} onClick={() => guardarModelo("__predef")}><BookmarkPlus className="h-4 w-4" />Usar como predefinido</button>
+                {(modelos[sel.tipo] ?? []).filter((m) => m.nome !== "__predef").map((m) => (
+                  <button key={m.nome} type="button" className={itemCls} onClick={() => { estilo({ cor: m.cor, w: m.w, tr: m.tr }); setMenuDesenho(null) }}>
+                    <span className="h-3 w-3 rounded-full" style={{ background: m.cor ?? COR }} />{m.nome}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="relative">
+            <button type="button" title="Visibilidade por temporalidade" aria-expanded={menuDesenho === "tfs"} onClick={() => setMenuDesenho(menuDesenho === "tfs" ? null : "tfs")} className={`${botao} h-6 w-6 ${sel.tfs?.length ? ativo : ""}`}><Clock className="h-3.5 w-3.5" /></button>
+            {menuDesenho === "tfs" && (
+              <div className="absolute left-0 top-8 w-48 rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] p-2 shadow-xl">
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco,#a1a1aa)]">Mostrar em</p>
+                <label className="flex items-center gap-2 py-0.5 text-[12px] text-[var(--mc-forte,#e4e4e7)]">
+                  <input type="checkbox" checked={!sel.tfs?.length} onChange={() => estilo({ tfs: undefined })} /> Todas
+                </label>
+                {TFS.map((t) => {
+                  const on = !!sel.tfs?.includes(t)
+                  return (
+                    <label key={t} className="flex items-center gap-2 py-0.5 text-[12px] text-[var(--mc-forte,#e4e4e7)]">
+                      <input type="checkbox" checked={on} onChange={() => {
+                        const base = sel.tfs?.length ? sel.tfs : []
+                        const nova = on ? base.filter((x) => x !== t) : [...base, t]
+                        estilo({ tfs: nova.length ? nova : undefined })
+                      }} /> {t}
+                    </label>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+          <button type="button" title={sel.bloq ? "Desbloquear" : "Bloquear"} onClick={() => estilo({ bloq: !sel.bloq })} className={`${botao} h-6 w-6 ${sel.bloq ? ativo : ""}`}>{sel.bloq ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}</button>
           <button type="button" title="Clonar" onClick={() => { const c = clonarDesenho(sel); mudar([...desenhos, c]); setSelecionado(c.id) }} className={`${botao} h-6 w-6`}><Copy className="h-3.5 w-3.5" /></button>
           <button type="button" title="Apagar (Delete)" onClick={() => { mudar(desenhos.filter((d) => d.id !== sel.id)); setSelecionado(null) }} className={`${botao} h-6 w-6 hover:text-[#F23645]`}><Trash2 className="h-3.5 w-3.5" /></button>
         </div>
       )}
       <div role="toolbar" aria-label="Desenhos" data-desenhos className="absolute left-1 top-10 z-[9] max-h-[calc(100%-5rem)] flex flex-col gap-0.5 overflow-y-auto rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] p-0.5 backdrop-blur [scrollbar-width:none]">
-        <button type="button" title="Cursor (Esc)" aria-pressed={!ferramenta} onClick={() => { setFerramenta(null); setPontos([]); setAberto(null) }} className={`${botao} ${!ferramenta ? "text-[#D2A63C]" : ""}`}><MousePointer2 className="h-4 w-4" /></button>
+        {/* 1. Cursores */}
+        <div className="relative flex">
+          <button type="button" title={`Cursor: ${CURSORES.find((c) => c[0] === cursor)![1]}`} aria-label="Cursor" aria-pressed={!ferramenta}
+            onClick={() => { setFerramenta(null); setPontos([]); setAberto(null); setEspecial(null) }} className={`${botao} ${!ferramenta ? "text-[#D2A63C]" : ""}`}>
+            <CursorIc className="h-4 w-4" />
+          </button>
+          <button type="button" title="Cursores" aria-label="Mais: Cursores" aria-expanded={aberto === "cursores"} onClick={() => setAberto(aberto === "cursores" ? null : "cursores")}
+            className="absolute -right-0.5 bottom-0 h-2.5 w-2.5 text-[8px] leading-none text-[var(--mc-fraco,#a1a1aa)] hover:text-[#D2A63C]">◢</button>
+        </div>
+        {/* 2–7. Grupos de ferramentas */}
         {GRUPOS.map((g, gi) => {
           const f = g.itens[ultimo[gi]]
           const Ic = INFO[f][1]
-          const noGrupo = ferramenta != null && g.itens.includes(ferramenta)
+          const noGrupo = !especial && ferramenta != null && g.itens.includes(ferramenta)
           return (
             <div key={g.nome} className="relative flex">
-              <button type="button" title={`${INFO[f][0]}`} aria-label={INFO[f][0]} aria-pressed={ferramenta === f}
-                onClick={() => (ferramenta === f ? setFerramenta(null) : escolher(gi, ultimo[gi]))}
+              <button type="button" title={`${INFO[f][0]}`} aria-label={INFO[f][0]} aria-pressed={ferramenta === f && !especial}
+                onClick={() => (ferramenta === f && !especial ? setFerramenta(null) : escolher(gi, ultimo[gi]))}
                 className={`${botao} ${noGrupo ? ativo : ""}`}>
                 <Ic className={`h-4 w-4 ${f === "longa" ? "text-[#089981]" : f === "curta" ? "text-[#F23645]" : ""}`} />
               </button>
@@ -660,15 +949,32 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
             </div>
           )
         })}
-        <span className="mx-1 my-0.5 h-px shrink-0 bg-[var(--mc-borda,rgba(255,255,255,0.1))]" />
-        <button type="button" title={ima ? "Íman ligado (prende aos OHLC)" : "Íman: prender aos OHLC"} aria-pressed={ima} onClick={() => setIma(!ima)} className={`${botao} ${ima ? ativo : ""}`}><Magnet className="h-4 w-4" /></button>
-        <button type="button" title={manter ? "Manter ferramenta: ligado" : "Manter a ferramenta depois de desenhar"} aria-pressed={manter} onClick={() => setManter(!manter)} className={`${botao} ${manter ? ativo : ""}`}><Pin className="h-4 w-4" /></button>
-        <button type="button" title={bloqueado ? "Desbloquear desenhos" : "Bloquear todos os desenhos"} aria-pressed={bloqueado} onClick={() => setBloqueado(!bloqueado)} className={`${botao} ${bloqueado ? ativo : ""}`}>{bloqueado ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}</button>
-        <button type="button" title={visiveis ? "Ocultar desenhos" : "Mostrar desenhos"} aria-pressed={!visiveis} onClick={() => setVisiveis(!visiveis)} className={botao}>
-          {visiveis ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+        {/* 8. Ícones, stickers e emojis */}
+        <button type="button" title="Ícones, stickers e emojis" aria-label="Mais: Ícones, stickers e emojis" aria-expanded={aberto === "icones"}
+          onClick={() => setAberto(aberto === "icones" ? null : "icones")} className={`${botao} ${ferramenta === "icone" || ferramenta === "sticker" ? ativo : ""}`}>
+          <Smile className="h-4 w-4" />
         </button>
+        <span className="mx-1 my-0.5 h-px shrink-0 bg-[var(--mc-borda,rgba(255,255,255,0.1))]" />
+        {/* Utilitários */}
+        <button type="button" title="Medir (preço, %, velas e tempo; não fica)" aria-pressed={especial === "medir"} onClick={() => especialAtivar("medir")} className={`${botao} ${especial === "medir" ? ativo : ""}`}><Ruler className="h-4 w-4" /></button>
+        <button type="button" title="Mais zoom (escolhe a área)" aria-pressed={especial === "zoom"} onClick={() => especialAtivar("zoom")} className={`${botao} ${especial === "zoom" ? ativo : ""}`}><ZoomIn className="h-4 w-4" /></button>
+        {zooms.current.length > 0 && (
+          <button type="button" title="Menos zoom" onClick={() => { const r = zooms.current.pop(); if (r) chart?.timeScale().setVisibleLogicalRange(r); setAviso(null) }} className={botao}><ZoomOut className="h-4 w-4" /></button>
+        )}
+        <button type="button" title={ima === "nao" ? "Íman desligado" : ima === "fraco" ? "Íman fraco (perto dos OHLC)" : "Íman forte (sempre nos OHLC)"} aria-pressed={ima !== "nao"}
+          onClick={() => setIma(ima === "nao" ? "fraco" : ima === "fraco" ? "forte" : "nao")} className={`${botao} relative ${ima !== "nao" ? ativo : ""}`}>
+          <Magnet className="h-4 w-4" />{ima === "forte" && <span className="absolute right-0.5 top-0.5 text-[8px] font-bold">F</span>}
+        </button>
+        <button type="button" title={manter ? "Manter modo de desenho: ligado" : "Manter modo de desenho"} aria-pressed={manter} onClick={() => setManter(!manter)} className={`${botao} ${manter ? ativo : ""}`}><Pencil className="h-4 w-4" /></button>
+        <button type="button" title={bloqueado ? "Desbloquear desenhos" : "Bloquear todos os desenhos"} aria-pressed={bloqueado} onClick={() => setBloqueado(!bloqueado)} className={`${botao} ${bloqueado ? ativo : ""}`}>{bloqueado ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}</button>
+        <button type="button" title="Ocultar" aria-label="Ocultar" aria-expanded={aberto === "ocultar"} onClick={() => setAberto(aberto === "ocultar" ? null : "ocultar")}
+          className={`${botao} ${!visiveis || ocultos.indicadores || ocultos.posicoes ? ativo : ""}`}>
+          {!visiveis || ocultos.indicadores || ocultos.posicoes ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+        <button type="button" title={sincronizar ? "Sincronizar desenhos: ligado (mesmo ativo em todos os gráficos)" : "Sincronizar desenhos"} aria-pressed={sincronizar} onClick={() => setSincronizar(!sincronizar)} className={`${botao} ${sincronizar ? ativo : ""}`}><Link2 className="h-4 w-4" /></button>
+        <button type="button" title="Árvore de objetos" aria-pressed={arvore} onClick={() => setArvore(!arvore)} className={`${botao} ${arvore ? ativo : ""}`}><ListTree className="h-4 w-4" /></button>
         <button type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled={!historico.current.length}
-          onClick={() => { const ant = historico.current.pop(); if (ant) { setDesenhos(ant); guardarDesenhos(symbol, ant); setSelecionado(null) } }} className={`${botao} disabled:opacity-30`}>
+          onClick={() => { const ant = historico.current.pop(); if (ant) { setDesenhos(ant); guardar(ant); setSelecionado(null) } }} className={`${botao} disabled:opacity-30`}>
           <Undo2 className="h-4 w-4" />
         </button>
         <button type="button" title="Apagar todos os desenhos" aria-label="Apagar todos os desenhos" disabled={!desenhos.length}
@@ -676,21 +982,92 @@ export default function DesenhosGrafico({ chart, serie, symbol }: { chart: any; 
           <XCircle className="h-4 w-4" />
         </button>
       </div>
-      {aberto != null && (
-        <div role="menu" aria-label={GRUPOS[aberto].nome} data-desenhos
-          className="absolute left-11 top-10 z-[10] max-h-[calc(100%-5rem)] w-72 overflow-y-auto rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] py-1 shadow-xl">
-          <p className="px-3 pb-1 pt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco,#a1a1aa)]">{GRUPOS[aberto].nome}</p>
+      {aberto === "cursores" && (
+        <div role="menu" aria-label="Cursores" data-desenhos className={menuCls}>
+          <p className="px-3 pb-1 pt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco,#a1a1aa)]">Cursores</p>
+          {CURSORES.map(([m, nome, Ic]) => (
+            <button key={m} role="menuitem" type="button" className={`${itemCls} ${cursor === m ? "text-[#D2A63C]" : ""}`}
+              onClick={() => { setCursor(m); setFerramenta(null); setEspecial(null); setAberto(null) }}>
+              <Ic className="h-4 w-4 shrink-0 opacity-80" />{nome}
+            </button>
+          ))}
+        </div>
+      )}
+      {typeof aberto === "number" && (
+        <div role="menu" aria-label={GRUPOS[aberto].nome} data-desenhos className={menuCls}>
           {GRUPOS[aberto].itens.map((f, k) => {
             const [nome, Ic] = INFO[f]
+            const secao = GRUPOS[aberto].secoes?.find(([, i]) => i === k)?.[0]
             return (
-              <button key={f} role="menuitem" type="button" onClick={() => escolher(aberto, k)}
-                className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[12.5px] text-[var(--mc-forte,#e4e4e7)] hover:bg-[var(--mc-hover,rgba(255,255,255,0.08))] ${ferramenta === f ? "text-[#D2A63C]" : ""}`}>
-                <Ic className="h-4 w-4 shrink-0 opacity-80" />
-                <span className="flex-1">{nome}</span>
-                {CLIQUES[f] > 1 && <span className="text-[10px] text-[var(--mc-fraco,#a1a1aa)]">{CLIQUES[f]} pts</span>}
-              </button>
+              <div key={f}>
+                {(secao || k === 0) && <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco,#a1a1aa)]">{secao ?? GRUPOS[aberto].nome}</p>}
+                <button role="menuitem" type="button" onClick={() => escolher(aberto, k)} className={`${itemCls} ${ferramenta === f ? "text-[#D2A63C]" : ""}`}>
+                  <Ic className="h-4 w-4 shrink-0 opacity-80" />
+                  <span className="flex-1">{nome}</span>
+                  {CLIQUES[f] > 1 && <span className="text-[10px] text-[var(--mc-fraco,#a1a1aa)]">{CLIQUES[f]} pts</span>}
+                </button>
+              </div>
             )
           })}
+        </div>
+      )}
+      {aberto === "icones" && (
+        <div role="menu" aria-label="Ícones, stickers e emojis" data-desenhos className={`${menuCls} px-2`}>
+          {([["Ícones", ICONES, "icone"], ["Emojis", EMOJIS, "icone"], ["Stickers", STICKERS, "sticker"]] as const).map(([titulo, lista, tipo]) => (
+            <div key={titulo}>
+              <p className="px-1 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco,#a1a1aa)]">{titulo}</p>
+              <div className="grid grid-cols-8 gap-0.5">
+                {lista.map((c) => (
+                  <button key={`${tipo}${c}`} type="button" title={c} onClick={() => { setSimbolo(c); setFerramenta(tipo); setPontos([]); setAberto(null); setEspecial(null) }}
+                    className={`grid h-8 place-items-center rounded-md hover:bg-[var(--mc-hover,rgba(255,255,255,0.08))] ${tipo === "sticker" ? "text-[22px]" : "text-[16px]"} text-[var(--mc-forte,#e4e4e7)]`}>{c}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {aberto === "ocultar" && (
+        <div role="menu" aria-label="Ocultar" data-desenhos className={`${menuCls} top-auto bottom-10 w-60`}>
+          <p className="px-3 pb-1 pt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco,#a1a1aa)]">Ocultar</p>
+          <button type="button" className={itemCls} onClick={() => setVisiveis(!visiveis)}>{visiveis ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4 text-[#D2A63C]" />}Desenhos</button>
+          {onOcultar && <>
+            <button type="button" className={itemCls} onClick={() => setOcultos({ ...ocultos, indicadores: !ocultos.indicadores })}>{ocultos.indicadores ? <EyeOff className="h-4 w-4 text-[#D2A63C]" /> : <Eye className="h-4 w-4" />}Indicadores</button>
+            <button type="button" className={itemCls} onClick={() => setOcultos({ ...ocultos, posicoes: !ocultos.posicoes })}>{ocultos.posicoes ? <EyeOff className="h-4 w-4 text-[#D2A63C]" /> : <Eye className="h-4 w-4" />}Posições e ordens</button>
+          </>}
+          <button type="button" className={itemCls} onClick={() => {
+            const tudo = !(!visiveis && (!onOcultar || (ocultos.indicadores && ocultos.posicoes)))
+            setVisiveis(!tudo); setOcultos({ indicadores: tudo, posicoes: tudo })
+          }}><EyeOff className="h-4 w-4" />Tudo</button>
+        </div>
+      )}
+      {arvore && (
+        <div aria-label="Árvore de objetos" data-desenhos className="absolute bottom-8 right-16 z-[10] flex max-h-[60%] w-72 flex-col rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] shadow-xl">
+          <div className="flex items-center justify-between border-b border-[var(--mc-borda,rgba(255,255,255,0.1))] px-3 py-2">
+            <p className="text-[12px] font-semibold text-[var(--mc-forte,#e4e4e7)]">Árvore de objetos · {desenhos.length}</p>
+            <button type="button" title="Fechar" onClick={() => setArvore(false)} className="text-[var(--mc-fraco,#a1a1aa)] hover:text-[var(--mc-forte,#fff)]"><XCircle className="h-4 w-4" /></button>
+          </div>
+          <div className="overflow-y-auto py-1">
+            {!desenhos.length && <p className="px-3 py-3 text-[12px] text-[var(--mc-fraco,#a1a1aa)]">Ainda não há desenhos neste ativo.</p>}
+            {pastas.map((pasta) => (
+              <div key={pasta || "_"}>
+                {pasta && <p className="flex items-center gap-1.5 px-3 pb-0.5 pt-1.5 text-[11px] font-semibold text-[var(--mc-fraco,#a1a1aa)]"><Folder className="h-3.5 w-3.5" />{pasta}</p>}
+                {desenhos.map((d, i) => (d.grupo ?? "") !== pasta ? null : (
+                  <div key={d.id} className={`group flex items-center gap-1 px-2 py-1 text-[12px] ${selecionado === d.id ? "bg-[#D2A63C]/15" : "hover:bg-[var(--mc-hover,rgba(255,255,255,0.06))]"} ${pasta ? "pl-6" : ""}`}>
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.cor ?? COR }} />
+                    <button type="button" onClick={() => setSelecionado(d.id)} className={`flex-1 truncate text-left ${d.oculto ? "text-[var(--mc-fraco,#a1a1aa)] line-through" : "text-[var(--mc-forte,#e4e4e7)]"}`}>
+                      {d.nome ?? INFO[d.tipo as FerramentaDesenho]?.[0] ?? d.tipo}{d.tfs?.length ? ` · ${d.tfs.join(",")}` : ""}
+                    </button>
+                    <button type="button" title="Mudar o nome" onClick={() => { const n = window.prompt("Nome", d.nome ?? "")?.trim(); if (n != null) alterar(d.id, { nome: n || undefined }) }} className="opacity-60 hover:opacity-100"><Pencil className="h-3.5 w-3.5" /></button>
+                    <button type="button" title="Pasta" onClick={() => { const n = window.prompt("Pasta (vazio = nenhuma)", d.grupo ?? "")?.trim(); if (n != null) alterar(d.id, { grupo: n || undefined }) }} className="opacity-60 hover:opacity-100"><Folder className="h-3.5 w-3.5" /></button>
+                    <button type="button" title={d.oculto ? "Mostrar" : "Ocultar"} onClick={() => alterar(d.id, { oculto: !d.oculto })} className="opacity-60 hover:opacity-100">{d.oculto ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}</button>
+                    <button type="button" title={d.bloq ? "Desbloquear" : "Bloquear"} onClick={() => alterar(d.id, { bloq: !d.bloq })} className="opacity-60 hover:opacity-100">{d.bloq ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}</button>
+                    <button type="button" title="Para cima (por cima dos outros)" disabled={i === desenhos.length - 1} onClick={() => { const ds = desenhos.slice(); [ds[i], ds[i + 1]] = [ds[i + 1], ds[i]]; mudar(ds) }} className="opacity-60 hover:opacity-100 disabled:opacity-20">▲</button>
+                    <button type="button" title="Apagar" onClick={() => { mudar(desenhos.filter((x) => x.id !== d.id)); if (selecionado === d.id) setSelecionado(null) }} className="opacity-60 hover:text-[#F23645] hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </>

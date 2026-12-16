@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import {
-  CLIQUES, clonarDesenho, comPontos, criarDesenho, distSegmento, guardarDesenhos, lerDesenhos, moverDesenho, niveisFibo,
+  CLIQUES, COM_TEXTO, anguloEcra, clonarDesenho, perfilVolume, vwapAncorado, comPontos, criarDesenho, distSegmento, guardarDesenhos, lerDesenhos, moverDesenho, niveisFibo,
   niveisFiboExt, pontosDe, razao, regressaoLinear, simplificarTraco, type FerramentaDesenho,
 } from '../desenhos'
 
@@ -45,7 +45,7 @@ caso('ferramentas novas: pedem os pontos certos e guardam-nos em pts', () => {
   const pts = (k: number) => Array.from({ length: k }, (_, i) => ({ t: i + 1, p: 2000 + i * 10 }))
   for (const f of Object.keys(CLIQUES) as FerramentaDesenho[]) {
     const k = CLIQUES[f] || 2
-    if (f === 'texto' || f === 'nota') continue
+    if (COM_TEXTO.has(f)) { assert.ok(criarDesenho(f, pts(k), 'x'), `${f} com texto`); continue }
     assert.ok(criarDesenho(f, pts(k)), `${f} com ${k} pontos`)
     if (CLIQUES[f] > 1) assert.equal(criarDesenho(f, pts(k - 1)), null, `${f} com ${k - 1} pontos ainda não`)
   }
@@ -96,6 +96,17 @@ caso('distância ao segmento e pincel simplificado', () => {
   const tr = Array.from({ length: 1000 }, (_, i) => ({ x: i, y: 0 }))
   assert.ok(simplificarTraco(tr, 3, 100).length <= 100)
   assert.equal(simplificarTraco([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 5, y: 0 }]).length, 2)
+})
+
+caso('VWAP ancorado, perfil de volume e ângulo', () => {
+  const v = vwapAncorado([{ high: 12, low: 8, close: 10, volume: 1 }, { high: 22, low: 18, close: 20, volume: 3 }], 0)
+  assert.equal(v[0], 10); assert.equal(v[1], (10 + 60) / 4)
+  assert.deepEqual(vwapAncorado([{ high: 3, low: 3, close: 3 }, { high: 5, low: 5, close: 5 }], 1), [5], 'sem volume pesa 1 e começa no índice')
+  const pf = perfilVolume([{ high: 10, low: 0, close: 5, volume: 10 }, { high: 2, low: 0, close: 1, volume: 100 }], 5)!
+  assert.equal(pf.faixas.length, 5); assert.equal(pf.poc, 0)
+  assert.ok(Math.abs(pf.faixas.reduce((s, f) => s + f.vol, 0) - 110) < 1e-9)
+  assert.equal(perfilVolume([]), null)
+  assert.equal(Math.round(anguloEcra(0, 10, 10, 0)), 45)
 })
 
 console.log(`\n${n} casos ok`)

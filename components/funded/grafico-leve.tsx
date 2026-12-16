@@ -1159,6 +1159,23 @@ export default function GraficoLeve(props: GraficoProps & {
 
   // ── Indicadores clássicos (PRO) ──
   // Recalculam-se com velas novas e, com a vela viva a mexer, no máximo uma vez por segundo.
+  // «Ocultar» da barra de desenho (MTM Charts): indicadores (e Pine) e posições/ordens.
+  const [ocultar, setOcultarEstado] = useState({ indicadores: false, posicoes: false })
+  const setOcultar = useCallback((o: { indicadores: boolean; posicoes: boolean }) => {
+    setOcultarEstado((a) => (a.indicadores === o.indicadores && a.posicoes === o.posicoes ? a : o))
+  }, [])
+  useEffect(() => {
+    const vis = !ocultar.indicadores
+    const aplicar = (x: any) => { if (Array.isArray(x)) x.forEach(aplicar); else if (x && typeof x.applyOptions === "function") { try { x.applyOptions({ visible: vis }) } catch { /* removida */ } } }
+    if (!ocultar.indicadores && !ocultadosRef.current) return
+    ocultadosRef.current = ocultar.indicadores
+    indicadoresRef.current?.series.forEach(aplicar)
+    pineRef.current?.estado.series.forEach(aplicar)
+  })
+  const ocultadosRef = useRef(false)
+  useEffect(() => {
+    for (const [, e] of etiquetasEixoRef.current) { try { e.pl.applyOptions({ lineVisible: !ocultar.posicoes, axisLabelVisible: !ocultar.posicoes }) } catch { /* ok */ } }
+  }, [ocultar.posicoes])
   const indicadoresRef = useRef<SeriesIndicadores | null>(null)
   const chavesIndicadores = (props.indicadores ?? []).join(",")
   const ultimoIndicadoresRef = useRef(0)
@@ -1278,8 +1295,8 @@ export default function GraficoLeve(props: GraficoProps & {
     const vistas = new Set<string>()
     for (const l of linhas) {
       vistas.add(l.chave)
-      const opcoes = { price: l.preco, color: l.cor, lineWidth: 1 as const, lineStyle: l.tracejada ? 2 : 0, lineVisible: true, axisLabelVisible: true, title: "" }
-      const assinatura = `${l.preco}|${l.cor}|${l.tracejada ? 1 : 0}`
+      const opcoes = { price: l.preco, color: l.cor, lineWidth: 1 as const, lineStyle: l.tracejada ? 2 : 0, lineVisible: !ocultar.posicoes, axisLabelVisible: !ocultar.posicoes, title: "" }
+      const assinatura = `${l.preco}|${l.cor}|${l.tracejada ? 1 : 0}|${ocultar.posicoes ? 1 : 0}`
       const existente = mapa.get(l.chave)
       try {
         if (existente) {
@@ -1292,7 +1309,7 @@ export default function GraficoLeve(props: GraficoProps & {
       try { serie.removePriceLine(e.pl) } catch { /* ok */ }
       mapa.delete(chave)
     }
-  }, [linhas, pronto])
+  }, [linhas, pronto, ocultar.posicoes])
 
   /**
    * COORDENADAS DAS LINHAS — recalculadas só quando algo as pode ter mexido (05/10).
@@ -1542,12 +1559,12 @@ export default function GraficoLeve(props: GraficoProps & {
         <div ref={caixaRef} className="absolute inset-0" />
         {/* A barra de desenho lateral saiu do WebTrader (09/12, pedido do Ricardo); volta só no MTM Charts (prop `desenhos`). */}
         {props.desenhos && pronto && graficoRef.current && serieRef.current && (
-          <DesenhosGrafico chart={graficoRef.current} serie={serieRef.current} symbol={simbolo.symbol} />
+          <DesenhosGrafico chart={graficoRef.current} serie={serieRef.current} symbol={simbolo.symbol} tf={tf} onOcultar={setOcultar} />
         )}
         {/* Sobreposição: só as etiquetas (as linhas e as zonas estão no canvas do gráfico). Não
             apanha toques — quem os apanha é a caixa por cima, na fase de captura. Só os botões das
             etiquetas («×») são clicáveis. */}
-        <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden">
+        <div className={`pointer-events-none absolute inset-0 z-[5] overflow-hidden ${ocultar.posicoes ? "hidden" : ""}`}>
           {linhas.map((l) => {
             const y = ys[l.chave]
             if (y == null) return null
