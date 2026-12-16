@@ -25,6 +25,8 @@ const nextConfig = {
     '/api/cursos/a-primeira-chave/material': ['./conteudo-privado/cursos/a-primeira-chave/**/*.pdf'],
     // fonte dos Pine MTM: só os admins a leem na consola do MTM Charts
     '/api/mtmcharts/pine-mtm': ['./docs/pine/**/*.pine', './docs/pine/**/*.txt'],
+    // estratégias MTM a correr com o Pine original (o resultado sai, a fonte não)
+    '/api/mtmcharts/casa/[chave]/correr': ['./docs/pine/**/*.pine', './docs/pine/**/*.txt'],
   },
   outputFileTracingExcludes: {
     // public/social (imagens das redes, servidas pelo raw/estático) e public/downloads (APKs) nunca se leem

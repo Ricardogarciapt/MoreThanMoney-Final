@@ -6,6 +6,7 @@ import { areasPermitidas, normalizarAreas } from '@/lib/backoffice-acessos-site'
 import type { UserProfile } from '@/lib/role-redirect'
 import { TF_SEG_GRAFICO } from '@/lib/webtrader/timeframes'
 import { estrategiaCharts } from './estrategias'
+import { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco } from './condicoes'
 
 /** É admin activo? (o destino 'mtm' — webhook dos sinais reais — é só deles). */
 export async function eAdmin(db: SupabaseClient, userId: string): Promise<boolean> {
@@ -37,10 +38,20 @@ export function validarAlerta(b: Record<string, unknown>, admin: boolean): { err
   } else {
     const preco = Number(b.preco)
     if (!Number.isFinite(preco) || preco <= 0) return { erro: 'Preço inválido.' }
-    const condicao = String(b.condicao ?? 'cruza')
-    if (!['cruza', 'cruza_acima', 'cruza_abaixo'].includes(condicao)) return { erro: 'Condição inválida.' }
+    const condicao = String(b.condicao ?? 'cruza') as CondicaoPreco
+    if (!(condicao in ROTULO_CONDICAO)) return { erro: 'Condição inválida.' }
     linha.preco = preco
     linha.condicao = condicao
+    if (CONDICOES_COM_DOIS.has(condicao)) {
+      const p2 = Number(b.preco2)
+      if (!Number.isFinite(p2) || p2 <= 0) return { erro: condicao.endsWith('_pct') ? 'Número de velas inválido.' : 'Falta o segundo preço do canal.' }
+      linha.preco2 = condicao.endsWith('_pct') ? Math.max(1, Math.min(500, Math.round(p2))) : p2
+    }
+  }
+  if (b.expira_em) {
+    const t = Date.parse(String(b.expira_em))
+    if (!Number.isFinite(t) || t < Date.now()) return { erro: 'A data de expiração tem de ser no futuro.' }
+    linha.expira_em = new Date(t).toISOString()
   }
   const destino = b.destino === 'url' ? 'url' : b.destino === 'mtm' ? 'mtm' : 'app'
   if (destino === 'mtm') {

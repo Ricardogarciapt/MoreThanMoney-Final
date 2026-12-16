@@ -149,6 +149,10 @@ export interface GraficoProps {
   /** Tema (só o /mtmcharts o muda; omissão = escuro). */
   tema?: TemaGrafico
   pine?: PineNoGrafico | null
+  /** Estratégias MTM desenhadas com o Pine original (lib/mtmcharts/pine-casa), várias ao mesmo tempo — MTM Charts. */
+  pinesCasa?: string[]
+  /** MTM Charts: as temporalidades e o tipo de gráfico vão para a barra de cima (como no TradingView); sem cabeçalho próprio. */
+  barraExterna?: HTMLElement | null
   /** Estado da corrida do script (para a consola mostrar o erro com a linha, ou o resumo). */
   onPine?: (e: EstadoPineGrafico) => void
   /** Barra de desenhos à esquerda (linhas, tendência, Fibonacci, texto) — MTM Charts. */

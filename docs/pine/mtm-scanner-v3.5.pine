@@ -75,7 +75,14 @@ eTP = 'A fase de exaustão da tendência visa identificar quando a tendência es
 eSh = input.string('Nenhum', 'Exibir Fases', options=['Completo', 'Detalhado', 'Nenhum'], group=eGR, tooltip=eTP)
 
 tGR = 'Configurações de Trade'
-tTP = 'Todas as configurações de trade específicas de fase, apresentadas como opções, são acionadas uma vez que a fase selecionada esteja concluída e seja seguida por uma reversão de preço na direção da configuração de trade.'
+tTP = 'Todas as configurações de trade específicas de fase, apresentadas como opções, são acionadas uma vez que a fase selecionada esteja concluída e seja seguida por uma reversão de preço na direção da configuração de trade. Preste atenção aos níveis de risco específicos da fase, bem como à direção geral da tendência.\n' +
+      '⚠️ Negociar envolve alto risco, olhe primeiro, depois pule.\n\n' +
+      'Dicas : \n' +
+      ' - Configurações de trade de momentum não são recomendadas e, se aplicadas, funcionam melhor em mercados laterais\n' +
+      '   Um sinal de trade seguido imediatamente por uma indicação de alerta pode ser assumido como uma continuação da tendência subjacente e pode ser negociado na direção oposta ao sinal sugerido.\n\n' +
+      ' - Configurações de trade de Exaustão/Qualificado funcionam melhor em mercados de tendência.\n' +
+      '   Exaustão, tipo sugerido de configuração de trade, compre (venda) quando a fase de exaustão da tendência de compra (venda) estiver completa.\n' +
+      '   Qualificado, a fase de exaustão da tendência seguida pela fase de momentum é assumida como configuração de trade qualificada.'
 
 tso = input.string('Momentum', 'Opções Específicas de Configuração de Trade', options=['Momentum', 'Exaustão', 'Qualificado', 'Nenhum'], group=tGR, tooltip=tTP)
 war = input.bool(true, 'Reversões de Preço contra as Configurações de Trade Específicas da Fase', group=tGR)
@@ -183,24 +190,30 @@ plotshape(S.bSC, "Possivel Reversão Compra", style=shape.circle, location=locat
 plotshape(S.sSC, "Possivel Reversão Venda", style=shape.circle, location=location.abovebar, color=color.red, size=size.tiny, title="Reversão Possivel Venda")
 
 // ===================== CONFIGURAÇÃO ATR PARA RR 1:6 =====================
+// Adiciona grupo de configuração do ATR para Risk-Reward
 atrGroup = "==== CONFIGURAÇÃO ATR ===="
 useATR = input.bool(true, "Usar ATR para Risk-Reward", group=atrGroup)
 atrPeriod = input.int(14, "Período do ATR", minval=1, group=atrGroup)
 atrMultiplierSL = input.float(1.0, "Multiplicador ATR para Stop Loss", step=0.1, group=atrGroup)
 
+// Calcula o ATR
 atrValue = ta.atr(atrPeriod)
 
+// Configuração dos múltiplos de TP baseados no RR desejado
 tp1RR = input.float(2.0, "TP1 Ratio (1:X)", minval=0.1, step=0.1, group=atrGroup, tooltip="TP1 será SL multiplicado por este valor")
 tp2RR = input.float(4.0, "TP2 Ratio (1:X)", minval=0.1, step=0.1, group=atrGroup, tooltip="TP2 será SL multiplicado por este valor")
 tp3RR = input.float(6.0, "TP3 Ratio (1:X)", minval=0.1, step=0.1, group=atrGroup, tooltip="TP3 será SL multiplicado por este valor")
 
+// Adiciona opções para exibir linhas de TP
 showTP1 = input.bool(true, "Exibir TP1 (RR 1:2)", group=atrGroup)
 showTP2 = input.bool(true, "Exibir TP2 (RR 1:4)", group=atrGroup)
 showTP3 = input.bool(true, "Exibir TP3 (RR 1:6)", group=atrGroup)
 
+//Manuseamento de Risco
 tt_cstm_entry = "Desative esta opção para usar a fonte de entrada selecionada e torná-la dinâmica"
 tt_cstm_exit = "Defina tanto o TP personalizado quanto o SL personalizado ANTES de ativar esta opção"
 
+// ------------------------ Definições ----------------------
 entry_source    = input.source(title="Fonte das Entradas", defval=close, group="===== DEFINIÇÕES =====")
 box_length      = input.int(title="Distância da posição Esquerda", defval=4, minval=1, group="===== DEFINIÇÕES =====")
 box_length2     = input.int(title="Distância da posição Direita", defval=1, minval=1, group="===== DEFINIÇÕES =====")
@@ -210,11 +223,13 @@ full_custom     = input.bool(title="Usa TP && SL personalizado?", tooltip=tt_cst
 custom_tp       = input.float(title="TP Manual", defval=000.0, group="===== DEFINIÇÕES =====")
 custom_sl       = input.float(title="SL Manual", defval=000.0, group="===== DEFINIÇÕES =====")
 
+// CORREÇÃO: Removendo o operador condicional do parâmetro defval
 use_RR          = input.bool(title="Use Risco Recompensa?", defval=false, group="=== RISK:REWARD ===")
 risk            = input.float(title="Valor de Risco", defval=1, minval=0.5, step=0.5, group="=== RISK:REWARD ===")
 reward          = input.float(title="Valor Recompensa", defval=5, minval=0.5, step=0.5, group="=== RISK:REWARD ===")
 rr_tp           = input.float(title='Percentagem', defval=0.5, step=0.1, group="=== RISK:REWARD ===")
 
+// CORREÇÃO: Removendo o operador condicional do parâmetro defval
 use_TPs         = input.bool(title="Usa niveis de TP?", defval=true, group="=== TAKEPROFIT ===")
 useTp1          = input.bool(title="Usa TP1?", defval=true, group="=== TAKEPROFIT ===")
 useTp2          = input.bool(title="Usa TP2?", defval=true, group="=== TAKEPROFIT ===")
@@ -235,13 +250,15 @@ order_type      = input.string(title="Alerta para ordens", options=["LIMIT", "MA
 resop           = input.timeframe(title="timeFrame", defval="", group="====== ALERTAS ======")
 alertsOn        = input.bool(title="Emitir alertas para o site MTM", defval=true, group="====== ALERTAS ======", tooltip="Cria 1 alerta com condição 'Any alert() function call' e cola o URL do webhook MTM")
 
-var string position = na
+// Atribuir dinamicamente a posição com base nos sinais
+var string position = na  // Variável global para a posição
 
 if (isBuySignal)
     position := "BUY"
 else if (isSellSignal)
     position := "SELL"
 
+// ———————   Lógica para entrada, TP, SL com base na posição e ATR  ———————
 round_price(x) =>
     xx = int(x / syminfo.mintick)
     xx * syminfo.mintick
@@ -271,10 +288,12 @@ label lb5   = na
 
 dt = time - time[box_length]
 
+// Simplificando a lógica de cálculo dos níveis
 if position == "BUY" or position == "SELL"
     entry1 := round_price(Price_in)
     et := time[box_length2]
 
+    // ATR mode
     if useATR
         sl_distance = atrValue * atrMultiplierSL
         if position == "BUY"
@@ -287,6 +306,7 @@ if position == "BUY" or position == "SELL"
             tp1 := round_price(entry1 - (sl_distance * tp1RR))
             tp2 := round_price(entry1 - (sl_distance * tp2RR))
             tp3 := round_price(entry1 - (sl_distance * tp3RR))
+    // Percentage mode
     else if use_TPs
         if position == "BUY"
             tp1 := round_price(entry1 * (1 + (tp1x / 100)))
@@ -309,18 +329,22 @@ var linefill linefill5 = na
 var linefill linefill6 = na
 
 if barstate.islast
+    // Apaga os objetos linefill anteriores
     linefill.delete(linefill3)
     linefill.delete(linefill4)
     linefill.delete(linefill5)
     linefill.delete(linefill6)
 
+    // Criação de novas linhas e labels
     l11 := line.new(et, entry1, time + dt * 2, entry1, color=color.purple, style=line.style_solid, xloc=xloc.bar_time)
     l2 := line.new(et, sl, time + dt * 2, sl, color=color.red, style=line.style_solid, xloc=xloc.bar_time)
 
     lb11 := label.new(time + dt * 4, entry1, text="Entry:" + str.tostring(entry1), color=color.blue, textcolor=color.white, style=label.style_label_left, xloc=xloc.bar_time, textalign=text.align_left, size=size.normal)
     lb2 := label.new(time + dt * 4, sl, text="Stop:" + str.tostring(sl), color=color.red, textcolor=color.white, style=label.style_label_left, xloc=xloc.bar_time, textalign=text.align_left, size=size.normal)
 
+    // Desenha TP lines baseado nos modos
     if useATR
+        // Para modo ATR
         if showTP1
             l3 := line.new(et, tp1, time + dt * 2, tp1, color=color.green, style=line.style_solid, xloc=xloc.bar_time)
             lb3 := label.new(time + dt * 4, tp1, text="TP1 (RR 1:" + str.tostring(tp1RR) + "):" + str.tostring(tp1), color=color.green, textcolor=color.white, style=label.style_label_left, xloc=xloc.bar_time, textalign=text.align_left, size=size.normal)
@@ -336,6 +360,7 @@ if barstate.islast
             lb5 := label.new(time + dt * 4, tp3, text="TP3 (RR 1:" + str.tostring(tp3RR) + "):" + str.tostring(tp3), color=color.green, textcolor=color.white, style=label.style_label_left, xloc=xloc.bar_time, textalign=text.align_left, size=size.normal)
             linefill6 := linefill.new(l11, l5, color=color.new(color.green, 95))
     else
+        // Para modo percentual
         if useTp1
             l3 := line.new(et, tp1, time + dt * 2, tp1, color=color.green, style=line.style_solid, xloc=xloc.bar_time)
             lb3 := label.new(time + dt * 4, tp1, text="TP1:" + str.tostring(tp1), color=color.green, textcolor=color.white, style=label.style_label_left, xloc=xloc.bar_time, textalign=text.align_left, size=size.normal)
@@ -351,6 +376,7 @@ if barstate.islast
 
     linefill4 := linefill.new(l2, l11, color=color.new(color.red, 85))
 
+    // Limpando objetos antigos
     label.delete(lb11[1])
     line.delete(l11[1])
     line.delete(l2[1])
@@ -362,7 +388,13 @@ if barstate.islast
     line.delete(l5[1])
     label.delete(lb5[1])
 
-// ALERTAS → webhook MoreThanMoney (URL omitido desta cópia — contém o segredo)
+// ═══════════════════════════════════════════════════════════════════════════
+//  ALERTAS DINÂMICOS ESTILO SENSEI → webhook MoreThanMoney
+//  Emite automaticamente no Sinal de Compra/Venda (cruzamento do POC) com
+//  entrada + SL + TP1/2/3 + confirmações de tendência DEMA.
+//  No TradingView: 1 alerta, condição "Any alert() function call", cola o URL:
+//  https://www.morethanmoney.pt/api/webhooks/tradingview?secret=mtm-tv-sensei-2026
+// ═══════════════════════════════════════════════════════════════════════════
 sc_conf = '{"DEMA 15>50":' + (dema15 > dema50 ? 'true' : 'false') + ',"DEMA 50>238":' + (dema50 > dema238 ? 'true' : 'false') + ',"Acima POC":' + (close > highestVolPrice ? 'true' : 'false') + '}'
 
 f_json_sc(_dir) =>
@@ -386,13 +418,18 @@ if alertsOn and isBuySignal and long_alert and valid_sc
 if alertsOn and isSellSignal and short_alert and valid_sc
     alert(f_json_sc("sell"), alert.freq_once_per_bar_close)
 
+// alertcondition alternativa (alerta manual em vez de alert())
 alertcondition(isBuySignal and long_alert, "MTM Scanner COMPRA", "MTMScanner BUY")
 alertcondition(isSellSignal and short_alert, "MTM Scanner VENDA", "MTMScanner SELL")
 
-// ESTRUTURAS DE MERCADO
+
+//---------------------------------------------------------------------------------------------------------------------}
+//DEFINIÇÕES ESTRUTURAS DE MERCADO
+//---------------------------------------------------------------------------------------------------------------------{
 len = input(50, 'CHoCH Detection Period')
 shortLen = input(3, 'IDM Detection Period')
 
+//Styling
 bullCss = input(#089981, 'Bullish Elements', group = 'Style')
 bearCss = input(#ff5252, 'Bearish Elements', group = 'Style')
 
@@ -407,6 +444,10 @@ sweepsCss = input(color.gray, "", inline = 'sweeps', group = 'Style')
 
 showCircles = input(true, "Show Swings", group = 'Style')
 
+//---------------------------------------------------------------------------------------------------------------------}
+//Funções
+//---------------------------------------------------------------------------------------------------------------------{
+//Swings detection/measurements
 n = bar_index
 
 swings(len)=>
@@ -427,6 +468,9 @@ swings(len)=>
 
     [top, topx, btm, btmx]
 
+//---------------------------------------------------------------------------------------------------------------------}
+//Swings
+//---------------------------------------------------------------------------------------------------------------------{
 [top, topx, btm, btmx] = swings(len)
 [stop, stopx, sbtm, sbtmx] = swings(shortLen)
 
@@ -445,6 +489,9 @@ var float btmy = na
 var stop_crossed = false
 var sbtm_crossed = false
 
+//---------------------------------------------------------------------------------------------------------------------}
+//Deteção CHoCH
+//---------------------------------------------------------------------------------------------------------------------{
 if top
     topy := top
     top_crossed := false
@@ -452,6 +499,7 @@ if btm
     btmy := btm
     btm_crossed := false
 
+//Testa CHoCH
 if close > topy and not top_crossed
     os := 1
     top_crossed := true
@@ -459,6 +507,7 @@ if close < btmy and not btm_crossed
     os := 0
     btm_crossed := true
 
+//Mostra CHoCH
 if os != os[1]
     max := high
     min := low
@@ -477,6 +526,10 @@ if os != os[1]
 stopy = fixnan(stop)
 sbtmy = fixnan(sbtm)
 
+//---------------------------------------------------------------------------------------------------------------------}
+//Bullish BOS
+//---------------------------------------------------------------------------------------------------------------------{
+//IDM
 if low < sbtmy and not sbtm_crossed and os == 1 and sbtmy != btmy
     if showIdm
         line.new(sbtmx, sbtmy, n, sbtmy, color = idmCss, style = line.style_dotted)
@@ -484,6 +537,7 @@ if low < sbtmy and not sbtm_crossed and os == 1 and sbtmy != btmy
 
     sbtm_crossed := true
 
+//BOS
 if close > max and sbtm_crossed and os == 1
     if showBos
         line.new(max_x1, max, n, max, color = bullCss)
@@ -491,6 +545,10 @@ if close > max and sbtm_crossed and os == 1
 
     sbtm_crossed := false
 
+//---------------------------------------------------------------------------------------------------------------------}
+//Bearish BOS
+//---------------------------------------------------------------------------------------------------------------------{
+//IDM
 if high > stopy and not stop_crossed and os == 0 and stopy != topy
     if showIdm
         line.new(stopx, stopy, n, stopy, color = color.gray, style = line.style_dotted)
@@ -498,6 +556,7 @@ if high > stopy and not stop_crossed and os == 0 and stopy != topy
 
     stop_crossed := true
 
+//BOS
 if close < min and stop_crossed and os == 0
     if showBos
         line.new(min_x1, min, n, min, color = bearCss)
@@ -505,6 +564,9 @@ if close < min and stop_crossed and os == 0
 
     stop_crossed := false
 
+//---------------------------------------------------------------------------------------------------------------------}
+//Sweeps
+//---------------------------------------------------------------------------------------------------------------------{
 if high > max and close < max and os == 1 and n - max_x1 > 1 and showSweeps
     line.new(max_x1, max, n, max, color = sweepsCss, style = line.style_dotted)
     label.new(int(math.avg(n, max_x1)), max, 'x', color = color(na), style = label.style_label_down, textcolor = sweepsCss)
@@ -513,6 +575,7 @@ if low < min and close > min and os == 0 and n - min_x1 > 1 and showSweeps
     line.new(min_x1, min, n, min, color = sweepsCss, style = line.style_dotted)
     label.new(int(math.avg(n, min_x1)), min, 'x', color = color(na), style = label.style_label_up, textcolor = sweepsCss)
 
+//Trailing max/min
 max := math.max(high, max)
 min := math.min(low, min)
 
@@ -521,6 +584,9 @@ if max > max[1]
 if min < min[1]
     min_x1 := n
 
+//---------------------------------------------------------------------------------------------------------------------}
+//Extensions
+//---------------------------------------------------------------------------------------------------------------------{
 var ext_choch = line.new(na,na,na,na, style = line.style_dashed)
 var ext_bos   = line.new(na,na,na,na)
 var ext_idm   = line.new(na,na,na,na, style = line.style_dotted, color = idmCss)
@@ -563,5 +629,8 @@ if barstate.islast
             ext_idm.set_color(na)
             ext_idm_lbl.set_textcolor(na)
 
+//---------------------------------------------------------------------------------------------------------------------}
+//Plots
+//---------------------------------------------------------------------------------------------------------------------{
 plot(showCircles ? top : na, 'Swing High', color.new(bearCss, 50), 5, plot.style_circles, offset = -len)
 plot(showCircles ? btm : na, 'Swing Low', color.new(bullCss, 50), 5, plot.style_circles, offset = -len)

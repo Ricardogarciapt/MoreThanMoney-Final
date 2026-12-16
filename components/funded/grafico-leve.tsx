@@ -34,6 +34,7 @@ import { focarPosicao, useFocoPosicao } from "./foco-posicao"
 import { aplicarIndicadores, type ChaveIndicador, type SeriesIndicadores } from "@/lib/webtrader/indicadores"
 import LegendaOhlc, { type Ohlc } from "./legenda-ohlc"
 import { aplicarPine, limparPine, novoEstadoPine, type EstadoPine } from "@/lib/pine/desenhar"
+import { VELAS_PINE_CASA, VELAS_PINE_CASA_OMISSAO } from "@/lib/mtmcharts/pine-casa"
 import type { PedidoPine, RespostaPine } from "@/lib/pine/pine.worker"
 import type { ResultadoPine } from "@/lib/pine"
 
@@ -86,6 +87,7 @@ import type { ResultadoPine } from "@/lib/pine"
  */
 
 import { GraficoSemTempo } from "./grafico-sem-tempo"
+import { EVENTO_DEFINICOES, lerDefinicoes, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
 import { eSemTempo } from "@/lib/webtrader/sem-tempo"
 
 type LW = typeof import("lightweight-charts")
@@ -382,6 +384,56 @@ export default function GraficoLeve(props: GraficoProps & {
   useEffect(() => { setRascunho({}); setMenu(null) }, [simbolo.symbol])
 
   const arred = useCallback((v: number) => arredAosDigitos(v, simbolo.digits), [simbolo.digits])
+
+  // ── Definições do MTM Charts (velas, grelha, mira, linha do preço, marca de água, fundo) ──
+  const [defs, setDefs] = useState<DefinicoesGrafico | null>(null)
+  const defsRef = useRef<DefinicoesGrafico | null>(null)
+  defsRef.current = defs
+  useEffect(() => {
+    if (!props.desenhos) return
+    const ler = () => setDefs(lerDefinicoes())
+    ler()
+    window.addEventListener(EVENTO_DEFINICOES, ler)
+    window.addEventListener("storage", ler)
+    return () => { window.removeEventListener(EVENTO_DEFINICOES, ler); window.removeEventListener("storage", ler) }
+  }, [props.desenhos])
+  useEffect(() => {
+    const c = graficoRef.current, serie = serieRef.current
+    if (!c || !serie || !pronto || !defs) return
+    const g = corGrelha(props.tema)
+    try {
+      c.applyOptions({
+        grid: { vertLines: { visible: defs.grelhaV, color: g }, horzLines: { visible: defs.grelhaH, color: g } },
+        crosshair: { mode: defs.mira },
+        timeScale: { rightOffset: defs.margemDireita, secondsVisible: defs.segundos },
+        ...(defs.fundo ? { layout: { background: { type: "solid", color: defs.fundo } } } : {}),
+      })
+      if ((props.tipoGrafico ?? "velas") === "velas") {
+        serie.applyOptions({
+          upColor: defs.sobe, downColor: defs.desce, borderVisible: defs.contorno, borderUpColor: defs.sobe, borderDownColor: defs.desce,
+          wickVisible: defs.pavio, wickUpColor: defs.sobe, wickDownColor: defs.desce,
+        })
+      }
+      serie.applyOptions({ priceLineVisible: defs.linhaPreco })
+      marcaAguaRef.current?.applyOptions({ visible: defs.marcaAgua })
+    } catch { /* gráfico a desmontar */ }
+  }, [defs, pronto, props.tema, props.tipoGrafico])
+  // Contagem para o fecho da vela (como o TradingView, por baixo do último preço no eixo).
+  const [contagem, setContagem] = useState<{ y: number; txt: string } | null>(null)
+  useEffect(() => {
+    if (!defs?.contagem || !pronto) { setContagem(null); return }
+    const seg = (TF_SEG_GRAFICO as Record<string, number>)[tf] ?? 300
+    const id = setInterval(() => {
+      const u = ultimaVelaRef.current, serie = serieRef.current
+      if (!u || !serie) return
+      const falta = Math.max(0, u.time + seg - Math.floor(Date.now() / 1000))
+      const y = serie.priceToCoordinate(u.close)
+      if (y == null || seg >= 86400) { setContagem(null); return }
+      const h = Math.floor(falta / 3600), m = Math.floor((falta % 3600) / 60), x = falta % 60
+      setContagem({ y, txt: `${h ? `${h}:` : ""}${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` })
+    }, 1000)
+    return () => clearInterval(id)
+  }, [defs?.contagem, pronto, tf])
 
   // ── tema claro/escuro (o /mtmcharts muda-o ao vivo) ──
   useEffect(() => {
@@ -817,7 +869,7 @@ export default function GraficoLeve(props: GraficoProps & {
     if (sobreRef.current) { try { chart.removeSeries(sobreRef.current) } catch { /* ok */ } sobreRef.current = null }
     const transparente = "rgba(0,0,0,0)"
     serie.applyOptions(tipo === "velas"
-      ? { upColor: TV.sobe, downColor: TV.desce, wickUpColor: TV.sobe, wickDownColor: TV.desce, lastValueVisible: true }
+      ? { upColor: defsRef.current?.sobe ?? TV.sobe, downColor: defsRef.current?.desce ?? TV.desce, wickUpColor: defsRef.current?.sobe ?? TV.sobe, wickDownColor: defsRef.current?.desce ?? TV.desce, lastValueVisible: true }
       : { upColor: transparente, downColor: transparente, wickUpColor: transparente, wickDownColor: transparente, lastValueVisible: false })
     if (tipo === "velas") return
     carregarLW().then((LW) => {
@@ -1190,6 +1242,7 @@ export default function GraficoLeve(props: GraficoProps & {
     ocultadosRef.current = ocultar.indicadores
     indicadoresRef.current?.series.forEach(aplicar)
     pineRef.current?.estado.series.forEach(aplicar)
+    casaRef.current.forEach((x) => x.estado.series.forEach(aplicar))
   })
   const ocultadosRef = useRef(false)
   useEffect(() => {
@@ -1273,6 +1326,47 @@ export default function GraficoLeve(props: GraficoProps & {
         .catch(() => falhou("Sem ligação ao servidor."))
     }
   }, [pineChave, pronto, estadoVelas, versaoVelas, historicoCompleto, simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Estratégias MTM com o Pine original (16/12): uma corrida no servidor por estratégia, cada uma
+  // com o seu estado de desenho; corre de novo com cada vela fechada nova (não com cada tick). ──
+  const chavesCasa = (props.pinesCasa ?? []).join(",")
+  const casaRef = useRef<Map<string, { estado: EstadoPine; pedido: number }>>(new Map())
+  const ultimaVelaCasa = useRef("")
+  useEffect(() => () => { casaRef.current.forEach((x) => limparPine(x.estado)); casaRef.current.clear() }, [])
+  useEffect(() => {
+    const mapa = casaRef.current
+    const lista = chavesCasa ? chavesCasa.split(",") : []
+    for (const [k, x] of mapa) if (!lista.includes(k)) { limparPine(x.estado); mapa.delete(k) }
+    if (!lista.length || !pronto || estadoVelas === "a_carregar" || !velasRef.current.length) return
+    const todas = velasRef.current
+    // a última vela ainda aberta não conta: só volta a correr quando fecha uma vela
+    const assinatura = `${chavesCasa}|${simbolo.symbol}|${tf}|${todas.length > 1 ? todas[todas.length - 2].t : 0}|${historicoCompleto}`
+    if (assinatura === ultimaVelaCasa.current) return
+    ultimaVelaCasa.current = assinatura
+    const tfSeg = TF_SEG_GRAFICO[tf]
+    for (const chave of lista) {
+      if (!mapa.has(chave)) mapa.set(chave, { estado: novoEstadoPine(), pedido: 0 })
+      const st = mapa.get(chave)!
+      const id = ++st.pedido
+      const n = VELAS_PINE_CASA[chave] ?? VELAS_PINE_CASA_OMISSAO
+      const vs = todas.slice(-n).map((v) => ({ t: v.t, o: v.o, h: v.h, l: v.l, c: v.c, v: Number(v.v) || 0 }))
+      fetch(`/api/mtmcharts/casa/${encodeURIComponent(chave)}/correr`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ velas: vs, ticker: simbolo.symbol, mintick: Math.pow(10, -simbolo.digits), tfSeg }),
+      })
+        .then((r) => r.json())
+        .then((j: { r?: ResultadoPine }) => {
+          if (!j.r || id !== st.pedido || !mapa.has(chave)) return
+          const chart = graficoRef.current, serie = serieRef.current
+          if (!chart || !serie) return
+          return carregarLW().then((LW) => {
+            if (id !== st.pedido || graficoRef.current !== chart || !mapa.has(chave)) return
+            aplicarPine(LW, chart, serie, vs, j.r!, st.estado, simbolo.digits, tfSeg, todas.length - vs.length)
+          })
+        })
+        .catch(() => { /* sem ligação: fica o desenho anterior */ })
+    }
+  }, [chavesCasa, pronto, estadoVelas, versaoVelas, historicoCompleto, simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Legenda O/H/L/C (PRO) ──
   const [ohlc, setOhlc] = useState<Ohlc | null>(null)
@@ -1576,6 +1670,10 @@ export default function GraficoLeve(props: GraficoProps & {
         onContextMenu={aoMenuContexto}
       >
         <div ref={caixaRef} className="absolute inset-0" />
+        {contagem && !semTempo && (
+          <span className="pointer-events-none absolute z-10 rounded-sm px-1 text-[10px] tabular-nums text-white" translate="no"
+            style={{ right: 0, top: contagem.y + 10, width: larguraEscalaRef.current || 56, textAlign: "center", background: "rgba(120,123,134,0.85)" }}>{contagem.txt}</span>
+        )}
         {props.desenhos && pronto && !semTempo && (
           <div className="absolute bottom-[30px] z-10 flex gap-0.5 text-[10.5px]" style={{ right: (larguraEscalaRef.current || 56) + 6 }}>
             {([[2, "%", "Escala em percentagem"], [1, "log", "Escala logarítmica"], [3, "100", "Indexada a 100"]] as const).map(([m, r, t]) => (

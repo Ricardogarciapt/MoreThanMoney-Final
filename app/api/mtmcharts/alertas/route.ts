@@ -43,6 +43,10 @@ export async function POST(request: NextRequest) {
   const v = validarAlerta(corpo, await eAdmin(db, uid))
   if ('erro' in v) return NextResponse.json({ error: v.erro }, { status: 400 })
   const { data, error } = await db.from('mtmcharts_alertas').insert({ ...v.linha, user_id: uid }).select('*').single()
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    // Migração 305 ainda por aplicar: as condições novas e a expiração precisam dela.
+    const falta = /preco2|expira_em|condicao_check/.test(error.message)
+    return NextResponse.json({ error: falta ? 'Esta condição precisa de uma atualização da base que ainda não foi aplicada. Usa «Cruza» por agora.' : error.message }, { status: falta ? 503 : 500 })
+  }
   return NextResponse.json({ alerta: data })
 }
