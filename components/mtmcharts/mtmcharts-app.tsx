@@ -312,6 +312,16 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const [slotConta, setSlotConta] = useState<HTMLElement | null>(null)
   // Painel lateral e consola com tamanho à escolha (arrastar a aresta), guardado na conta.
   const [larguraPainel, setLarguraPainel] = useState(340)
+  // Recolhido: fica só a barra de ícones (como no TradingView); clicar no ícone ativo recolhe/abre.
+  const [recolhido, setRecolhido] = useState(false)
+  const gravarTamanho = (k: string, v: unknown) => {
+    try {
+      const o = JSON.parse(localStorage.getItem("mtmcharts_tamanhos") || "{}") || {}
+      o[k] = v; localStorage.setItem("mtmcharts_tamanhos", JSON.stringify(o))
+    } catch { /* ok */ }
+  }
+  const recolher = (v: boolean) => { setRecolhido(v); gravarTamanho("recolhido", v) }
+  const abrirSep = (k: Separador) => { setPainelAberto(true); setRecolhido(false); gravarTamanho("recolhido", false); setSep(k) }
   const [alturaConsola, setAlturaConsola] = useState(320)
   // Telemóvel: o painel é uma folha de baixo que se arrasta pela pega (altura) e se desliza para os
   // lados (muda de separador), como os painéis da app do TradingView.
@@ -328,7 +338,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
     const largar = () => {
       window.removeEventListener("pointermove", mexer); window.removeEventListener("pointerup", largar)
       // Encaixa como uma folha: pequena, meio ou quase inteira; abaixo de 15 % fecha.
-      if (ultimo < 15) { setPainelAberto(false); setAltPainelMovel(42); return }
+      if (ultimo < 15) { recolher(true); setAltPainelMovel(42); return }
       setAltPainelMovel([25, 42, 70, 85].reduce((a, b) => (Math.abs(b - ultimo) < Math.abs(a - ultimo) ? b : a)))
     }
     window.addEventListener("pointermove", mexer); window.addEventListener("pointerup", largar)
@@ -338,27 +348,39 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
       const v = JSON.parse(localStorage.getItem("mtmcharts_tamanhos") || "null")
       if (v && Number.isFinite(v.painel)) setLarguraPainel(Math.min(720, Math.max(260, v.painel)))
       if (v && Number.isFinite(v.consola)) setAlturaConsola(Math.min(900, Math.max(160, v.consola)))
+      if (v && typeof v.recolhido === "boolean") setRecolhido(v.recolhido)
     } catch { /* ok */ }
   }, [])
   const arrastarAresta = (eixo: "x" | "y") => (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault()
     const inicio = eixo === "x" ? e.clientX : e.clientY
-    const base = eixo === "x" ? larguraPainel : alturaConsola
+    // Recolhido, a aresta abre o painel ao arrastar para a esquerda (parte da largura da barra de ícones).
+    const base = eixo === "x" ? (recolhido ? 48 : larguraPainel) : alturaConsola
     let ultimo = base
+    let mexeu = false
     const mexer = (ev: PointerEvent) => {
       const d = (eixo === "x" ? ev.clientX : ev.clientY) - inicio
-      ultimo = eixo === "x" ? Math.min(720, Math.max(260, base - d)) : Math.min(window.innerHeight - 200, Math.max(160, base - d))
-      if (eixo === "x") setLarguraPainel(ultimo); else setAlturaConsola(ultimo)
+      if (Math.abs(d) > 3) mexeu = true
+      if (eixo === "x") {
+        const bruto = base - d
+        // Abaixo de 180 px recolhe (fica a barra de ícones); acima abre com o mínimo de 260.
+        if (bruto < 180) { if (!recolhido) setRecolhido(true); ultimo = -1; return }
+        if (recolhido) setRecolhido(false)
+        ultimo = Math.min(720, Math.max(260, bruto)); setLarguraPainel(ultimo)
+      } else {
+        ultimo = Math.min(window.innerHeight - 200, Math.max(160, base - d)); setAlturaConsola(ultimo)
+      }
     }
     const largar = () => {
-      window.removeEventListener("pointermove", mexer); window.removeEventListener("pointerup", largar)
-      try {
-        const v = JSON.parse(localStorage.getItem("mtmcharts_tamanhos") || "{}") || {}
-        v[eixo === "x" ? "painel" : "consola"] = ultimo
-        localStorage.setItem("mtmcharts_tamanhos", JSON.stringify(v))
-      } catch { /* ok */ }
+      window.removeEventListener("pointermove", mexer); window.removeEventListener("pointerup", largar); window.removeEventListener("pointercancel", largar)
+      if (eixo === "x") {
+        if (!mexeu) { recolher(!recolhido); return }   // toque simples na pega = recolher/abrir
+        if (ultimo < 0) { recolher(true); return }
+        recolher(false); gravarTamanho("painel", ultimo); return
+      }
+      gravarTamanho("consola", ultimo)
     }
-    window.addEventListener("pointermove", mexer); window.addEventListener("pointerup", largar)
+    window.addEventListener("pointermove", mexer); window.addEventListener("pointerup", largar); window.addEventListener("pointercancel", largar)
   }
   const [prefTema, setPrefTema] = useState<PreferenciaTema>("auto")
   const [sistemaClaro, setSistemaClaro] = useState(false)
@@ -459,7 +481,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
     const alerta = (e: Event) => {
       const d = (e as CustomEvent<PedidoAlerta>).detail
       if (!d) return
-      setPainelAberto(true); setSep("alertas"); setPedidoAlerta({ preco: d.preco, n: Date.now() })
+      abrirSep("alertas"); setPedidoAlerta({ preco: d.preco, n: Date.now() })
     }
     // Botão direito → ordem num gráfico sem conta (outra célula, ou «só análise»): passa para o principal.
     const ordem = (e: Event) => {
@@ -523,7 +545,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
       const alvo = e.target as HTMLElement | null
       if (alvo && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable)) return
       if (e.key === "/") { e.preventDefault(); setDialogoIndicadores(true) }
-      else if (e.altKey && e.key.toLowerCase() === "a") { e.preventDefault(); setPainelAberto(true); setSep("alertas") }
+      else if (e.altKey && e.key.toLowerCase() === "a") { e.preventDefault(); abrirSep("alertas") }
     }
     window.addEventListener("keydown", f)
     return () => window.removeEventListener("keydown", f)
@@ -609,7 +631,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
           <span className="font-serif italic">ƒx</span><span className="hidden sm:inline">Indicadores</span>
           {(indicadores.length > 0 || (estrategias?.length ?? 0) > 0) && <span className="rounded bg-[#D2A63C]/20 px-1 text-[10px] text-[var(--mc-ouro)]">{indicadores.length + (estrategias?.length ?? 0)}</span>}
         </button>
-        <button type="button" onClick={() => { setPainelAberto(true); setSep("alertas") }} className={botaoBarra} title="Criar alerta (Alt+A)">
+        <button type="button" onClick={() => { abrirSep("alertas") }} className={botaoBarra} title="Criar alerta (Alt+A)">
           <AlarmClock className="h-4 w-4" /><span className="hidden sm:inline">Alerta</span>
         </button>
         <button type="button" onClick={() => emitir(EVENTO_REPLAY)} className={botaoBarra} title="Replay de velas (Bar Replay)">
@@ -707,7 +729,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                   else porPine(null)
                 }}
                 onDefinicoes={(it) => { if (it.tipo === "pine") setConsolaAberta(true); else setDefEstudo(it) }}
-                onAlerta={(it) => { setPainelAberto(true); setSep("alertas"); setPedidoAlerta(it.tipo === "est" ? { preco: precos[simbolo]?.bid ?? 0, n: Date.now(), casa: it.id.slice(4) } : { preco: precos[simbolo]?.bid ?? 0, n: Date.now(), indicador: it.id.slice(4) as ChaveIndicador }) }}
+                onAlerta={(it) => { abrirSep("alertas"); setPedidoAlerta(it.tipo === "est" ? { preco: precos[simbolo]?.bid ?? 0, n: Date.now(), casa: it.id.slice(4) } : { preco: precos[simbolo]?.bid ?? 0, n: Date.now(), indicador: it.id.slice(4) as ChaveIndicador }) }}
                 onOrdem={(it, para) => {
                   // A ordem da lista é a ordem de desenho: o último fica por cima.
                   const c = it.id.slice(4)
@@ -750,7 +772,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               </div>
             )}
           </main>
-          {<BarraIntervalos grafico={() => graficos.current[celAtiva]?.chart ?? graficos.current[0]?.chart} onLista={() => { if (painelAberto && sep === "lista") setPainelAberto(false); else { setPainelAberto(true); setSep("lista") } }} />}
+          {<BarraIntervalos grafico={() => graficos.current[celAtiva]?.chart ?? graficos.current[0]?.chart} onLista={() => { if (painelAberto && !recolhido && sep === "lista") recolher(true); else { abrirSep("lista") } }} />}
           {consolaAberta && (
             <section className="relative flex shrink-0 flex-col border-t border-[var(--mc-borda)] bg-[var(--mc-fundo2)]" style={{ height: alturaConsola }} aria-label="Consola Pine">
               <div onPointerDown={arrastarAresta("y")} title="Arrastar para mudar a altura" className="absolute inset-x-0 -top-1 z-10 h-2 cursor-row-resize hover:bg-[#D2A63C]/40" />
@@ -772,21 +794,27 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         </div>
 
         {painelAberto && (
-          <aside className="relative flex h-[var(--mc-alt-painel)] min-h-0 w-full shrink-0 flex-col border-t border-[var(--mc-borda)] md:h-auto md:w-[var(--mc-larg-painel)] md:flex-row-reverse md:border-l md:border-t-0" style={{ ["--mc-larg-painel" as string]: `${larguraPainel}px`, ["--mc-alt-painel" as string]: `${altPainelMovel}dvh` }}>
-            <div onPointerDown={arrastarFolha} className="flex h-5 shrink-0 touch-none cursor-row-resize items-center justify-center md:hidden" aria-label="Arrastar para mudar a altura do painel">
+          <aside className={`relative flex min-h-0 w-full shrink-0 flex-col border-t border-[var(--mc-borda)] md:h-auto md:w-[var(--mc-larg-painel)] md:flex-row-reverse md:border-l md:border-t-0 ${recolhido ? "h-auto" : "h-[var(--mc-alt-painel)]"}`} style={{ ["--mc-larg-painel" as string]: recolhido ? "48px" : `${larguraPainel}px`, ["--mc-alt-painel" as string]: `${altPainelMovel}dvh` }}>
+            <div onPointerDown={(e) => { if (recolhido) { e.preventDefault(); recolher(false); return } arrastarFolha(e) }} className="flex h-5 shrink-0 touch-none cursor-row-resize items-center justify-center md:hidden" aria-label="Arrastar para mudar a altura do painel; toque para abrir">
               <span className="h-1 w-10 rounded-full bg-[var(--mc-fraco)]/60" />
             </div>
-            <div onPointerDown={arrastarAresta("x")} title="Arrastar para mudar a largura" className="absolute inset-y-0 -left-1 z-10 hidden w-2 cursor-col-resize hover:bg-[#D2A63C]/40 md:block" />
+            {/* Aresta: arrastar muda a largura (abaixo de 180 px recolhe); toque/clique na pega recolhe ou abre. */}
+            <div onPointerDown={arrastarAresta("x")} title={recolhido ? "Arrastar ou clicar para abrir o painel" : "Arrastar para mudar a largura · clicar para recolher"}
+              className="group absolute inset-y-0 -left-1.5 z-20 hidden w-3 touch-none cursor-col-resize hover:bg-[#D2A63C]/30 md:block">
+              <span className="absolute left-1/2 top-1/2 flex h-12 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--mc-borda)] bg-[var(--mc-painel)] text-[var(--mc-fraco)] shadow group-hover:border-[#D2A63C] group-hover:text-[#D2A63C]">
+                <ChevronRight className={`h-3 w-3 ${recolhido ? "rotate-180" : ""}`} />
+              </span>
+            </div>
             {/* Barra de ícones à direita, como a do TradingView. */}
             <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--mc-borda)] p-1 md:w-12 md:flex-col md:border-b-0 md:border-l">
               {SEPARADORES.filter((x) => !x.soAdmin || eAdminUI).map(({ k, rotulo, Icone }) => (
-                <button key={k} type="button" onClick={() => setSep(k)} title={rotulo} aria-label={rotulo}
-                  className={`flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs md:h-10 md:w-10 md:justify-center md:px-0 ${sep === k ? "bg-[var(--mc-borda)] text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
+                <button key={k} type="button" onClick={() => { if (sep === k && !recolhido) recolher(true); else abrirSep(k) }} title={rotulo} aria-label={rotulo}
+                  className={`flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs md:h-10 md:w-10 md:justify-center md:px-0 ${sep === k && !recolhido ? "bg-[var(--mc-borda)] text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
                   <Icone className="h-[18px] w-[18px]" /><span className="md:hidden">{rotulo}</span>
                 </button>
               ))}
             </nav>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3"
+            <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 ${recolhido ? "hidden" : ""}`}
               onTouchStart={(e) => { const t = e.touches[0]; toqueSep.current = { x: t.clientX, y: t.clientY } }}
               onTouchEnd={(e) => {
                 const i = toqueSep.current; toqueSep.current = null
