@@ -78,7 +78,8 @@ const SERVIDOR = "MTM Funded"
 const CHAVE_ULTIMA = "mtmfunded_ultima_conta"
 
 export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
-  contexto?: "embutido" | "app"
+  /** «charts» = dentro do MTM Charts: sem tutorial nem instalar (a página já é a app). */
+  contexto?: "embutido" | "app" | "charts"
   onSimbolo?: (symbol: string) => void
 } = {}) {
   const sp = useSearchParams()
@@ -312,7 +313,7 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
   const marcaEl = useRef<HTMLDivElement | null>(null)
   const [alturaEmbutido, setAlturaEmbutido] = useState<string>("calc(100dvh - 200px)")
   const medirEmbutido = useCallback(() => {
-    if (contexto === "app") return
+    if (contexto !== "embutido") return
     const el = marcaEl.current
     if (!el) return
     const topo = el.getBoundingClientRect().top + window.scrollY
@@ -327,7 +328,7 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
     if (el) { medirEmbutido(); setTimeout(medirEmbutido, 400); setTimeout(medirEmbutido, 1500) }
   }, [medirEmbutido])
   useEffect(() => {
-    if (contexto === "app") return
+    if (contexto !== "embutido") return
     const ro = new ResizeObserver(() => medirEmbutido())
     ro.observe(document.documentElement)
     const barra = document.getElementById("app-mobile-bottom-tabs")
@@ -353,13 +354,13 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
   // trader com o RESTO («100%» do espaço que sobra) — antes era 100dvh − 58 px à mão, que sobrava
   // 18 px no tablet/secretária (sem a linha do aviso) e cortava quando aparecia um erro.
   // Embutido na app-mobile há a navegação dela à volta.
-  const app = contexto === "app"
+  const app = contexto !== "embutido"
   const altura = app ? "100%" : alturaEmbutido
 
   return (
     <div
       className={`mx-auto text-white ${emTrader && modo === "pro" ? "max-w-none" : "max-w-6xl"} ${app ? "flex flex-col" : ""}`}
-      style={app ? { height: "calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))" } : undefined}
+      style={contexto === "charts" ? { height: "100%" } : app ? { height: "calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))" } : undefined}
     >
       {/* A barra: marca, conta, modo. O aviso de conta simulada fica SEMPRE à vista (spec §1). */}
       <div className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-[#0d0f15] px-2 py-1.5">
@@ -496,8 +497,8 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           {/* O SIMPLE/PRO já vale para as contas reais: desenham-se com os mesmos layouts. */}
           {emTrader && <InterruptorModo compacto={false} />}
-          <TutorialWebtrader />
-          <InstalarWebtrader contexto={contexto} />
+          {contexto !== "charts" && <TutorialWebtrader />}
+          {contexto !== "charts" && <InstalarWebtrader contexto={contexto === "app" ? "app" : "embutido"} />}
           {contexto === "app" && (temSessaoMtm || todas.length > 0) && <SairWebtrader compacto />}
         </div>
       </div>

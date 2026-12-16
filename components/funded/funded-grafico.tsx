@@ -172,10 +172,15 @@ export default function FundedGrafico(props: GraficoProps) {
 
   useEffect(() => {
     // Uma estratégia de cada vez (pedido do Ricardo, 22/11): de uma lista antiga com várias fica a última.
-    const guardados = ler<ChaveEstudoWebtrader[]>(CHAVE_ESTUDOS, ["PremiumScanner"]).slice(-1)
+    const todos = ler<ChaveEstudoWebtrader[]>(CHAVE_ESTUDOS, ["PremiumScanner"])
+    const guardados = props.estrategiasTodas ? todos : todos.slice(-1)
     // Uma estratégia que saiu do menu (Sensei, GoldKiller…) dá lugar ao Premium.
     const menu: ReadonlyArray<{ chave: string }> = props.estrategiasTodas ? ESTUDOS_WEBTRADER : ESTRATEGIAS_WEBTRADER
-    setEstudos(guardados.length && !menu.some((e) => e.chave === guardados[0]) ? ["PremiumScanner"] : guardados)
+    if (props.estrategiasTodas) {
+      const validos = guardados.filter((g) => menu.some((e) => e.chave === g))
+      setEstudos(validos)
+      props.onEstrategias?.(validos)
+    } else setEstudos(guardados.length && !menu.some((e) => e.chave === guardados[0]) ? ["PremiumScanner"] : guardados)
     const guardado = ler<string | null>(CHAVE_TF + (props.chaveTf ?? ""), null)
     if (guardado && TIMEFRAMES.some((t) => t.chave === guardado)) setTfEstado(guardado as Tf)
   }, [])
@@ -195,9 +200,14 @@ export default function FundedGrafico(props: GraficoProps) {
     () => estudos.filter((c) => permitidos.some((p) => p.chave === c)),
     [estudos, permitidos],
   )
+  // MTM Charts (16/12): várias estratégias ao mesmo tempo; o WebTrader continua com uma de cada vez.
+  const multi = !!props.estrategiasTodas
   const alternarEstudo = (c: ChaveEstudoWebtrader) => {
-    // Exclusivo: escolher uma estratégia desliga a anterior; tocar na que está ligada desliga-a.
-    const novo: ChaveEstudoWebtrader[] = estudos.includes(c) ? [] : [c]
+    // Exclusivo no WebTrader: escolher uma estratégia desliga a anterior; tocar na ligada desliga-a.
+    const novo: ChaveEstudoWebtrader[] = multi
+      ? (estudos.includes(c) ? estudos.filter((x) => x !== c) : [...estudos, c])
+      : (estudos.includes(c) ? [] : [c])
+    props.onEstrategias?.(novo)
     setEstudos(novo)
     guardar(CHAVE_ESTUDOS, novo)
     props.onEstrategia?.(novo[0] ?? null)
@@ -209,6 +219,13 @@ export default function FundedGrafico(props: GraficoProps) {
     setEstudos(novo)
     guardar(CHAVE_ESTUDOS, novo)
   }, [props.estrategiaAtiva])
+  const chaveMulti = props.estrategiasAtivas ? props.estrategiasAtivas.join(",") : null
+  useEffect(() => {
+    if (chaveMulti == null) return
+    const novo = (chaveMulti ? chaveMulti.split(",") : []) as ChaveEstudoWebtrader[]
+    setEstudos(novo)
+    guardar(CHAVE_ESTUDOS, novo)
+  }, [chaveMulti])
 
   // Sensei, GoldKiller e MTM Scanner: o estudo completo calculado aqui, no gráfico Lightweight.
   const senseiLocal = ativos.includes("Sensei")
@@ -333,7 +350,7 @@ export default function FundedGrafico(props: GraficoProps) {
           {tiposMenu.map(([k, nome]) => <option key={k} value={k}>{nome}</option>)}
         </select>
         <span className="mx-0.5 h-4 w-px shrink-0" style={{ background: TVC.borda }} />
-        <SeletorEstrategia permitidos={permitidos} ativos={ativos} alternarEstudo={alternarEstudo} simbolo={simbolo.symbol} />
+        <SeletorEstrategia permitidos={permitidos} ativos={ativos} alternarEstudo={alternarEstudo} simbolo={simbolo.symbol} multi={multi} />
         {!cheio && (
           <button type="button" onClick={() => setVisivel(!visivel)} className={`${botao} ml-auto min-h-[30px]`}
             title={visivel ? "Esconder o gráfico (fica o painel das posições)" : "Mostrar gráfico"} aria-label="mostrar gráfico" aria-pressed={visivel}
@@ -415,15 +432,43 @@ function BarraSimples({ tf, setTf, permitidos, ativos, alternarEstudo, simbolo, 
 }
 
 /** A estratégia num menu (09/12): uma de cada vez — Premium, Trendshot, Aurum Flow, Defy. */
-function SeletorEstrategia({ permitidos, ativos, alternarEstudo, simbolo, rotuloVazio = "Sem estratégia" }: {
+function SeletorEstrategia({ permitidos, ativos, alternarEstudo, simbolo, rotuloVazio = "Sem estratégia", multi = false }: {
   permitidos: ReadonlyArray<{ chave: ChaveEstudoWebtrader; rotulo: string; cor: string }>
   ativos: ChaveEstudoWebtrader[]; alternarEstudo: (c: ChaveEstudoWebtrader) => void
-  simbolo: string; rotuloVazio?: string
+  simbolo: string; rotuloVazio?: string; multi?: boolean
 }) {
   if (permitidos.length === 0) {
     return <span className="flex shrink-0 items-center gap-1 text-[11px]" style={{ color: TVC.textoFraco }}><Lock className="h-3 w-3" /> Estratégias MTM para membros</span>
   }
   const ativo = permitidos.find((e) => e.chave === ativos[0])
+  if (multi) {
+    // Várias de uma vez: uma pastilha por estratégia ligada (toque desliga) e um menu para juntar.
+    const livres = permitidos.filter((e) => !ativos.includes(e.chave))
+    return (
+      <div className="flex shrink-0 items-center gap-1">
+        {ativos.map((c) => {
+          const e = permitidos.find((x) => x.chave === c)
+          if (!e) return null
+          return (
+            <button key={c} type="button" onClick={() => alternarEstudo(c)} title={`Tirar ${e.rotulo}`}
+              className="flex min-h-[26px] items-center gap-1 rounded-md border px-1.5 text-[11px] font-semibold" style={{ borderColor: e.cor, color: e.cor }}>
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: e.cor }} />{e.rotulo}<span className="opacity-60">×</span>
+            </button>
+          )
+        })}
+        {livres.length > 0 && (
+          <select aria-label="Juntar estratégia ao gráfico" value="" onChange={(e) => { const v = e.target.value as ChaveEstudoWebtrader; if (v) alternarEstudo(v) }}
+            className="min-h-[26px] rounded-md border bg-transparent px-1 text-[11.5px] outline-none" style={{ borderColor: TVC.borda, color: TVC.textoFraco, colorScheme: "var(--mc-esquema, dark)" as never }}>
+            <option value="">{ativos.length ? "+ Estratégia" : rotuloVazio}</option>
+            {livres.map((e) => {
+              const soOuro = e.chave === "PremiumScanner" && !/XAU/i.test(simbolo)
+              return <option key={e.chave} value={e.chave} disabled={soOuro}>{e.rotulo}{soOuro ? " (só ouro)" : ""}</option>
+            })}
+          </select>
+        )}
+      </div>
+    )
+  }
   return (
     <label className="flex shrink-0 items-center gap-1 rounded-md border px-1.5" style={{ borderColor: ativo ? ativo.cor : TVC.borda }}>
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: ativo ? ativo.cor : TVC.textoFraco }} />

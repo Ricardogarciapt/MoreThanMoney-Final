@@ -159,6 +159,9 @@ export interface GraficoProps {
   estrategiaAtiva?: string | null
   /** Avisa quem está fora quando a estratégia muda no menu do gráfico. */
   onEstrategia?: (chave: string | null) => void
+  /** MTM Charts: várias estratégias ao mesmo tempo (undefined = as guardadas no browser). */
+  estrategiasAtivas?: string[]
+  onEstrategias?: (chaves: string[]) => void
 }
 
 /**
