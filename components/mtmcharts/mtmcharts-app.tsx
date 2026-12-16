@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { AlarmClock, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Columns2, LayoutGrid, Link2, Monitor, Rows2, Square, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
+import { AlarmClock, Camera, Maximize2, Redo2, Rewind, Undo2, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { RascunhoProvider } from "@/components/funded/rascunho-ordem"
@@ -18,7 +18,9 @@ import { buscarRecentes, preBuscar } from "@/components/funded/armazem-velas"
 import { ExtrasGraficoContexto } from "@/components/funded/trader-contexto"
 import CartaoSinal, { digitosDe } from "./cartao-sinal"
 import DefinicoesDialogo from "./definicoes-dialogo"
-import { emitir, EVENTO_ALERTA_EM, EVENTO_ORDEM_EM, EVENTO_ABRIR_DEFINICOES, EVENTO_REMOVER_INDICADORES, EVENTO_ALERTAS_MUDARAM, type PedidoAlerta, type PedidoOrdem } from "@/lib/mtmcharts/eventos"
+import MenuPartilha from "./partilha"
+import { guardarDesenhos, lerDesenhos, type Desenho } from "@/lib/webtrader/desenhos"
+import { emitir, EVENTO_ALERTA_EM, EVENTO_ORDEM_EM, EVENTO_ABRIR_DEFINICOES, EVENTO_REMOVER_INDICADORES, EVENTO_ALERTAS_MUDARAM, EVENTO_REPLAY, type PedidoAlerta, type PedidoOrdem } from "@/lib/mtmcharts/eventos"
 
 /** Um sinal a negociar (Tap to Trade). */
 interface PedidoTap { simbolo: string; direcao: "buy" | "sell"; sl: number | null; tp: number | null }
@@ -29,7 +31,8 @@ import { TIMEFRAMES, type EstadoPineGrafico, type PineNoGrafico, type TemaGrafic
 import { URL_VELAS, deColunas } from "@/lib/webtrader/velas"
 import { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco } from "@/lib/mtmcharts/condicoes"
 import { ESTRATEGIAS_CHARTS, tfTradingView, type SinalComum } from "@/lib/mtmcharts/estrategias"
-import { eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
+import { INDICADORES, eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
+import { CONDICOES_INDICADOR, codificarRegra, descreverRegra, lerRegra, type CondicaoIndicador } from "@/lib/mtmcharts/alerta-indicador"
 import DialogoIndicadores from "./dialogo-indicadores"
 import PineAtivo from "./pine-ativo"
 
@@ -70,15 +73,60 @@ const CHAVE_LAYOUT = "mtmcharts_layout"
 const CHAVE_EXTRAS = "mtmcharts_extras"
 const CHAVE_SINC = "mtmcharts_sinc"
 
-/** Vários gráficos por ecrã (TradingView Premium): 1, 2 lado a lado, 2 empilhados ou 4 em grelha. */
-type Layout = "1" | "2h" | "2v" | "4"
-const LAYOUTS: Array<{ k: Layout; rotulo: string; Icone: typeof Bell; n: number; grelha: string }> = [
-  { k: "1", rotulo: "Um gráfico", Icone: Square, n: 1, grelha: "grid-cols-1" },
-  { k: "2h", rotulo: "Dois lado a lado", Icone: Columns2, n: 2, grelha: "grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1" },
-  { k: "2v", rotulo: "Dois empilhados", Icone: Rows2, n: 2, grelha: "grid-cols-1 grid-rows-2" },
-  { k: "4", rotulo: "Quatro em grelha", Icone: LayoutGrid, n: 4, grelha: "grid-cols-1 grid-rows-4 md:grid-cols-2 md:grid-rows-2" },
-]
-const EXTRAS_OMISSAO = ["EURUSD", "NAS100", "BTCUSD"]
+/**
+ * TIPOS DE LAYOUT (16/12, como o TradingView): de 1 a 9 gráficos, com as disposições dele. Cada
+ * disposição é um grid-template-areas: as letras a…i são os gráficos 1…9 (a = o principal).
+ * No telemóvel os gráficos ficam um por baixo do outro, com deslize.
+ */
+type Layout = string
+const DISPOSICOES: Record<number, string[][]> = {
+  1: [["a"]],
+  2: [["a b"], ["a", "b"]],
+  3: [["a b c"], ["a", "b", "c"], ["a b", "a c"], ["a c", "b c"], ["a a", "b c"], ["a b", "c c"]],
+  4: [["a b", "c d"], ["a", "b", "c", "d"], ["a b c d"], ["a b", "a c", "a d"], ["b a", "c a", "d a"], ["a a a", "b c d"], ["b c d", "a a a"], ["a b d", "a c d"], ["a a b", "a a c", "a a d"], ["a b", "a c", "d d"]],
+  5: [["a a a a", "b c d e"], ["a b c d e"], ["a", "b", "c", "d", "e"], ["a b", "a c", "a d", "a e"], ["b a", "c a", "d a", "e a"], ["a a b b c c", "d d d e e e"], ["a a a b b b", "c c d d e e"], ["b c d e", "a a a a"], ["a b c", "a d e"], ["a b e", "c d e"]],
+  6: [["a b c", "d e f"], ["a b c d e f"], ["a", "b", "c", "d", "e", "f"], ["a b", "c d", "e f"], ["a a b b c c", "d d d e e f"], ["a a b b c c", "d d e e f f"]],
+  7: [["a b c d", "e f g g"], ["a b c d e f g"], ["a b", "a c", "a d", "a e", "a f", "a g"]],
+  8: [["a b c d", "e f g h"], ["a b", "c d", "e f", "g h"], ["a b c d e f g h"], ["a", "b", "c", "d", "e", "f", "g", "h"]],
+  9: [["a b c", "d e f", "g h i"], ["a b c d e", "f g h i i"], ["a b c d e f g h i"], ["a", "b", "c", "d", "e", "f", "g", "h", "i"]],
+}
+const LETRAS = "abcdefghi"
+const chaveLayout = (n: number, i: number) => (i === 0 ? String(n) : `${n}.${i}`)
+function disposicaoDe(k: Layout): { n: number; linhas: string[] } {
+  const [a, b] = String(k).split(".")
+  const n = Number(a)
+  const lista = DISPOSICOES[n]
+  if (!lista) return { n: 1, linhas: ["a"] }
+  // chaves antigas (2h, 2v, 4)
+  if (k === "2h") return { n: 2, linhas: DISPOSICOES[2][0] }
+  if (k === "2v") return { n: 2, linhas: DISPOSICOES[2][1] }
+  return { n, linhas: lista[Number(b ?? 0)] ?? lista[0] }
+}
+function estiloGrelha(linhas: string[]): React.CSSProperties {
+  const cols = linhas[0].split(" ").length
+  return {
+    ["--mc-areas" as string]: linhas.map((l) => `"${l.split(" ").map((x) => `c${LETRAS.indexOf(x)}`).join(" ")}"`).join(" "),
+    ["--mc-cols" as string]: `repeat(${cols}, minmax(0, 1fr))`,
+    ["--mc-rows" as string]: `repeat(${linhas.length}, minmax(0, 1fr))`,
+  }
+}
+/** O ícone da disposição (rectângulos desenhados a partir das áreas). */
+function IconeLayout({ linhas, className }: { linhas: string[]; className?: string }) {
+  const R = linhas.length, C = linhas[0].split(" ").length
+  const W = 20, H = 16
+  const caixas: Array<[number, number, number, number]> = []
+  for (const L of LETRAS) {
+    let r0 = 99, r1 = -1, c0 = 99, c1 = -1
+    linhas.forEach((l, r) => l.split(" ").forEach((x, c) => { if (x === L) { r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c) } }))
+    if (r1 >= 0) caixas.push([c0 * W / C, r0 * H / R, (c1 - c0 + 1) * W / C, (r1 - r0 + 1) * H / R])
+  }
+  return (
+    <svg viewBox={`-1 -1 ${W + 2} ${H + 2}`} className={className ?? "h-4 w-5"} fill="none" stroke="currentColor" strokeWidth={1.2} aria-hidden>
+      {caixas.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} rx={1.2} />)}
+    </svg>
+  )
+}
+const EXTRAS_OMISSAO = ["EURUSD", "NAS100", "BTCUSD", "GBPUSD", "US30", "ETHUSD", "USDJPY", "XAGUSD"]
 
 /**
  * Tema dinâmico: «auto» segue o sistema (e muda ao vivo quando o telemóvel/computador muda), ou
@@ -177,7 +225,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const [ativa, setAtiva] = useState(0)
   // Sincronização entre gráficos (TradingView): mira sempre; tempo e símbolo à escolha.
   const [sinc, setSinc] = useState<{ tempo: boolean; simbolo: boolean }>({ tempo: true, simbolo: false })
-  const nCelulas = LAYOUTS.find((l) => l.k === layout)?.n ?? 1
+  const disp = disposicaoDe(layout)
+  const nCelulas = disp.n
+  const [menuLayout, setMenuLayout] = useState(false)
   const celAtiva = ativa < nCelulas ? ativa : 0
   const simboloAtivo = celAtiva === 0 ? simbolo : extras[celAtiva - 1] ?? simbolo
   const escolherSimbolo = useCallback((s: string) => {
@@ -189,18 +239,18 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const mudarLayout = (l: Layout) => { setLayout(l); setAtiva(0); try { localStorage.setItem(CHAVE_LAYOUT, l) } catch { /* ok */ } }
   const mudarSinc = (k: "tempo" | "simbolo") => setSinc((v) => { const n = { ...v, [k]: !v[k] }; try { localStorage.setItem(CHAVE_SINC, JSON.stringify(n)) } catch { /* ok */ } return n })
   useEffect(() => {
-    try { const v = localStorage.getItem(CHAVE_LAYOUT); if (v === "1" || v === "2h" || v === "2v" || v === "4") setLayout(v) } catch { /* ok */ }
-    try { const v = JSON.parse(localStorage.getItem(CHAVE_EXTRAS) || "null"); if (Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === "string")) setExtras(v) } catch { /* ok */ }
+    try { const v = localStorage.getItem(CHAVE_LAYOUT); if (v && /^[1-9](\.\d+)?$|^2h$|^2v$/.test(v)) setLayout(v) } catch { /* ok */ }
+    try { const v = JSON.parse(localStorage.getItem(CHAVE_EXTRAS) || "null"); if (Array.isArray(v) && v.every((x) => typeof x === "string")) setExtras([...v, ...EXTRAS_OMISSAO.slice(v.length)].slice(0, 8)) } catch { /* ok */ }
     try { const v = JSON.parse(localStorage.getItem(CHAVE_SINC) || "null"); if (v && typeof v === "object") setSinc({ tempo: v.tempo !== false, simbolo: v.simbolo === true }) } catch { /* ok */ }
   }, [])
   // Gráficos vivos por célula: a mira e o intervalo de tempo de um repetem-se nos outros.
-  const graficos = useRef<Array<{ chart: any; serie: any } | null>>([null, null, null, null])
+  const graficos = useRef<Array<{ chart: any; serie: any } | null>>(Array(9).fill(null))
   const [versaoGraficos, setVersaoGraficos] = useState(0)
   const registarGrafico = useCallback((i: number) => (chart: any | null, serie: any | null) => {
     graficos.current[i] = chart ? { chart, serie } : null
     setVersaoGraficos((v) => v + 1)
   }, [])
-  const registos = useMemo(() => [0, 1, 2, 3].map((i) => registarGrafico(i)), [registarGrafico])
+  const registos = useMemo(() => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => registarGrafico(i)), [registarGrafico])
   useEffect(() => {
     if (nCelulas < 2) return
     const vivos = graficos.current.slice(0, nCelulas).map((g, i) => ({ g, i })).filter((x) => x.g) as Array<{ g: { chart: any; serie: any }; i: number }>
@@ -245,12 +295,34 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const [vista, setVista] = useState<Vista>("grafico")
   const [defsAbertas, setDefsAbertas] = useState<false | string>(false)
   const [pedidoAlerta, setPedidoAlerta] = useState<{ preco: number; n: number } | null>(null)
+  const [partilhaAberta, setPartilhaAberta] = useState(false)
+  const [avisoPartilha, setAvisoPartilha] = useState<string | null>(null)
   const [consolaAberta, setConsolaAberta] = useState(false)
   // Barra de cima única, como a do TradingView: as temporalidades e o tipo do gráfico principal entram aqui.
   const [slotBarra, setSlotBarra] = useState<HTMLElement | null>(null)
   // Painel lateral e consola com tamanho à escolha (arrastar a aresta), guardado na conta.
   const [larguraPainel, setLarguraPainel] = useState(340)
   const [alturaConsola, setAlturaConsola] = useState(320)
+  // Telemóvel: o painel é uma folha de baixo que se arrasta pela pega (altura) e se desliza para os
+  // lados (muda de separador), como os painéis da app do TradingView.
+  const [altPainelMovel, setAltPainelMovel] = useState(42)
+  const toqueSep = useRef<{ x: number; y: number } | null>(null)
+  const arrastarFolha = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const y0 = e.clientY, base = altPainelMovel
+    let ultimo = base
+    const mexer = (ev: PointerEvent) => {
+      ultimo = Math.min(85, Math.max(12, base - ((ev.clientY - y0) / window.innerHeight) * 100))
+      setAltPainelMovel(ultimo)
+    }
+    const largar = () => {
+      window.removeEventListener("pointermove", mexer); window.removeEventListener("pointerup", largar)
+      // Encaixa como uma folha: pequena, meio ou quase inteira; abaixo de 15 % fecha.
+      if (ultimo < 15) { setPainelAberto(false); setAltPainelMovel(42); return }
+      setAltPainelMovel([25, 42, 70, 85].reduce((a, b) => (Math.abs(b - ultimo) < Math.abs(a - ultimo) ? b : a)))
+    }
+    window.addEventListener("pointermove", mexer); window.addEventListener("pointerup", largar)
+  }
   useEffect(() => {
     try {
       const v = JSON.parse(localStorage.getItem("mtmcharts_tamanhos") || "null")
@@ -372,6 +444,25 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Link de partilha (/g/<slug> → /mtmcharts?partilha=<slug>): abre o símbolo e junta os desenhos.
+  useEffect(() => {
+    let slug: string | null = null
+    try { slug = new URL(window.location.href).searchParams.get("partilha") } catch { /* ok */ }
+    if (!slug) return
+    fetch(`/api/mtmcharts/partilhas/${encodeURIComponent(slug)}`).then((r) => (r.ok ? r.json() : null)).then((p: { simbolo: string; tf: string | null; desenhos: Desenho[]; autor: string | null } | null) => {
+      if (!p) { setAvisoPartilha("Esta partilha já não existe."); return }
+      const meus = lerDesenhos(p.simbolo)
+      const ids = new Set(meus.map((d) => d.id))
+      const novos = (p.desenhos ?? []).map((d) => (ids.has(d.id) ? { ...d, id: `${d.id}-${slug}` } : d)).map((d) => ({ ...d, grupo: `Partilha ${slug}` }) as Desenho)
+      guardarDesenhos(p.simbolo, [...meus.filter((d) => !d.id.endsWith(`-${slug}`) && (d as { grupo?: string }).grupo !== `Partilha ${slug}`), ...novos])
+      if (p.tf) { try { localStorage.setItem("mtmfunded_tfmtmcharts", JSON.stringify(p.tf)) } catch { /* ok */ } }
+      setSimbolo(p.simbolo.toUpperCase())
+      window.dispatchEvent(new StorageEvent("storage", { key: `mtm_desenhos:${p.simbolo}` }))
+      setAvisoPartilha(`Análise de ${p.autor ?? "um membro"} aberta: ${novos.length} desenho${novos.length === 1 ? "" : "s"} na pasta «Partilha ${slug}».`)
+      try { const u = new URL(window.location.href); u.searchParams.delete("partilha"); window.history.replaceState(null, "", u.toString()) } catch { /* ok */ }
+    }).catch(() => setAvisoPartilha("Não deu para abrir a partilha."))
+  }, [])
+
   // Ficha do símbolo (dígitos, classe…) — o gráfico precisa dela.
   useEffect(() => {
     let vivo = true
@@ -451,15 +542,49 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         <button type="button" onClick={() => { setPainelAberto(true); setSep("alertas") }} className={botaoBarra} title="Criar alerta (Alt+A)">
           <AlarmClock className="h-4 w-4" /><span className="hidden sm:inline">Alerta</span>
         </button>
+        <button type="button" onClick={() => { if (vista !== "grafico") mudarVista("grafico"); setTimeout(() => emitir(EVENTO_REPLAY), 50) }} className={botaoBarra} title="Replay de velas (Bar Replay)">
+          <Rewind className="h-4 w-4" /><span className="hidden lg:inline">Replay</span>
+        </button>
+        <span className="mx-0.5 hidden h-5 w-px bg-[var(--mc-borda)] sm:block" />
+        <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true }))} className={`${botaoBarra} hidden sm:flex`} title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><Undo2 className="h-4 w-4" /></button>
+        <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true }))} className={`${botaoBarra} hidden sm:flex`} title="Refazer (Ctrl+Y)" aria-label="Refazer"><Redo2 className="h-4 w-4" /></button>
+        <button type="button" onClick={() => setPartilhaAberta(true)} className={botaoBarra} title="Captura e partilha (imagem, link curto, comunidade)">
+          <Camera className="h-4 w-4" /><span className="hidden lg:inline">Partilhar</span>
+        </button>
         <div className="ml-auto flex items-center gap-1">
           <InterruptorModo compacto />
-          <div className="hidden items-center rounded border border-[var(--mc-borda)] p-0.5 sm:flex" role="group" aria-label="Disposição dos gráficos">
-            {LAYOUTS.map(({ k, rotulo, Icone }) => (
-              <button key={k} type="button" onClick={() => mudarLayout(k)} aria-pressed={layout === k} title={rotulo} aria-label={rotulo}
-                className={`grid h-7 w-7 place-items-center rounded ${layout === k ? "bg-[var(--mc-borda)] text-[#D2A63C]" : "text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"}`}>
-                <Icone className="h-3.5 w-3.5" />
+          <div className="flex items-center rounded border border-[var(--mc-borda)] p-0.5" role="group" aria-label="Disposição dos gráficos">
+            <div className="relative">
+              <button type="button" onClick={() => setMenuLayout((v) => !v)} aria-expanded={menuLayout} title="Tipo de layout"
+                className="grid h-7 w-8 place-items-center rounded text-[var(--mc-ouro)] hover:bg-[var(--mc-borda)]">
+                <IconeLayout linhas={disp.linhas} />
               </button>
-            ))}
+              {menuLayout && (
+                <>
+                  <div className="fixed inset-0 z-[940]" onClick={() => setMenuLayout(false)} />
+                  <div className="absolute right-0 top-9 z-[950] w-[340px] rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-painel)] p-3 shadow-2xl">
+                    <p className="pb-2 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)]">Tipo de layout</p>
+                    {Object.entries(DISPOSICOES).map(([n, lista]) => (
+                      <div key={n} className="flex items-start gap-2 border-b border-[var(--mc-borda)] py-1.5 last:border-0">
+                        <span className="w-4 pt-1.5 text-xs text-[var(--mc-fraco)]">{n}</span>
+                        <div className="flex flex-wrap gap-1">
+                          {lista.map((linhas, i) => {
+                            const k = chaveLayout(Number(n), i)
+                            const on = disposicaoDe(layout).n === Number(n) && disposicaoDe(layout).linhas === linhas
+                            return (
+                              <button key={k} type="button" onClick={() => { mudarLayout(k); setMenuLayout(false) }} title={`${n} gráfico${n === "1" ? "" : "s"}`}
+                                className={`grid h-8 w-9 place-items-center rounded ${on ? "bg-[var(--mc-forte)] text-[var(--mc-fundo)]" : "text-[var(--mc-texto)] hover:bg-[var(--mc-hover)]"}`}>
+                                <IconeLayout linhas={linhas} />
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
             {nCelulas > 1 && (
               <>
                 <button type="button" onClick={() => mudarSinc("tempo")} aria-pressed={sinc.tempo} title="Sincronizar o tempo entre gráficos"
@@ -469,6 +594,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               </>
             )}
           </div>
+          <button type="button" onClick={() => { try { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen() } catch { /* ok */ } }} className={`${botaoBarra} hidden sm:flex`} title="Ecrã inteiro" aria-label="Ecrã inteiro">
+            <Maximize2 className="h-4 w-4" />
+          </button>
           <button type="button" onClick={mudarTema} className={botaoBarra} title={ROTULO_TEMA[prefTema]} aria-label={ROTULO_TEMA[prefTema]}>
             <IconeTema className="h-4 w-4" />
           </button>
@@ -490,7 +618,13 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <main className="relative min-h-[55dvh] min-w-0 flex-1 md:min-h-0">
+          <main id="mtmcharts-area" className="relative min-h-[14dvh] min-w-0 flex-1 md:min-h-0">
+            {avisoPartilha && (
+              <div className="absolute left-1/2 top-2 z-[30] flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-md border border-[#D2A63C]/40 bg-[var(--mc-painel)] px-3 py-1.5 text-xs text-[var(--mc-ouro)] shadow-lg">
+                <span>{avisoPartilha}</span>
+                <button type="button" onClick={() => setAvisoPartilha(null)} aria-label="Fechar" className="text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"><X className="h-3.5 w-3.5" /></button>
+              </div>
+            )}
             {vista === "negociar" ? (
               // Negociar NO gráfico do MTM Charts (16/12, pedido do Ricardo): as contas ligadas do utilizador
               // (MTM Funded, MT5/TradeLocker do MTM Auto e do T2T) com o trader do WebTrader — ticket,
@@ -505,8 +639,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                 </ExtrasGraficoContexto.Provider>
               </div>
             ) : (
-              <div className={`grid h-full gap-px bg-[var(--mc-borda)] ${LAYOUTS.find((l) => l.k === layout)?.grelha ?? "grid-cols-1"}`}>
-              <div className={`relative min-h-0 min-w-0 bg-[var(--mc-fundo)] ${nCelulas > 1 && celAtiva === 0 ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(0)}>
+              <div style={estiloGrelha(disp.linhas)}
+                className={`grid h-full gap-px bg-[var(--mc-borda)] ${nCelulas > 1 ? "snap-y snap-mandatory auto-rows-[minmax(52dvh,1fr)] grid-cols-1 overflow-y-auto md:snap-none md:overflow-hidden md:[grid-template-areas:var(--mc-areas)] md:[grid-template-columns:var(--mc-cols)] md:[grid-template-rows:var(--mc-rows)]" : "grid-cols-1"}`}>
+              <div style={{ ["--mc-area" as string]: "c0" }} className={`relative min-h-0 min-w-0 snap-start bg-[var(--mc-fundo)] md:[grid-area:var(--mc-area)] ${nCelulas > 1 && celAtiva === 0 ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(0)}>
             {ficha ? (
               <>
               {pine && <PineAtivo pine={pine} estado={estadoPine} onInputs={(v) => porPine({ ...pine, inputs: v })} onTirar={() => porPine(null)} />}
@@ -547,7 +682,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
             )}
               </div>
               {extras.slice(0, nCelulas - 1).map((s, k) => (
-                <div key={k} className={`relative min-h-0 min-w-0 bg-[var(--mc-fundo)] ${celAtiva === k + 1 ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(k + 1)}>
+                <div key={k} style={{ ["--mc-area" as string]: `c${k + 1}` }} className={`relative min-h-0 min-w-0 snap-start bg-[var(--mc-fundo)] md:[grid-area:var(--mc-area)] ${celAtiva === k + 1 ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(k + 1)}>
                   <CelulaGrafico indice={k + 1} simbolo={s} precos={precos} mapa={mapa} indicadores={indicadores} estrategias={estrategias} tema={tema}
                     onChart={registos[k + 1]} onMudarSimbolo={(x) => { setAtiva(k + 1); setExtras((e) => { const n = [...e]; n[k] = x.toUpperCase(); try { localStorage.setItem(CHAVE_EXTRAS, JSON.stringify(n)) } catch { /* ok */ } return n }) }} />
                 </div>
@@ -577,7 +712,10 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         </div>
 
         {painelAberto && (
-          <aside className="relative flex min-h-0 w-full shrink-0 flex-col border-t border-[var(--mc-borda)] md:w-[var(--mc-larg-painel)] md:flex-row-reverse md:border-l md:border-t-0" style={{ ["--mc-larg-painel" as string]: `${larguraPainel}px` }}>
+          <aside className="relative flex h-[var(--mc-alt-painel)] min-h-0 w-full shrink-0 flex-col border-t border-[var(--mc-borda)] md:h-auto md:w-[var(--mc-larg-painel)] md:flex-row-reverse md:border-l md:border-t-0" style={{ ["--mc-larg-painel" as string]: `${larguraPainel}px`, ["--mc-alt-painel" as string]: `${altPainelMovel}dvh` }}>
+            <div onPointerDown={arrastarFolha} className="flex h-5 shrink-0 touch-none cursor-row-resize items-center justify-center md:hidden" aria-label="Arrastar para mudar a altura do painel">
+              <span className="h-1 w-10 rounded-full bg-[var(--mc-fraco)]/60" />
+            </div>
             <div onPointerDown={arrastarAresta("x")} title="Arrastar para mudar a largura" className="absolute inset-y-0 -left-1 z-10 hidden w-2 cursor-col-resize hover:bg-[#D2A63C]/40 md:block" />
             {/* Barra de ícones à direita, como a do TradingView. */}
             <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--mc-borda)] p-1 md:w-12 md:flex-col md:border-b-0 md:border-l">
@@ -588,7 +726,20 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                 </button>
               ))}
             </nav>
-            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3"
+              onTouchStart={(e) => { const t = e.touches[0]; toqueSep.current = { x: t.clientX, y: t.clientY } }}
+              onTouchEnd={(e) => {
+                const i = toqueSep.current; toqueSep.current = null
+                const t = e.changedTouches[0]
+                if (!i || window.matchMedia("(min-width: 768px)").matches) return
+                const dx = t.clientX - i.x, dy = t.clientY - i.y
+                if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return
+                if ((e.target as HTMLElement).closest("input, textarea, select, [data-sem-deslize]")) return
+                const lista = SEPARADORES.filter((x) => !x.soAdmin || eAdminUI).map((x) => x.k)
+                const i0 = lista.indexOf(sep)
+                const prox = lista[(i0 + (dx < 0 ? 1 : -1) + lista.length) % lista.length]
+                if (prox) setSep(prox)
+              }}>
               {sep === "lista" && <PainelLista listas={listas} precos={precos} atual={simboloAtivo} onAbrir={escolherSimbolo} onGravar={gravarListas} />}
               {sep === "alertas" && <PainelAlertas simbolo={simboloAtivo} tfInicial={tfInicial} preco={precos[simboloAtivo]?.bid ?? null} onAbrir={escolherSimbolo} pedido={pedidoAlerta} />}
               {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={escolherSimbolo} onTapToTrade={tapToTrade} />}
@@ -601,6 +752,11 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
       <p className="shrink-0 border-t border-[var(--mc-borda)] px-3 py-1 text-[10px] text-[var(--mc-fraco)]">
         Conteúdo educativo, não é consultoria financeira. Gráficos com Lightweight Charts™ da <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline">TradingView</a>.
       </p>
+      {partilhaAberta && (() => {
+        let tfAtual = tfInicial
+        try { const v = JSON.parse(localStorage.getItem("mtmfunded_tfmtmcharts") ?? "null"); if (typeof v === "string") tfAtual = v } catch { /* ok */ }
+        return <MenuPartilha simbolo={simboloAtivo} tf={tfAtual} onFechar={() => setPartilhaAberta(false)} />
+      })()}
       {defsAbertas && (
         <DefinicoesDialogo email={user?.email ?? null} nome={(user as { user_metadata?: { name?: string; full_name?: string } } | null)?.user_metadata?.full_name ?? null}
           tema={prefTema} onTema={mudarTema} onFechar={() => setDefsAbertas(false)} separadorInicial={defsAbertas}
@@ -920,7 +1076,7 @@ function PainelAlertas({ simbolo, tfInicial, preco, onAbrir, pedido }: { simbolo
             </div>
           </div>
           <div className="mt-1 text-[11px] text-[var(--mc-fraco)]" translate="no">
-            {a.simbolo} · {a.tf} · {a.tipo === "estrategia" ? ESTRATEGIAS_CHARTS.find((e) => e.chave === a.estrategia)?.rotulo : `${ROTULO_CONDICAO[a.condicao as CondicaoPreco] ?? a.condicao} ${a.preco}${a.preco2 != null ? ` · ${a.preco2}` : ""}`}
+            {a.simbolo} · {a.tf} · {a.tipo === "estrategia" ? (lerRegra(a.estrategia) ? descreverRegra(lerRegra(a.estrategia)!) : ESTRATEGIAS_CHARTS.find((e) => e.chave === a.estrategia)?.rotulo) : `${ROTULO_CONDICAO[a.condicao as CondicaoPreco] ?? a.condicao} ${a.preco}${a.preco2 != null ? ` · ${a.preco2}` : ""}`}
             {" → "}{a.destino === "app" ? "app" : a.destino === "mtm" ? "webhook MTM" : "webhook"}
           </div>
           <div className="mt-0.5 text-[10px] text-[var(--mc-fraco)]">Último disparo {quando(a.ultimo_disparo_em)} · avaliado {quando(a.ultima_avaliacao_em)}</div>
@@ -931,8 +1087,14 @@ function PainelAlertas({ simbolo, tfInicial, preco, onAbrir, pedido }: { simbolo
   )
 }
 
-function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial }: { simbolo: string; tfInicial: string; preco: number | null; admin: boolean; onCriado: () => void; tipoInicial?: "estrategia" | "preco" }) {
-  const [tipo, setTipo] = useState<"estrategia" | "preco">(tipoInicial ?? "estrategia")
+function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial }: { simbolo: string; tfInicial: string; preco: number | null; admin: boolean; onCriado: () => void; tipoInicial?: "estrategia" | "preco" | "indicador" }) {
+  const [tipo, setTipo] = useState<"estrategia" | "preco" | "indicador">(tipoInicial ?? "estrategia")
+  const [indicador, setIndicador] = useState<ChaveIndicador>("rsi")
+  const defInd = INDICADORES.find((i) => i.chave === indicador)!
+  const [serieInd, setSerieInd] = useState("rsi")
+  const [condInd, setCondInd] = useState<CondicaoIndicador>("cruza")
+  const [alvoTipo, setAlvoTipo] = useState<"valor" | "close" | string>("valor")
+  const [alvoValor, setAlvoValor] = useState("30")
   const [estrategia, setEstrategia] = useState("defy")
   const [tf, setTf] = useState(TFS_ALERTA.includes(tfInicial) ? tfInicial : "M15")
   const [condicao, setCondicao] = useState("cruza")
@@ -955,7 +1117,9 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial }:
     try {
       await json(await fetch("/api/mtmcharts/alertas", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ simbolo, tf, tipo, estrategia, condicao, preco: Number(nivel), preco2: dois ? Number(nivel2) : undefined, expira_em: expira ? new Date(expira).toISOString() : undefined, nome: nome || undefined, destino, webhook_url: url, mensagem, uma_vez: umaVez }),
+        body: JSON.stringify({ simbolo, tf, tipo: tipo === "indicador" ? "estrategia" : tipo,
+          estrategia: tipo === "indicador" ? codificarRegra({ indicador, serie: serieInd, condicao: condInd, alvo: alvoTipo === "valor" ? Number(alvoValor) : alvoTipo === "close" ? "@close" : `@${alvoTipo}` }) : estrategia,
+          condicao, preco: Number(nivel), preco2: dois ? Number(nivel2) : undefined, expira_em: expira ? new Date(expira).toISOString() : undefined, nome: nome || undefined, destino, webhook_url: url, mensagem, uma_vez: umaVez }),
       }))
       onCriado()
     } catch (e) {
@@ -967,10 +1131,10 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial }:
   return (
     <div className="space-y-2 rounded-lg border border-[#D2A63C]/30 bg-[#D2A63C]/[0.04] p-2.5">
       <div className="text-xs font-semibold text-[var(--mc-ouro)]" translate="no">Novo alerta · {simbolo}</div>
-      <div className="grid grid-cols-2 gap-1">
-        {(["estrategia", "preco"] as const).map((t) => (
+      <div className="grid grid-cols-3 gap-1">
+        {(["estrategia", "indicador", "preco"] as const).map((t) => (
           <button key={t} type="button" onClick={() => setTipo(t)} className={`rounded py-1 text-[11px] ${tipo === t ? "bg-[#D2A63C] font-semibold text-black" : "bg-[var(--mc-hover)] text-[var(--mc-texto)]"}`}>
-            {t === "estrategia" ? "Estratégia MTM" : "Preço"}
+            {t === "estrategia" ? "Estratégia" : t === "indicador" ? "Indicador" : "Preço"}
           </button>
         ))}
       </div>
@@ -985,6 +1149,41 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial }:
             {ESTRATEGIAS_CHARTS.map((e) => <option key={e.chave} value={e.chave}>{e.rotulo}</option>)}
           </select>
         </label>
+      ) : tipo === "indicador" ? (
+        <div className="space-y-1">
+          <div className="grid grid-cols-2 gap-1">
+            <label className="block text-[10px] text-[var(--mc-fraco)]">Indicador
+              <select value={indicador} onChange={(e) => { const c = e.target.value as ChaveIndicador; const d = INDICADORES.find((i) => i.chave === c)!; setIndicador(c); setSerieInd(d.series.find((x) => x.tipo !== "histograma")?.nome ?? d.series[0].nome); setAlvoTipo(d.painel ? "valor" : "close"); setAlvoValor(String(d.niveis?.[d.niveis.length - 1] ?? 0)) }} className={campo}>
+                {INDICADORES.map((i) => <option key={i.chave} value={i.chave}>{i.nome}</option>)}
+              </select>
+            </label>
+            <label className="block text-[10px] text-[var(--mc-fraco)]">Linha
+              <select value={serieInd} onChange={(e) => setSerieInd(e.target.value)} className={campo} disabled={defInd.series.length < 2}>
+                {defInd.series.map((x) => <option key={x.nome} value={x.nome}>{x.nome}</option>)}
+              </select>
+            </label>
+          </div>
+          <label className="block text-[10px] text-[var(--mc-fraco)]">Condição
+            <select value={condInd} onChange={(e) => setCondInd(e.target.value as CondicaoIndicador)} className={campo}>
+              {(Object.keys(CONDICOES_INDICADOR) as CondicaoIndicador[]).map((c) => <option key={c} value={c}>{CONDICOES_INDICADOR[c]}</option>)}
+            </select>
+          </label>
+          <div className="grid grid-cols-2 gap-1">
+            <label className="block text-[10px] text-[var(--mc-fraco)]">Alvo
+              <select value={alvoTipo} onChange={(e) => setAlvoTipo(e.target.value)} className={campo}>
+                <option value="valor">Valor</option>
+                <option value="close">Preço (fecho)</option>
+                {defInd.series.filter((x) => x.nome !== serieInd).map((x) => <option key={x.nome} value={x.nome}>{x.nome}</option>)}
+              </select>
+            </label>
+            {alvoTipo === "valor" && (
+              <label className="block text-[10px] text-[var(--mc-fraco)]">Valor
+                <input value={alvoValor} onChange={(e) => setAlvoValor(e.target.value)} inputMode="decimal" className={campo} translate="no" />
+              </label>
+            )}
+          </div>
+          <p className="text-[10px] text-[var(--mc-fraco)]">Avaliado em cada vela fechada, como no TradingView.</p>
+        </div>
       ) : (
         <div className="space-y-1">
           <label className="block text-[10px] text-[var(--mc-fraco)]">Condição

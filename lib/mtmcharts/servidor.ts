@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { codificarRegra, descreverRegra, eRegraIndicador, lerRegra } from './alerta-indicador'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { userIdDoPedido } from '@/lib/sessao-do-pedido'
@@ -31,7 +32,12 @@ export function validarAlerta(b: Record<string, unknown>, admin: boolean): { err
     ativo: b.ativo === undefined ? true : Boolean(b.ativo),
     mensagem: typeof b.mensagem === 'string' && b.mensagem.trim() ? b.mensagem.slice(0, 4000) : null,
   }
-  if (tipo === 'estrategia') {
+  if (tipo === 'estrategia' && eRegraIndicador(String(b.estrategia ?? ''))) {
+    const r = lerRegra(String(b.estrategia))
+    if (!r) return { erro: 'Condição de indicador inválida.' }
+    linha.estrategia = codificarRegra(r)
+    if (!String(b.nome ?? '').trim()) linha.nome = `${descreverRegra(r)} · ${simbolo}`.slice(0, 80)
+  } else if (tipo === 'estrategia') {
     const est = estrategiaCharts(String(b.estrategia ?? ''))
     if (!est) return { erro: 'Estratégia desconhecida.' }
     linha.estrategia = est.chave
@@ -56,7 +62,7 @@ export function validarAlerta(b: Record<string, unknown>, admin: boolean): { err
   const destino = b.destino === 'url' ? 'url' : b.destino === 'mtm' ? 'mtm' : 'app'
   if (destino === 'mtm') {
     if (!admin) return { erro: 'O webhook MTM é só para administradores.' }
-    if (tipo !== 'estrategia' || !estrategiaCharts(String(linha.estrategia))?.webhook) return { erro: 'Esta estratégia ainda não tem webhook MTM.' }
+    if (tipo !== 'estrategia' || eRegraIndicador(String(linha.estrategia)) || !estrategiaCharts(String(linha.estrategia))?.webhook) return { erro: 'Esta estratégia ainda não tem webhook MTM.' }
   }
   if (destino === 'url') {
     const url = String(b.webhook_url ?? '').trim()

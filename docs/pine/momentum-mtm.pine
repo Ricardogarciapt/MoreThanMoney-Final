@@ -20,7 +20,7 @@
 //   https://www.morethanmoney.pt/api/webhooks/tradingview?strategy=momentum&secret=<secret>
 // Conteúdo educativo, não constitui consultoria financeira.
 // ─────────────────────────────────────────────────────────────────────────────
-indicator("Momentum by MTM", overlay=true, max_labels_count=200)
+indicator("Momentum by MTM", overlay=true, max_labels_count=500, max_lines_count=500)
 
 grpC = "Confirmações"
 emaR    = input.int(9,  "EMA rápida", minval=1, group=grpC)
@@ -65,10 +65,93 @@ slV = ta.highest(high, slVelas) + slAtr * a
 riscoC = close - slC
 riscoV = slV - close
 
+// ── Gestão do trade no gráfico (16/12): entrada, SL e alvos 1R/2R/3R desenhados; marcas de saída
+// TP1 / TP2 / TP3 / SL / BE como no scanner. Depois do TP1 o stop passa para a entrada. Um sinal
+// contrário fecha o trade aberto («Inverte»).
+grpG = "Gestão no gráfico"
+verGestao = input.bool(true, "Desenhar entrada, SL e alvos", group=grpG)
+beTp1     = input.bool(true, "Stop na entrada depois do TP1", group=grpG)
+largura   = input.int(20, "Largura das linhas (velas)", minval=5, group=grpG)
+
+var int   tDir = 0
+var float tEnt = na
+var float tSl  = na
+var float tT1  = na
+var float tT2  = na
+var float tT3  = na
+var int   tHits = 0
+
+f_nivel(y, txt, col) =>
+    line.new(bar_index, y, bar_index + largura, y, color=col, width=1)
+    label.new(bar_index + largura, y, txt, style=label.style_label_left, color=col, textcolor=color.white, size=size.tiny)
+
+f_saida(txt, col, emCima) =>
+    label.new(bar_index, emCima ? high : low, txt, style=emCima ? label.style_label_down : label.style_label_up, color=col, textcolor=color.white, size=size.tiny)
+
+// Saídas do trade aberto (antes de um sinal novo nesta vela)
+if tDir != 0
+    bool fechou = false
+    if tDir > 0
+        if low <= tSl
+            f_saida(tHits > 0 and beTp1 ? "BE" : "SL", tHits > 0 and beTp1 ? #787B86 : #F23645, false)
+            fechou := true
+        else
+            if tHits < 1 and high >= tT1
+                tHits := 1
+                f_saida("TP1", #089981, true)
+                if beTp1
+                    tSl := tEnt
+            if tHits < 2 and high >= tT2
+                tHits := 2
+                f_saida("TP2", #089981, true)
+            if tHits < 3 and high >= tT3
+                tHits := 3
+                f_saida("TP3 ◆", #089981, true)
+                fechou := true
+    else
+        if high >= tSl
+            f_saida(tHits > 0 and beTp1 ? "BE" : "SL", tHits > 0 and beTp1 ? #787B86 : #F23645, true)
+            fechou := true
+        else
+            if tHits < 1 and low <= tT1
+                tHits := 1
+                f_saida("TP1", #F23645, false)
+                if beTp1
+                    tSl := tEnt
+            if tHits < 2 and low <= tT2
+                tHits := 2
+                f_saida("TP2", #F23645, false)
+            if tHits < 3 and low <= tT3
+                tHits := 3
+                f_saida("TP3 ◆", #F23645, false)
+                fechou := true
+    if not fechou and ((tDir > 0 and venda) or (tDir < 0 and compra))
+        f_saida("Inverte", #787B86, tDir > 0)
+        fechou := true
+    if fechou
+        tDir := 0
+
 if compra
     label.new(bar_index, low, "BUY", style=label.style_label_up, color=#089981, textcolor=color.white, size=size.small)
 if venda
     label.new(bar_index, high, "SELL", style=label.style_label_down, color=#F23645, textcolor=color.white, size=size.small)
+
+if (compra and riscoC > 0) or (venda and riscoV > 0)
+    d = compra ? 1 : -1
+    rk = compra ? riscoC : riscoV
+    tDir := d
+    tEnt := close
+    tSl  := compra ? slC : slV
+    tT1  := close + d * rk
+    tT2  := close + d * rk * 2
+    tT3  := close + d * rk * 3
+    tHits := 0
+    if verGestao
+        f_nivel(tEnt, "Entrada " + str.tostring(tEnt, format.mintick), #B2B5BE)
+        f_nivel(tSl, "SL " + str.tostring(tSl, format.mintick), #F23645)
+        f_nivel(tT1, "TP1 " + str.tostring(tT1, format.mintick), #089981)
+        f_nivel(tT2, "TP2 " + str.tostring(tT2, format.mintick), #089981)
+        f_nivel(tT3, "TP3 " + str.tostring(tT3, format.mintick), #089981)
 
 f_json(dir, sl, risco) =>
     tp1 = close + dir * risco

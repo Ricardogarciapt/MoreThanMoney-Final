@@ -19,6 +19,7 @@ import { TF_SEG_GRAFICO } from '@/lib/webtrader/timeframes'
 import type { Vela } from '@/lib/estudos/comum/velas'
 import { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco } from './condicoes'
 export { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco }
+import { avaliarRegra, descreverRegra, lerRegra, VELAS_INDICADOR } from './alerta-indicador'
 import { estrategiaCharts, preencherMensagem, tfTradingView, type SinalComum } from './estrategias'
 
 export interface AlertaLinha {
@@ -138,6 +139,20 @@ export function decidir(a: AlertaLinha, velas: Vela[], tfSeg: number): { disparo
     return { disparo: { chave: `preco:${ultima.t}`, direcao: lado === 'cima' ? 'buy' : 'sell', corpo, texto, resumo }, ultimoSinalT: ultima.t }
   }
 
+  const regra = lerRegra(a.estrategia)
+  if (regra) {
+    if (ultimoVisto != null && ultimoVisto >= ultima.t) return { disparo: null, ultimoSinalT: ultimoVisto }
+    const r = avaliarRegra(regra, velas)
+    if (!r) return { disparo: null, ultimoSinalT: ultimoVisto }
+    const desc = descreverRegra(regra)
+    const resumo = `${a.simbolo} ${a.tf} · ${desc} (${+r.valor.toFixed(5)}) · ${ultima.c}`
+    const corpo = { alert: a.nome, ticker: a.simbolo, timeframe: ctx.timeframe, indicator: regra.indicador, series: regra.serie, condition: regra.condicao, value: r.valor, target: r.alvo, close: ultima.c, time: new Date(ultima.t * 1000).toISOString() }
+    const texto = a.mensagem?.trim()
+      ? preencherMensagem(a.mensagem, { ticker: a.simbolo, exchange: '', interval: ctx.timeframe, close: ultima.c, time: ultima.t })
+      : JSON.stringify(corpo)
+    return { disparo: { chave: `ind:${ultima.t}`, direcao: r.lado === 'cima' ? 'buy' : 'sell', corpo, texto, resumo }, ultimoSinalT: ultima.t }
+  }
+
   const est = estrategiaCharts(a.estrategia)
   if (!est) return { disparo: null, ultimoSinalT: ultimoVisto }
   let sinal: SinalComum | null = null
@@ -214,7 +229,7 @@ export async function avaliarAlertas(db: SupabaseClient, opcoes: { userId?: stri
     const [simbolo, tf] = k.split('|')
     const tfSeg = TF_SEG_GRAFICO[tf as keyof typeof TF_SEG_GRAFICO]
     if (!tfSeg) { res.erros.push(`${k}: timeframe desconhecido`); continue }
-    const limite = Math.max(...lista.map((a) => (a.tipo === 'estrategia' ? VELAS_POR_ESTRATEGIA[a.estrategia ?? ''] ?? VELAS_OMISSAO : 50)))
+    const limite = Math.max(...lista.map((a) => (a.tipo === 'estrategia' ? (a.estrategia?.startsWith('ind:') ? VELAS_INDICADOR : VELAS_POR_ESTRATEGIA[a.estrategia ?? ''] ?? VELAS_OMISSAO) : 50)))
     let velas: Vela[] = []
     try {
       velas = soFechadas((await obterVelas(simbolo, tf, limite)).velas as Vela[], tfSeg)

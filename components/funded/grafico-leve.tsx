@@ -88,7 +88,7 @@ import type { ResultadoPine } from "@/lib/pine"
 
 import { GraficoSemTempo } from "./grafico-sem-tempo"
 import { EVENTO_DEFINICOES, lerDefinicoes, gravarDefinicoes, formatarTempo, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
-import { emitir, EVENTO_ALERTA_EM, EVENTO_ORDEM_EM, EVENTO_ABRIR_DEFINICOES, EVENTO_REMOVER_INDICADORES, EVENTO_ARVORE, EVENTO_ALERTAS_MUDARAM, EVENTO_LINHA_H, type PedidoAlerta, type PedidoOrdem, type PedidoLinhaH } from "@/lib/mtmcharts/eventos"
+import { emitir, EVENTO_ALERTA_EM, EVENTO_ORDEM_EM, EVENTO_ABRIR_DEFINICOES, EVENTO_REMOVER_INDICADORES, EVENTO_ARVORE, EVENTO_ALERTAS_MUDARAM, EVENTO_LINHA_H, EVENTO_REPLAY, type PedidoAlerta, type PedidoOrdem, type PedidoLinhaH } from "@/lib/mtmcharts/eventos"
 import { eSemTempo } from "@/lib/webtrader/sem-tempo"
 
 type LW = typeof import("lightweight-charts")
@@ -646,9 +646,11 @@ export default function GraficoLeve(props: GraficoProps & {
   /** A última vela da série foi mexida por preços ao vivo desde o último `setData`. */
   const vivaDoPrecoRef = useRef(false)
 
+  /** Bar Replay (16/12): com o replay ligado a série mostra só até à vela do replay. */
+  const replayRef = useRef<{ todas: Vela[]; idx: number } | null>(null)
   const aplicarVelas = useCallback((lista: VelaC[], manterVista: boolean, fonte: string) => {
     const serie = serieRef.current
-    if (!serie) return
+    if (!serie || replayRef.current) return
     const velas = lista.map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: Number(v.v) || 0 }))
     // A vela viva que já correu por cima do histórico (preços chegados entretanto) mantém-se — só se
     // foi formada por preços ao vivo: a última vela do disco ou de uma derivação pode ser velha, e o
@@ -740,7 +742,15 @@ export default function GraficoLeve(props: GraficoProps & {
           }
         }
         if (!fresco(serie) || (serie && serie.janela < VELAS_PRIMEIRA_JANELA)) {
-          const recentes = await buscarRecentes(symbol, tf, VELAS_PRIMEIRA_JANELA)
+          // Ao mudar de ativo o gráfico ficava às vezes em branco (16/12, Ricardo): um pedido que
+          // falha ou vem vazio tenta-se outra vez (0,6 s, 1,5 s, 3 s) antes de desistir.
+          let recentes = await buscarRecentes(symbol, tf, VELAS_PRIMEIRA_JANELA).catch(() => ({ velas: [] as VelaC[], janela: 0 } as unknown as Awaited<ReturnType<typeof buscarRecentes>>))
+          for (const espera of [600, 1500, 3000]) {
+            if (recentes.velas.length || !vivo) break
+            await new Promise((ok) => setTimeout(ok, espera))
+            if (!vivo || !serieRef.current) return
+            recentes = await buscarRecentes(symbol, tf, VELAS_PRIMEIRA_JANELA).catch(() => recentes)
+          }
           if (!vivo || !serieRef.current) return
           serie = recentes
           if (recentes.velas.length) verdadeiro(recentes.velas, "rede")
@@ -777,6 +787,88 @@ export default function GraficoLeve(props: GraficoProps & {
   }, [pronto, simbolo.symbol, tf, limiteHistorico, tentativaHistorico]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setFalhaHistorico(false) }, [simbolo.symbol, tf])
 
+  // ── BAR REPLAY (como o TradingView): escolhe-se a vela de início e as seguintes vão aparecendo ──
+  const [replay, setReplay] = useState<{ modo: "escolher" | "ativo"; aTocar: boolean; ms: number; idx: number; total: number } | null>(null)
+  const replayAte = (i: number) => {
+    const r = replayRef.current, serie = serieRef.current
+    if (!r || !serie) return
+    const parte = r.todas.slice(0, i + 1)
+    r.idx = i
+    velasRef.current = parte
+    try { serie.setData(parte.map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c }))) } catch { /* ok */ }
+    const u = parte[parte.length - 1]
+    ultimaVelaRef.current = u ? { time: u.t, open: u.o, high: u.h, low: u.l, close: u.c, volume: Number(u.v) || 0 } : null
+    setVersaoVelas((x) => x + 1)
+    setReplay((x) => (x ? { ...x, modo: "ativo", idx: i, total: r.todas.length } : x))
+  }
+  const replayPasso = () => {
+    const r = replayRef.current, serie = serieRef.current
+    if (!r || !serie) return false
+    if (r.idx >= r.todas.length - 1) { setReplay((x) => (x ? { ...x, aTocar: false } : x)); return false }
+    r.idx++
+    const v = r.todas[r.idx]
+    try { serie.update({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c }) } catch { /* ok */ }
+    velasRef.current = r.todas.slice(0, r.idx + 1)
+    ultimaVelaRef.current = { time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: Number(v.v) || 0 }
+    setVersaoVelas((x) => x + 1)
+    setReplay((x) => (x ? { ...x, idx: r.idx } : x))
+    return true
+  }
+  const sairReplay = useCallback(() => {
+    const r = replayRef.current
+    replayRef.current = null
+    setReplay(null)
+    if (!r) return
+    velasRef.current = r.todas
+    const u = r.todas[r.todas.length - 1]
+    try { serieRef.current?.setData(r.todas.map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c }))) } catch { /* ok */ }
+    ultimaVelaRef.current = u ? { time: u.t, open: u.o, high: u.h, low: u.l, close: u.c, volume: Number(u.v) || 0 } : null
+    setVersaoVelas((x) => x + 1)
+    try { graficoRef.current?.timeScale().scrollToRealTime() } catch { /* ok */ }
+    setTentativaHistorico((n) => n + 1)
+  }, [])
+  useEffect(() => {
+    if (!props.desenhos) return
+    const comecar = () => { if (velasRef.current.length > 20) setReplay({ modo: "escolher", aTocar: false, ms: 1000, idx: 0, total: velasRef.current.length }) }
+    window.addEventListener(EVENTO_REPLAY, comecar)
+    return () => window.removeEventListener(EVENTO_REPLAY, comecar)
+  }, [props.desenhos])
+  useEffect(() => {
+    if (!replay) return
+    const f = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { if (replayRef.current) sairReplay(); else setReplay(null) }
+      else if (e.key === "ArrowRight" && e.shiftKey && replayRef.current) { e.preventDefault(); replayPasso() }
+    }
+    window.addEventListener("keydown", f)
+    return () => window.removeEventListener("keydown", f)
+  }) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (replayRef.current) sairReplay(); else setReplay(null) }, [simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!replay?.aTocar) return
+    const id = setInterval(() => { if (!replayPasso()) clearInterval(id) }, replay.ms)
+    return () => clearInterval(id)
+  }, [replay?.aTocar, replay?.ms]) // eslint-disable-line react-hooks/exhaustive-deps
+  const escolherInicioReplay = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault(); e.stopPropagation()
+    const r = e.currentTarget.getBoundingClientRect()
+    const t = graficoRef.current?.timeScale().coordinateToTime(e.clientX - r.left)
+    const base = replayRef.current?.todas ?? velasRef.current
+    if (t == null || !base.length) return
+    let i = base.findIndex((v) => v.t >= Number(t))
+    if (i < 0) i = base.length - 1
+    i = Math.max(10, Math.min(base.length - 2, i))
+    if (!replayRef.current) replayRef.current = { todas: base.slice(), idx: i }
+    replayAte(i)
+  }
+  // Sem velas nenhumas depois de tudo: volta a pedir de 8 em 8 s (até 5 vezes) em vez de ficar em branco.
+  const tentativasVaziasRef = useRef(0)
+  useEffect(() => { tentativasVaziasRef.current = 0 }, [simbolo.symbol, tf])
+  useEffect(() => {
+    if (estadoVelas !== "ao_vivo" || velasRef.current.length > 0 || tentativasVaziasRef.current >= 5) return
+    const id = setTimeout(() => { tentativasVaziasRef.current++; setTentativaHistorico((n) => n + 1) }, 8000)
+    return () => clearTimeout(id)
+  }, [estadoVelas, versaoVelas, simbolo.symbol, tf])
+
   // Histórico para trás ao arrastar para a esquerda: perto do início pede-se mais 1000 velas (com
   // `ate`, na CDN 1 h) e cola-se por baixo sem saltar a vista. Pára quando o servidor não tem mais.
   useEffect(() => {
@@ -807,7 +899,7 @@ export default function GraficoLeve(props: GraficoProps & {
   // ── a vela viva ──
   useEffect(() => {
     const serie = serieRef.current
-    if (!serie || !preco || estadoVelas === "a_carregar") return
+    if (!serie || !preco || estadoVelas === "a_carregar" || replayRef.current) return
     // W1/MN abrem pelo calendário (segunda / dia 1), os outros pela época — lib/webtrader/timeframes.ts.
     const t = inicioDaVela(Math.floor(new Date(preco.em).getTime() / 1000), tf)
     const v = preco.bid
@@ -1751,7 +1843,22 @@ export default function GraficoLeve(props: GraficoProps & {
     if (preco && preco.bid > 0) return (preco.bid + preco.ask) / 2
     return ultimaVelaRef.current?.close ?? null
   }
+  // SELL/BUY a mercado como no TradingView: com a negociação num clique ligada a ordem sai logo
+  // (com o volume, SL e TP do ticket); desligada, abre o resumo para confirmar. A preço dado
+  // (menu do botão direito, «+» do eixo) põe a ferramenta Long/Short arrastável, como antes.
+  const [envioMercado, setEnvioMercado] = useState<Direcao | null>(null)
+  useEffect(() => {
+    if (!envioMercado || k.r.lado !== envioMercado) return
+    setEnvioMercado(null)
+    if (k.temErros || k.entrada == null || k.aEnviar) k.set({ escolhido: true })
+    else void k.enviar()
+  }, [envioMercado, k.r.lado]) // eslint-disable-line react-hooks/exhaustive-deps
   const pedirOrdem = (direcao: Direcao, entrada: number | null) => {
+    if (podeNegociar && entrada == null) {
+      if (umClique.ligado) { k.set({ lado: direcao, visivel: true }); setEnvioMercado(direcao) }
+      else k.set({ lado: direcao, escolhido: true, visivel: true })
+      return
+    }
     if (podeNegociar) {
       const ref = entrada ?? (preco ? (direcao === "buy" ? preco.ask : preco.bid) : precoReferencia())
       if (ref != null) colocarFerramenta(direcao, ref)
@@ -1945,6 +2052,27 @@ export default function GraficoLeve(props: GraficoProps & {
           <div className="pointer-events-none absolute inset-0 grid place-items-center"><Loader2 className="h-5 w-5 animate-spin" style={{ color: TV.azul }} /></div>
         )}
         {erroLib && <div className="absolute inset-0 grid place-items-center text-[12px] text-rose-300">{erroLib}</div>}
+        {replay?.modo === "escolher" && (
+          <div className="absolute inset-0 z-[25] cursor-crosshair" onPointerDown={escolherInicioReplay} onContextMenu={(e) => e.preventDefault()}>
+            <div className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded px-3 py-1 text-[11.5px]" style={{ background: TVC.painel, color: TVC.texto, border: "1px solid #2962FF" }}>
+              Replay: clica na vela onde começa · Esc cancela
+            </div>
+          </div>
+        )}
+        {replay && (
+          <div data-linha-botao className="absolute bottom-9 left-1/2 z-[26] flex -translate-x-1/2 items-center gap-1 rounded-md px-1.5 py-1 text-[12px] shadow-xl" translate="no"
+            style={{ background: TVC.painel, color: TVC.texto, border: `1px solid ${TVC.borda}` }} onKeyDown={(e) => { if (e.key === "Escape") sairReplay() }}>
+            <span className="px-1 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: "#2962FF" }}>Replay</span>
+            <button type="button" title="Escolher outra vela de início" onClick={() => setReplay((x) => (x ? { ...x, modo: "escolher", aTocar: false } : x))} className="rounded px-1.5 py-0.5 hover:bg-white/10">⇤ Início</button>
+            <button type="button" title={replay.aTocar ? "Pausa" : "Reproduzir"} disabled={replay.modo !== "ativo"} onClick={() => setReplay((x) => (x ? { ...x, aTocar: !x.aTocar } : x))} className="rounded px-2 py-0.5 hover:bg-white/10 disabled:opacity-40">{replay.aTocar ? "❚❚" : "▶"}</button>
+            <button type="button" title="Avançar uma vela" disabled={replay.modo !== "ativo"} onClick={() => replayPasso()} className="rounded px-1.5 py-0.5 hover:bg-white/10 disabled:opacity-40">▶|</button>
+            <select value={replay.ms} onChange={(e) => setReplay((x) => (x ? { ...x, ms: Number(e.target.value) } : x))} title="Velocidade" className="h-6 rounded bg-transparent text-[11.5px]" style={{ border: `1px solid ${TVC.borda}` }}>
+              {[[3000, "0,3×"], [1000, "1×"], [500, "2×"], [300, "3×"], [100, "10×"]].map(([v, r]) => <option key={v} value={v} style={{ background: TVC.painel }}>{r}</option>)}
+            </select>
+            {replay.modo === "ativo" && <span className="px-1 tabular-nums text-[10.5px]" style={{ color: TVC.textoFraco }}>{replay.idx + 1}/{replay.total}</span>}
+            <button type="button" title="Sair do replay e voltar ao tempo real" onClick={sairReplay} className="rounded px-1.5 py-0.5 hover:bg-white/10">✕</button>
+          </div>
+        )}
         {menuG && (() => {
           const mg = menuG
           const dig = defs?.precisao ? Number(defs.precisao) : simbolo.digits

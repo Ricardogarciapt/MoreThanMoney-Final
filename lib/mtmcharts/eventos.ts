@@ -20,3 +20,6 @@ export function emitir<T>(nome: string, detalhe?: T) {
 /** «Desenhar linha horizontal em X» (botão direito e «+» do eixo). */
 export const EVENTO_LINHA_H = "mtmcharts-linha-horizontal"
 export interface PedidoLinhaH { simbolo: string; preco: number }
+
+/** Começar o Bar Replay no gráfico ativo (botão «Replay» da barra de cima). */
+export const EVENTO_REPLAY = "mtmcharts-replay"
