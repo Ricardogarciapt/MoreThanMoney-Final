@@ -85,6 +85,9 @@ import type { ResultadoPine } from "@/lib/pine"
  * confirmação; cancelada ou falhada, a linha volta ao sítio.
  */
 
+import { GraficoSemTempo } from "./grafico-sem-tempo"
+import { eSemTempo } from "@/lib/webtrader/sem-tempo"
+
 type LW = typeof import("lightweight-charts")
 let lwPromessa: Promise<LW> | null = null
 function carregarLW(): Promise<LW> {
@@ -801,7 +804,10 @@ export default function GraficoLeve(props: GraficoProps & {
   }, [props.negocios, pronto, estadoVelas, tf])
 
   // O tipo de gráfico: velas = a própria série; os outros = série por cima e velas transparentes.
-  const tipo = props.tipoGrafico ?? "velas"
+  const tipoPedido = props.tipoGrafico ?? "velas"
+  // Renko, Kagi, Line Break e PnF desenham-se num gráfico próprio por cima (grafico-sem-tempo.tsx).
+  const semTempo = eSemTempo(tipoPedido) ? tipoPedido : null
+  const tipo: TipoGrafico = semTempo ? "velas" : (tipoPedido as TipoGrafico)
   useEffect(() => {
     const chart = graficoRef.current, serie = serieRef.current
     if (!chart || !serie || !pronto) return
@@ -1160,6 +1166,17 @@ export default function GraficoLeve(props: GraficoProps & {
   // ── Indicadores clássicos (PRO) ──
   // Recalculam-se com velas novas e, com a vela viva a mexer, no máximo uma vez por segundo.
   // «Ocultar» da barra de desenho (MTM Charts): indicadores (e Pine) e posições/ordens.
+  // Escala de preço como no canto do TradingView: %, log, indexada a 100, invertida, auto (MTM Charts).
+  const [escala, setEscala] = useState<{ modo: 0 | 1 | 2 | 3; inv: boolean }>({ modo: 0, inv: false })
+  useEffect(() => {
+    if (!props.desenhos) return
+    try { const e = JSON.parse(localStorage.getItem("mtmcharts_escala") || "null"); if (e && typeof e.modo === "number") setEscala({ modo: e.modo, inv: !!e.inv }) } catch { /* omissão */ }
+  }, [props.desenhos])
+  const mudarEscala = (e: { modo: 0 | 1 | 2 | 3; inv: boolean }) => { setEscala(e); try { localStorage.setItem("mtmcharts_escala", JSON.stringify(e)) } catch { /* ok */ } }
+  useEffect(() => {
+    if (!pronto || !props.desenhos) return
+    try { graficoRef.current?.priceScale("right").applyOptions({ mode: escala.modo, invertScale: escala.inv, autoScale: true }) } catch { /* ok */ }
+  }, [escala, pronto, props.desenhos])
   const [ocultar, setOcultarEstado] = useState({ indicadores: false, posicoes: false })
   const setOcultar = useCallback((o: { indicadores: boolean; posicoes: boolean }) => {
     setOcultarEstado((a) => (a.indicadores === o.indicadores && a.posicoes === o.posicoes ? a : o))
@@ -1557,6 +1574,22 @@ export default function GraficoLeve(props: GraficoProps & {
         onContextMenu={aoMenuContexto}
       >
         <div ref={caixaRef} className="absolute inset-0" />
+        {props.desenhos && pronto && !semTempo && (
+          <div className="absolute bottom-[30px] z-10 flex gap-0.5 text-[10.5px]" style={{ right: (larguraEscalaRef.current || 56) + 6 }}>
+            {([[2, "%", "Escala em percentagem"], [1, "log", "Escala logarítmica"], [3, "100", "Indexada a 100"]] as const).map(([m, r, t]) => (
+              <button key={r} type="button" title={t} aria-pressed={escala.modo === m} onClick={() => mudarEscala({ ...escala, modo: escala.modo === m ? 0 : m })}
+                className="rounded px-1.5 py-0.5" style={{ color: escala.modo === m ? "#2962FF" : TVC.textoFraco, background: escala.modo === m ? "rgba(41,98,255,0.12)" : TVC.fundo }}>{r}</button>
+            ))}
+            <button type="button" title="Inverter a escala" aria-pressed={escala.inv} onClick={() => mudarEscala({ ...escala, inv: !escala.inv })}
+              className="rounded px-1.5 py-0.5" style={{ color: escala.inv ? "#2962FF" : TVC.textoFraco, background: escala.inv ? "rgba(41,98,255,0.12)" : TVC.fundo }}>inv</button>
+            <button type="button" title="Escala automática (repor)" onClick={() => { try { graficoRef.current?.priceScale("right").applyOptions({ autoScale: true }); graficoRef.current?.timeScale().scrollToRealTime() } catch { /* ok */ } }}
+              className="rounded px-1.5 py-0.5" style={{ color: TVC.textoFraco, background: TVC.fundo }}>auto</button>
+          </div>
+        )}
+        {semTempo && pronto && (
+          <GraficoSemTempo tipo={semTempo} digits={simbolo.digits} passo={(TF_SEG_GRAFICO as Record<string, number>)[tf] ?? 300} tema={props.tema} versao={versaoVelas}
+            velas={velasRef.current.map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c }))} />
+        )}
         {/* A barra de desenho lateral saiu do WebTrader (09/12, pedido do Ricardo); volta só no MTM Charts (prop `desenhos`). */}
         {props.desenhos && pronto && graficoRef.current && serieRef.current && (
           <DesenhosGrafico chart={graficoRef.current} serie={serieRef.current} symbol={simbolo.symbol} tf={tf} onOcultar={setOcultar} />

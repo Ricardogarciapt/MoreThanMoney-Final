@@ -119,8 +119,8 @@ export interface GraficoProps {
   alertas?: AlertaGrafico[]
   /** Negociações já feitas neste símbolo (vazio = nada a desenhar). */
   negocios?: NegocioGrafico[]
-  /** Velas (por omissão), barras, linha ou área. */
-  tipoGrafico?: TipoGrafico
+  /** Velas (por omissão), barras, linha ou área; no MTM Charts também Renko, Kagi, Line Break e PnF. */
+  tipoGrafico?: TipoGrafico | import("@/lib/webtrader/sem-tempo").TipoSemTempo
   /** Eventos do calendário económico das moedas do símbolo (lib/webtrader/calendario.ts). */
   eventos?: import("@/lib/webtrader/calendario").EventoCalendario[]
   /** Linha do Ask no gráfico (o preço das velas é o Bid). */
