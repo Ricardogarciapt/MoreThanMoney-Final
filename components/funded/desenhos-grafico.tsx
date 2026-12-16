@@ -602,6 +602,15 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
   const [menuCtx, setMenuCtx] = useState<{ x: number; y: number; id: string; preco: number | null; sub: "modelo" | "ordem" | "tfs" | null } | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [favoritas, setFavoritas] = useState<FerramentaDesenho[]>([])
+  // Estrela da barra lateral (como no TV): mostra ou esconde a barra de favoritos.
+  const [barraFav, setBarraFav] = useState(true)
+  useEffect(() => { try { setBarraFav(localStorage.getItem("mtmcharts_fav_barra") !== "0") } catch { /* ok */ } }, [])
+  const alternarBarraFav = () => {
+    const v = !barraFav
+    setBarraFav(v)
+    try { localStorage.setItem("mtmcharts_fav_barra", v ? "1" : "0") } catch { /* ok */ }
+    if (v && !favoritas.length) { setAviso("Ainda não tens favoritos: abre um grupo de ferramentas e toca na estrela ao lado de cada uma."); setTimeout(() => setAviso(null), 4000) }
+  }
   const [favPos, setFavPos] = useState<{ x: number; y: number }>({ x: 56, y: 8 })
   const arrastoFav = useRef<{ dx: number; dy: number } | null>(null)
   useEffect(() => {
@@ -1291,6 +1300,10 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
           onClick={() => { mudar([]); setSelecionado(null) }} className={`${botao} disabled:opacity-30`}>
           <XCircle className="h-4 w-4" />
         </button>
+        <button type="button" title={barraFav ? "Esconder a barra de favoritos" : "Mostrar a barra de favoritos"} aria-label="Barra de favoritos" aria-pressed={barraFav}
+          onClick={alternarBarraFav} className={`${botao} ${barraFav && favoritas.length ? "text-[#D2A63C]" : ""}`}>
+          <Star className="h-4 w-4" fill={barraFav && favoritas.length ? "currentColor" : "none"} />
+        </button>
       </div>
       {aberto === "cursores" && (
         <div role="menu" aria-label="Cursores" data-desenhos className={menuCls}>
@@ -1356,7 +1369,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
           }}><EyeOff className="h-4 w-4" />Tudo</button>
         </div>
       )}
-      {favoritas.length > 0 && visiveis && (
+      {favoritas.length > 0 && visiveis && barraFav && (
         <div aria-label="Barra de favoritos" data-desenhos style={{ left: favPos.x, top: favPos.y }}
           className="absolute z-[9] flex items-center gap-0.5 rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)]/95 p-0.5 shadow-lg backdrop-blur">
           <span title="Arrastar" className="grid h-7 w-4 cursor-grab touch-none place-items-center text-[var(--mc-fraco,#a1a1aa)] active:cursor-grabbing"

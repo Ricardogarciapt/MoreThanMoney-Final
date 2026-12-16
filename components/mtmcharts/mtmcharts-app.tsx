@@ -37,6 +37,7 @@ import { CANAIS_OMISSAO, CHAVE_NOTIFICAR, ROTULO_CANAL, canaisDoAlerta, lerMapaC
 import { INDICADORES, eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
 import { CONDICOES_INDICADOR, codificarRegra, descreverRegra, lerRegra, type CondicaoIndicador } from "@/lib/mtmcharts/alerta-indicador"
 import DialogoIndicadores from "./dialogo-indicadores"
+import LogoMtmCharts from "./logo"
 import Comparar from "./comparar"
 import JanelaDados from "./janela-dados"
 import LegendaEstudos, { type ItemLegenda } from "./legenda-estudos"
@@ -623,7 +624,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
       {/* Barra de cima, como a do TradingView: símbolo · indicadores · alerta · vista … consola · painel. */}
       <header className="flex h-11 min-w-0 shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--mc-borda)] px-1.5 [scrollbar-width:none] md:overflow-visible">
         <Link href="/mtmcharts" title="MTM Charts" className="flex h-8 items-center gap-1.5 rounded px-1.5 font-bold text-[var(--mc-ouro)] hover:bg-[var(--mc-borda)]">
-          <LineChart className="h-5 w-5 text-[#D2A63C]" /><span className="hidden lg:inline">MTM Charts</span>
+          <LogoMtmCharts />
         </Link>
         <span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
         <PesquisaSimbolo atual={simboloAtivo} onEscolher={escolherSimbolo} naLista={(x) => lista.includes(x)} onJuntar={(x) => gravarListas(lista.includes(x) ? tirar(listas, x) : juntar(listas, [x]))} />
