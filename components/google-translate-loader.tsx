@@ -40,6 +40,8 @@ const TRANSLATE_BLOCKED_PREFIXES = [
   // O guard anti-crash React vive em lib/google-translate-safe.ts.
   "/tradingfloor",
   "/mtm-terminal",
+  // MTM Charts traduz-se com dicionários próprios (lib/mtmcharts/traduzir-estudos.ts), 16/12.
+  "/mtmcharts",
   // "/mtmfunded" (2026-09-11): estas páginas passaram a traduzir-se pelo DICIONÁRIO nativo.
   // Deixar o Google por cima dava tradução a dobrar — e era ele que produzia frases como «The
   // rules, in Portuguese», que traduzem a letra e perdem o sentido. O que ainda não tem chave
