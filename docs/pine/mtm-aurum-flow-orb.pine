@@ -1,26 +1,6 @@
-// Este software e código faz parte integrante da propriedade intelectual de RicardoGarciaPT e sua Empresa MoreThanMoney
-// MoreThanMoney - AURUM FLOW · ORB EDITION — scanner de Opening Range Breakout para OURO e PERPÉTUOS.
-//
-// A IDEIA (o que a imagem mostra):
-//   • Caixas de sessão (PRE-LONDON / LONDON / NYFX) com High/Low/Range — a "opening range" de cada sessão.
-//   • Entrada = ROMPIMENTO da caixa (ORB) a favor do regime; SL na aresta oposta da range (com CAP de risco).
-//   • Estrutura SMC completa por baixo: CHoCH, BOS, IDM, Sweeps, Order Blocks (motor do Sensei).
-//   • ZONAS DE REVERSÃO: sweep de liquidez + reclaim → zona de pullback / entrada SMC contra a range.
-//   • Níveis Entry/SL/TP1-4 com R e valor em $ (risco fixo por trade), como na imagem.
-//
-// PORQUÊ ORB (research):
-//   • Ouro e índices têm sessões com "abertura" clara (Londres/NY) → a range de abertura define liquidez;
-//     o rompimento com momentum é um dos edges intradiários mais estudados.
-//   • Perps cripto 24/7: usa as MESMAS janelas (Ásia/Londres/NY em UTC+1) — o volume institucional segue-as.
-//   • Regime obrigatório (EMA200 HTF + stack DEMA + banda de volatilidade) evita romper em mercado morto.
-//   • CAP de SL alinhado ao gate do site (3.5%) → nenhuma trade arrisca de mais (arruma o PF<1 dos perps).
-//   • Sizing VOL-NORMALIZADO: risco em $ constante; SL largo = menos size. Ouro→lotes; Perp→notional/alav.
-//
-// ALERTA: 1 alerta, "Any alert() function call",
-//   URL: https://www.morethanmoney.pt/api/webhooks/tradingview-perps?secret=mtm-tv-sensei-2026
 
 //@version=6
-indicator("MoreThanMoney - Aurum Flow · ORB", overlay=true, max_labels_count=500, max_lines_count=500, max_boxes_count=80)
+indicator("MoreThanMoney - Aurum Flow · ORB", overlay=true, max_labels_count=500, max_lines_count=500, max_boxes_count=500)
 
 // ═════════════════════════ HELPERS ═════════════════════════
 dema(src, length) =>
@@ -29,8 +9,7 @@ dema(src, length) =>
     2 * e1 - e2
 
 round_price(x) =>
-    xx = int(x / syminfo.mintick)
-    xx * syminfo.mintick
+    math.round(x / syminfo.mintick) * syminfo.mintick
 
 // ═════════════════════════ MERCADO ═════════════════════════
 mGroup = "==== MERCADO ===="
@@ -38,102 +17,103 @@ market = input.string("Ouro (Gold)", "Mercado", options=["Ouro (Gold)", "Perp (C
 isPerp = market == "Perp (Cripto)"
 
 // ═════════════════════════ TENDÊNCIA LOCAL (DEMA) ═════════════════════════
+showMAs = input.bool(false, "Mostrar DEMAs e EMA HTF", group=mGroup)
 dema15  = dema(close, 15)
 dema50  = dema(close, 50)
 dema238 = dema(close, 238)
-plot(dema15,  color=color.new(color.blue, 0),  title="DEMA 15")
-plot(dema50,  color=color.new(color.green, 0),  title="DEMA 50")
-plot(dema238, color=#ffce2b, title="DEMA 238", linewidth=2)
+plot(showMAs ? dema15 : na,  color=color.new(color.blue, 0),  title="DEMA 15")
+plot(showMAs ? dema50 : na,  color=color.new(color.green, 0), title="DEMA 50")
+plot(showMAs ? dema238 : na, color=#ffce2b, title="DEMA 238", linewidth=2)
 uptrend   = dema15 > dema50 and dema50 > dema238
 downtrend = dema15 < dema50 and dema50 < dema238
 
-// ═════════════════════════ REGIME (obrigatório) ═════════════════════════
-regGroup = "==== REGIME ===="
-useHTF   = input.bool(true,  "Exigir tendência de topo (EMA200 HTF)", group=regGroup)
+// ═════════════════════════ REGIME (opcional) ═════════════════════════
+regGroup = "==== FILTROS (desligados = leitura Bullseye pura) ===="
+useHTF   = input.bool(false, "Exigir tendência de topo (EMA200 HTF)", group=regGroup)
 htfTF    = input.timeframe("240", "Timeframe de topo (def. 4h)", group=regGroup)
 htfEmaLn = input.int(200, "EMA do timeframe de topo", minval=20, group=regGroup)
-useStack = input.bool(false, "Exigir stack DEMA local a favor", group=regGroup, tooltip="COMPRA só com DEMA15>50>238; VENDA só com <. Off por defeito (ORB já filtra por range).")
+useStack = input.bool(false, "Exigir stack DEMA local a favor", group=regGroup)
 htfEma   = request.security(syminfo.tickerid, htfTF, ta.ema(close, htfEmaLn))
 htfUp    = close > htfEma
 htfDown  = close < htfEma
-plot(htfEma, color=color.new(color.orange, 0), title="EMA200 HTF", linewidth=2)
+plot(showMAs ? htfEma : na, color=color.new(color.orange, 0), title="EMA200 HTF", linewidth=2)
 
-// Banda de volatilidade
-volGroup  = "==== VOLATILIDADE ===="
-atrPeriod = input.int(14, "Período ATR", minval=1, group=volGroup)
-minAtrPct = input.float(0.05, "ATR% mínimo (salta o morto)", step=0.05, group=volGroup)
-maxAtrPct = input.float(5.0,  "ATR% máximo (salta o spike)", step=0.5, group=volGroup)
+atrPeriod = input.int(14, "Período ATR", minval=1, group=regGroup)
+useVol    = input.bool(false, "Filtrar por ATR% (mercado morto / spike)", group=regGroup)
+minAtrPct = input.float(0.05, "ATR% mínimo", step=0.05, group=regGroup)
+maxAtrPct = input.float(5.0,  "ATR% máximo", step=0.5, group=regGroup)
 atrValue  = ta.atr(atrPeriod)
 atrPct    = close != 0 ? atrValue / close * 100 : 0.0
-volOk     = atrPct >= minAtrPct and atrPct <= maxAtrPct
-useRSI    = input.bool(false, "Confirmar com RSI", group=volGroup)
-rsiLen    = input.int(14, "Período RSI", minval=2, group=volGroup)
+volOk     = not useVol or (atrPct >= minAtrPct and atrPct <= maxAtrPct)
+useRSI    = input.bool(false, "Confirmar com RSI", group=regGroup)
+rsiLen    = input.int(14, "Período RSI", minval=2, group=regGroup)
 rsiVal    = ta.rsi(close, rsiLen)
 
-// ═════════════════════════ LADOS ═════════════════════════
-sideGroup = "==== LADOS ===="
+// ═════════════════════════ LADOS / MOTOR ═════════════════════════
+sideGroup = "==== LADOS / MOTOR ===="
 allowBuy  = input.bool(true, "Permitir COMPRAS", group=sideGroup)
-allowSell = input.bool(true, "Permitir VENDAS", group=sideGroup, tooltip="ORB negoceia os dois lados. Em perps podes desligar vendas (funding favorece longs).")
-
-// ═════════════════════════ MOTOR DE SINAL ═════════════════════════
-engGroup = "==== MOTOR DE SINAL ===="
-engMode  = input.string("Ambos", "Motor", options=["ORB (rompimento)", "SMC (reversão)", "Ambos"], group=engGroup, tooltip="ORB: rompe a range de sessão. SMC: sweep de liquidez + reclaim (reversão/pullback). Ambos: os dois.")
-allowORB = engMode != "SMC (reversão)"
-allowSMC = engMode != "ORB (rompimento)"
+allowSell = input.bool(true, "Permitir VENDAS", group=sideGroup, tooltip="Em perps podes desligar vendas (funding favorece longs).")
+engMode   = input.string("ORB (rompimento)", "Motor", options=["ORB (rompimento)", "SMC (reversão)", "Ambos"], group=sideGroup, tooltip="ORB = leitura Bullseye. SMC = sweep de liquidez + reclaim. Ambos = os dois na mesma máquina de trade.")
+allowORB  = engMode != "SMC (reversão)"
+allowSMC  = engMode != "ORB (rompimento)"
+allowFlip = input.bool(true, "Sinal contrário inverte a trade aberta", group=sideGroup)
 
 // ═════════════════════════ SESSÕES / ORB ═════════════════════════
-// Janelas em HHMM na timezone escolhida (não podem cruzar a meia-noite).
+// Hora de ABERTURA (HHMM) na timezone escolhida. A range = High/Low dos primeiros "Opening Period" minutos.
 sGroup = "==== SESSÕES (Opening Range) ===="
-orbTz  = input.string("GMT+1", "Timezone das sessões", group=sGroup, tooltip="GMT+1 = hora do gráfico da imagem. Muda para a tua sessão de referência.")
-s1On = input.bool(true,  "Sessão 1", inline="s1", group=sGroup)
-s1Nm = input.string("PRE LONDON", "", inline="s1", group=sGroup)
-s1A  = input.int(600, "de", inline="s1b", group=sGroup)
-s1B  = input.int(700, "a",  inline="s1b", group=sGroup)
-s1Col= input.color(color.new(color.orange, 0), "", inline="s1b", group=sGroup)
-s2On = input.bool(true,  "Sessão 2", inline="s2", group=sGroup)
-s2Nm = input.string("LONDON", "", inline="s2", group=sGroup)
-s2A  = input.int(700, "de", inline="s2b", group=sGroup)
-s2B  = input.int(800, "a",  inline="s2b", group=sGroup)
-s2Col= input.color(color.new(color.purple, 0), "", inline="s2b", group=sGroup)
-// Backtest 2026-08 (XAU 15m · BTC/ETH 1h): NYFX drena em todos os ativos → OFF por defeito.
-// A gestão vencedora é ALVO ÚNICO 2R (SL 1R, sem parciais nem BE cedo) — aplica-a no motor de execução do site.
-s3On = input.bool(false, "Sessão 3", inline="s3", group=sGroup)
-s3Nm = input.string("NYFX", "", inline="s3", group=sGroup)
-s3A  = input.int(1230, "de", inline="s3b", group=sGroup)
-s3B  = input.int(1330, "a",  inline="s3b", group=sGroup)
-s3Col= input.color(color.new(color.blue, 0), "", inline="s3b", group=sGroup)
-orbExtend = input.int(60, "Estender caixa (barras)", minval=0, group=sGroup)
-orbValidBars = input.int(120, "Rompimento válido (barras após fechar a range)", minval=5, group=sGroup, tooltip="Passado este nº de barras a range deixa de valer para rompimento (evita rompimentos velhos).")
+orbTz   = input.string("America/New_York", "Timezone das sessões", group=sGroup, tooltip="America/New_York = aberturas de NY (ajusta o horário de verão sozinho).")
+openMin = input.int(5, "Opening Period (min)", minval=1, maxval=120, group=sGroup, tooltip="Minutos após a abertura que formam a range (o Bullseye usa 5).")
+s1On = input.bool(true, "", inline="s1", group=sGroup)
+s1Nm = input.string("TOKYO", "", inline="s1", group=sGroup)
+s1A  = input.int(1900, "abre", inline="s1", group=sGroup)
+s1Col= input.color(#c0504d, "", inline="s1", group=sGroup)
+s2On = input.bool(true, "", inline="s2", group=sGroup)
+s2Nm = input.string("PRE LONDON", "", inline="s2", group=sGroup)
+s2A  = input.int(200, "abre", inline="s2", group=sGroup)
+s2Col= input.color(#e0a03c, "", inline="s2", group=sGroup)
+s3On = input.bool(true, "", inline="s3", group=sGroup)
+s3Nm = input.string("LONDON", "", inline="s3", group=sGroup)
+s3A  = input.int(300, "abre", inline="s3", group=sGroup)
+s3Col= input.color(#9b6ad6, "", inline="s3", group=sGroup)
+s4On = input.bool(true, "", inline="s4", group=sGroup)
+s4Nm = input.string("NYFX", "", inline="s4", group=sGroup)
+s4A  = input.int(800, "abre", inline="s4", group=sGroup)
+s4Col= input.color(#5b8fd0, "", inline="s4", group=sGroup)
+s5On = input.bool(true, "", inline="s5", group=sGroup)
+s5Nm = input.string("COMEX", "", inline="s5", group=sGroup)
+s5A  = input.int(820, "abre", inline="s5", group=sGroup)
+s5Col= input.color(#e08a2c, "", inline="s5", group=sGroup)
+s6On = input.bool(true, "", inline="s6", group=sGroup)
+s6Nm = input.string("WTI", "", inline="s6", group=sGroup)
+s6A  = input.int(900, "abre", inline="s6", group=sGroup)
+s6Col= input.color(#4f9d8a, "", inline="s6", group=sGroup)
+s7On = input.bool(true, "", inline="s7", group=sGroup)
+s7Nm = input.string("NYSE", "", inline="s7", group=sGroup)
+s7A  = input.int(930, "abre", inline="s7", group=sGroup)
+s7Col= input.color(#6aaed6, "", inline="s7", group=sGroup)
+rangeValidH = input.float(8.0, "Range activa durante (horas)", minval=0.5, step=0.5, group=sGroup, tooltip="Depois disto a range deixa de gerar rompimentos. Uma sessão nova substitui sempre a anterior.")
+resetDaily  = input.bool(false, "Limpar range activa à meia-noite", group=sGroup)
+maxSlSess   = input.int(0, "Máx. SL por sessão (0 = sem limite)", minval=0, group=sGroup)
 
 // ═════════════════════════ RISCO / RR ═════════════════════════
 rrGroup   = "==== RISK-REWARD ===="
 slSource  = input.string("Estrutura (range/sweep)", "Base do SL", options=["Estrutura (range/sweep)", "ATR"], group=rrGroup, tooltip="Estrutura: SL na aresta oposta da range (ORB) ou além do sweep (SMC). ATR: SL = ATR×mult.")
 atrMultSL = input.float(1.5, "SL = ATR ×", step=0.1, group=rrGroup)
-slBufAtr  = input.float(0.25, "Buffer do SL (× ATR)", step=0.05, group=rrGroup, tooltip="Folga extra além da aresta/sweep para o SL não ser caçado pela mecha.")
+slBufAtr  = input.float(0.0, "Buffer do SL (× ATR)", minval=0.0, step=0.05, group=rrGroup, tooltip="0 = SL exactamente na aresta oposta (como o Bullseye).")
 slMaxPct  = input.float(3.5, "CAP de SL (% máx do preço)", step=0.1, group=rrGroup, tooltip="Alinha com o gate do site: nenhuma trade arrisca mais que isto.")
-// Backtest 2026-08: BE ao tocar o Exit1 só é rentável com Exit1 = 1.5R (a 0.5R o win rate colapsa p/ 16%).
-// Perfil "BE protegido": TP1=1.5R → 50% + BE; runner TP2=3R. (Gold PF 1.49 · ETH PF 1.04.)
-tp1RR = input.float(1.5, "TP1 / Exit1 — BE aqui (1:X)", minval=0.1, step=0.1, group=rrGroup, tooltip="O motor do site move o SL para BE quando este nível é atingido. A 0.5R sangra; 1.5R é o mínimo rentável.")
-tp2RR = input.float(3.0, "TP2 / runner (1:X)", minval=0.1, step=0.1, group=rrGroup)
-tp3RR = input.float(4.5, "TP3 (1:X)", minval=0.1, step=0.1, group=rrGroup)
-tp4RR = input.float(6.0, "TP4 (1:X)", minval=0.1, step=0.1, group=rrGroup)
-// ═══ PERFIL SWING (perpétuos) — #58 ═══
-// Perp = SWING: TP1 fica no BE (1.5R) mas os alvos altos abrem MUITO (deixa correr).
-// Backtest (14.933 sinais): alvos longe (TP3/TP4) batem mais que os curtos → o valor está na cauda.
-// Ouro mantém-se sempre no ORB intradiário. Toggle p/ voltar ao intradiário nos perps.
-useSwing   = input.bool(true, "Perfil SWING nos perpétuos (alvos largos + deixa correr)", group=rrGroup, tooltip="ON: nos perps usa TP2≥4R, TP3≥7R, TP4≥12R e mantém o rompimento válido 3× mais tempo (entradas de swing). O ouro fica sempre no ORB intradiário.")
-swingPerp  = useSwing and isPerp
-etp1RR     = tp1RR
-etp2RR     = swingPerp ? math.max(tp2RR, 4.0)  : tp2RR
-etp3RR     = swingPerp ? math.max(tp3RR, 7.0)  : tp3RR
-etp4RR     = swingPerp ? math.max(tp4RR, 12.0) : tp4RR
-eValidBars = swingPerp ? orbValidBars * 3 : orbValidBars
+tp1RR = input.float(0.5, "TP1 (1:X)", minval=0.1, step=0.1, group=rrGroup)
+tp2RR = input.float(1.0, "TP2 (1:X)", minval=0.1, step=0.1, group=rrGroup)
+tp3RR = input.float(1.5, "TP3 (1:X)", minval=0.1, step=0.1, group=rrGroup)
+tp4RR = input.float(2.0, "TP4 (1:X)", minval=0.1, step=0.1, group=rrGroup)
+extendBars = input.int(4, "Extend Distance (barras à frente da vela actual)", minval=1, maxval=100, group=rrGroup, tooltip="A zona da trade acompanha o preço e acaba aqui; quando a trade fecha, a zona pára nessa vela (como o Bullseye).")
+beMode = input.string("Nenhum", "Breakeven", options=["Nenhum", "Após TP1", "Após TP2", "Após TP3"], group=rrGroup)
+showSlAfterTp = input.bool(false, "Marcar SL depois de já ter batido TPs", group=rrGroup)
 
 // ═════════════════════════ GESTÃO / CONTA ═════════════════════════
 accGroup = "==== GESTÃO / CONTA ===="
 accountSize = input.float(1000.0, "Tamanho da conta (USD)", minval=1, group=accGroup)
 riskPct     = input.float(1.0, "Risco por trade (%)", minval=0.1, step=0.1, group=accGroup)
-usdPerPt    = input.float(100.0, "Ouro: USD por 1.0 de preço, por lote", step=1.0, group=accGroup, tooltip="XAUUSD (100oz): $1 de preço = $100 por 1.0 lote → 100. Ajusta ao teu contrato.")
+usdPerPt    = input.float(100.0, "Ouro: USD por 1.0 de preço, por lote", step=1.0, group=accGroup, tooltip="XAUUSD (100oz): $1 de preço = $100 por 1.0 lote → 100.")
 takerFeePct = input.float(0.055, "Perp: taxa taker (%)", step=0.005, group=accGroup)
 maxLev      = input.float(25.0, "Perp: alavancagem máxima", minval=1, group=accGroup)
 showPanel   = input.bool(true, "Mostrar painel", group=accGroup)
@@ -144,99 +124,85 @@ smcLen   = input.int(50, "CHoCH Period", minval=10, maxval=200, group=smcGroup)
 smcShort = input.int(3,  "IDM Period", minval=1, maxval=20, group=smcGroup)
 bullCss  = input.color(#089981, "Bullish", group=smcGroup)
 bearCss  = input.color(#ff5252, "Bearish", group=smcGroup)
-showChoch= input.bool(true, "CHoCH", inline="sm1", group=smcGroup)
-showBos  = input.bool(true, "BOS",   inline="sm1", group=smcGroup)
-showIdm  = input.bool(true, "IDM",   inline="sm2", group=smcGroup)
+showChoch= input.bool(false, "CHoCH", inline="sm1", group=smcGroup)
+showBos  = input.bool(false, "BOS",   inline="sm1", group=smcGroup)
+showIdm  = input.bool(false, "IDM",   inline="sm2", group=smcGroup)
 idmCss   = input.color(color.gray, "", inline="sm2", group=smcGroup)
-showSweeps=input.bool(true, "Sweeps",inline="sm3", group=smcGroup)
+showSweeps=input.bool(false, "Sweeps",inline="sm3", group=smcGroup)
 sweepsCss= input.color(color.gray, "", inline="sm3", group=smcGroup)
-showCircles=input.bool(true, "Swings", group=smcGroup)
-showOB   = input.bool(true, "Order Blocks", group=smcGroup)
-showRevZones = input.bool(true, "Zonas de reversão (pullback)", group=smcGroup, tooltip="Demanda/oferta após sweep+reclaim de liquidez — zonas de pullback / entrada SMC.")
+showCircles=input.bool(false, "Swings", group=smcGroup)
+showOB   = input.bool(false, "Order Blocks", group=smcGroup)
+showRevZones = input.bool(false, "Zonas de reversão (pullback)", group=smcGroup)
 
 // ═════════════════════════ ALERTAS ═════════════════════════
 alGroup = "==== ALERTAS ===="
 alertsOn = input.bool(true, "Emitir alertas p/ o site MTM", group=alGroup)
 intrabarAlerts = input.bool(false, "Alerta INTRA-VELA (repaint)", group=alGroup, tooltip="OFF (recomendado): só no FECHO da vela — sem repaint.")
 
-// ═════════════════════════ ENGINE ORB ═════════════════════════
-// Deteção de janela por hora/minuto na timezone (robusto, sem time(session)).
-curMin = hour(time, orbTz) * 100 + minute(time, orbTz)
+// ═════════════════════════ ENGINE DE SESSÕES ═════════════════════════
+curM   = hour(time, orbTz) * 60 + minute(time, orbTz)
+newDay = ta.change(dayofmonth(time, orbTz)) != 0
+hhmmToMin(x) => int(x / 100) * 60 + x % 100
 
-var string[] sNm  = array.from(s1Nm, s2Nm, s3Nm)
-var int[]    sA   = array.from(s1A, s2A, s3A)
-var int[]    sB   = array.from(s1B, s2B, s3B)
-var bool[]   sOn  = array.from(s1On, s2On, s3On)
-var color[]  sCl  = array.from(s1Col, s2Col, s3Col)
+var string[] sNm = array.from(s1Nm, s2Nm, s3Nm, s4Nm, s5Nm, s6Nm, s7Nm)
+var int[]    sA  = array.from(hhmmToMin(s1A), hhmmToMin(s2A), hhmmToMin(s3A), hhmmToMin(s4A), hhmmToMin(s5A), hhmmToMin(s6A), hhmmToMin(s7A))
+var bool[]   sOn = array.from(s1On, s2On, s3On, s4On, s5On, s6On, s7On)
+var color[]  sCl = array.from(s1Col, s2Col, s3Col, s4Col, s5Col, s6Col, s7Col)
+NS = 7
 
-var float[] rHigh = array.new_float(3, na)
-var float[] rLow  = array.new_float(3, na)
-var int[]   rB0   = array.new_int(3, na)
-var bool[]  rLock = array.new_bool(3, false)
-var int[]   rLockBar = array.new_int(3, na)
-var bool[]  wasIn = array.new_bool(3, false)
-var bool[]  firedL= array.new_bool(3, false)
-var bool[]  firedS= array.new_bool(3, false)
-var box[]   rBox  = array.new_box(3, na)
-var label[] rLbl  = array.new_label(3, na)
+var float[] rHigh = array.new_float(NS, na)
+var float[] rLow  = array.new_float(NS, na)
+var int[]   rB0   = array.new_int(NS, na)
+var bool[]  wasIn = array.new_bool(NS, false)
 
-// Saídas do rompimento deste bar
-orbBuy = false
-orbSell = false
-var float brkLow = na
-var float brkHigh = na
-var string brkName = ""
+// range ACTIVA (última sessão fechada)
+var float aHi = na
+var float aLo = na
+var string aName = ""
+var int   aLockTime = na
+var box   aBox = na
+var int   slCount = 0
 
-for i = 0 to 2
+if resetDaily and newDay
+    aHi := na
+    aLo := na
+    aName := ""
+    aBox := na
+
+for i = 0 to NS - 1
     if array.get(sOn, i)
-        inW = curMin >= array.get(sA, i) and curMin < array.get(sB, i)
+        st = array.get(sA, i)
+        en = st + openMin
+        inW = curM >= st and curM < en
         was = array.get(wasIn, i)
         if inW and not was
-            // início da janela → nova range
             array.set(rHigh, i, high)
             array.set(rLow, i, low)
             array.set(rB0, i, bar_index)
-            array.set(rLock, i, false)
-            array.set(firedL, i, false)
-            array.set(firedS, i, false)
         else if inW
             array.set(rHigh, i, math.max(array.get(rHigh, i), high))
             array.set(rLow, i, math.min(array.get(rLow, i), low))
-        // fim da janela → tranca + desenha caixa
-        if was and not inW and not array.get(rLock, i)
-            array.set(rLock, i, true)
-            array.set(rLockBar, i, bar_index)
+        // fim da janela → esta passa a ser a range activa
+        if was and not inW
             rh = array.get(rHigh, i)
             rl = array.get(rLow, i)
             b0 = array.get(rB0, i)
             col = array.get(sCl, i)
-            ob = array.get(rBox, i)
-            ol = array.get(rLbl, i)
-            if not na(ob)
-                box.delete(ob)
-            if not na(ol)
-                label.delete(ol)
-            array.set(rBox, i, box.new(b0, rh, bar_index + orbExtend, rl, border_color=col, border_width=1, bgcolor=color.new(col, 90)))
-            rngPts = (rh - rl) / syminfo.mintick
-            array.set(rLbl, i, label.new(b0, rh, array.get(sNm, i) + "\nRange: " + str.tostring(rngPts, "#") + "\nHigh: " + str.tostring(rh, format.mintick) + "\nLow: " + str.tostring(rl, format.mintick), color=color.new(col, 20), textcolor=color.white, style=label.style_label_down, size=size.small))
-        // rompimento (range trancada, dentro da validade, ainda não disparada)
-        if array.get(rLock, i)
-            ageOk = na(array.get(rLockBar, i)) or (bar_index - array.get(rLockBar, i) <= eValidBars)
-            rh = array.get(rHigh, i)
-            rl = array.get(rLow, i)
-            if ageOk and not array.get(firedL, i) and close > rh and close[1] <= rh
-                array.set(firedL, i, true)
-                orbBuy := true
-                brkLow := rl
-                brkHigh := rh
-                brkName := array.get(sNm, i)
-            if ageOk and not array.get(firedS, i) and close < rl and close[1] >= rl
-                array.set(firedS, i, true)
-                orbSell := true
-                brkLow := rl
-                brkHigh := rh
-                brkName := array.get(sNm, i)
+            aHi := rh
+            aLo := rl
+            aName := array.get(sNm, i)
+            aLockTime := time
+            slCount := 0
+            aBox := box.new(b0, rh, bar_index, rl, border_color=color.new(col, 30), border_width=1, border_style=line.style_dotted, bgcolor=color.new(col, 92))
+            label.new(b0, rh, array.get(sNm, i) + "\nRange: " + str.tostring(rh - rl, format.mintick) + "\nHigh: " + str.tostring(rh, format.mintick) + "\nLow: " + str.tostring(rl, format.mintick), color=color.new(col, 10), textcolor=color.white, style=label.style_label_down, size=size.small)
         array.set(wasIn, i, inW)
+
+rangeAlive = not na(aHi) and not na(aLockTime) and (time - aLockTime) <= rangeValidH * 3600000 and (maxSlSess == 0 or slCount < maxSlSess)
+if rangeAlive and not na(aBox)
+    box.set_right(aBox, bar_index)
+
+orbBuy  = rangeAlive and close > aHi and close[1] <= aHi
+orbSell = rangeAlive and close < aLo and close[1] >= aLo
 
 // ═════════════════════════ SMC STRUCTURE ENGINE (motor Sensei) ═════════════════════════
 swings(slen) =>
@@ -266,10 +232,6 @@ var float topy = na
 var float btmy = na
 var bool stop_crossed = false
 var bool sbtm_crossed = false
-var int choch_bull_bar = na
-var int choch_bear_bar = na
-var int bos_bull_bar = na
-var int bos_bear_bar = na
 if not na(top)
     topy := top
     top_crossed := false
@@ -279,11 +241,9 @@ if not na(btm)
 if close > topy and not top_crossed
     os_ms := 1
     top_crossed := true
-    choch_bull_bar := n
 if close < btmy and not btm_crossed
     os_ms := 0
     btm_crossed := true
-    choch_bear_bar := n
 if os_ms != os_ms[1]
     max_ms := high
     min_ms := low
@@ -310,7 +270,6 @@ if close > max_ms and sbtm_crossed and os_ms == 1
     if showBos
         line.new(max_x1, max_ms, n, max_ms, color=bullCss)
         label.new(int(math.avg(n, max_x1)), max_ms, 'BOS', color=color(na), style=label.style_label_down, textcolor=bullCss, size=size.tiny)
-    bos_bull_bar := n
     sbtm_crossed := false
 if high > stopy_ and not stop_crossed and os_ms == 0 and stopy_ != topy
     if showIdm
@@ -321,9 +280,7 @@ if close < min_ms and stop_crossed and os_ms == 0
     if showBos
         line.new(min_x1, min_ms, n, min_ms, color=bearCss)
         label.new(int(math.avg(n, min_x1)), min_ms, 'BOS', color=color(na), style=label.style_label_up, textcolor=bearCss, size=size.tiny)
-    bos_bear_bar := n
     stop_crossed := false
-// Sweeps
 sweepUp = high > max_ms and close < max_ms and os_ms == 1 and n - max_x1 > 1
 sweepDn = low < min_ms and close > min_ms and os_ms == 0 and n - min_x1 > 1
 if sweepUp and showSweeps
@@ -361,26 +318,17 @@ if os_ms == 0 and os_ms[1] == 1
             ob_bear_bar := bar_index - k
             break
 
-// ═════════════════════════ ZONAS DE REVERSÃO (pullback / SMC) ═════════════════════════
-// Sweep de liquidez do último swing + reclaim → zona de demanda/oferta.
-revBuy  = not na(btmy) and low < btmy and close > btmy      // varre swing low e fecha acima → reversão de compra
-revSell = not na(topy) and high > topy and close < topy     // varre swing high e fecha abaixo → reversão de venda
+// ═════════════════════════ ZONAS DE REVERSÃO (SMC) ═════════════════════════
+revBuy  = not na(btmy) and low < btmy and close > btmy
+revSell = not na(topy) and high > topy and close < topy
 var box revBullBox = na
 var box revBearBox = na
-var label revBullLbl = na
-var label revBearLbl = na
 if showRevZones and revBuy
-    if not na(revBullBox)
-        box.delete(revBullBox)
-        label.delete(revBullLbl)
-    revBullBox := box.new(n, math.max(btmy, close), n + orbExtend, low, border_color=color.new(bullCss, 10), bgcolor=color.new(bullCss, 82))
-    revBullLbl := label.new(n, low, "Zona Reversão ▲", color=color.new(bullCss, 20), textcolor=color.white, style=label.style_label_up, size=size.tiny)
+    box.delete(revBullBox)
+    revBullBox := box.new(n, math.max(btmy, close), n + 30, low, border_color=color.new(bullCss, 10), bgcolor=color.new(bullCss, 82), text="Zona Reversão ▲", text_color=bullCss, text_size=size.tiny)
 if showRevZones and revSell
-    if not na(revBearBox)
-        box.delete(revBearBox)
-        label.delete(revBearLbl)
-    revBearBox := box.new(n, high, n + orbExtend, math.min(topy, close), border_color=color.new(bearCss, 10), bgcolor=color.new(bearCss, 82))
-    revBearLbl := label.new(n, high, "Zona Reversão ▼", color=color.new(bearCss, 20), textcolor=color.white, style=label.style_label_down, size=size.tiny)
+    box.delete(revBearBox)
+    revBearBox := box.new(n, high, n + 30, math.min(topy, close), border_color=color.new(bearCss, 10), bgcolor=color.new(bearCss, 82), text="Zona Reversão ▼", text_color=bearCss, text_size=size.tiny)
 
 // ═════════════════════════ COMBINAR SINAIS + FILTROS ═════════════════════════
 buyOk  = (not useHTF or htfUp)   and (not useStack or uptrend)   and (not useRSI or rsiVal >= 50) and volOk
@@ -388,31 +336,67 @@ sellOk = (not useHTF or htfDown) and (not useStack or downtrend) and (not useRSI
 
 rawBuy  = (allowORB and orbBuy)  or (allowSMC and revBuy)
 rawSell = (allowORB and orbSell) or (allowSMC and revSell)
-isBuySignal  = allowBuy  and rawBuy  and buyOk
-isSellSignal = allowSell and rawSell and sellOk
-// Fonte + base do SL (ORB tem prioridade quando ambos disparam no mesmo bar)
-srcBuy  = orbBuy  ? ("ORB " + brkName) : "SMC Reversão"
-srcSell = orbSell ? ("ORB " + brkName) : "SMC Reversão"
+wantBuy  = allowBuy  and rawBuy  and buyOk
+wantSell = allowSell and rawSell and sellOk
+// os dois no mesmo bar (raro): fica o do ORB / o do rompimento mais recente → anula ambos para não inverter às cegas
+if wantBuy and wantSell
+    wantBuy := false
+    wantSell := false
+srcBuy  = (allowORB and orbBuy)  ? ("ORB " + aName) : "SMC Reversão"
+srcSell = (allowORB and orbSell) ? ("ORB " + aName) : "SMC Reversão"
 
-plotshape(isBuySignal,  style=shape.labelup,   location=location.belowbar, color=color.new(color.green, 0), textcolor=color.white, text="B", size=size.small, title="Compra")
-plotshape(isSellSignal, style=shape.labeldown, location=location.abovebar, color=color.new(color.red, 0),   textcolor=color.white, text="S", size=size.small, title="Venda")
-
-// ═════════════════════════ NÍVEIS (congelados na barra do sinal) ═════════════════════════
+// ═════════════════════════ MÁQUINA DE ESTADO DA TRADE ═════════════════════════
+var bool   tActive = false
+var int    tDir = 0          // 1 = buy, -1 = sell
+var int    tBar = na
+var int    tHit = 0          // nº de TPs já atingidos
+var float  entry1 = na
+var float  sl = na
+var float  tp1 = na
+var float  tp2 = na
+var float  tp3 = na
+var float  tp4 = na
 var string sigDir = na
 var string sigSrc = na
-if isBuySignal
-    sigDir := "BUY"
-    sigSrc := srcBuy
-else if isSellSignal
-    sigDir := "SELL"
-    sigSrc := srcSell
+var string tState = "—"
+tpCol = color.new(#4caf7d, 0)
+slCol = color.new(#d0503c, 0)
 
-var float entry1 = na
-var float sl = na
-var float tp1 = na
-var float tp2 = na
-var float tp3 = na
-var float tp4 = na
+// 1) acompanhar a trade aberta (a partir da vela a seguir à entrada; SL verificado primeiro = conservador)
+closedNow = false
+beAt = beMode == "Após TP1" ? 1 : beMode == "Após TP2" ? 2 : beMode == "Após TP3" ? 3 : 99
+if tActive and bar_index > tBar
+    slHit = tDir == 1 ? low <= sl : high >= sl
+    if slHit
+        isBE = tHit >= beAt
+        if tHit == 0 or showSlAfterTp or isBE
+            label.new(bar_index, sl, isBE ? "BE" : "SL", color=isBE ? color.new(color.gray, 10) : slCol, textcolor=color.white, style=label.style_label_right, size=size.small)
+        if tHit == 0
+            slCount += 1
+        tActive := false
+        closedNow := true
+        tState := isBE ? "BE" : tHit > 0 ? ("SL após TP" + str.tostring(tHit)) : "SL"
+    else
+        for k = tHit + 1 to 4
+            lvl = k == 1 ? tp1 : k == 2 ? tp2 : k == 3 ? tp3 : tp4
+            reached = tDir == 1 ? high >= lvl : low <= lvl
+            if not reached
+                break
+            label.new(bar_index, lvl, "TP " + str.tostring(k), color=tpCol, textcolor=color.white, style=label.style_label_right, size=size.small)
+            tHit := k
+            tState := "TP" + str.tostring(k)
+        if tHit >= beAt and sl != entry1
+            sl := entry1
+        if tHit >= 4
+            tActive := false
+            closedNow := true
+
+// 2) abrir trade nova (mesmo sentido com trade aberta = ignora; sentido contrário = inverte se permitido)
+openBuy  = wantBuy  and (not tActive or (tDir == -1 and allowFlip))
+openSell = wantSell and (not tActive or (tDir ==  1 and allowFlip))
+isBuySignal  = openBuy
+isSellSignal = openSell
+
 var float slPct = na
 var float posNotional = na
 var float levNeeded = na
@@ -420,53 +404,9 @@ var float marginUsed = na
 var float riskAmt = na
 var float feeCost = na
 var float lots = na
-var int   et = 0
 
-if isBuySignal or isSellSignal
-    entry1 := round_price(close)
-    et := time
-    // distância estrutural: ORB = aresta oposta da range; SMC = além do sweep (low/high do bar)
-    buf = atrValue * slBufAtr
-    float dStruct = na
-    if isBuySignal
-        dStruct := orbBuy ? (entry1 - brkLow + buf) : (entry1 - low + buf)
-    else
-        dStruct := orbSell ? (brkHigh - entry1 + buf) : (high - entry1 + buf)
-    dAtr = atrValue * atrMultSL
-    dBase = slSource == "ATR" ? dAtr : dStruct
-    dCap = entry1 * slMaxPct / 100.0
-    d = math.min(math.max(dBase, syminfo.mintick), dCap)
-    if isBuySignal
-        sl  := round_price(entry1 - d)
-        tp1 := round_price(entry1 + d * etp1RR)
-        tp2 := round_price(entry1 + d * etp2RR)
-        tp3 := round_price(entry1 + d * etp3RR)
-        tp4 := round_price(entry1 + d * etp4RR)
-    else
-        sl  := round_price(entry1 + d)
-        tp1 := round_price(entry1 - d * etp1RR)
-        tp2 := round_price(entry1 - d * etp2RR)
-        tp3 := round_price(entry1 - d * etp3RR)
-        tp4 := round_price(entry1 - d * etp4RR)
-    slPct := entry1 != 0 ? d / entry1 * 100 : na
-    // sizing vol-normalizado (risco $ fixo)
-    riskAmt := accountSize * riskPct / 100
-    if isPerp
-        posNotional := slPct > 0 ? riskAmt / (slPct / 100) : na
-        levNeeded := (not na(posNotional) and accountSize > 0) ? math.max(1.0, posNotional / accountSize) : na
-        levNeeded := not na(levNeeded) ? math.min(levNeeded, maxLev) : na
-        marginUsed := (not na(posNotional) and not na(levNeeded) and levNeeded > 0) ? posNotional / levNeeded : na
-        feeCost := not na(posNotional) ? posNotional * takerFeePct / 100 * 2 : na
-        lots := na
-    else
-        lots := (d > 0 and usdPerPt > 0) ? riskAmt / (d * usdPerPt) : na
-        posNotional := na
-        levNeeded := na
-        marginUsed := na
-        feeCost := na
-
-// ═════════════════════════ LINHAS + LABELS (estilo da imagem) ═════════════════════════
-dt = time - time[1]
+var box  zRisk = na
+var box  zRew = na
 var line lE = na
 var line lS = na
 var line l1 = na
@@ -480,9 +420,55 @@ var label b2 = na
 var label b3 = na
 var label b4 = na
 
-sizeStr = isPerp ? (str.tostring(levNeeded, "#.#") + "x · $" + str.tostring(posNotional, "#")) : (str.tostring(lots, "#.##") + " lots")
+if openBuy or openSell
+    isB = openBuy
+    if tActive
+        label.new(bar_index, close, "Inverte", color=color.new(color.gray, 20), textcolor=color.white, style=isB ? label.style_label_up : label.style_label_down, size=size.tiny)
+    entry1 := round_price(close)
+    buf = atrValue * slBufAtr
+    fromOrb = isB ? (allowORB and orbBuy) : (allowORB and orbSell)
+    float dStruct = na
+    if isB
+        dStruct := fromOrb ? (entry1 - aLo + buf) : (entry1 - low + buf)
+    else
+        dStruct := fromOrb ? (aHi - entry1 + buf) : (high - entry1 + buf)
+    dBase = slSource == "ATR" ? atrValue * atrMultSL : dStruct
+    dCap = entry1 * slMaxPct / 100.0
+    d = math.min(math.max(dBase, syminfo.mintick), dCap)
+    s = isB ? 1 : -1
+    sl  := round_price(entry1 - s * d)
+    tp1 := round_price(entry1 + s * d * tp1RR)
+    tp2 := round_price(entry1 + s * d * tp2RR)
+    tp3 := round_price(entry1 + s * d * tp3RR)
+    tp4 := round_price(entry1 + s * d * tp4RR)
+    slPct := entry1 != 0 ? d / entry1 * 100 : na
+    riskAmt := accountSize * riskPct / 100
+    if isPerp
+        posNotional := slPct > 0 ? riskAmt / (slPct / 100) : na
+        levNeeded := (not na(posNotional) and accountSize > 0) ? math.min(math.max(1.0, posNotional / accountSize), maxLev) : na
+        marginUsed := (not na(posNotional) and not na(levNeeded) and levNeeded > 0) ? posNotional / levNeeded : na
+        feeCost := not na(posNotional) ? posNotional * takerFeePct / 100 * 2 : na
+        lots := na
+    else
+        lots := (d > 0 and usdPerPt > 0) ? riskAmt / (d * usdPerPt) : na
+        posNotional := na
+        levNeeded := na
+        marginUsed := na
+        feeCost := na
+    tActive := true
+    tDir := s
+    tBar := bar_index
+    tHit := 0
+    tState := "Aberta"
+    sigDir := isB ? "BUY" : "SELL"
+    sigSrc := isB ? srcBuy : srcSell
 
-if barstate.islast and not na(entry1)
+    // marcador do sinal (fica no histórico)
+    label.new(bar_index, isB ? low : high, isB ? "Buy" : "Sell", color=isB ? tpCol : slCol, textcolor=color.white, style=isB ? label.style_label_up : label.style_label_down, size=size.small)
+
+    // zona + níveis da trade ACTUAL (os da anterior são apagados — renovam-se a cada sinal)
+    box.delete(zRisk)
+    box.delete(zRew)
     line.delete(lE)
     line.delete(lS)
     line.delete(l1)
@@ -495,19 +481,49 @@ if barstate.islast and not na(entry1)
     label.delete(b2)
     label.delete(b3)
     label.delete(b4)
-    xR = time + dt * 6
-    lE := line.new(et, entry1, xR, entry1, color=color.blue, xloc=xloc.bar_time, width=2)
-    lS := line.new(et, sl,     xR, sl,     color=color.red,  xloc=xloc.bar_time, width=1)
-    l1 := line.new(et, tp1,    xR, tp1,    color=color.green, xloc=xloc.bar_time)
-    l2 := line.new(et, tp2,    xR, tp2,    color=color.green, xloc=xloc.bar_time)
-    l3 := line.new(et, tp3,    xR, tp3,    color=color.green, xloc=xloc.bar_time)
-    l4 := line.new(et, tp4,    xR, tp4,    color=color.green, xloc=xloc.bar_time)
-    bE := label.new(xR, entry1, "Entry: " + str.tostring(entry1, format.mintick) + " | risco " + str.tostring(riskPct, "#.#") + "% | " + sizeStr, color=color.blue, textcolor=color.white, style=label.style_label_left, xloc=xloc.bar_time, size=size.small)
-    bS := label.new(xR, sl,  "SL: " + str.tostring(sl, format.mintick) + " | -$" + str.tostring(riskAmt, "#"), color=color.red, textcolor=color.white, style=label.style_label_left, xloc=xloc.bar_time, size=size.small)
-    b1 := label.new(xR, tp1, "TP1: " + str.tostring(tp1, format.mintick) + " (" + str.tostring(etp1RR, "#.#") + "R) | +$" + str.tostring(riskAmt * etp1RR, "#"), color=color.new(color.green, 0), textcolor=color.white, style=label.style_label_left, xloc=xloc.bar_time, size=size.small)
-    b2 := label.new(xR, tp2, "TP2: " + str.tostring(tp2, format.mintick) + " (" + str.tostring(etp2RR, "#.#") + "R) | +$" + str.tostring(riskAmt * etp2RR, "#"), color=color.new(color.green, 0), textcolor=color.white, style=label.style_label_left, xloc=xloc.bar_time, size=size.small)
-    b3 := label.new(xR, tp3, "TP3: " + str.tostring(tp3, format.mintick) + " (" + str.tostring(etp3RR, "#.#") + "R) | +$" + str.tostring(riskAmt * etp3RR, "#"), color=color.new(color.green, 0), textcolor=color.white, style=label.style_label_left, xloc=xloc.bar_time, size=size.small)
-    b4 := label.new(xR, tp4, "TP4: " + str.tostring(tp4, format.mintick) + " (" + str.tostring(etp4RR, "#.#") + "R) | +$" + str.tostring(riskAmt * etp4RR, "#"), color=color.new(color.green, 0), textcolor=color.white, style=label.style_label_left, xloc=xloc.bar_time, size=size.small)
+    xR = bar_index + extendBars
+    zRisk := box.new(bar_index, math.max(entry1, sl), xR, math.min(entry1, sl), border_color=color.new(slCol, 100), bgcolor=color.new(slCol, 88))
+    zRew  := box.new(bar_index, math.max(entry1, tp4), xR, math.min(entry1, tp4), border_color=color.new(tpCol, 100), bgcolor=color.new(tpCol, 90))
+    lE := line.new(bar_index, entry1, xR, entry1, color=color.new(#7b5cff, 0), width=1)
+    lS := line.new(bar_index, sl,  xR, sl,  color=slCol)
+    l1 := line.new(bar_index, tp1, xR, tp1, color=tpCol)
+    l2 := line.new(bar_index, tp2, xR, tp2, color=tpCol)
+    l3 := line.new(bar_index, tp3, xR, tp3, color=tpCol)
+    l4 := line.new(bar_index, tp4, xR, tp4, color=tpCol)
+    sizeStr = isPerp ? (str.tostring(levNeeded, "#.#") + "x · $" + str.tostring(posNotional, "#")) : (str.tostring(lots, "#.##") + " lots")
+    bE := label.new(xR, entry1, "Entry: " + str.tostring(entry1, format.mintick) + " | Risk $" + str.tostring(riskAmt, "#") + " | " + sizeStr, color=color.new(#7b5cff, 0), textcolor=color.white, style=label.style_label_left, size=size.small)
+    bS := label.new(xR, sl,  "SL: " + str.tostring(sl, format.mintick) + " | -$" + str.tostring(riskAmt, "#"), color=slCol, textcolor=color.white, style=label.style_label_left, size=size.small)
+    b1 := label.new(xR, tp1, "TP 1: " + str.tostring(tp1, format.mintick) + " (" + str.tostring(tp1RR, "#.#") + "R) | +$" + str.tostring(riskAmt * tp1RR, "#"), color=tpCol, textcolor=color.white, style=label.style_label_left, size=size.small)
+    b2 := label.new(xR, tp2, "TP 2: " + str.tostring(tp2, format.mintick) + " (" + str.tostring(tp2RR, "#.#") + "R) | +$" + str.tostring(riskAmt * tp2RR, "#"), color=tpCol, textcolor=color.white, style=label.style_label_left, size=size.small)
+    b3 := label.new(xR, tp3, "TP 3: " + str.tostring(tp3, format.mintick) + " (" + str.tostring(tp3RR, "#.#") + "R) | +$" + str.tostring(riskAmt * tp3RR, "#"), color=tpCol, textcolor=color.white, style=label.style_label_left, size=size.small)
+    b4 := label.new(xR, tp4, "TP 4: " + str.tostring(tp4, format.mintick) + " (" + str.tostring(tp4RR, "#.#") + "R) | +$" + str.tostring(riskAmt * tp4RR, "#"), color=tpCol, textcolor=color.white, style=label.style_label_left, size=size.small)
+
+// zona acompanha o preço enquanto a trade está aberta; pára na vela em que fecha
+f_right(x) =>
+    box.set_right(zRisk, x)
+    box.set_right(zRew, x)
+    line.set_x2(lE, x)
+    line.set_x2(lS, x)
+    line.set_x2(l1, x)
+    line.set_x2(l2, x)
+    line.set_x2(l3, x)
+    line.set_x2(l4, x)
+    label.set_x(bE, x)
+    label.set_x(bS, x)
+    label.set_x(b1, x)
+    label.set_x(b2, x)
+    label.set_x(b3, x)
+    label.set_x(b4, x)
+
+if tActive and not (openBuy or openSell)
+    f_right(bar_index + extendBars)
+    // SL movido para breakeven → actualizar a linha/etiqueta
+    line.set_y1(lS, sl)
+    line.set_y2(lS, sl)
+    label.set_y(bS, sl)
+    label.set_text(bS, (sl == entry1 ? "SL (BE): " : "SL: ") + str.tostring(sl, format.mintick) + (sl == entry1 ? " | $0" : " | -$" + str.tostring(riskAmt, "#")))
+else if closedNow and not (openBuy or openSell)
+    f_right(bar_index)
 
 // ═════════════════════════ ORDER BLOCKS VISUAL ═════════════════════════
 var box ob_bull_box = na
@@ -520,33 +536,35 @@ if barstate.islast and showOB
     if not na(ob_bear_bar) and not na(ob_bear_top)
         ob_bear_box := box.new(ob_bear_bar, ob_bear_top, bar_index + 25, ob_bear_bot, border_color=color.new(bearCss, 20), bgcolor=color.new(bearCss, 88), text="OB / Pullback", text_color=bearCss, text_size=size.tiny)
 
-// SMC swing circles
 plot(showCircles ? top : na, 'Swing High', color.new(bearCss, 50), 5, plot.style_circles, offset=-smcLen)
 plot(showCircles ? btm : na, 'Swing Low', color.new(bullCss, 50), 5, plot.style_circles, offset=-smcLen)
 
 // ═════════════════════════ PAINEL ═════════════════════════
-var table pnl = table.new(position.bottom_right, 2, 8, border_width=1, frame_color=color.gray, frame_width=1)
+var table pnl = table.new(position.bottom_right, 2, 9, border_width=1, frame_color=color.gray, frame_width=1)
 if showPanel and barstate.islast and not na(entry1)
     bg = color.new(color.black, 15)
     tc = color.white
-    table.cell(pnl, 0, 0, "AURUM ORB · " + (na(sigDir) ? "—" : sigDir), bgcolor=color.new(color.blue, 0), text_color=tc, text_size=size.small)
-    table.cell(pnl, 1, 0, syminfo.ticker, bgcolor=color.new(color.blue, 0), text_color=tc, text_size=size.small)
+    hd = color.new(#D2A63C, 0)
+    table.cell(pnl, 0, 0, "AURUM ORB · " + (na(sigDir) ? "—" : sigDir), bgcolor=hd, text_color=color.black, text_size=size.small)
+    table.cell(pnl, 1, 0, syminfo.ticker, bgcolor=hd, text_color=color.black, text_size=size.small)
     table.cell(pnl, 0, 1, "Fonte", bgcolor=bg, text_color=tc, text_size=size.small)
     table.cell(pnl, 1, 1, na(sigSrc) ? "—" : sigSrc, bgcolor=bg, text_color=color.yellow, text_size=size.small)
-    table.cell(pnl, 0, 2, "ATR%", bgcolor=bg, text_color=tc, text_size=size.small)
-    table.cell(pnl, 1, 2, str.tostring(atrPct, "#.##") + "%", bgcolor=bg, text_color=(volOk ? color.lime : color.red), text_size=size.small)
-    table.cell(pnl, 0, 3, "SL dist.", bgcolor=bg, text_color=tc, text_size=size.small)
-    table.cell(pnl, 1, 3, str.tostring(slPct, "#.##") + "%", bgcolor=bg, text_color=tc, text_size=size.small)
-    table.cell(pnl, 0, 4, "Risco", bgcolor=bg, text_color=tc, text_size=size.small)
-    table.cell(pnl, 1, 4, "$" + str.tostring(riskAmt, "#"), bgcolor=bg, text_color=tc, text_size=size.small)
-    table.cell(pnl, 0, 5, isPerp ? "Notional" : "Lotes", bgcolor=bg, text_color=tc, text_size=size.small)
-    table.cell(pnl, 1, 5, isPerp ? ("$" + str.tostring(posNotional, "#")) : str.tostring(lots, "#.##"), bgcolor=bg, text_color=tc, text_size=size.small)
-    table.cell(pnl, 0, 6, isPerp ? "Alav. útil" : "USD/pt·lote", bgcolor=bg, text_color=color.yellow, text_size=size.small)
-    table.cell(pnl, 1, 6, isPerp ? (str.tostring(levNeeded, "#.#") + "x") : str.tostring(usdPerPt, "#"), bgcolor=bg, text_color=color.yellow, text_size=size.small)
-    table.cell(pnl, 0, 7, isPerp ? "Custo fees" : "Margem", bgcolor=bg, text_color=tc, text_size=size.small)
-    table.cell(pnl, 1, 7, isPerp ? ("$" + str.tostring(feeCost, "#.##")) : "—", bgcolor=bg, text_color=tc, text_size=size.small)
+    table.cell(pnl, 0, 2, "Estado", bgcolor=bg, text_color=tc, text_size=size.small)
+    table.cell(pnl, 1, 2, (tActive ? "Aberta · " : "Fechada · ") + tState, bgcolor=bg, text_color=(tState == "SL" ? color.red : color.lime), text_size=size.small)
+    table.cell(pnl, 0, 3, "ATR%", bgcolor=bg, text_color=tc, text_size=size.small)
+    table.cell(pnl, 1, 3, str.tostring(atrPct, "#.##") + "%", bgcolor=bg, text_color=(volOk ? color.lime : color.red), text_size=size.small)
+    table.cell(pnl, 0, 4, "SL dist.", bgcolor=bg, text_color=tc, text_size=size.small)
+    table.cell(pnl, 1, 4, str.tostring(slPct, "#.##") + "%", bgcolor=bg, text_color=tc, text_size=size.small)
+    table.cell(pnl, 0, 5, "Risco", bgcolor=bg, text_color=tc, text_size=size.small)
+    table.cell(pnl, 1, 5, "$" + str.tostring(riskAmt, "#"), bgcolor=bg, text_color=tc, text_size=size.small)
+    table.cell(pnl, 0, 6, isPerp ? "Notional" : "Lotes", bgcolor=bg, text_color=tc, text_size=size.small)
+    table.cell(pnl, 1, 6, isPerp ? ("$" + str.tostring(posNotional, "#")) : str.tostring(lots, "#.##"), bgcolor=bg, text_color=tc, text_size=size.small)
+    table.cell(pnl, 0, 7, isPerp ? "Alav. útil" : "Range activa", bgcolor=bg, text_color=color.yellow, text_size=size.small)
+    table.cell(pnl, 1, 7, isPerp ? (str.tostring(levNeeded, "#.#") + "x") : (rangeAlive ? aName : "—"), bgcolor=bg, text_color=color.yellow, text_size=size.small)
+    table.cell(pnl, 0, 8, isPerp ? "Custo fees" : "USD/pt·lote", bgcolor=bg, text_color=tc, text_size=size.small)
+    table.cell(pnl, 1, 8, isPerp ? ("$" + str.tostring(feeCost, "#.##")) : str.tostring(usdPerPt, "#"), bgcolor=bg, text_color=tc, text_size=size.small)
 
-// ═════════════════════════ PAYLOAD → webhook dedicado dos perps ═════════════════════════
+// ═════════════════════════ PAYLOAD → webhook dedicado dos perps (igual à v1) ═════════════════════════
 sc_conf = '{"HTF Alta":' + (htfUp ? 'true' : 'false') + ',"HTF Baixa":' + (htfDown ? 'true' : 'false') + ',"OS":' + str.tostring(os_ms) + ',"ATR%":' + str.tostring(atrPct, "#.###") + ',"RSI":' + str.tostring(math.round(rsiVal)) + '}'
 
 f_json(_dir, _src) =>
@@ -584,3 +602,4 @@ alertcondition(isBuySignal,  "Aurum ORB COMPRA", "MTM Aurum Flow ORB BUY")
 alertcondition(isSellSignal, "Aurum ORB VENDA",  "MTM Aurum Flow ORB SELL")
 
 // Este software e código faz parte integrante da propriedade intelectual de RicardoGarciaPT e sua Empresa MoreThanMoney
+

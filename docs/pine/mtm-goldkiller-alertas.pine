@@ -248,7 +248,8 @@ fill(target_50_average_drawdown_stdev, target_50_average_drawdown, color.new(col
 //  ALERTAS DINÂMICOS ESTILO SENSEI → webhook MoreThanMoney
 //  Entrada = Center Line · SL = Drawdown 50% · TP1/2/3 = Gain 50/75/100%
 //  Dispara automaticamente na viragem do Supertrend (bull → COMPRA, bear → VENDA).
-//  (URL do webhook omitido desta cópia — contém o segredo)
+//  No TradingView: 1 alerta, condição "Any alert() function call", cola o URL:
+//  https://www.morethanmoney.pt/api/webhooks/tradingview?secret=mtm-tv-sensei-2026
 // ═══════════════════════════════════════════════════════════════════════════
 gk_entry = target_25.entry
 gk_sl    = target_50.drawdown

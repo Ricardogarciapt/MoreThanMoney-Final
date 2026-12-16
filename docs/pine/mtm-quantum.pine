@@ -26,7 +26,7 @@
 // Sai um JSON por entrada (triângulo e/ou ponto na direção da fase, com score a favor).
 // Conteúdo educativo, não constitui consultoria financeira.
 // ─────────────────────────────────────────────────────────────────────────────
-indicator("MTM Quantum", "MTM Quantum", overlay=true, max_lines_count=500, max_labels_count=500, max_bars_back=500)
+indicator("Quantum By MTM", "Quantum By MTM", overlay=true, max_lines_count=500, max_labels_count=500, max_bars_back=500)
 
 cBlue = #3B7DDD
 cRed  = #E0474C

@@ -1,6 +1,6 @@
 "use client"
 
-import { temPineCasa } from "@/lib/mtmcharts/pine-casa"
+import { eIndicadorCasa, temPineCasa } from "@/lib/mtmcharts/pine-casa"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Lock, Zap, Eye, EyeOff, Maximize2, Minimize2 } from "lucide-react"
 import { useModoWebtrader } from "./modo-webtrader"
@@ -230,7 +230,12 @@ export default function FundedGrafico(props: GraficoProps) {
 
   // MTM Charts (16/12): as estratégias com Pine original desenham-se com ele (igual ao TradingView);
   // o motor portado e as setas por webhook ficam só para o WebTrader e para o TrendShot.
-  const pinesCasa = useMemo(() => (multi ? ativos.filter((c) => temPineCasa(c)) : []), [multi, ativos])
+  const todosPermitidos = scannersPermitidos(user ?? null) === null
+  const extrasCasa = (props.estrategiasAtivas ?? []).filter((c) => eIndicadorCasa(c)).join(",")
+  const pinesCasa = useMemo(
+    () => (multi ? [...ativos.filter((c) => temPineCasa(c)), ...(todosPermitidos && extrasCasa ? extrasCasa.split(",") : [])] : []) as ChaveEstudoWebtrader[],
+    [multi, ativos, todosPermitidos, extrasCasa],
+  )
   const pelaCasa = (c: string) => pinesCasa.includes(c as ChaveEstudoWebtrader)
   // Sensei, GoldKiller e MTM Scanner: o estudo completo calculado aqui, no gráfico Lightweight.
   const senseiLocal = ativos.includes("Sensei") && !pelaCasa("Sensei")

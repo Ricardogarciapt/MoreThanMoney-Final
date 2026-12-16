@@ -6,6 +6,7 @@ import type { PineNoGrafico } from "@/components/funded/grafico-tipos"
 import { useAuth } from "@/contexts/auth-context"
 import { scannersPermitidos } from "@/lib/mtmfunded/acesso"
 import { ESTUDOS_WEBTRADER } from "@/lib/scanners/estudos"
+import { INDICADORES_CASA, NOME_TV } from "@/lib/mtmcharts/pine-casa"
 import { GRUPOS_INDICADORES, INDICADORES, type ChaveIndicador } from "@/lib/webtrader/indicadores"
 
 /**
@@ -54,7 +55,10 @@ export default function DialogoIndicadores({ ativos, onMudar, estrategias: ligad
 
   const termo = q.trim().toLowerCase()
   const mostraMtm = termo ? true : cat === "mtm" || cat === "todos"
-  const estrategias = permitidas.filter((e) => !termo || e.rotulo.toLowerCase().includes(termo))
+  const nomeDe = (e: { chave: string; rotulo: string }) => NOME_TV[e.chave] ?? e.rotulo
+  const estrategias = permitidas.filter((e) => !termo || nomeDe(e).toLowerCase().includes(termo))
+  const todas = scannersPermitidos(user ?? null) === null
+  const indicadoresCasa = todas ? INDICADORES_CASA.filter((x) => !termo || x.nome.toLowerCase().includes(termo)) : []
   const lista = INDICADORES.filter((i) =>
     termo ? (i.nome + " " + i.descricao).toLowerCase().includes(termo) : cat === "todos" || i.grupo === cat)
 
@@ -83,13 +87,28 @@ export default function DialogoIndicadores({ ativos, onMudar, estrategias: ligad
           <div className="min-h-0 flex-1 overflow-y-auto p-2">
             {mostraMtm && estrategias.length > 0 && (
               <>
-                <p className="px-3 pb-1 pt-1 text-[11px] uppercase tracking-wide text-[var(--mc-fraco)]">Estratégias MTM · uma de cada vez</p>
+                <p className="px-3 pb-1 pt-1 text-[11px] uppercase tracking-wide text-[var(--mc-fraco)]">Estratégias MTM</p>
                 {estrategias.map((e) => {
                   const on = ligadas.includes(e.chave)
                   return (
                     <button key={e.chave} type="button" onClick={() => onEstrategia(e.chave)} className={item}>
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: e.cor }} />
-                      <span className="flex-1 text-[var(--mc-forte)]">{e.rotulo}</span>
+                      <span className="flex-1 text-[var(--mc-forte)]">{nomeDe(e)}</span>
+                      {on && <Check className="h-4 w-4 text-[var(--mc-ouro)]" />}
+                    </button>
+                  )
+                })}
+              </>
+            )}
+            {mostraMtm && indicadoresCasa.length > 0 && (
+              <>
+                <p className="px-3 pb-1 pt-2 text-[11px] uppercase tracking-wide text-[var(--mc-fraco)]">Indicadores MTM</p>
+                {indicadoresCasa.map((e) => {
+                  const on = ligadas.includes(e.chave)
+                  return (
+                    <button key={e.chave} type="button" onClick={() => onEstrategia(e.chave)} className={item}>
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: e.cor }} />
+                      <span className="flex-1 text-[var(--mc-forte)]">{e.nome}</span>
                       {on && <Check className="h-4 w-4 text-[var(--mc-ouro)]" />}
                     </button>
                   )

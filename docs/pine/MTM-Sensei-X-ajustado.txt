@@ -5,7 +5,7 @@
 //  • strictAuto: opcional, so dispara nos setups walk-forward validados.
 //  Alertas/payload inalterados.
 //@version=6
-indicator('MTM — Sensei X', overlay = true, max_lines_count = 500, max_labels_count = 500, max_boxes_count = 10, max_bars_back = 2000)
+indicator('MTM Sensei v3', overlay = true, max_lines_count = 500, max_labels_count = 500, max_boxes_count = 10, max_bars_back = 2000)
 
 // =====================================================================
 // HELPER FUNCTIONS
@@ -73,7 +73,7 @@ htfEmaLen = input.int(200, 'EMA do HTF (200 = tendencia forte)', minval = 20, gr
 // ─── VIES DE LADO + SETUPS VALIDADOS (auditoria de sinais 2026-08-03) ───
 gr_bias = '━━━ VIES DE LADO (auditoria) ━━━'
 allowBuy = input.bool(true, 'Permitir COMPRAS', group = gr_bias)
-allowSell = input.bool(false, 'Permitir VENDAS', group = gr_bias, tooltip = 'Auditoria: SELL 1.8-4.4% win em TODOS os timeframes (-374R). OFF por defeito. So liga se validares um edge de venda.')
+allowSell = input.bool(true, 'Permitir VENDAS', group = gr_bias, tooltip = 'Auditoria: SELL 1.8-4.4% win em TODOS os timeframes (-374R). OFF por defeito. So liga se validares um edge de venda.')
 sellExtra = input.int(3, 'Score extra exigido p/ VENDA', minval = 0, maxval = 8, group = gr_bias, tooltip = 'Se ligares VENDAS, exige +N confirmacoes face a COMPRA (venda so com sinal muito forte).')
 strictAuto = input.bool(false, 'So operar setups validados (auto)', group = gr_bias, tooltip = 'ON: bloqueia sinais em pares/timeframes SEM config walk-forward validada. Corta exposicao a setups nao testados (a maioria perdia ~100%).')
 
