@@ -149,6 +149,8 @@ export interface GraficoProps {
   /** Tema (só o /mtmcharts o muda; omissão = escuro). */
   tema?: TemaGrafico
   pine?: PineNoGrafico | null
+  /** Estratégias MTM desenhadas com o Pine original (lib/mtmcharts/pine-casa), várias ao mesmo tempo — MTM Charts. */
+  pinesCasa?: string[]
   /** Estado da corrida do script (para a consola mostrar o erro com a linha, ou o resumo). */
   onPine?: (e: EstadoPineGrafico) => void
   /** Barra de desenhos à esquerda (linhas, tendência, Fibonacci, texto) — MTM Charts. */

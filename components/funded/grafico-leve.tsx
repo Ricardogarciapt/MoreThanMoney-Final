@@ -34,6 +34,7 @@ import { focarPosicao, useFocoPosicao } from "./foco-posicao"
 import { aplicarIndicadores, type ChaveIndicador, type SeriesIndicadores } from "@/lib/webtrader/indicadores"
 import LegendaOhlc, { type Ohlc } from "./legenda-ohlc"
 import { aplicarPine, limparPine, novoEstadoPine, type EstadoPine } from "@/lib/pine/desenhar"
+import { VELAS_PINE_CASA, VELAS_PINE_CASA_OMISSAO } from "@/lib/mtmcharts/pine-casa"
 import type { PedidoPine, RespostaPine } from "@/lib/pine/pine.worker"
 import type { ResultadoPine } from "@/lib/pine"
 
@@ -1241,6 +1242,7 @@ export default function GraficoLeve(props: GraficoProps & {
     ocultadosRef.current = ocultar.indicadores
     indicadoresRef.current?.series.forEach(aplicar)
     pineRef.current?.estado.series.forEach(aplicar)
+    casaRef.current.forEach((x) => x.estado.series.forEach(aplicar))
   })
   const ocultadosRef = useRef(false)
   useEffect(() => {
@@ -1324,6 +1326,47 @@ export default function GraficoLeve(props: GraficoProps & {
         .catch(() => falhou("Sem ligação ao servidor."))
     }
   }, [pineChave, pronto, estadoVelas, versaoVelas, historicoCompleto, simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Estratégias MTM com o Pine original (16/12): uma corrida no servidor por estratégia, cada uma
+  // com o seu estado de desenho; corre de novo com cada vela fechada nova (não com cada tick). ──
+  const chavesCasa = (props.pinesCasa ?? []).join(",")
+  const casaRef = useRef<Map<string, { estado: EstadoPine; pedido: number }>>(new Map())
+  const ultimaVelaCasa = useRef("")
+  useEffect(() => () => { casaRef.current.forEach((x) => limparPine(x.estado)); casaRef.current.clear() }, [])
+  useEffect(() => {
+    const mapa = casaRef.current
+    const lista = chavesCasa ? chavesCasa.split(",") : []
+    for (const [k, x] of mapa) if (!lista.includes(k)) { limparPine(x.estado); mapa.delete(k) }
+    if (!lista.length || !pronto || estadoVelas === "a_carregar" || !velasRef.current.length) return
+    const todas = velasRef.current
+    // a última vela ainda aberta não conta: só volta a correr quando fecha uma vela
+    const assinatura = `${chavesCasa}|${simbolo.symbol}|${tf}|${todas.length > 1 ? todas[todas.length - 2].t : 0}|${historicoCompleto}`
+    if (assinatura === ultimaVelaCasa.current) return
+    ultimaVelaCasa.current = assinatura
+    const tfSeg = TF_SEG_GRAFICO[tf]
+    for (const chave of lista) {
+      if (!mapa.has(chave)) mapa.set(chave, { estado: novoEstadoPine(), pedido: 0 })
+      const st = mapa.get(chave)!
+      const id = ++st.pedido
+      const n = VELAS_PINE_CASA[chave] ?? VELAS_PINE_CASA_OMISSAO
+      const vs = todas.slice(-n).map((v) => ({ t: v.t, o: v.o, h: v.h, l: v.l, c: v.c, v: Number(v.v) || 0 }))
+      fetch(`/api/mtmcharts/casa/${encodeURIComponent(chave)}/correr`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ velas: vs, ticker: simbolo.symbol, mintick: Math.pow(10, -simbolo.digits), tfSeg }),
+      })
+        .then((r) => r.json())
+        .then((j: { r?: ResultadoPine }) => {
+          if (!j.r || id !== st.pedido || !mapa.has(chave)) return
+          const chart = graficoRef.current, serie = serieRef.current
+          if (!chart || !serie) return
+          return carregarLW().then((LW) => {
+            if (id !== st.pedido || graficoRef.current !== chart || !mapa.has(chave)) return
+            aplicarPine(LW, chart, serie, vs, j.r!, st.estado, simbolo.digits, tfSeg, todas.length - vs.length)
+          })
+        })
+        .catch(() => { /* sem ligação: fica o desenho anterior */ })
+    }
+  }, [chavesCasa, pronto, estadoVelas, versaoVelas, historicoCompleto, simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Legenda O/H/L/C (PRO) ──
   const [ohlc, setOhlc] = useState<Ohlc | null>(null)

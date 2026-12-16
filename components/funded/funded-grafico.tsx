@@ -1,5 +1,6 @@
 "use client"
 
+import { temPineCasa } from "@/lib/mtmcharts/pine-casa"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Lock, Zap, Eye, EyeOff, Maximize2, Minimize2 } from "lucide-react"
 import { useModoWebtrader } from "./modo-webtrader"
@@ -227,28 +228,32 @@ export default function FundedGrafico(props: GraficoProps) {
     guardar(CHAVE_ESTUDOS, novo)
   }, [chaveMulti])
 
+  // MTM Charts (16/12): as estratégias com Pine original desenham-se com ele (igual ao TradingView);
+  // o motor portado e as setas por webhook ficam só para o WebTrader e para o TrendShot.
+  const pinesCasa = useMemo(() => (multi ? ativos.filter((c) => temPineCasa(c)) : []), [multi, ativos])
+  const pelaCasa = (c: string) => pinesCasa.includes(c as ChaveEstudoWebtrader)
   // Sensei, GoldKiller e MTM Scanner: o estudo completo calculado aqui, no gráfico Lightweight.
-  const senseiLocal = ativos.includes("Sensei")
+  const senseiLocal = ativos.includes("Sensei") && !pelaCasa("Sensei")
   const { inputs: inputsSensei, definir: definirSensei, repor: reporSensei } = useInputsSensei(user?.id)
   const [resultadoSensei, setResultadoSensei] = useState<ResultadoSensei | null>(null)
-  const gkLocal = ativos.includes("Goldkiller")
+  const gkLocal = ativos.includes("Goldkiller") && !pelaCasa("Goldkiller")
   const { inputs: inputsGK, definir: definirGK, repor: reporGK } = useInputsGoldKiller(user?.id)
   const [resultadoGK, setResultadoGK] = useState<ResultadoGoldKiller | null>(null)
-  const msLocal = ativos.includes("MTMScanner")
+  const msLocal = ativos.includes("MTMScanner") && !pelaCasa("MTMScanner")
   const { inputs: inputsMS, definir: definirMS, repor: reporMS } = useInputsMTMScanner(user?.id)
   const [resultadoMS, setResultadoMS] = useState<ResultadoMTMScanner | null>(null)
   const tsLocal = ativos.includes("TrendShot")
   const [resultadoTS, setResultadoTS] = useState<ResultadoTrendShot | null>(null)
-  const psLocal = ativos.includes("PremiumScanner")
+  const psLocal = ativos.includes("PremiumScanner") && !pelaCasa("PremiumScanner")
   const [resultadoPS, setResultadoPS] = useState<ResultadoPremium | null>(null)
   // DEFY (09/12): calculada no gráfico para TODOS os activos; o webhook só existe em alguns.
-  const dfLocal = ativos.includes("Defy")
+  const dfLocal = ativos.includes("Defy") && !pelaCasa("Defy")
   const [resultadoDF, setResultadoDF] = useState<ResultadoDefy | null>(null)
-  const rnLocal = ativos.includes("RocketNova")
+  const rnLocal = ativos.includes("RocketNova") && !pelaCasa("RocketNova")
   const [resultadoRN, setResultadoRN] = useState<ResultadoRocketNova | null>(null)
   const estudosSetas = useMemo(
-    () => ativos.filter((c) => !(senseiLocal && c === "Sensei") && !(gkLocal && c === "Goldkiller") && !(msLocal && c === "MTMScanner") && !(tsLocal && c === "TrendShot") && !(psLocal && c === "PremiumScanner") && !(rnLocal && c === "RocketNova") && !(dfLocal && c === "Defy")),
-    [ativos, senseiLocal, gkLocal, msLocal, tsLocal, psLocal, rnLocal, dfLocal],
+    () => ativos.filter((c) => !pelaCasa(c) && !(senseiLocal && c === "Sensei") && !(gkLocal && c === "Goldkiller") && !(msLocal && c === "MTMScanner") && !(tsLocal && c === "TrendShot") && !(psLocal && c === "PremiumScanner") && !(rnLocal && c === "RocketNova") && !(dfLocal && c === "Defy")),
+    [ativos, pinesCasa, senseiLocal, gkLocal, msLocal, tsLocal, psLocal, rnLocal, dfLocal], // eslint-disable-line react-hooks/exhaustive-deps
   )
   const segTf = TIMEFRAMES.find((t) => t.chave === tf)?.seg
   const { sinais, ultimoAtivo: ultimoAlerta, tfsComSinais } = useSinaisEstudos(simbolo.symbol, estudosSetas, segTf)
@@ -350,7 +355,7 @@ export default function FundedGrafico(props: GraficoProps) {
           {tiposMenu.map(([k, nome]) => <option key={k} value={k}>{nome}</option>)}
         </select>
         <span className="mx-0.5 h-4 w-px shrink-0" style={{ background: TVC.borda }} />
-        <SeletorEstrategia permitidos={permitidos} ativos={ativos} alternarEstudo={alternarEstudo} simbolo={simbolo.symbol} multi={multi} />
+        {!multi && <SeletorEstrategia permitidos={permitidos} ativos={ativos} alternarEstudo={alternarEstudo} simbolo={simbolo.symbol} multi={multi} />}
         {!cheio && (
           <button type="button" onClick={() => setVisivel(!visivel)} className={`${botao} ml-auto min-h-[30px]`}
             title={visivel ? "Esconder o gráfico (fica o painel das posições)" : "Mostrar gráfico"} aria-label="mostrar gráfico" aria-pressed={visivel}
@@ -396,7 +401,7 @@ export default function FundedGrafico(props: GraficoProps) {
       <GraficoLeve {...props}
         negocios={verNegocios && !simples ? props.negocios : []} linhaAsk={verAsk && !simples} tipoGrafico={simples ? "velas" : tipoGrafico} eventos={verEventos && !simples ? eventos : []} preencher={encher}
         sinais={simples ? (ultimoAtivo ? [ultimoAtivo] : []) : sinais} sinalAtivo={simples ? ultimoAtivo : ultimoAlerta}
-        soSinal={simples} indicadores={simples ? [] : (props.indicadores ?? [])} tema={props.tema} onChart={props.onChart} pine={simples ? null : props.pine} onPine={props.onPine} legenda={!simples} sensei={configSensei} goldkiller={configGK} mtmscanner={configMS} trendshot={configTS} defy={configDF} premium={configPS} rocketnova={configRN} tf={tf} modo={modo} setModo={setModo} />
+        soSinal={simples} indicadores={simples ? [] : (props.indicadores ?? [])} tema={props.tema} onChart={props.onChart} pine={simples ? null : props.pine} pinesCasa={simples ? [] : pinesCasa} onPine={props.onPine} legenda={!simples} sensei={configSensei} goldkiller={configGK} mtmscanner={configMS} trendshot={configTS} defy={configDF} premium={configPS} rocketnova={configRN} tf={tf} modo={modo} setModo={setModo} />
       </div>
     </div>
   )
