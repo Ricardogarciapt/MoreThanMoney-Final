@@ -38,12 +38,13 @@ const ConsolaScripts = dynamic(() => import("./consola"), { ssr: false, loading:
 type Separador = "mtmalerts" | "alertas" | "disparos" | "estrategias" | "lista"
 type Vista = "grafico" | "negociar"
 
-const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell }> = [
+const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell; soAdmin?: boolean }> = [
   { k: "lista", rotulo: "Lista de observação", Icone: ListChecks },
   { k: "alertas", rotulo: "Alertas", Icone: AlarmClock },
   { k: "mtmalerts", rotulo: "MTM Alerts", Icone: Radio },
   { k: "disparos", rotulo: "Registo de disparos", Icone: BellRing },
-  { k: "estrategias", rotulo: "Estratégias e webhooks", Icone: Zap },
+  // Mostra as rotas do webhook da casa e o JSON que lhes chega: só para admins.
+  { k: "estrategias", rotulo: "Estratégias e webhooks", Icone: Zap, soAdmin: true },
 ]
 const CHAVE_INDICADORES = "mtmcharts_indicadores"
 const CHAVE_VISTA = "mtmcharts_vista"
@@ -91,7 +92,7 @@ const LISTA_OMISSAO = ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "NAS100", "US30",
 interface AlertaUI {
   id: string; nome: string; simbolo: string; tf: string; tipo: "estrategia" | "preco"; estrategia: string | null
   condicao: string | null; preco: number | null; destino: "app" | "url" | "mtm"; webhook_url: string | null
-  mensagem: string | null; ativo: boolean; uma_vez: boolean; ultimo_disparo_em: string | null; ultima_avaliacao_em: string | null; erro: string | null
+  mensagem: string | null; ativo: boolean; uma_vez: boolean; casa?: boolean; meu?: boolean; ultimo_disparo_em: string | null; ultima_avaliacao_em: string | null; erro: string | null
 }
 interface DisparoUI { id: string; alerta_id: string; simbolo: string; tf: string; direcao: string | null; corpo: Record<string, unknown>; destino: string; webhook_estado: number | null; webhook_resposta: string | null; em: string }
 interface MtmAlertUI { id: string; ticker: string | null; direction: string; entry: number | null; stopLoss: number | null; takeProfits: number[]; strategy: string | null; alertName: string | null; timeframe: string | null; createdAt: string; tradeStatus: string | null }
@@ -110,6 +111,7 @@ async function json<T>(r: Response): Promise<T> {
 
 export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloInicial: string; tfInicial: string }) {
   const { user, isLoading } = useAuth()
+  const eAdminUI = user?.user_type === "admin"
   const [simbolo, setSimbolo] = useState(simboloInicial)
   const [layout, setLayout] = useState<Layout>("1")
   const [extras, setExtras] = useState<string[]>(EXTRAS_OMISSAO)
@@ -416,7 +418,7 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
           <aside className="flex min-h-0 w-full shrink-0 flex-col border-t border-[var(--mc-borda)] md:w-[340px] md:flex-row-reverse md:border-l md:border-t-0">
             {/* Barra de ícones à direita, como a do TradingView. */}
             <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--mc-borda)] p-1 md:w-12 md:flex-col md:border-b-0 md:border-l">
-              {SEPARADORES.map(({ k, rotulo, Icone }) => (
+              {SEPARADORES.filter((x) => !x.soAdmin || eAdminUI).map(({ k, rotulo, Icone }) => (
                 <button key={k} type="button" onClick={() => setSep(k)} title={rotulo} aria-label={rotulo}
                   className={`flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs md:h-10 md:w-10 md:justify-center md:px-0 ${sep === k ? "bg-[var(--mc-borda)] text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
                   <Icone className="h-[18px] w-[18px]" /><span className="md:hidden">{rotulo}</span>
@@ -428,7 +430,7 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
               {sep === "alertas" && <PainelAlertas simbolo={simboloAtivo} tfInicial={tfInicial} preco={precos[simboloAtivo]?.bid ?? null} onAbrir={escolherSimbolo} />}
               {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={escolherSimbolo} />}
               {sep === "disparos" && <PainelDisparos />}
-              {sep === "estrategias" && <PainelEstrategias simbolo={simbolo} />}
+              {sep === "estrategias" && eAdminUI && <PainelEstrategias simbolo={simbolo} />}
             </div>
           </aside>
         )}
@@ -640,7 +642,10 @@ function PainelAlertas({ simbolo, tfInicial, preco, onAbrir }: { simbolo: string
       {alertas?.map((a) => (
         <div key={a.id} className={`rounded-lg border p-2 ${a.ativo ? "border-[var(--mc-borda)] bg-[var(--mc-subtil)]" : "border-[var(--mc-borda)] opacity-60"}`}>
           <div className="flex items-center justify-between gap-2">
-            <button type="button" onClick={() => onAbrir(a.simbolo)} className="min-w-0 truncate text-left text-xs font-semibold text-[var(--mc-forte)]">{a.nome}</button>
+            <button type="button" onClick={() => onAbrir(a.simbolo)} className="min-w-0 truncate text-left text-xs font-semibold text-[var(--mc-forte)]">
+              {a.casa && <span className="mr-1 rounded bg-[#D2A63C]/20 px-1 text-[9px] font-bold uppercase text-[var(--mc-ouro)]" title="Alerta da casa: alimenta o webhook MTM, o MTM Alerts e as apps. Só os admins o veem.">Casa</span>}
+              {a.nome}
+            </button>
             <div className="flex shrink-0 items-center gap-1">
               <button type="button" onClick={() => alternar(a)} className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${a.ativo ? "bg-emerald-500/20 text-emerald-300" : "bg-[var(--mc-hover)] text-[var(--mc-fraco)]"}`}>
                 {a.ativo ? "Ligado" : "Desligado"}
