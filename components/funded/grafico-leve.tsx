@@ -15,7 +15,7 @@ import type { ResultadoPremium } from "@/lib/estudos/premium-scanner/motor"
 import type { InputsSensei, ResultadoSensei, Vela } from "@/lib/estudos/sensei/tipos"
 import { type Direcao, lucroUsd, spreadEmPreco } from "@/lib/mtmfunded/simulado/matematica"
 import { px, usd } from "./api"
-import { type GraficoProps, type Tf, type TipoGrafico, TV, TVC, paletaTema, inicioDaVela, marcasDosNegocios, pontoDoTipo } from "./grafico-tipos"
+import { type GraficoProps, type Tf, type TipoGrafico, TV, TVC, paletaTema, inicioDaVela, marcasDosNegocios, pontoDoTipo, pontosDoTipo } from "./grafico-tipos"
 import { TF_SEG_GRAFICO } from "@/lib/webtrader/timeframes"
 import PainelFerramenta from "./painel-ferramenta"
 import { carregarExtrasSensei, useCalculadoraSensei } from "./sensei-estudo"
@@ -247,6 +247,8 @@ export default function GraficoLeve(props: GraficoProps & {
   const [menu, setMenu] = useState<{ x: number; y: number; dono: Dono } | null>(null)
   const [pronto, setPronto] = useState(false)
   const temaRef = useRef(props.tema)
+  const onChartRef = useRef(props.onChart)
+  onChartRef.current = props.onChart
   temaRef.current = props.tema
 
   const caixaRef = useRef<HTMLDivElement>(null)
@@ -265,12 +267,27 @@ export default function GraficoLeve(props: GraficoProps & {
   const tipoRef = useRef<TipoGrafico>("velas")
   const sobreRef = useRef<any>(null)
   type VelaLW = { time: number; open: number; high: number; low: number; close: number; volume?: number }
+  // Heikin Ashi e colunas dependem da vela anterior: guarda-se o último ponto escrito e o anterior a ele,
+  // para que um tick na mesma vela recalcule a partir do anterior e não de si próprio.
+  const ultimosTipoRef = useRef<{ ant: any; ult: any; fechoAnt?: number; fechoUlt?: number }>({ ant: null, ult: null })
   const espelhar = (dados: VelaLW | VelaLW[]) => {
     const s = sobreRef.current
     if (!s || tipoRef.current === "velas") return
+    const t = tipoRef.current
     try {
-      if (Array.isArray(dados)) s.setData(dados.map((v) => pontoDoTipo(tipoRef.current, v)))
-      else s.update(pontoDoTipo(tipoRef.current, dados))
+      if (Array.isArray(dados)) {
+        const pts = pontosDoTipo(t, dados)
+        s.setData(pts)
+        ultimosTipoRef.current = { ant: pts[pts.length - 2] ?? null, ult: pts[pts.length - 1] ?? null, fechoAnt: dados[dados.length - 2]?.close, fechoUlt: dados[dados.length - 1]?.close }
+      } else {
+        const u = ultimosTipoRef.current
+        const mesma = u.ult && u.ult.time === dados.time
+        const base = mesma ? u.ant : u.ult
+        const fecho = mesma ? u.fechoAnt : u.fechoUlt
+        const p = pontoDoTipo(t, dados, t === "heikin" ? base : null, fecho)
+        s.update(p)
+        ultimosTipoRef.current = mesma ? { ...u, ult: p, fechoUlt: dados.close } : { ant: u.ult, ult: p, fechoAnt: u.fechoUlt, fechoUlt: dados.close }
+      }
     } catch { /* série a ser recriada */ }
   }
   const marcaAguaRef = useRef<any>(null)
@@ -442,10 +459,12 @@ export default function GraficoLeve(props: GraficoProps & {
       etiquetasEixoRef.current = new Map()
       setErroLib(null)
       setPronto(true)
+      onChartRef.current?.(chart, serie)
     }).catch((e) => vivo && setErroLib((e as Error).message))
     return () => {
       vivo = false
       setPronto(false)
+      if (graficoRef.current) onChartRef.current?.(null, null)
       try { graficoRef.current?.remove() } catch { /* já removido */ }
       graficoRef.current = null
       serieRef.current = null
@@ -796,11 +815,18 @@ export default function GraficoLeve(props: GraficoProps & {
     carregarLW().then((LW) => {
       if (tipoRef.current !== tipo || !graficoRef.current) return
       const precisao = { priceFormat: { type: "price" as const, precision: simbolo.digits, minMove: Math.pow(10, -simbolo.digits) }, priceLineVisible: false }
-      sobreRef.current = tipo === "barras"
-        ? graficoRef.current.addSeries(LW.BarSeries, { ...precisao, upColor: TV.sobe, downColor: TV.desce, thinBars: false })
-        : tipo === "linha"
-          ? graficoRef.current.addSeries(LW.LineSeries, { ...precisao, color: "#2962FF", lineWidth: 2 })
-          : graficoRef.current.addSeries(LW.AreaSeries, { ...precisao, lineColor: "#2962FF", topColor: "rgba(41,98,255,0.28)", bottomColor: "rgba(41,98,255,0.02)", lineWidth: 2 })
+      const g = graficoRef.current
+      const ultimo = velasRef.current[velasRef.current.length - 1]?.c
+      sobreRef.current =
+        tipo === "barras" ? g.addSeries(LW.BarSeries, { ...precisao, upColor: TV.sobe, downColor: TV.desce, thinBars: false })
+        : tipo === "maxmin" ? g.addSeries(LW.BarSeries, { ...precisao, upColor: "#2962FF", downColor: "#2962FF", openVisible: false, thinBars: false })
+        : tipo === "heikin" ? g.addSeries(LW.CandlestickSeries, { ...precisao, upColor: TV.sobe, downColor: TV.desce, borderVisible: false, wickUpColor: TV.sobe, wickDownColor: TV.desce })
+        // Velas ocas (TradingView): a subir só o contorno, a descer cheias.
+        : tipo === "ocas" ? g.addSeries(LW.CandlestickSeries, { ...precisao, upColor: "rgba(0,0,0,0)", downColor: TV.desce, borderVisible: true, borderUpColor: TV.sobe, borderDownColor: TV.desce, wickUpColor: TV.sobe, wickDownColor: TV.desce })
+        : tipo === "linha" ? g.addSeries(LW.LineSeries, { ...precisao, color: "#2962FF", lineWidth: 2 })
+        : tipo === "passos" ? g.addSeries(LW.LineSeries, { ...precisao, color: "#2962FF", lineWidth: 2, lineType: 1 })
+        : tipo === "base" && ultimo ? g.addSeries(LW.BaselineSeries, { ...precisao, baseValue: { type: "price", price: ultimo }, topLineColor: TV.sobe, topFillColor1: "rgba(38,166,154,0.28)", topFillColor2: "rgba(38,166,154,0.05)", bottomLineColor: TV.desce, bottomFillColor1: "rgba(239,83,80,0.05)", bottomFillColor2: "rgba(239,83,80,0.28)", lineWidth: 2 })
+        : g.addSeries(LW.AreaSeries, { ...precisao, lineColor: "#2962FF", topColor: "rgba(41,98,255,0.28)", bottomColor: "rgba(41,98,255,0.02)", lineWidth: 2 })
       espelhar(velasRef.current.map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c })))
     }).catch(() => { /* fica em velas */ })
   }, [tipo, pronto, simbolo.digits]) // eslint-disable-line react-hooks/exhaustive-deps

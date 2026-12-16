@@ -1,9 +1,9 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { AlarmClock, Bell, Monitor, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
+import { AlarmClock, Bell, Columns2, LayoutGrid, Link2, Monitor, Rows2, Square, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { usePrecos } from "@/components/funded/use-precos"
@@ -49,6 +49,19 @@ const CHAVE_INDICADORES = "mtmcharts_indicadores"
 const CHAVE_VISTA = "mtmcharts_vista"
 const CHAVE_PINE = "mtmcharts_pine"
 const CHAVE_TEMA = "mtmcharts_tema"
+const CHAVE_LAYOUT = "mtmcharts_layout"
+const CHAVE_EXTRAS = "mtmcharts_extras"
+const CHAVE_SINC = "mtmcharts_sinc"
+
+/** Vários gráficos por ecrã (TradingView Premium): 1, 2 lado a lado, 2 empilhados ou 4 em grelha. */
+type Layout = "1" | "2h" | "2v" | "4"
+const LAYOUTS: Array<{ k: Layout; rotulo: string; Icone: typeof Bell; n: number; grelha: string }> = [
+  { k: "1", rotulo: "Um gráfico", Icone: Square, n: 1, grelha: "grid-cols-1" },
+  { k: "2h", rotulo: "Dois lado a lado", Icone: Columns2, n: 2, grelha: "grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1" },
+  { k: "2v", rotulo: "Dois empilhados", Icone: Rows2, n: 2, grelha: "grid-cols-1 grid-rows-2" },
+  { k: "4", rotulo: "Quatro em grelha", Icone: LayoutGrid, n: 4, grelha: "grid-cols-1 grid-rows-4 md:grid-cols-2 md:grid-rows-2" },
+]
+const EXTRAS_OMISSAO = ["EURUSD", "NAS100", "BTCUSD"]
 
 /**
  * Tema dinâmico: «auto» segue o sistema (e muda ao vivo quando o telemóvel/computador muda), ou
@@ -98,6 +111,70 @@ async function json<T>(r: Response): Promise<T> {
 export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloInicial: string; tfInicial: string }) {
   const { user, isLoading } = useAuth()
   const [simbolo, setSimbolo] = useState(simboloInicial)
+  const [layout, setLayout] = useState<Layout>("1")
+  const [extras, setExtras] = useState<string[]>(EXTRAS_OMISSAO)
+  const [ativa, setAtiva] = useState(0)
+  // Sincronização entre gráficos (TradingView): mira sempre; tempo e símbolo à escolha.
+  const [sinc, setSinc] = useState<{ tempo: boolean; simbolo: boolean }>({ tempo: true, simbolo: false })
+  const nCelulas = LAYOUTS.find((l) => l.k === layout)?.n ?? 1
+  const celAtiva = ativa < nCelulas ? ativa : 0
+  const simboloAtivo = celAtiva === 0 ? simbolo : extras[celAtiva - 1] ?? simbolo
+  const escolherSimbolo = useCallback((s: string) => {
+    const S = s.toUpperCase()
+    if (sinc.simbolo || celAtiva === 0) setSimbolo(S)
+    if (sinc.simbolo) { setExtras((e) => { const n = e.map(() => S); try { localStorage.setItem(CHAVE_EXTRAS, JSON.stringify(n)) } catch { /* ok */ } return n }); return }
+    if (celAtiva > 0) setExtras((e) => { const n = [...e]; n[celAtiva - 1] = S; try { localStorage.setItem(CHAVE_EXTRAS, JSON.stringify(n)) } catch { /* ok */ } return n })
+  }, [celAtiva, sinc.simbolo])
+  const mudarLayout = (l: Layout) => { setLayout(l); setAtiva(0); try { localStorage.setItem(CHAVE_LAYOUT, l) } catch { /* ok */ } }
+  const mudarSinc = (k: "tempo" | "simbolo") => setSinc((v) => { const n = { ...v, [k]: !v[k] }; try { localStorage.setItem(CHAVE_SINC, JSON.stringify(n)) } catch { /* ok */ } return n })
+  useEffect(() => {
+    try { const v = localStorage.getItem(CHAVE_LAYOUT); if (v === "1" || v === "2h" || v === "2v" || v === "4") setLayout(v) } catch { /* ok */ }
+    try { const v = JSON.parse(localStorage.getItem(CHAVE_EXTRAS) || "null"); if (Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === "string")) setExtras(v) } catch { /* ok */ }
+    try { const v = JSON.parse(localStorage.getItem(CHAVE_SINC) || "null"); if (v && typeof v === "object") setSinc({ tempo: v.tempo !== false, simbolo: v.simbolo === true }) } catch { /* ok */ }
+  }, [])
+  // Gráficos vivos por célula: a mira e o intervalo de tempo de um repetem-se nos outros.
+  const graficos = useRef<Array<{ chart: any; serie: any } | null>>([null, null, null, null])
+  const [versaoGraficos, setVersaoGraficos] = useState(0)
+  const registarGrafico = useCallback((i: number) => (chart: any | null, serie: any | null) => {
+    graficos.current[i] = chart ? { chart, serie } : null
+    setVersaoGraficos((v) => v + 1)
+  }, [])
+  const registos = useMemo(() => [0, 1, 2, 3].map((i) => registarGrafico(i)), [registarGrafico])
+  useEffect(() => {
+    if (nCelulas < 2) return
+    const vivos = graficos.current.slice(0, nCelulas).map((g, i) => ({ g, i })).filter((x) => x.g) as Array<{ g: { chart: any; serie: any }; i: number }>
+    if (vivos.length < 2) return
+    let aSincronizar = false
+    const desligar: Array<() => void> = []
+    for (const { g, i } of vivos) {
+      const mira = (p: any) => {
+        if (aSincronizar) return
+        aSincronizar = true
+        for (const o of vivos) {
+          if (o.i === i) continue
+          try {
+            if (p?.time == null) { o.g.chart.clearCrosshairPosition(); continue }
+            const idx = o.g.chart.timeScale().timeToIndex?.(p.time, true)
+            const d = idx == null ? null : o.g.serie.dataByIndex?.(idx, -1)
+            const preco = d?.close ?? d?.value
+            if (preco != null) o.g.chart.setCrosshairPosition(preco, d.time ?? p.time, o.g.serie)
+            else o.g.chart.clearCrosshairPosition()
+          } catch { /* gráfico a mudar */ }
+        }
+        aSincronizar = false
+      }
+      const tempo = (r: any) => {
+        if (aSincronizar || !r || !sinc.tempo) return
+        aSincronizar = true
+        for (const o of vivos) { if (o.i !== i) { try { o.g.chart.timeScale().setVisibleRange(r) } catch { /* sem velas nesse intervalo */ } } }
+        aSincronizar = false
+      }
+      g.chart.subscribeCrosshairMove(mira)
+      g.chart.timeScale().subscribeVisibleTimeRangeChange(tempo)
+      desligar.push(() => { try { g.chart.unsubscribeCrosshairMove(mira); g.chart.timeScale().unsubscribeVisibleTimeRangeChange(tempo) } catch { /* removido */ } })
+    }
+    return () => desligar.forEach((f) => f())
+  }, [nCelulas, versaoGraficos, sinc.tempo])
   const [ficha, setFicha] = useState<SimboloFicha | null>(null)
   const [erroFicha, setErroFicha] = useState<string | null>(null)
   const [sep, setSep] = useState<Separador>("lista")
@@ -182,7 +259,7 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
     return () => window.removeEventListener("keydown", f)
   }, [])
 
-  const { precos } = usePrecos(useMemo(() => [simbolo, ...lista], [simbolo, lista]))
+  const { precos } = usePrecos(useMemo(() => [...new Set([simbolo, ...extras.slice(0, Math.max(0, nCelulas - 1)), ...lista])], [simbolo, extras, nCelulas, lista]))
   const mapa: MapaPrecos = useMemo(() => {
     const m: MapaPrecos = {}
     for (const [s, p] of Object.entries(precos)) m[s] = { symbol: s, bid: p.bid, ask: p.ask }
@@ -210,7 +287,7 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
           <LineChart className="h-5 w-5 text-[#D2A63C]" /><span className="hidden lg:inline">MTM Charts</span>
         </Link>
         <span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
-        <PesquisaSimbolo atual={simbolo} onEscolher={setSimbolo} />
+        <PesquisaSimbolo atual={simboloAtivo} onEscolher={escolherSimbolo} />
         <span className="hidden min-w-0 truncate px-1 text-xs tabular-nums text-[var(--mc-fraco)] md:inline" translate="no">
           {p ? `${p.bid}` : ""}
         </span>
@@ -231,6 +308,22 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
         </div>
         <div className="ml-auto flex items-center gap-1">
           <InterruptorModo compacto />
+          <div className="hidden items-center rounded border border-[var(--mc-borda)] p-0.5 sm:flex" role="group" aria-label="Disposição dos gráficos">
+            {LAYOUTS.map(({ k, rotulo, Icone }) => (
+              <button key={k} type="button" onClick={() => mudarLayout(k)} aria-pressed={layout === k} title={rotulo} aria-label={rotulo}
+                className={`grid h-7 w-7 place-items-center rounded ${layout === k ? "bg-[var(--mc-borda)] text-[#D2A63C]" : "text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"}`}>
+                <Icone className="h-3.5 w-3.5" />
+              </button>
+            ))}
+            {nCelulas > 1 && (
+              <>
+                <button type="button" onClick={() => mudarSinc("tempo")} aria-pressed={sinc.tempo} title="Sincronizar o tempo entre gráficos"
+                  className={`ml-0.5 h-7 rounded px-1.5 text-[11px] ${sinc.tempo ? "bg-[#D2A63C]/20 text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)]"}`}>Tempo</button>
+                <button type="button" onClick={() => mudarSinc("simbolo")} aria-pressed={sinc.simbolo} title="Mesmo símbolo em todos os gráficos"
+                  className={`flex h-7 items-center gap-0.5 rounded px-1.5 text-[11px] ${sinc.simbolo ? "bg-[#D2A63C]/20 text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)]"}`}><Link2 className="h-3 w-3" />Símbolo</button>
+              </>
+            )}
+          </div>
           <button type="button" onClick={mudarTema} className={botaoBarra} title={ROTULO_TEMA[prefTema]} aria-label={ROTULO_TEMA[prefTema]}>
             <IconeTema className="h-4 w-4" />
           </button>
@@ -252,7 +345,10 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
               <div className="h-full overflow-y-auto" style={VARS_TEMA.escuro as React.CSSProperties}>
                 <FundedWebtrader contexto="app" onSimbolo={(s) => setSimbolo(s.toUpperCase())} />
               </div>
-            ) : ficha ? (
+            ) : (
+              <div className={`grid h-full gap-px bg-[var(--mc-borda)] ${LAYOUTS.find((l) => l.k === layout)?.grelha ?? "grid-cols-1"}`}>
+              <div className={`relative min-h-0 min-w-0 bg-[var(--mc-fundo)] ${nCelulas > 1 && celAtiva === 0 ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(0)}>
+            {ficha ? (
               <>
               {pine && <PineAtivo pine={pine} estado={estadoPine} onInputs={(v) => porPine({ ...pine, inputs: v })} onTirar={() => porPine(null)} />}
               <FundedGrafico
@@ -279,11 +375,21 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
                 onFecharPosicao={async () => undefined}
                 onCancelarPendente={async () => undefined}
                 onMudarSimbolo={(s) => setSimbolo(s.toUpperCase())}
+                onChart={registos[0]}
               />
               </>
             ) : (
               <div className="flex h-full items-center justify-center text-sm text-[var(--mc-fraco)]">
                 {erroFicha ?? <Loader2 className="h-5 w-5 animate-spin" />}
+              </div>
+            )}
+              </div>
+              {extras.slice(0, nCelulas - 1).map((s, k) => (
+                <div key={k} className={`relative min-h-0 min-w-0 bg-[var(--mc-fundo)] ${celAtiva === k + 1 ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(k + 1)}>
+                  <CelulaGrafico indice={k + 1} simbolo={s} precos={precos} mapa={mapa} indicadores={indicadores} estrategia={estrategia} tema={tema}
+                    onChart={registos[k + 1]} onMudarSimbolo={(x) => { setAtiva(k + 1); setExtras((e) => { const n = [...e]; n[k] = x.toUpperCase(); try { localStorage.setItem(CHAVE_EXTRAS, JSON.stringify(n)) } catch { /* ok */ } return n }) }} />
+                </div>
+              ))}
               </div>
             )}
           </main>
@@ -318,9 +424,9 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
               ))}
             </nav>
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
-              {sep === "lista" && <PainelLista lista={lista} precos={precos} atual={simbolo} onAbrir={setSimbolo} onGravar={gravarLista} />}
-              {sep === "alertas" && <PainelAlertas simbolo={simbolo} tfInicial={tfInicial} preco={precos[simbolo]?.bid ?? null} onAbrir={setSimbolo} />}
-              {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={setSimbolo} />}
+              {sep === "lista" && <PainelLista lista={lista} precos={precos} atual={simboloAtivo} onAbrir={escolherSimbolo} onGravar={gravarLista} />}
+              {sep === "alertas" && <PainelAlertas simbolo={simboloAtivo} tfInicial={tfInicial} preco={precos[simboloAtivo]?.bid ?? null} onAbrir={escolherSimbolo} />}
+              {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={escolherSimbolo} />}
               {sep === "disparos" && <PainelDisparos />}
               {sep === "estrategias" && <PainelEstrategias simbolo={simbolo} />}
             </div>
@@ -343,6 +449,54 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** Um gráfico extra da disposição (TradingView Premium): símbolo e temporalidade próprios, mesmos indicadores. */
+function CelulaGrafico({ indice, simbolo, precos, mapa, indicadores, estrategia, tema, onChart, onMudarSimbolo }: {
+  indice: number; simbolo: string; precos: ReturnType<typeof usePrecos>["precos"]; mapa: MapaPrecos; indicadores: ChaveIndicador[]
+  estrategia: string | null | undefined; tema: TemaGrafico; onChart: (c: any | null, s: any | null) => void; onMudarSimbolo: (s: string) => void
+}) {
+  const [ficha, setFicha] = useState<SimboloFicha | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [est, setEst] = useState<string | null | undefined>(estrategia)
+  useEffect(() => { setEst(estrategia) }, [estrategia])
+  useEffect(() => {
+    let vivo = true
+    setErro(null); setFicha(null)
+    fetch(`/api/mtmfunded/simulado/precos?symbols=${encodeURIComponent(simbolo)}&specs=1`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => { if (!vivo) return; const f = (d?.simbolos ?? [])[0] as SimboloFicha | undefined; if (f) setFicha(f); else setErro(`${simbolo} não está no catálogo.`) })
+      .catch(() => vivo && setErro("Não foi possível ler o símbolo."))
+    return () => { vivo = false }
+  }, [simbolo])
+  if (!ficha) return <div className="flex h-full items-center justify-center text-sm text-[var(--mc-fraco)]">{erro ?? <Loader2 className="h-5 w-5 animate-spin" />}</div>
+  return (
+    <FundedGrafico
+      key={ficha.symbol}
+      simbolo={ficha}
+      preco={precos[ficha.symbol]}
+      precos={mapa}
+      volume={0.01}
+      posicoes={[]}
+      ordens={[]}
+      podeNegociar={false}
+      ferramenta={false}
+      preencher
+      desenhos
+      estrategiasTodas
+      indicadores={indicadores}
+      tema={tema}
+      estrategiaAtiva={est}
+      onEstrategia={(c) => setEst(c)}
+      chaveTf={`mtmcharts:${indice}`}
+      onModificarPosicao={async () => undefined}
+      onModificarPendente={async () => undefined}
+      onFecharPosicao={async () => undefined}
+      onCancelarPendente={async () => undefined}
+      onMudarSimbolo={onMudarSimbolo}
+      onChart={onChart}
+    />
+  )
+}
 
 function PesquisaSimbolo({ atual, onEscolher }: { atual: string; onEscolher: (s: string) => void }) {
   const [q, setQ] = useState("")
