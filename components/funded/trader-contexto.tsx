@@ -219,10 +219,10 @@ export function AplicarPrefill({ prefill, simboloInicial }: { prefill: Prefill |
   const k = useRascunho()
   const symbol = k.simbolo.symbol
   useEffect(() => {
-    if (!prefill || !(prefill.direcao || prefill.sl || prefill.tp)) return
+    if (!prefill || !(prefill.direcao || prefill.sl || prefill.tp || prefill.entrada)) return
     if (simboloInicial && !simboloInicial.split(",").includes(symbol)) return
     k.aplicar({
-      lado: prefill.direcao, sl: prefill.sl ?? null, tp: prefill.tp ?? null,
+      lado: prefill.direcao, sl: prefill.sl ?? null, tp: prefill.tp ?? null, ...(prefill.entrada ? { entrada: prefill.entrada } : {}),
       origem: prefill.origem === "scanner" || prefill.origem === "ideia_mtm" ? prefill.origem : "manual",
       ideiaRef: prefill.ideiaRef ?? null, escolhido: Boolean(prefill.direcao),
     })

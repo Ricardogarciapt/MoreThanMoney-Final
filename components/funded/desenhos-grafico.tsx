@@ -15,6 +15,7 @@ import {
   type Desenho, type FerramentaDesenho, type PontoDesenho,
 } from "@/lib/webtrader/desenhos"
 import { desenharExtra } from "./desenhos-extra"
+import { emitir, EVENTO_ARVORE, EVENTO_ORDEM_EM, EVENTO_ALERTAS_MUDARAM, EVENTO_LINHA_H, type PedidoOrdem, type PedidoLinhaH } from "@/lib/mtmcharts/eventos"
 
 /**
  * OS DESENHOS NO GRÁFICO (lib/webtrader/desenhos.ts) — a barra de ferramentas à esquerda do gráfico,
@@ -476,6 +477,8 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
   const [arvore, setArvore] = useState(false)
   const [ocultos, setOcultos] = useState({ indicadores: false, posicoes: false })
   const [menuDesenho, setMenuDesenho] = useState<"modelos" | "tfs" | null>(null)
+  /** Botão direito num desenho (16/12, como o TradingView). */
+  const [menuCtx, setMenuCtx] = useState<{ x: number; y: number; id: string; preco: number | null; sub: "modelo" | "ordem" | "tfs" | null } | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [favoritas, setFavoritas] = useState<FerramentaDesenho[]>([])
   const [favPos, setFavPos] = useState<{ x: number; y: number }>({ x: 56, y: 8 })
@@ -788,12 +791,26 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
       }
       arrasto = null
     }
+    const contexto = (e: MouseEvent) => {
+      const s = estado.current
+      if (s.ferramenta || !s.visiveis || !prim.current) return
+      const r = el.getBoundingClientRect()
+      const px = e.clientX - r.left, py = e.clientY - r.top
+      const hit = acertar(prim.current.geo, s.desenhos.map((d) => d.id), s.selecionado, px, py)
+      if (!hit) { setMenuCtx(null); return }
+      e.preventDefault()
+      setSelecionado(hit.id)
+      setMenuDesenho(null)
+      setMenuCtx({ x: px, y: py, id: hit.id, preco: pontoEm(px, py, "nao")?.p ?? null, sub: null })
+    }
     const op = { capture: true } as const
+    el.addEventListener("contextmenu", contexto)
     el.addEventListener("pointerdown", baixo, op)
     el.addEventListener("mousedown", parar, op)
     el.addEventListener("touchstart", parar, op)
     el.addEventListener("mousemove", parar, op)
     return () => {
+      el.removeEventListener("contextmenu", contexto)
       el.removeEventListener("pointerdown", baixo, op)
       el.removeEventListener("mousedown", parar, op)
       el.removeEventListener("touchstart", parar, op)
@@ -817,6 +834,44 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
     if (g >= 0) escolher(g, GRUPOS[g].itens.indexOf(f))
     else { setFerramenta(f); setPontos([]); setAberto(null); setSelecionado(null); setEspecial(null) }
   }
+  useEffect(() => {
+    const abrir = () => setArvore(true)
+    window.addEventListener(EVENTO_ARVORE, abrir)
+    return () => window.removeEventListener(EVENTO_ARVORE, abrir)
+  }, [])
+  useEffect(() => {
+    const linha = (e: Event) => {
+      const d = (e as CustomEvent<PedidoLinhaH>).detail
+      if (!d || d.simbolo !== symbol) return
+      const ult = prim.current?.dados().slice(-1)[0]
+      const novo = criarDesenho("horizontal", [{ t: Number(ult?.time ?? Math.floor(Date.now() / 1000)), p: d.preco }])
+      if (!novo) return
+      const predef = lerModelos()[novo.tipo]?.find((m) => m.nome === "__predef")
+      const final = predef ? { ...novo, cor: predef.cor, w: predef.w, tr: predef.tr } as Desenho : novo
+      mudar([...estado.current.desenhos, final]); setSelecionado(final.id)
+    }
+    window.addEventListener(EVENTO_LINHA_H, linha)
+    return () => window.removeEventListener(EVENTO_LINHA_H, linha)
+  }, [symbol, mudar])
+  useEffect(() => {
+    if (!menuCtx) return
+    const fechar = (ev: Event) => { if (!(ev.target as HTMLElement | null)?.closest?.("[data-menu-desenho]")) setMenuCtx(null) }
+    const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") setMenuCtx(null) }
+    window.addEventListener("pointerdown", fechar, true)
+    window.addEventListener("keydown", tecla)
+    return () => { window.removeEventListener("pointerdown", fechar, true); window.removeEventListener("keydown", tecla) }
+  }, [menuCtx])
+  /** Ordem visual: o último da lista desenha-se por cima. */
+  const reordenar = (id: string, para: "frente" | "tras" | "subir" | "descer") => {
+    const i = desenhos.findIndex((d) => d.id === id)
+    if (i < 0) return
+    const ds = desenhos.slice()
+    const [d] = ds.splice(i, 1)
+    const j = para === "frente" ? ds.length : para === "tras" ? 0 : para === "subir" ? Math.min(ds.length, i + 1) : Math.max(0, i - 1)
+    ds.splice(j, 0, d)
+    mudar(ds)
+  }
+
   const especialAtivar = (m: "medir" | "zoom") => {
     if (especial === m) { setEspecial(null); setFerramenta(null); return }
     setEspecial(m); setFerramenta(m === "medir" ? "regua" : "retangulo"); setPontos([]); setSelecionado(null); setAberto(null)
@@ -836,6 +891,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
       body: JSON.stringify({ simbolo: symbol, tf: tf || "M15", tipo: "preco", preco: Number(preco.toFixed(6)), condicao: preco >= fecho ? "cruza_acima" : "cruza_abaixo", destino: "app", uma_vez: true, nome: `${INFO[sel.tipo as FerramentaDesenho]?.[0] ?? "Linha"} ${symbol}` }),
     }).catch(() => null)
     const j = await r?.json().catch(() => null)
+    if (r?.ok) emitir(EVENTO_ALERTAS_MUDARAM)
     setAviso(r?.ok ? `Alerta criado: ${symbol} ${preco >= fecho ? "acima de" : "abaixo de"} ${preco.toFixed(5).replace(/0+$/, "")}` : j?.error ?? "Não deu para criar o alerta.")
   }
 
@@ -886,6 +942,84 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
           </>}
         </div>
       )}
+      {menuCtx && (() => {
+        const d = desenhos.find((x) => x.id === menuCtx.id)
+        if (!d) return null
+        const fechar = () => setMenuCtx(null)
+        const it = (rotulo: React.ReactNode, fn: () => void, cor?: string) => (
+          <button type="button" className={itemCls} style={cor ? { color: cor } : undefined} onClick={() => { fn() }}>{rotulo}</button>
+        )
+        const sub = (nome: "modelo" | "ordem" | "tfs", rotulo: string) => (
+          <button type="button" className={`${itemCls} justify-between`} aria-expanded={menuCtx.sub === nome} onClick={() => setMenuCtx({ ...menuCtx, sub: menuCtx.sub === nome ? null : nome })}>
+            <span>{rotulo}</span><span className="text-[var(--mc-fraco,#a1a1aa)]">{menuCtx.sub === nome ? "▾" : "▸"}</span>
+          </button>
+        )
+        const recuo = "pl-4 border-l border-[var(--mc-borda,rgba(255,255,255,0.1))] ml-3"
+        const sep = <div className="my-1 h-px bg-[var(--mc-borda,rgba(255,255,255,0.1))]" />
+        const ms = (lerModelos()[d.tipo] ?? []).filter((m) => m.nome !== "__predef")
+        const ult = prim.current?.dados().slice(-1)[0]
+        const ref = Number(ult?.close ?? NaN)
+        const p = menuCtx.preco ?? pontosDe(d)[0]?.p ?? null
+        const TFS_MENU = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"]
+        return (
+          <div data-menu-desenho data-desenhos onContextMenu={(e) => e.preventDefault()}
+            className="absolute z-[12] max-h-[85%] w-64 overflow-y-auto rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] py-1 shadow-2xl"
+            style={{ left: Math.max(4, menuCtx.x - (menuCtx.x > 420 ? 260 : 0)), top: Math.max(4, Math.min(menuCtx.y, 160)) }}>
+            {ALERTAVEIS.has(d.tipo) && it(<><Bell className="h-4 w-4" />Adicionar alerta</>, () => { fechar(); void criarAlerta() })}
+            {sub("modelo", "Modelo")}
+            {menuCtx.sub === "modelo" && (
+              <div className={recuo}>
+                {it("Aplicar o padrão", () => { const pre = lerModelos()[d.tipo]?.find((m) => m.nome === "__predef"); alterar(d.id, { cor: pre?.cor, w: pre?.w, tr: pre?.tr }); fechar() })}
+                {it("Guardar como…", () => { const n = window.prompt("Nome do modelo")?.trim(); if (n) guardarModelo(n.slice(0, 40)); fechar() })}
+                {it("Usar como predefinido", () => { guardarModelo("__predef"); fechar() })}
+                {ms.map((m) => (
+                  <div key={m.nome} className="group flex items-center">
+                    {it(<><span className="h-3 w-3 rounded-full" style={{ background: m.cor ?? COR }} />{m.nome}</>, () => { alterar(d.id, { cor: m.cor, w: m.w, tr: m.tr }); fechar() })}
+                    <button type="button" title="Apagar modelo" onClick={() => apagarModelo(d.tipo, m.nome)} className="px-2 text-[var(--mc-fraco,#a1a1aa)] hover:text-[#F23645]"><Trash2 className="h-3.5 w-3.5" /></button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {sub("ordem", "Ordem visual")}
+            {menuCtx.sub === "ordem" && (
+              <div className={recuo}>
+                {it("Trazer para a frente", () => { reordenar(d.id, "frente"); fechar() })}
+                {it("Enviar para trás", () => { reordenar(d.id, "tras"); fechar() })}
+                {it("Avançar um", () => { reordenar(d.id, "subir"); fechar() })}
+                {it("Recuar um", () => { reordenar(d.id, "descer"); fechar() })}
+              </div>
+            )}
+            {sub("tfs", "Visibilidade nos intervalos")}
+            {menuCtx.sub === "tfs" && (
+              <div className={recuo}>
+                <label className={itemCls}><input type="checkbox" checked={!d.tfs?.length} onChange={() => alterar(d.id, { tfs: undefined })} /> Todos</label>
+                {TFS_MENU.map((t) => (
+                  <label key={t} className={itemCls}>
+                    <input type="checkbox" checked={!!d.tfs?.includes(t)} onChange={() => {
+                      const base = d.tfs?.length ? d.tfs : []
+                      const nova = base.includes(t) ? base.filter((x) => x !== t) : [...base, t]
+                      alterar(d.id, { tfs: nova.length ? nova : undefined })
+                    }} /> {t}
+                  </label>
+                ))}
+              </div>
+            )}
+            {it(<><ListTree className="h-4 w-4" />Árvore de objetos…</>, () => { setArvore(true); fechar() })}
+            {sep}
+            {p != null && Number.isFinite(p) && it(<>Criar ordem limite a <b className="tabular-nums">{Number(p.toFixed(6))}</b>…</>, () => {
+              emitir<PedidoOrdem>(EVENTO_ORDEM_EM, { simbolo: symbol, direcao: Number.isFinite(ref) && p > ref ? "sell" : "buy", entrada: p }); fechar()
+            })}
+            {it(<><Copy className="h-4 w-4" />Duplicar</>, () => { const c = clonarDesenho(d); mudar([...desenhos, c]); setSelecionado(c.id); fechar() })}
+            {sep}
+            {it("Reverter estilo", () => { alterar(d.id, { cor: undefined, w: undefined, tr: undefined }); fechar() })}
+            {it(<>{d.bloq ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}{d.bloq ? "Desbloquear" : "Bloquear"}</>, () => { alterar(d.id, { bloq: !d.bloq }); fechar() })}
+            {it(<><EyeOff className="h-4 w-4" />Ocultar</>, () => { alterar(d.id, { oculto: true }); setSelecionado(null); fechar() })}
+            {it(<><Trash2 className="h-4 w-4" />Remover</>, () => { mudar(desenhos.filter((x) => x.id !== d.id)); setSelecionado(null); fechar() }, "#F23645")}
+            {sep}
+            {it("Configurações…", () => { setSelecionado(d.id); fechar() })}
+          </div>
+        )
+      })()}
       {sel && !ferramenta && !aviso && (
         <div role="toolbar" aria-label="Desenho selecionado" data-desenhos className="absolute left-1/2 top-2 z-[9] flex -translate-x-1/2 items-center gap-1 rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] px-1.5 py-1 shadow-lg">
           <span className="max-w-[140px] truncate px-1 text-[11px] text-[var(--mc-fraco,#a1a1aa)]">{sel.nome ?? INFO[sel.tipo as FerramentaDesenho]?.[0]}</span>

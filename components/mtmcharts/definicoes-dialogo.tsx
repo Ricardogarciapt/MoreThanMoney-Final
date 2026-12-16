@@ -1,8 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CandlestickChart, Keyboard, LogOut, RotateCcw, User, X } from "lucide-react"
-import { DEFINICOES_OMISSAO, gravarDefinicoes, lerDefinicoes, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
+import { Bell, CandlestickChart, Keyboard, LogOut, Paintbrush, RotateCcw, Ruler, SlidersHorizontal, TrendingUp, User, X } from "lucide-react"
+import { DEFINICOES_OMISSAO, FUSOS, gravarDefinicoes, lerDefinicoes, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
 
 /**
  * DEFINIÇÕES do MTM Charts (16/12, pedido do Ricardo), como o diálogo do TradingView:
@@ -11,14 +11,20 @@ import { DEFINICOES_OMISSAO, gravarDefinicoes, lerDefinicoes, type DefinicoesGra
  *   · Conta — quem está ligado, tema, e Terminar sessão.
  *   · Atalhos — o que o teclado faz.
  */
-type Sep = "grafico" | "conta" | "atalhos"
+type Sep = "simbolo" | "estado" | "escalas" | "tela" | "negociacao" | "alertas" | "conta" | "atalhos"
+const GRAFICO: Sep[] = ["simbolo", "estado", "escalas", "tela", "negociacao", "alertas"]
 
-export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, onFechar }: {
+export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, onFechar, separadorInicial }: {
   email: string | null; nome: string | null
   tema: "auto" | "escuro" | "claro"; onTema: () => void
   onSair: () => void; onFechar: () => void
+  /** De onde se abriu (o menu da escala abre «escalas»). */
+  separadorInicial?: string
 }) {
-  const [sep, setSep] = useState<Sep>("grafico")
+  const [sep, setSep] = useState<Sep>(() => {
+    const m: Record<string, Sep> = { grafico: "simbolo", escalas: "escalas", tela: "tela", conta: "conta", alertas: "alertas", negociacao: "negociacao" }
+    return m[separadorInicial ?? ""] ?? "simbolo"
+  })
   const [d, setD] = useState<DefinicoesGrafico>(DEFINICOES_OMISSAO)
   useEffect(() => { setD(lerDefinicoes()) }, [])
   useEffect(() => {
@@ -42,7 +48,21 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
   const Cor = ({ v, on }: { v: string; on: (v: string) => void }) => (
     <input type="color" value={v || "#131722"} onChange={(e) => on(e.target.value)} className="h-7 w-9 cursor-pointer rounded border border-[var(--mc-borda)] bg-transparent" />
   )
-  const SEPS: Array<[Sep, string, typeof User]> = [["grafico", "Gráfico", CandlestickChart], ["conta", "Conta", User], ["atalhos", "Atalhos", Keyboard]]
+  const T = ({ children }: { children: React.ReactNode }) => <p className="pt-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)] first:pt-1">{children}</p>
+  const Sel = ({ v, on, op }: { v: string; on: (v: string) => void; op: Array<[string, string]> }) => (
+    <select value={v} onChange={(e) => on(e.target.value)} className="h-8 max-w-[200px] rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 text-sm">
+      {op.map(([k, r]) => <option key={k} value={k}>{r}</option>)}
+    </select>
+  )
+  const Num = ({ v, max, on }: { v: number; max: number; on: (v: number) => void }) => (
+    <input type="number" min={0} max={max} value={v} onChange={(e) => on(Math.max(0, Math.min(max, Number(e.target.value) || 0)))}
+      className="h-8 w-20 rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 text-sm tabular-nums" />
+  )
+  const Limpar = ({ on }: { on: () => void }) => <button type="button" onClick={on} className="text-xs text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">do tema</button>
+  const SEPS: Array<[Sep, string, typeof User]> = [
+    ["simbolo", "Símbolo", CandlestickChart], ["estado", "Linha de estado", SlidersHorizontal], ["escalas", "Escalas e linhas", Ruler],
+    ["tela", "Tela", Paintbrush], ["negociacao", "Negociação", TrendingUp], ["alertas", "Alertas", Bell], ["conta", "Conta", User], ["atalhos", "Atalhos", Keyboard],
+  ]
 
   return (
     <div className="fixed inset-0 z-[970] flex items-start justify-center bg-black/50 p-3 pt-[7dvh]" onClick={onFechar} role="dialog" aria-modal="true" aria-label="Definições">
@@ -52,7 +72,7 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
           <button type="button" onClick={onFechar} className="ml-auto rounded p-1 text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]" aria-label="Fechar"><X className="h-4 w-4" /></button>
         </div>
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <nav className="flex shrink-0 gap-1 border-b border-[var(--mc-borda)] p-2 md:w-44 md:flex-col md:border-b-0 md:border-r">
+          <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--mc-borda)] p-2 md:w-48 md:flex-col md:border-b-0 md:border-r">
             {SEPS.map(([k, r, I]) => (
               <button key={k} type="button" onClick={() => setSep(k)}
                 className={`flex items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm ${sep === k ? "bg-[#D2A63C]/15 text-[var(--mc-ouro)]" : "text-[var(--mc-texto)] hover:bg-[var(--mc-hover)]"}`}>
@@ -61,38 +81,88 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
             ))}
           </nav>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
-            {sep === "grafico" && (
+            {sep === "simbolo" && (
               <>
-                <p className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)]">Velas</p>
-                <Linha r="Cor a subir / a descer"><Cor v={d.sobe} on={(v) => mudar({ sobe: v })} /><Cor v={d.desce} on={(v) => mudar({ desce: v })} /></Linha>
+                <T>Velas</T>
+                <Linha r="Corpo"><Interruptor v={d.corpo} on={(v) => mudar({ corpo: v })} /><Cor v={d.sobe} on={(v) => mudar({ sobe: v })} /><Cor v={d.desce} on={(v) => mudar({ desce: v })} /></Linha>
                 <Linha r="Contorno"><Interruptor v={d.contorno} on={(v) => mudar({ contorno: v })} /></Linha>
                 <Linha r="Pavio"><Interruptor v={d.pavio} on={(v) => mudar({ pavio: v })} /></Linha>
-                <p className="pt-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)]">Aspeto</p>
-                <Linha r="Fundo">
-                  <Cor v={d.fundo} on={(v) => mudar({ fundo: v })} />
-                  {d.fundo && <button type="button" onClick={() => mudar({ fundo: "" })} className="text-xs text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">do tema</button>}
+                <T>Dados</T>
+                <Linha r="Precisão">
+                  <Sel v={d.precisao} on={(v) => mudar({ precisao: v as DefinicoesGrafico["precisao"] })} op={[["", "Do símbolo"], ...["0", "1", "2", "3", "4", "5", "6", "7", "8"].map((n) => [n, n === "0" ? "1" : `1/${10 ** Number(n)}`] as [string, string])]} />
                 </Linha>
-                <Linha r="Grelha vertical"><Interruptor v={d.grelhaV} on={(v) => mudar({ grelhaV: v })} /></Linha>
-                <Linha r="Grelha horizontal"><Interruptor v={d.grelhaH} on={(v) => mudar({ grelhaH: v })} /></Linha>
-                <Linha r="Marca de água do símbolo"><Interruptor v={d.marcaAgua} on={(v) => mudar({ marcaAgua: v })} /></Linha>
-                <Linha r="Mira">
-                  <select value={d.mira} onChange={(e) => mudar({ mira: Number(e.target.value) as DefinicoesGrafico["mira"] })}
-                    className="h-8 rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 text-sm">
-                    <option value={0}>Normal</option><option value={1}>Íman (cola no OHLC)</option><option value={3}>Íman forte</option><option value={2}>Livre</option>
-                  </select>
-                </Linha>
-                <p className="pt-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)]">Escalas e tempo</p>
+                <Linha r="Fuso horário"><Sel v={d.fuso} on={(v) => mudar({ fuso: v })} op={FUSOS} /></Linha>
+              </>
+            )}
+            {sep === "estado" && (
+              <>
+                <T>Símbolo</T>
+                <Linha r="Legenda (símbolo, O/H/L/C)"><Interruptor v={d.legenda} on={(v) => mudar({ legenda: v })} /></Linha>
+                <Linha r="Variação da vela"><Interruptor v={d.legendaVariacao} on={(v) => mudar({ legendaVariacao: v })} /></Linha>
+                <Linha r="Botões de compra e venda"><Interruptor v={d.botoesCompraVenda} on={(v) => mudar({ botoesCompraVenda: v })} /></Linha>
+              </>
+            )}
+            {sep === "escalas" && (
+              <>
+                <T>Etiquetas e linhas</T>
                 <Linha r="Linha do último preço"><Interruptor v={d.linhaPreco} on={(v) => mudar({ linhaPreco: v })} /></Linha>
                 <Linha r="Contagem para o fecho da vela"><Interruptor v={d.contagem} on={(v) => mudar({ contagem: v })} /></Linha>
-                <Linha r="Margem à direita (barras)">
-                  <input type="number" min={0} max={100} value={d.margemDireita} onChange={(e) => mudar({ margemDireita: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })}
-                    className="h-8 w-20 rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 text-sm tabular-nums" />
-                </Linha>
-                <Linha r="Segundos no eixo do tempo"><Interruptor v={d.segundos} on={(v) => mudar({ segundos: v })} /></Linha>
-                <button type="button" onClick={() => mudar(DEFINICOES_OMISSAO)} className="mt-3 flex items-center gap-1.5 text-xs text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">
-                  <RotateCcw className="h-3.5 w-3.5" /> Repor as definições de origem
-                </button>
+                <Linha r="Fecho do dia anterior"><Interruptor v={d.fechoAnterior} on={(v) => mudar({ fechoAnterior: v })} /></Linha>
+                <Linha r="Máximo e mínimo visíveis"><Interruptor v={d.maxMinVisiveis} on={(v) => mudar({ maxMinVisiveis: v })} /></Linha>
+                <T>Eixo do tempo</T>
+                <Linha r="Dia da semana nas etiquetas"><Interruptor v={d.diaDaSemana} on={(v) => mudar({ diaDaSemana: v })} /></Linha>
+                <Linha r="Formato das horas"><Sel v={d.formatoHoras} on={(v) => mudar({ formatoHoras: v as "24" | "12" })} op={[["24", "24 horas"], ["12", "12 horas (AM/PM)"]]} /></Linha>
+                <Linha r="Segundos"><Interruptor v={d.segundos} on={(v) => mudar({ segundos: v })} /></Linha>
               </>
+            )}
+            {sep === "tela" && (
+              <>
+                <T>Estilo do gráfico</T>
+                <Linha r="Fundo">
+                  <Sel v={d.fundo2 ? "g" : "s"} on={(v) => mudar({ fundo2: v === "g" ? (d.fundo2 || "#000000") : "", fundo: d.fundo || "#131722" })} op={[["s", "Sólido"], ["g", "Gradiente"]]} />
+                  <Cor v={d.fundo} on={(v) => mudar({ fundo: v })} />
+                  {d.fundo2 && <Cor v={d.fundo2} on={(v) => mudar({ fundo2: v })} />}
+                  {d.fundo && <Limpar on={() => mudar({ fundo: "", fundo2: "" })} />}
+                </Linha>
+                <Linha r="Grelha vertical / horizontal"><Interruptor v={d.grelhaV} on={(v) => mudar({ grelhaV: v })} /><Interruptor v={d.grelhaH} on={(v) => mudar({ grelhaH: v })} /></Linha>
+                <Linha r="Cor da grelha"><Cor v={d.corGrelha} on={(v) => mudar({ corGrelha: v })} />{d.corGrelha && <Limpar on={() => mudar({ corGrelha: "" })} />}</Linha>
+                <Linha r="Linhas da mira">
+                  <Sel v={String(d.estiloMira)} on={(v) => mudar({ estiloMira: Number(v) as DefinicoesGrafico["estiloMira"] })} op={[["0", "Contínua"], ["1", "Pontilhada"], ["2", "Tracejada"], ["3", "Tracejado largo"], ["4", "Pontos espaçados"]]} />
+                  <Cor v={d.corMira} on={(v) => mudar({ corMira: v })} />{d.corMira && <Limpar on={() => mudar({ corMira: "" })} />}
+                </Linha>
+                <Linha r="Comportamento da mira">
+                  <Sel v={String(d.mira)} on={(v) => mudar({ mira: Number(v) as DefinicoesGrafico["mira"] })} op={[["0", "Normal"], ["1", "Íman (cola no OHLC)"], ["3", "Íman forte"], ["2", "Livre"]]} />
+                </Linha>
+                <Linha r="Marca de água do símbolo"><Interruptor v={d.marcaAgua} on={(v) => mudar({ marcaAgua: v })} /></Linha>
+                <T>Escalas</T>
+                <Linha r="Texto"><Cor v={d.corTexto} on={(v) => mudar({ corTexto: v })} />{d.corTexto && <Limpar on={() => mudar({ corTexto: "" })} />}
+                  <Sel v={String(d.tamanhoTexto)} on={(v) => mudar({ tamanhoTexto: Number(v) })} op={[10, 11, 12, 13, 14, 16].map((n) => [String(n), String(n)] as [string, string])} />
+                </Linha>
+                <T>Margens</T>
+                <Linha r="Topo (%)"><Num v={d.margemTopo} max={50} on={(v) => mudar({ margemTopo: v })} /></Linha>
+                <Linha r="Base (%)"><Num v={d.margemBaixo} max={50} on={(v) => mudar({ margemBaixo: v })} /></Linha>
+                <Linha r="Direita (barras)"><Num v={d.margemDireita} max={100} on={(v) => mudar({ margemDireita: v })} /></Linha>
+              </>
+            )}
+            {sep === "negociacao" && (
+              <>
+                <T>Geral</T>
+                <Linha r="Botões de compra e venda"><Interruptor v={d.botoesCompraVenda} on={(v) => mudar({ botoesCompraVenda: v })} /></Linha>
+                <Linha r="Posições e ordens no gráfico"><Interruptor v={d.posicoesOrdens} on={(v) => mudar({ posicoesOrdens: v })} /></Linha>
+                <p className="py-2 text-xs text-[var(--mc-fraco)]">A negociação num clique, o risco por ordem, o trailing e a gestão das posições acertam-se no painel Negociar, com a conta escolhida.</p>
+              </>
+            )}
+            {sep === "alertas" && (
+              <>
+                <T>Linhas dos alertas</T>
+                <Linha r="Mostrar as linhas dos alertas"><Interruptor v={d.linhasAlertas} on={(v) => mudar({ linhasAlertas: v })} /></Linha>
+                <Linha r="Só os alertas ativos"><Interruptor v={d.soAlertasAtivos} on={(v) => mudar({ soAlertasAtivos: v })} /></Linha>
+              </>
+            )}
+            {GRAFICO.includes(sep) && (
+              <button type="button" onClick={() => mudar(DEFINICOES_OMISSAO)} className="mt-3 flex items-center gap-1.5 text-xs text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">
+                <RotateCcw className="h-3.5 w-3.5" /> Repor as definições de origem
+              </button>
             )}
             {sep === "conta" && (
               <>
@@ -117,7 +187,7 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
             {sep === "atalhos" && (
               <div className="py-1 text-sm">
                 {[
-                  ["Escrever letras", "Pesquisar símbolo"], ["/", "Indicadores"], ["Alt + A", "Novo alerta"], ["↑ / ↓ na lista", "Símbolo anterior / seguinte"],
+                  ["Escrever letras", "Pesquisar símbolo"], ["/", "Indicadores"], ["Alt + A", "Novo alerta"], ["Botão direito", "Menu do gráfico, da escala ou do desenho"], ["↑ / ↓ na lista", "Símbolo anterior / seguinte"],
                   ["Ctrl + Z", "Desfazer desenho"], ["Delete", "Apagar o desenho escolhido"], ["Esc", "Cancelar a ferramenta / fechar"], ["Shift (a desenhar)", "Linha reta"],
                 ].map(([k, o]) => (
                   <div key={k} className="flex items-center justify-between border-b border-[var(--mc-borda)] py-2 last:border-0">
