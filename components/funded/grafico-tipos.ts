@@ -116,6 +116,12 @@ export interface GraficoProps {
   onMudarSimbolo?: (symbol: string) => void
   /** Indicadores clássicos escolhidos (biblioteca gratuita, lib/webtrader/indicadores) — MTM Charts. */
   indicadores?: import("@/lib/webtrader/indicadores").ChaveIndicador[]
+  /** Script Pine a correr no gráfico pelo motor MTM (lib/pine) — consola e menu do MTM Charts. */
+  /** Tema (só o /mtmcharts o muda; omissão = escuro). */
+  tema?: TemaGrafico
+  pine?: PineNoGrafico | null
+  /** Estado da corrida do script (para a consola mostrar o erro com a linha, ou o resumo). */
+  onPine?: (e: EstadoPineGrafico) => void
   /** Barra de desenhos à esquerda (linhas, tendência, Fibonacci, texto) — MTM Charts. */
   desenhos?: boolean
   /** Todas as estratégias MTM no menu (MTM Charts), e não só as quatro do WebTrader. */
@@ -171,3 +177,37 @@ export const TV = {
   tp: "#089981",
   mira: "#758696",
 } as const
+
+/** Tema do gráfico. «escuro» é o do TradingView; «claro» é o branco do TradingView. */
+export type TemaGrafico = "escuro" | "claro"
+export const TV_CLARO = {
+  ...TV,
+  fundo: "#FFFFFF",
+  painel: "#FFFFFF",
+  grelha: "#F0F3FA",
+  borda: "#E0E3EB",
+  texto: "#131722",
+  textoFraco: "#787B86",
+  mira: "#9598A1",
+}
+export const paletaTema = (t?: TemaGrafico | null) => (t === "claro" ? TV_CLARO : TV)
+/**
+ * A mesma paleta para estilos CSS (barras, menus, etiquetas por cima do gráfico): lê as variáveis do
+ * /mtmcharts quando existem (tema claro/escuro) e, fora dele (WebTrader, app), fica igual à escura.
+ * O canvas do Lightweight Charts não entende var(): para ele usa-se `paletaTema`.
+ */
+export const TVC = {
+  fundo: "var(--mc-fundo, #131722)",
+  painel: "var(--mc-painel, #1E222D)",
+  grelha: "var(--mc-borda, #2A2E39)",
+  borda: "var(--mc-borda, #2A2E39)",
+  texto: "var(--mc-texto, #D1D4DC)",
+  textoFraco: "var(--mc-fraco, #787B86)",
+} as const
+
+/** Um script Pine no gráfico: com o código (corre no browser) ou só o id (corre no servidor, fonte fechada). */
+export interface PineNoGrafico { chave: string; nome: string; codigo?: string; scriptId?: string; inputs?: Record<string, unknown> }
+export type EstadoPineGrafico =
+  | { estado: "a_correr"; chave: string }
+  | { estado: "ok"; chave: string; ms: number; velas: number; resumo: string; inputs: import("@/lib/pine").InputDef[]; titulo: string; logs: string[]; avisos: string[] }
+  | { estado: "erro"; chave: string; erro: string; linha?: number }

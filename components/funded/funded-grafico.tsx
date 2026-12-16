@@ -9,7 +9,7 @@ import { ESTRATEGIAS_WEBTRADER, ESTUDOS_WEBTRADER, saidasDaEstrategia, type Chav
 import SeletorTf from "./seletor-tf"
 import type { Direcao } from "@/lib/mtmfunded/simulado/matematica"
 import { px } from "./api"
-import { type GraficoProps, type Tf, type TipoGrafico, TIMEFRAMES, TIPOS_GRAFICO, TV } from "./grafico-tipos"
+import { type GraficoProps, type Tf, type TipoGrafico, TIMEFRAMES, TIPOS_GRAFICO, TV, TVC } from "./grafico-tipos"
 import { proximoEvento, type EventoCalendario } from "@/lib/webtrader/calendario"
 import GraficoLeve from "./grafico-leve"
 import { useSinaisEstudos } from "./use-sinais-estudos"
@@ -291,7 +291,7 @@ export default function FundedGrafico(props: GraficoProps) {
   return (
     <div
       className={`overflow-hidden border ${cheio ? "fixed inset-0 z-[940] flex flex-col rounded-none" : `rounded-md ${props.preencher ? "flex h-full min-h-0 flex-col" : ""}`}`}
-      style={{ background: TV.fundo, borderColor: TV.borda, color: TV.texto, ...(cheio ? { paddingTop: "env(safe-area-inset-top, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)", paddingLeft: "env(safe-area-inset-left, 0px)", paddingRight: "env(safe-area-inset-right, 0px)" } : {}) }}
+      style={{ background: TVC.fundo, borderColor: TVC.borda, color: TVC.texto, ...(cheio ? { paddingTop: "env(safe-area-inset-top, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)", paddingLeft: "env(safe-area-inset-left, 0px)", paddingRight: "env(safe-area-inset-right, 0px)" } : {}) }}
       data-grafico-cheio={cheio || undefined}
     >
       {/* Linha 1 — símbolo, bid/spread/ask, ⚡ (no SIMPLE não: a barra de cima já diz o símbolo e o preço) */}
@@ -301,14 +301,14 @@ export default function FundedGrafico(props: GraficoProps) {
           cheio={cheio} entrar={entrar} sair={sair} umClique={podeNegociar && Boolean(rascunho)}
         />
       ) : (<>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b px-2.5 py-1.5" style={{ borderColor: TV.borda }}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b px-2.5 py-1.5" style={{ borderColor: TVC.borda }}>
         <div className="flex min-w-0 items-baseline gap-2">
-          <span className="text-[14px] font-bold text-white">{simbolo.symbol}</span>
-          <span className="hidden truncate text-[11px] sm:inline" style={{ color: TV.textoFraco }}>{simbolo.nome ?? ""}</span>
+          <span className="text-[14px] font-bold" style={{ color: TVC.texto }}>{simbolo.symbol}</span>
+          <span className="hidden truncate text-[11px] sm:inline" style={{ color: TVC.textoFraco }}>{simbolo.nome ?? ""}</span>
         </div>
         <div className="flex items-center gap-1 font-mono text-[11.5px]">
           <span className="rounded px-1.5 py-0.5" style={{ color: TV.venda, background: "rgba(247,82,95,0.12)" }}>{px(preco?.bid, simbolo.digits)}</span>
-          <span style={{ color: TV.textoFraco }}>{spread ?? "—"}</span>
+          <span style={{ color: TVC.textoFraco }}>{spread ?? "—"}</span>
           <span className="rounded px-1.5 py-0.5" style={{ color: "#8FA8FF", background: "rgba(41,98,255,0.14)" }}>{px(preco?.ask, simbolo.digits)}</span>
         </div>
         {proximo && (
@@ -323,18 +323,18 @@ export default function FundedGrafico(props: GraficoProps) {
       {/* Linha 2 (09/12, pedido do Ricardo): temporalidades favoritas + menu com todas, tipo de gráfico,
           a estratégia num menu e «Mostrar gráfico». Indicadores, camadas, ecrã inteiro e Long/Short
           saíram daqui (a posição longa/curta desenha-se a partir do ticket). */}
-      <div className="flex items-center gap-1.5 overflow-x-auto border-b px-2 py-1 text-[12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ borderColor: TV.borda }}>
+      <div className="flex items-center gap-1.5 overflow-x-auto border-b px-2 py-1 text-[12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ borderColor: TVC.borda }}>
         <SeletorTf tf={tf} setTf={setTf} />
         <select aria-label="Tipo de gráfico" value={tipoGrafico} onChange={(e) => { const v = e.target.value as TipoGrafico; setTipoGrafico(v); guardar(CHAVE_TIPO, v) }}
-          className="min-h-[30px] shrink-0 rounded border bg-transparent px-1.5 text-[11.5px]" style={{ borderColor: TV.borda, color: TV.texto, colorScheme: "dark" }}>
+          className="min-h-[30px] shrink-0 rounded border bg-transparent px-1.5 text-[11.5px]" style={{ borderColor: TVC.borda, color: TVC.texto, colorScheme: "var(--mc-esquema, dark)" as never }}>
           {TIPOS_GRAFICO.map(([k, nome]) => <option key={k} value={k}>{nome}</option>)}
         </select>
-        <span className="mx-0.5 h-4 w-px shrink-0" style={{ background: TV.borda }} />
+        <span className="mx-0.5 h-4 w-px shrink-0" style={{ background: TVC.borda }} />
         <SeletorEstrategia permitidos={permitidos} ativos={ativos} alternarEstudo={alternarEstudo} simbolo={simbolo.symbol} />
         {!cheio && (
           <button type="button" onClick={() => setVisivel(!visivel)} className={`${botao} ml-auto min-h-[30px]`}
             title={visivel ? "Esconder o gráfico (fica o painel das posições)" : "Mostrar gráfico"} aria-label="mostrar gráfico" aria-pressed={visivel}
-            style={visivel ? { borderColor: TV.borda, color: TV.texto } : { borderColor: TV.azul, color: "#fff", background: "rgba(41,98,255,0.2)" }}>
+            style={visivel ? { borderColor: TVC.borda, color: TVC.texto } : { borderColor: TV.azul, color: "#fff", background: "rgba(41,98,255,0.2)" }}>
             {visivel ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />} <span className="hidden sm:inline">Mostrar gráfico</span>
           </button>
         )}
@@ -343,21 +343,21 @@ export default function FundedGrafico(props: GraficoProps) {
       </>)}
 
       {tfsSugeridos.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-b px-2.5 py-1 text-[11px]" style={{ borderColor: TV.borda, color: TV.textoFraco }}>
+        <div className="flex flex-wrap items-center gap-1.5 border-b px-2.5 py-1 text-[11px]" style={{ borderColor: TVC.borda, color: TVC.textoFraco }}>
           {permitidos.find((e) => e.chave === estudosSetas[0])?.rotulo}: sinais validados em
           {tfsSugeridos.map((t) => (
             <button key={t.chave} type="button" onClick={() => setTf(t.chave as Tf)}
-              className="rounded border px-1.5 py-0.5 font-semibold text-[#E9C46A]" style={{ borderColor: TV.borda }}>{t.rotulo}</button>
+              className="rounded border px-1.5 py-0.5 font-semibold text-[#E9C46A]" style={{ borderColor: TVC.borda }}>{t.rotulo}</button>
           ))}
         </div>
       )}
       {simples && ativos.length > 0 && !ultimoAtivo && tfsSugeridos.length === 0 && (
-        <div className="border-b px-2.5 py-1 text-[11px]" style={{ borderColor: TV.borda, color: TV.textoFraco }}>
+        <div className="border-b px-2.5 py-1 text-[11px]" style={{ borderColor: TVC.borda, color: TVC.textoFraco }}>
           {permitidos.find((e) => e.chave === ativos[0])?.rotulo}: sem sinal activo em {TIMEFRAMES.find((t) => t.chave === tf)?.rotulo ?? tf} — muda de temporalidade ou espera pela próxima vela.
         </div>
       )}
       {ultimoAtivo && comFerramenta && podeNegociar && (
-        <div className="flex flex-wrap items-center gap-2 border-b px-2.5 py-1.5 text-[11.5px]" style={{ borderColor: TV.borda, background: `${ultimoAtivo.estudo.cor}10` }}>
+        <div className="flex flex-wrap items-center gap-2 border-b px-2.5 py-1.5 text-[11.5px]" style={{ borderColor: TVC.borda, background: `${ultimoAtivo.estudo.cor}10` }}>
           <Zap className="h-3.5 w-3.5" style={{ color: ultimoAtivo.estudo.cor }} />
           <span>
             <b style={{ color: ultimoAtivo.estudo.cor }}>{ultimoAtivo.estudo.rotulo}</b> {ultimoAtivo.direcao === "buy" ? "compra" : "venda"}
@@ -376,7 +376,7 @@ export default function FundedGrafico(props: GraficoProps) {
       <GraficoLeve {...props}
         negocios={verNegocios && !simples ? props.negocios : []} linhaAsk={verAsk && !simples} tipoGrafico={simples ? "velas" : tipoGrafico} eventos={verEventos && !simples ? eventos : []} preencher={encher}
         sinais={simples ? (ultimoAtivo ? [ultimoAtivo] : []) : sinais} sinalAtivo={simples ? ultimoAtivo : ultimoAlerta}
-        soSinal={simples} indicadores={simples ? [] : (props.indicadores ?? [])} legenda={!simples} sensei={configSensei} goldkiller={configGK} mtmscanner={configMS} trendshot={configTS} defy={configDF} premium={configPS} rocketnova={configRN} tf={tf} modo={modo} setModo={setModo} />
+        soSinal={simples} indicadores={simples ? [] : (props.indicadores ?? [])} tema={props.tema} pine={simples ? null : props.pine} onPine={props.onPine} legenda={!simples} sensei={configSensei} goldkiller={configGK} mtmscanner={configMS} trendshot={configTS} defy={configDF} premium={configPS} rocketnova={configRN} tf={tf} modo={modo} setModo={setModo} />
       </div>
     </div>
   )
@@ -396,14 +396,14 @@ function BarraSimples({ tf, setTf, permitidos, ativos, alternarEstudo, simbolo, 
 }) {
   const ativo = permitidos.find((e) => e.chave === ativos[0])
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto border-b px-2 py-1 text-[12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ borderColor: TV.borda }}>
+    <div className="flex items-center gap-1.5 overflow-x-auto border-b px-2 py-1 text-[12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ borderColor: TVC.borda }}>
       <SeletorTf tf={tf} setTf={setTf} dourado />
       <SeletorEstrategia permitidos={permitidos} ativos={ativos} alternarEstudo={alternarEstudo} simbolo={simbolo} rotuloVazio="Sem sinal" />
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {umClique && <div className="flex h-7 [@media(pointer:coarse)]:h-auto"><InterruptorUmClique /></div>}
         <button type="button" onClick={() => (cheio ? sair() : void entrar())} className="grid h-8 w-8 place-items-center rounded border"
           title={cheio ? "Sair do ecrã inteiro (Esc)" : "Gráfico em ecrã inteiro"} aria-label={cheio ? "sair do ecrã inteiro" : "gráfico em ecrã inteiro"} aria-pressed={Boolean(cheio)}
-          style={{ borderColor: TV.borda, color: TV.texto }}>
+          style={{ borderColor: TVC.borda, color: TVC.texto }}>
           {cheio ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
         </button>
       </div>
@@ -418,17 +418,17 @@ function SeletorEstrategia({ permitidos, ativos, alternarEstudo, simbolo, rotulo
   simbolo: string; rotuloVazio?: string
 }) {
   if (permitidos.length === 0) {
-    return <span className="flex shrink-0 items-center gap-1 text-[11px]" style={{ color: TV.textoFraco }}><Lock className="h-3 w-3" /> Estratégias MTM para membros</span>
+    return <span className="flex shrink-0 items-center gap-1 text-[11px]" style={{ color: TVC.textoFraco }}><Lock className="h-3 w-3" /> Estratégias MTM para membros</span>
   }
   const ativo = permitidos.find((e) => e.chave === ativos[0])
   return (
-    <label className="flex shrink-0 items-center gap-1 rounded-md border px-1.5" style={{ borderColor: ativo ? ativo.cor : TV.borda }}>
-      <span className="h-1.5 w-1.5 rounded-full" style={{ background: ativo ? ativo.cor : TV.textoFraco }} />
+    <label className="flex shrink-0 items-center gap-1 rounded-md border px-1.5" style={{ borderColor: ativo ? ativo.cor : TVC.borda }}>
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: ativo ? ativo.cor : TVC.textoFraco }} />
       <select aria-label="Estratégia no gráfico" value={ativo?.chave ?? ""} onChange={(e) => {
           const v = e.target.value as ChaveEstudoWebtrader | ""
           if (!v) { if (ativo) alternarEstudo(ativo.chave) } else if (v !== ativo?.chave) alternarEstudo(v)
         }}
-        className="min-h-[30px] bg-transparent text-[11.5px] font-semibold outline-none" style={{ color: ativo ? ativo.cor : TV.textoFraco, colorScheme: "dark" }}>
+        className="min-h-[30px] bg-transparent text-[11.5px] font-semibold outline-none" style={{ color: ativo ? ativo.cor : TVC.textoFraco, colorScheme: "var(--mc-esquema, dark)" as never }}>
         <option value="">{rotuloVazio}</option>
         {permitidos.map((e) => {
           const soOuro = e.chave === "PremiumScanner" && !/XAU/i.test(simbolo)

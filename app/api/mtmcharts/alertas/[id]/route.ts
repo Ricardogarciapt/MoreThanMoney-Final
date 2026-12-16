@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
-import { userIdDoPedido } from '@/lib/sessao-do-pedido'
-import { eAdmin, validarAlerta } from '@/lib/mtmcharts/servidor'
+import { eAdmin, validarAlerta, membroDoPedido } from '@/lib/mtmcharts/servidor'
 
 export const dynamic = 'force-dynamic'
 
 /** PATCH → liga/desliga (só `ativo`) ou edita o alerta inteiro. DELETE → apaga. Só o dono. */
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const uid = await userIdDoPedido(request)
-  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const uid = await membroDoPedido(request)
+  if (typeof uid !== 'string') return uid
   const corpo = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (!corpo) return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 })
   const db = getSupabaseAdmin()
@@ -30,8 +29,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const uid = await userIdDoPedido(request)
-  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const uid = await membroDoPedido(request)
+  if (typeof uid !== 'string') return uid
   const { error } = await getSupabaseAdmin().from('mtmcharts_alertas').delete().eq('id', id).eq('user_id', uid)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ ok: true })

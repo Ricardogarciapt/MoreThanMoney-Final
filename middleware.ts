@@ -534,7 +534,7 @@ export async function middleware(request: NextRequest) {
           )
         )
       }
-    } else if (pathname.startsWith("/member-area") || pathname.startsWith("/app-mobile")) {
+    } else if (pathname.startsWith("/member-area") || pathname.startsWith("/app-mobile") || pathname.startsWith("/mtmcharts")) {
       const loginPath = pathname.startsWith("/app-mobile") ? "/app-mobile/login" : "/login"
       const redirect = encodeURIComponent(pathname + request.nextUrl.search)
       return NextResponse.redirect(new URL(`${loginPath}?redirect=${redirect}`, request.url))

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
-import { userIdDoPedido } from '@/lib/sessao-do-pedido'
 import { validarScript } from '@/lib/mtmcharts/scripts'
-import { eAdmin } from '@/lib/mtmcharts/servidor'
+import { eAdmin, membroDoPedido } from '@/lib/mtmcharts/servidor'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,8 +11,8 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const uid = await userIdDoPedido(request)
-  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const uid = await membroDoPedido(request)
+  if (typeof uid !== 'string') return uid
   const { data, error } = await getSupabaseAdmin().from('mtmcharts_scripts').select('*').eq('id', id).maybeSingle()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   if (!data || (data.user_id !== uid && !data.permanente)) return NextResponse.json({ error: 'Script não encontrado.' }, { status: 404 })
@@ -26,8 +25,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const uid = await userIdDoPedido(request)
-  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const uid = await membroDoPedido(request)
+  if (typeof uid !== 'string') return uid
   const corpo = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (!corpo) return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 })
   const db = getSupabaseAdmin()
@@ -49,8 +48,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const uid = await userIdDoPedido(request)
-  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const uid = await membroDoPedido(request)
+  if (typeof uid !== 'string') return uid
   const { error } = await getSupabaseAdmin().from('mtmcharts_scripts').delete().eq('id', id).eq('user_id', uid)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ ok: true })

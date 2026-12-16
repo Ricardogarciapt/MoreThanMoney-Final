@@ -1,7 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Copy, Download, FileCode2, Globe, Loader2, Lock, Pin, Plus, Save, ShieldCheck, Trash2 } from "lucide-react"
+import { Copy, Download, FileCode2, Globe, Loader2, Lock, Pin, Play, Plus, Save, ShieldCheck, Square, Trash2 } from "lucide-react"
+import type { EstadoPineGrafico, PineNoGrafico } from "@/components/funded/grafico-tipos"
 import { verificarPine, type AvisoPine } from "@/lib/mtmcharts/verificar-pine"
 
 /**
@@ -40,7 +41,15 @@ async function json<T>(r: Response): Promise<T> {
   return j as T
 }
 
-export default function ConsolaScripts() {
+export default function ConsolaScripts({ estado, noGrafico, onCorrer, onCorrerScript, onParar }: {
+  estado?: EstadoPineGrafico | null
+  noGrafico?: PineNoGrafico | null
+  /** Corre o código no gráfico (motor Pine MTM, no browser). */
+  onCorrer?: (codigo: string, nome: string) => void
+  /** Corre um script de fonte fechada pelo id (no servidor). */
+  onCorrerScript?: (id: string, nome: string) => void
+  onParar?: () => void
+} = {}) {
   const [meus, setMeus] = useState<ScriptResumo[] | null>(null)
   const [mtm, setMtm] = useState<string[]>([])
   const [partilhados, setPartilhados] = useState<ScriptResumo[]>([])
@@ -136,40 +145,47 @@ export default function ConsolaScripts() {
     } catch (e) { setErro((e as Error).message) } finally { setOcupado(false) }
   }
 
-  // Ctrl/⌘+S grava (num script MTM, faz a cópia).
+  const correr = useCallback(() => {
+    if (aberto.codigo != null) onCorrer?.(aberto.codigo, aberto.nome)
+    else if (aberto.tipo === "partilhado") onCorrerScript?.(aberto.id, aberto.nome)
+  }, [aberto, onCorrer, onCorrerScript])
+  const estadoDeste = estado && noGrafico && estado.chave === noGrafico.chave && (noGrafico.chave === `consola:${aberto.nome}` || noGrafico.chave === `script:${aberto.tipo === "partilhado" ? aberto.id : ""}`) ? estado : null
+
+  // Ctrl/⌘+S grava (num script MTM, faz a cópia). Ctrl/⌘+Enter corre no gráfico.
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); void gravar(aberto.tipo !== "meu") }
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); correr() }
     }
     window.addEventListener("keydown", f)
     return () => window.removeEventListener("keydown", f)
-  }, [gravar, aberto.tipo])
+  }, [gravar, aberto.tipo, correr])
 
   return (
     <div className="flex h-full min-h-0 flex-col md:flex-row">
-      <aside className="flex max-h-48 shrink-0 flex-col overflow-y-auto border-b border-white/10 p-2 text-sm md:max-h-none md:w-60 md:border-b-0 md:border-r">
-        <button type="button" onClick={novo} className="mb-2 flex items-center justify-center gap-1.5 rounded-md bg-[#D2A63C] px-2 py-1.5 text-xs font-semibold text-black hover:bg-[#E9C46A]">
+      <aside className="flex max-h-48 shrink-0 flex-col overflow-y-auto border-b border-[var(--mc-borda)] p-2 text-sm md:max-h-none md:w-60 md:border-b-0 md:border-r">
+        <button type="button" onClick={novo} className="mb-2 flex items-center justify-center gap-1.5 rounded-md bg-[#D2A63C] px-2 py-1.5 text-xs font-semibold text-black hover:bg-[var(--mc-ouro)]">
           <Plus className="h-3.5 w-3.5" /> Script novo
         </button>
-        <button type="button" onClick={() => setImportar(true)} className="mb-2 flex items-center justify-center gap-1.5 rounded-md border border-white/15 px-2 py-1.5 text-xs text-zinc-200 hover:text-white">
+        <button type="button" onClick={() => setImportar(true)} className="mb-2 flex items-center justify-center gap-1.5 rounded-md border border-[var(--mc-borda)] px-2 py-1.5 text-xs text-[var(--mc-texto)] hover:text-[var(--mc-forte)]">
           <Download className="h-3.5 w-3.5" /> Importar do TradingView
         </button>
-        <p className="px-1 pb-1 text-[10px] uppercase tracking-wide text-zinc-500">Os meus scripts</p>
-        {meus == null ? <Loader2 className="mx-auto my-2 h-4 w-4 animate-spin text-zinc-500" /> : meus.length === 0 ? (
-          <p className="px-1 text-xs text-zinc-500">Ainda não guardaste nenhum.</p>
+        <p className="px-1 pb-1 text-[10px] uppercase tracking-wide text-[var(--mc-fraco)]">Os meus scripts</p>
+        {meus == null ? <Loader2 className="mx-auto my-2 h-4 w-4 animate-spin text-[var(--mc-fraco)]" /> : meus.length === 0 ? (
+          <p className="px-1 text-xs text-[var(--mc-fraco)]">Ainda não guardaste nenhum.</p>
         ) : meus.map((s) => (
           <button key={s.id} type="button" onClick={() => void abrirMeu(s.id)}
-            className={`flex items-center gap-1.5 truncate rounded px-1.5 py-1 text-left text-xs ${aberto.tipo === "meu" && aberto.id === s.id ? "bg-[#D2A63C]/15 text-[#E9C46A]" : "text-zinc-300 hover:bg-white/5"}`}>
-            {s.permanente ? <Pin className="h-3.5 w-3.5 shrink-0 text-[#D2A63C]" /> : s.origem_url ? <Globe className="h-3.5 w-3.5 shrink-0 text-sky-400" /> : <FileCode2 className="h-3.5 w-3.5 shrink-0 text-zinc-500" />}<span className="truncate">{s.nome}</span>
-            <span className="ml-auto shrink-0 text-[9px] uppercase text-zinc-500">{s.tipo === "estrategia" ? "estr." : s.tipo === "biblioteca" ? "bibl." : "ind."}</span>
+            className={`flex items-center gap-1.5 truncate rounded px-1.5 py-1 text-left text-xs ${aberto.tipo === "meu" && aberto.id === s.id ? "bg-[#D2A63C]/15 text-[var(--mc-ouro)]" : "text-[var(--mc-texto)] hover:bg-[var(--mc-hover)]"}`}>
+            {s.permanente ? <Pin className="h-3.5 w-3.5 shrink-0 text-[#D2A63C]" /> : s.origem_url ? <Globe className="h-3.5 w-3.5 shrink-0 text-sky-400" /> : <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[var(--mc-fraco)]" />}<span className="truncate">{s.nome}</span>
+            <span className="ml-auto shrink-0 text-[9px] uppercase text-[var(--mc-fraco)]">{s.tipo === "estrategia" ? "estr." : s.tipo === "biblioteca" ? "bibl." : "ind."}</span>
           </button>
         ))}
         {partilhados.length > 0 && (
           <>
-            <p className="mt-3 px-1 pb-1 text-[10px] uppercase tracking-wide text-zinc-500">Partilhados pela MTM</p>
+            <p className="mt-3 px-1 pb-1 text-[10px] uppercase tracking-wide text-[var(--mc-fraco)]">Partilhados pela MTM</p>
             {partilhados.map((s) => (
               <button key={s.id} type="button" onClick={() => void abrirPartilhado(s.id)}
-                className={`flex items-center gap-1.5 truncate rounded px-1.5 py-1 text-left text-xs ${aberto.tipo === "partilhado" && aberto.id === s.id ? "bg-[#D2A63C]/15 text-[#E9C46A]" : "text-zinc-300 hover:bg-white/5"}`}>
+                className={`flex items-center gap-1.5 truncate rounded px-1.5 py-1 text-left text-xs ${aberto.tipo === "partilhado" && aberto.id === s.id ? "bg-[#D2A63C]/15 text-[var(--mc-ouro)]" : "text-[var(--mc-texto)] hover:bg-[var(--mc-hover)]"}`}>
                 <Pin className="h-3.5 w-3.5 shrink-0 text-[#D2A63C]" /><span className="truncate">{s.nome}</span>
               </button>
             ))}
@@ -177,10 +193,10 @@ export default function ConsolaScripts() {
         )}
         {admin && (
           <>
-            <p className="mt-3 flex items-center gap-1 px-1 pb-1 text-[10px] uppercase tracking-wide text-zinc-500"><ShieldCheck className="h-3 w-3" /> Scripts MTM (só admins)</p>
+            <p className="mt-3 flex items-center gap-1 px-1 pb-1 text-[10px] uppercase tracking-wide text-[var(--mc-fraco)]"><ShieldCheck className="h-3 w-3" /> Scripts MTM (só admins)</p>
             {mtm.map((n) => (
               <button key={n} type="button" onClick={() => void abrirMtm(n)}
-                className={`flex items-center gap-1.5 truncate rounded px-1.5 py-1 text-left text-xs ${aberto.tipo === "mtm" && aberto.nome === n ? "bg-[#D2A63C]/15 text-[#E9C46A]" : "text-zinc-300 hover:bg-white/5"}`}>
+                className={`flex items-center gap-1.5 truncate rounded px-1.5 py-1 text-left text-xs ${aberto.tipo === "mtm" && aberto.nome === n ? "bg-[#D2A63C]/15 text-[var(--mc-ouro)]" : "text-[var(--mc-texto)] hover:bg-[var(--mc-hover)]"}`}>
                 <Lock className="h-3 w-3 shrink-0 text-[#D2A63C]" /><span className="truncate">{n}</span>
               </button>
             ))}
@@ -189,27 +205,38 @@ export default function ConsolaScripts() {
       </aside>
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-2 py-1.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--mc-borda)] px-2 py-1.5">
           {aberto.tipo === "meu" ? (
             <input value={aberto.nome} onChange={(e) => setAberto({ ...aberto, nome: e.target.value })} aria-label="Nome do script"
-              className="min-w-0 flex-1 rounded border border-white/10 bg-transparent px-2 py-1 text-sm text-white" />
+              className="min-w-0 flex-1 rounded border border-[var(--mc-borda)] bg-transparent px-2 py-1 text-sm text-[var(--mc-forte)]" />
           ) : (
-            <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-sm text-[#E9C46A]"><Lock className="h-3.5 w-3.5" />{aberto.nome} <span className="text-xs text-zinc-500">· só leitura</span></span>
+            <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-sm text-[var(--mc-ouro)]"><Lock className="h-3.5 w-3.5" />{aberto.nome} <span className="text-xs text-[var(--mc-fraco)]">· só leitura</span></span>
           )}
           {admin && aberto.tipo === "meu" && aberto.id && (
             <button type="button" onClick={() => void alternarPermanente()} disabled={ocupado} title="Permanente: disponível a todos os utilizadores no menu de indicadores"
-              className={`flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs disabled:opacity-50 ${aberto.permanente ? "border-[#D2A63C] bg-[#D2A63C]/15 text-[#E9C46A]" : "border-white/15 text-zinc-300"}`}>
+              className={`flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs disabled:opacity-50 ${aberto.permanente ? "border-[#D2A63C] bg-[#D2A63C]/15 text-[var(--mc-ouro)]" : "border-[var(--mc-borda)] text-[var(--mc-texto)]"}`}>
               <Pin className="h-3.5 w-3.5" /> {aberto.permanente ? "Permanente" : "Tornar permanente"}
             </button>
           )}
           {sujo && <span className="text-[11px] text-amber-400">por gravar</span>}
-          {ocupado && <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />}
+          {(onCorrer || onCorrerScript) && (
+            <button type="button" onClick={correr} disabled={aberto.codigo == null && aberto.tipo !== "partilhado"} title="Correr no gráfico (Ctrl/⌘+Enter)"
+              className="flex items-center gap-1 rounded-md border border-[#D2A63C]/60 px-2.5 py-1 text-xs font-semibold text-[var(--mc-ouro)] hover:bg-[#D2A63C]/10 disabled:opacity-50">
+              {estadoDeste?.estado === "a_correr" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />} Correr no gráfico
+            </button>
+          )}
+          {noGrafico && onParar && (
+            <button type="button" onClick={onParar} title="Tirar o script do gráfico" className="flex items-center gap-1 rounded-md border border-[var(--mc-borda)] px-2.5 py-1 text-xs text-[var(--mc-texto)]">
+              <Square className="h-3 w-3" /> Tirar
+            </button>
+          )}
+          {ocupado && <Loader2 className="h-4 w-4 animate-spin text-[var(--mc-fraco)]" />}
           {aberto.tipo === "meu" && (
             <button type="button" onClick={() => void gravar(false)} disabled={ocupado} className="flex items-center gap-1 rounded-md bg-[#D2A63C] px-2.5 py-1 text-xs font-semibold text-black disabled:opacity-50">
               <Save className="h-3.5 w-3.5" /> Guardar
             </button>
           )}
-          <button type="button" onClick={() => void gravar(true)} disabled={ocupado || aberto.codigo == null} className="flex items-center gap-1 rounded-md border border-white/15 px-2.5 py-1 text-xs text-zinc-200 disabled:opacity-50">
+          <button type="button" onClick={() => void gravar(true)} disabled={ocupado || aberto.codigo == null} className="flex items-center gap-1 rounded-md border border-[var(--mc-borda)] px-2.5 py-1 text-xs text-[var(--mc-texto)] disabled:opacity-50">
             <Copy className="h-3.5 w-3.5" /> Duplicar
           </button>
           {aberto.tipo === "meu" && aberto.id && (
@@ -219,22 +246,30 @@ export default function ConsolaScripts() {
           )}
         </div>
         {aberto.tipo !== "mtm" && aberto.origem && (
-          <p className="border-b border-white/10 px-3 py-1 text-[11px] text-zinc-400">
+          <p className="border-b border-[var(--mc-borda)] px-3 py-1 text-[11px] text-[var(--mc-fraco)]">
             Importado do TradingView: <a href={aberto.origem.startsWith("http") ? aberto.origem : "#"} target="_blank" rel="noreferrer" className="text-sky-300 underline">{aberto.origem}</a>
             {aberto.autor ? ` · autor ${aberto.autor}` : ""}{aberto.licenca ? ` · licença ${aberto.licenca}` : ""}
           </p>
         )}
-        {(erro || aviso) && <p className={`border-b border-white/10 px-3 py-1 text-xs ${erro ? "text-red-300" : "text-emerald-300"}`}>{erro ?? aviso}</p>}
+        {(erro || aviso) && <p className={`border-b border-[var(--mc-borda)] px-3 py-1 text-xs ${erro ? "text-red-300" : "text-emerald-300"}`}>{erro ?? aviso}</p>}
         {aberto.codigo == null ? (
-          <div className="flex min-h-[40dvh] flex-1 flex-col items-center justify-center gap-2 bg-[#0d0f14] p-6 text-center text-sm text-zinc-400">
+          <div className="flex min-h-[40dvh] flex-1 flex-col items-center justify-center gap-2 bg-[var(--mc-fundo2)] p-6 text-center text-sm text-[var(--mc-fraco)]">
             <Lock className="h-6 w-6 text-[#D2A63C]" />
             <p>Script da MTM: está disponível no menu de indicadores do gráfico, mas a fonte é fechada.</p>
           </div>
         ) : (
           <Editor valor={aberto.codigo} soLeitura={aberto.tipo !== "meu"} onMudar={(codigo) => aberto.tipo === "meu" && setAberto({ ...aberto, codigo })} avisos={avisos} />
         )}
-        <div className="max-h-32 shrink-0 overflow-y-auto border-t border-white/10 px-3 py-1.5 font-mono text-[11px]">
-          {avisos.length === 0 ? <p className="text-emerald-300">Sem problemas de sintaxe encontrados.</p> : avisos.map((a, i) => (
+        <div className="max-h-32 shrink-0 overflow-y-auto border-t border-[var(--mc-borda)] px-3 py-1.5 font-mono text-[11px]">
+          {estadoDeste?.estado === "erro" && <p className="text-red-300">✖ {estadoDeste.erro}</p>}
+          {estadoDeste?.estado === "ok" && (
+            <>
+              <p className="text-emerald-300">✔ No gráfico: {estadoDeste.velas} velas em {estadoDeste.ms} ms{estadoDeste.resumo ? ` · ${estadoDeste.resumo}` : ""}</p>
+              {estadoDeste.avisos.map((a, i) => <p key={`a${i}`} className="text-amber-300">{a}</p>)}
+              {estadoDeste.logs.slice(-50).map((l, i) => <p key={`l${i}`} className="text-[var(--mc-fraco)]">{l}</p>)}
+            </>
+          )}
+          {avisos.length === 0 ? (!estadoDeste && <p className="text-emerald-300">Sem problemas de sintaxe encontrados.</p>) : avisos.map((a, i) => (
             <p key={i} className={a.grave ? "text-red-300" : "text-amber-300"}>Linha {a.linha}: {a.texto}</p>
           ))}
         </div>
@@ -280,17 +315,17 @@ function ImportarTV({ onFechar, onImportar }: { onFechar: () => void; onImportar
     onImportar({ nome, codigo, origem: l, autor, licenca })
   }
   return (
-    <div className="fixed inset-0 z-[960] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-2xl rounded-xl border border-white/10 bg-[#111] p-4 text-sm text-zinc-200">
-        <h2 className="mb-1 text-base font-semibold text-[#E9C46A]">Importar do TradingView</h2>
-        <p className="mb-3 text-xs text-zinc-400">Só scripts open-source: abre o script no TradingView, copia o separador «Código-fonte» e cola aqui com o link. Guardamos o autor e a licença do cabeçalho.</p>
+    <div className="fixed inset-0 z-[960] flex items-center justify-center bg-[var(--mc-fundo2)] p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-2xl rounded-xl border border-[var(--mc-borda)] bg-[#111] p-4 text-sm text-[var(--mc-texto)]">
+        <h2 className="mb-1 text-base font-semibold text-[var(--mc-ouro)]">Importar do TradingView</h2>
+        <p className="mb-3 text-xs text-[var(--mc-fraco)]">Só scripts open-source: abre o script no TradingView, copia o separador «Código-fonte» e cola aqui com o link. Guardamos o autor e a licença do cabeçalho.</p>
         <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://www.tradingview.com/script/… ou PUB;…"
-          className="mb-2 w-full rounded border border-white/15 bg-transparent px-2 py-1.5 text-sm" />
+          className="mb-2 w-full rounded border border-[var(--mc-borda)] bg-transparent px-2 py-1.5 text-sm" />
         <textarea value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="//@version=5&#10;indicator(…)" spellCheck={false} translate="no"
-          className="h-64 w-full resize-y rounded border border-white/15 bg-[#0d0f14] px-2 py-1.5 font-mono text-xs" />
+          className="h-64 w-full resize-y rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 py-1.5 font-mono text-xs" />
         {erro && <p className="mt-2 text-xs text-red-300">{erro}</p>}
         <div className="mt-3 flex justify-end gap-2">
-          <button type="button" onClick={onFechar} className="rounded-md border border-white/15 px-3 py-1.5 text-xs">Cancelar</button>
+          <button type="button" onClick={onFechar} className="rounded-md border border-[var(--mc-borda)] px-3 py-1.5 text-xs">Cancelar</button>
           <button type="button" onClick={confirmar} className="rounded-md bg-[#D2A63C] px-3 py-1.5 text-xs font-semibold text-black">Importar</button>
         </div>
       </div>
@@ -313,8 +348,8 @@ function Editor({ valor, soLeitura, onMudar, avisos }: { valor: string; soLeitur
     requestAnimationFrame(() => { el.selectionStart = el.selectionEnd = ini + 4 })
   }
   return (
-    <div className="flex min-h-[40dvh] flex-1 overflow-hidden bg-[#0d0f14] font-mono text-[12.5px] leading-[1.6]">
-      <div ref={gutter} aria-hidden className="select-none overflow-hidden border-r border-white/5 px-2 py-2 text-right text-zinc-600">
+    <div className="flex min-h-[40dvh] flex-1 overflow-hidden bg-[var(--mc-fundo2)] font-mono text-[12.5px] leading-[1.6]">
+      <div ref={gutter} aria-hidden className="select-none overflow-hidden border-r border-[var(--mc-borda)] px-2 py-2 text-right text-[var(--mc-fraco)]">
         {Array.from({ length: n }, (_, i) => (
           <div key={i} className={comErro.has(i + 1) ? "text-red-400" : undefined}>{i + 1}</div>
         ))}
@@ -323,7 +358,7 @@ function Editor({ valor, soLeitura, onMudar, avisos }: { valor: string; soLeitur
         onChange={(e) => onMudar(e.target.value)} onKeyDown={tecla}
         onScroll={(e) => { if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop }}
         aria-label="Código do script"
-        className="min-w-0 flex-1 resize-none whitespace-pre bg-transparent px-3 py-2 text-zinc-100 outline-none [tab-size:4]" />
+        className="min-w-0 flex-1 resize-none whitespace-pre bg-transparent px-3 py-2 text-[var(--mc-texto)] outline-none [tab-size:4]" />
     </div>
   )
 }

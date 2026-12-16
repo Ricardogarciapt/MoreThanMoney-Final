@@ -71,7 +71,7 @@ const PREFIXOS: Record<AreaSite, readonly string[]> = {
   sinais: ['/alertas-mtm', '/api/signals', '/api/alerts'],
   lms: ['/live-sessions', '/live', '/avaliacoes'],
   mtmauto: ['/mtmauto', '/mtmautoapp'],
-  scanner: ['/scanner', '/scanner-access'],
+  scanner: ['/scanner', '/scanner-access', '/mtmcharts'],
   mtmfunded: ['/mtmfunded'],
 }
 

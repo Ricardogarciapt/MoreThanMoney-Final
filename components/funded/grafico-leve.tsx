@@ -15,7 +15,7 @@ import type { ResultadoPremium } from "@/lib/estudos/premium-scanner/motor"
 import type { InputsSensei, ResultadoSensei, Vela } from "@/lib/estudos/sensei/tipos"
 import { type Direcao, lucroUsd, spreadEmPreco } from "@/lib/mtmfunded/simulado/matematica"
 import { px, usd } from "./api"
-import { type GraficoProps, type Tf, type TipoGrafico, TV, inicioDaVela, marcasDosNegocios, pontoDoTipo } from "./grafico-tipos"
+import { type GraficoProps, type Tf, type TipoGrafico, TV, TVC, paletaTema, inicioDaVela, marcasDosNegocios, pontoDoTipo } from "./grafico-tipos"
 import { TF_SEG_GRAFICO } from "@/lib/webtrader/timeframes"
 import PainelFerramenta from "./painel-ferramenta"
 import { carregarExtrasSensei, useCalculadoraSensei } from "./sensei-estudo"
@@ -33,6 +33,9 @@ import { calcularPremium } from "@/lib/estudos/premium-scanner/motor"
 import { focarPosicao, useFocoPosicao } from "./foco-posicao"
 import { aplicarIndicadores, type ChaveIndicador, type SeriesIndicadores } from "@/lib/webtrader/indicadores"
 import LegendaOhlc, { type Ohlc } from "./legenda-ohlc"
+import { aplicarPine, limparPine, novoEstadoPine, type EstadoPine } from "@/lib/pine/desenhar"
+import type { PedidoPine, RespostaPine } from "@/lib/pine/pine.worker"
+import type { ResultadoPine } from "@/lib/pine"
 
 /**
  * O GRÁFICO DOS WEB TRADERS — Lightweight Charts v5 (o motor open-source do TradingView, pacote
@@ -172,6 +175,9 @@ interface Linha {
   dono: Dono
 }
 
+const corGrelha = (t?: string | null) => (t === "claro" ? "rgba(240,243,250,1)" : "rgba(42,46,57,0.6)")
+const corEtiquetaMira = (t?: string | null) => (t === "claro" ? "#131722" : "#363A45")
+
 export default function GraficoLeve(props: GraficoProps & {
   tf: Tf
   modo: Direcao | null
@@ -240,6 +246,8 @@ export default function GraficoLeve(props: GraficoProps & {
   const [ys, setYs] = useState<Record<string, number>>({})
   const [menu, setMenu] = useState<{ x: number; y: number; dono: Dono } | null>(null)
   const [pronto, setPronto] = useState(false)
+  const temaRef = useRef(props.tema)
+  temaRef.current = props.tema
 
   const caixaRef = useRef<HTMLDivElement>(null)
   const graficoRef = useRef<any>(null)
@@ -355,27 +363,46 @@ export default function GraficoLeve(props: GraficoProps & {
 
   const arred = useCallback((v: number) => arredAosDigitos(v, simbolo.digits), [simbolo.digits])
 
+  // ── tema claro/escuro (o /mtmcharts muda-o ao vivo) ──
+  useEffect(() => {
+    const c = graficoRef.current
+    if (!c || !pronto) return
+    const P = paletaTema(props.tema)
+    const g = corGrelha(props.tema)
+    const m = { color: P.mira, labelBackgroundColor: corEtiquetaMira(props.tema) }
+    try {
+      c.applyOptions({
+        layout: { background: { type: "solid", color: P.fundo }, textColor: P.textoFraco, panes: { separatorColor: P.borda } },
+        grid: { vertLines: { color: g }, horzLines: { color: g } },
+        rightPriceScale: { borderColor: P.borda },
+        timeScale: { borderColor: P.borda },
+        crosshair: { vertLine: m, horzLine: m },
+      })
+    } catch { /* gráfico a desmontar */ }
+  }, [props.tema, pronto])
+
   // ── criar o gráfico ──
   useEffect(() => {
     let vivo = true
     carregarLW().then((LW) => {
       if (!vivo || !caixaRef.current) return
+      const P = paletaTema(temaRef.current)
       const chart = LW.createChart(caixaRef.current, {
         autoSize: true,
         layout: {
-          background: { type: LW.ColorType.Solid, color: TV.fundo }, textColor: TV.textoFraco, fontSize: 11,
+          background: { type: LW.ColorType.Solid, color: P.fundo }, textColor: P.textoFraco, fontSize: 11,
           fontFamily: "-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif",
           // Obrigatório pela licença (Apache-2.0 + NOTICE do TradingView): «Charts by TradingView».
           attributionLogo: true,
-          panes: { separatorColor: TV.borda, separatorHoverColor: "rgba(41,98,255,0.3)", enableResize: true },
+          panes: { separatorColor: P.borda, separatorHoverColor: "rgba(41,98,255,0.3)", enableResize: true },
         },
-        grid: { vertLines: { color: "rgba(42,46,57,0.6)" }, horzLines: { color: "rgba(42,46,57,0.6)" } },
-        rightPriceScale: { borderColor: TV.borda, scaleMargins: { top: 0.1, bottom: 0.08 } },
-        timeScale: { borderColor: TV.borda, timeVisible: true, secondsVisible: false, rightOffset: 6 },
+        grid: { vertLines: { color: corGrelha(temaRef.current) }, horzLines: { color: corGrelha(temaRef.current) } },
+        rightPriceScale: { borderColor: P.borda, scaleMargins: { top: 0.1, bottom: 0.08 } },
+        timeScale: { borderColor: P.borda, timeVisible: true, secondsVisible: false, rightOffset: 6 },
         crosshair: {
           mode: LW.CrosshairMode.Normal,
-          vertLine: { color: TV.mira, style: 2, width: 1, labelBackgroundColor: "#363A45" },
-          horzLine: { color: TV.mira, style: 2, width: 1, labelBackgroundColor: "#363A45" },
+          vertLine: { color: P.mira, style: 2, width: 1, labelBackgroundColor: corEtiquetaMira(temaRef.current) },
+          horzLine: { color: P.mira, style: 2, width: 1, labelBackgroundColor: corEtiquetaMira(temaRef.current) },
         },
         localization: { priceFormatter: (p: number) => p.toFixed(simbolo.digits) },
       })
@@ -1131,6 +1158,60 @@ export default function GraficoLeve(props: GraficoProps & {
     desenharIndicadores()
   }, [preco]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── Script Pine (motor MTM, lib/pine) ──
+  // Com o código: corre num worker, no browser. Só com o id (script da casa, fonte fechada): corre no
+  // servidor e vem só o resultado. Volta a correr com cada vela nova (não com cada tick).
+  const pine = props.pine ?? null
+  const pineChave = pine ? `${pine.chave}|${pine.codigo?.length ?? 0}|${JSON.stringify(pine.inputs ?? {})}` : ""
+  const pineRef = useRef<{ estado: EstadoPine; worker: Worker | null; pedido: number; ultimo: ResultadoPine | null }>({ estado: novoEstadoPine(), worker: null, pedido: 0, ultimo: null })
+  const onPineRef = useRef(props.onPine)
+  onPineRef.current = props.onPine
+  useEffect(() => () => { pineRef.current.worker?.terminate(); pineRef.current.worker = null }, [])
+  useEffect(() => {
+    const st = pineRef.current
+    if (!pine) { limparPine(st.estado); st.ultimo = null; return }
+    if (!pronto || estadoVelas === "a_carregar" || !velasRef.current.length) return
+    const id = ++st.pedido
+    const velas = velasRef.current.map((v) => ({ t: v.t, o: v.o, h: v.h, l: v.l, c: v.c, v: Number(v.v) || 0 }))
+    const tfSeg = TF_SEG_GRAFICO[tf]
+    const opts = { velas, ticker: simbolo.symbol, mintick: Math.pow(10, -simbolo.digits), tfSeg, inputs: pine.inputs, ultimaAberta: true }
+    onPineRef.current?.({ estado: "a_correr", chave: pine.chave })
+    const desenhar = (r: ResultadoPine, vs = velas) => {
+      if (id !== st.pedido) return
+      st.ultimo = r
+      const chart = graficoRef.current, serie = serieRef.current
+      if (!chart || !serie) return
+      carregarLW().then((LW) => {
+        if (id !== st.pedido || graficoRef.current !== chart) return
+        aplicarPine(LW, chart, serie, vs, r, st.estado, simbolo.digits, tfSeg, velas.length - vs.length)
+      }).catch(() => { /* sem biblioteca — fica sem o script */ })
+      const n = (x: unknown[]) => x.length
+      const partes = [`${n(r.plots)} plots`, r.etiquetas.length ? `${n(r.etiquetas)} etiquetas` : "", r.linhas.length ? `${n(r.linhas)} linhas` : "", r.caixas.length ? `${n(r.caixas)} caixas` : "", r.alertas.length ? `${n(r.alertas)} alertas no histórico` : "", r.ordens.length ? `${n(r.ordens)} ordens` : ""].filter(Boolean)
+      onPineRef.current?.({ estado: "ok", chave: pine.chave, ms: Math.round(r.ms), velas: vs.length, resumo: partes.join(" · "), inputs: r.inputs, titulo: r.declaracao.titulo, logs: r.logs.slice(-200), avisos: r.erros })
+    }
+    const falhou = (erro: string, linha?: number) => { if (id === st.pedido) { limparPine(st.estado); onPineRef.current?.({ estado: "erro", chave: pine.chave, erro, linha }) } }
+    if (pine.codigo != null) {
+      if (!st.worker) st.worker = new Worker(new URL("../../lib/pine/pine.worker.ts", import.meta.url), { type: "module" })
+      st.worker.onmessage = (e: MessageEvent<RespostaPine>) => {
+        if (e.data.id !== id) return
+        if ("falha" in e.data) falhou(e.data.falha.erro, e.data.falha.linha)
+        else desenhar(e.data.r)
+      }
+      st.worker.postMessage({ id, codigo: pine.codigo, opts } satisfies PedidoPine)
+    } else if (pine.scriptId) {
+      const ultimas = velas.slice(-3000)
+      fetch(`/api/mtmcharts/pine/${pine.scriptId}/correr`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...opts, velas: ultimas }) })
+        .then((r) => r.json())
+        .then((j: { r?: ResultadoPine; falha?: { erro: string; linha?: number }; error?: string }) => {
+          if (j.r) {
+            // o servidor correu só as últimas 3000 velas: os índices são dessas
+            desenhar(j.r, ultimas)
+          } else falhou(j.falha?.erro ?? j.error ?? "O script falhou.", j.falha?.linha)
+        })
+        .catch(() => falhou("Sem ligação ao servidor."))
+    }
+  }, [pineChave, pronto, estadoVelas, versaoVelas, historicoCompleto, simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Legenda O/H/L/C (PRO) ──
   const [ohlc, setOhlc] = useState<Ohlc | null>(null)
   useEffect(() => {
@@ -1421,7 +1502,7 @@ export default function GraficoLeve(props: GraficoProps & {
   const larguraEscala = larguraEscalaRef.current
 
   return (
-    <div className={props.preencher ? "flex min-h-0 flex-1 flex-col" : undefined} style={{ background: TV.fundo }}>
+    <div className={props.preencher ? "flex min-h-0 flex-1 flex-col" : undefined} style={{ background: TVC.fundo }}>
       <div
         ref={zonaRef}
         className={`relative touch-pan-y select-none ${props.preencher ? "min-h-0 flex-1" : props.alturaClasse ?? (props.compacto ? "h-[200px] md:h-[240px]" : "h-[400px] md:h-[500px]")} ${modo ? "cursor-crosshair" : ""}`}
@@ -1450,7 +1531,7 @@ export default function GraficoLeve(props: GraficoProps & {
                 {/* Etiqueta à TradingView: corpo | quantidade | ×. Ferramenta à esquerda, posições e ordens à direita. */}
                 <div
                   className={`absolute flex -translate-y-1/2 items-stretch overflow-hidden whitespace-nowrap rounded-sm text-[10.5px] font-semibold leading-none ${ferr ? "left-[46%]" : "right-10"}`}
-                  style={{ border: `1px solid ${l.cor}`, background: TV.fundo, cursor: l.arrastavel ? "ns-resize" : "default" }}
+                  style={{ border: `1px solid ${l.cor}`, background: TVC.fundo, cursor: l.arrastavel ? "ns-resize" : "default" }}
                 >
                   <span className="px-1.5 py-[3px]" style={{ color: l.cor }}>
                     {l.corpo}{ferr ? ` · ${px(l.preco, simbolo.digits)}` : ""}
@@ -1515,23 +1596,23 @@ export default function GraficoLeve(props: GraficoProps & {
         )}
         {props.legenda && <LegendaOhlc v={ohlc} digitos={simbolo.digits} symbol={simbolo.symbol} tf={tf} />}
         {podeNegociar && !modo && foco != null && posicoes.some((q) => q.id === foco) && (
-          <div className="pointer-events-none absolute bottom-8 left-1/2 z-[6] -translate-x-1/2 whitespace-nowrap rounded px-3 py-1 text-[11px]" style={{ background: TV.painel, color: TV.texto, border: "1px solid rgba(210,166,60,0.5)" }}>
+          <div className="pointer-events-none absolute bottom-8 left-1/2 z-[6] -translate-x-1/2 whitespace-nowrap rounded px-3 py-1 text-[11px]" style={{ background: TVC.painel, color: TVC.texto, border: "1px solid rgba(210,166,60,0.5)" }}>
             Arrasta a linha da posição: para o lucro põe o TP, para a perda o SL
           </div>
         )}
         {modo && (
-          <div className="pointer-events-none absolute left-1/2 top-2 z-[6] -translate-x-1/2 rounded px-3 py-1 text-[11px]" style={{ background: TV.painel, color: TV.texto, border: `1px solid ${TV.borda}` }}>
+          <div className="pointer-events-none absolute left-1/2 top-2 z-[6] -translate-x-1/2 rounded px-3 py-1 text-[11px]" style={{ background: TVC.painel, color: TVC.texto, border: `1px solid ${TVC.borda}` }}>
             Toca no gráfico onde queres a entrada ({modo === "buy" ? "Long" : "Short"})
           </div>
         )}
         {estadoVelas === "ao_vivo" && falhaHistorico && (
-          <div className="absolute inset-x-0 top-1/3 z-[6] px-4 text-center text-[12px]" style={{ color: TV.texto }}>
+          <div className="absolute inset-x-0 top-1/3 z-[6] px-4 text-center text-[12px]" style={{ color: TVC.texto }}>
             Não foi possível carregar o histórico de {simbolo.symbol} (sem ligação?).{" "}
             <button type="button" onClick={() => { setFalhaHistorico(false); setTentativaHistorico((n) => n + 1) }} className="font-semibold underline" style={{ color: TV.azul }}>Tentar outra vez</button>
           </div>
         )}
         {estadoVelas === "ao_vivo" && !falhaHistorico && !ultimaVelaRef.current && (
-          <div className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-[12px]" style={{ color: TV.textoFraco }}>
+          <div className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-[12px]" style={{ color: TVC.textoFraco }}>
             Sem histórico para {simbolo.symbol} — as velas vão-se formando com os preços ao vivo desde que abriste.
           </div>
         )}
@@ -1540,7 +1621,7 @@ export default function GraficoLeve(props: GraficoProps & {
         )}
         {erroLib && <div className="absolute inset-0 grid place-items-center text-[12px] text-rose-300">{erroLib}</div>}
         {menu && (
-          <div data-linha-botao className="absolute z-20 min-w-[160px] rounded-md p-1 text-[12px] shadow-xl" style={{ left: Math.min(menu.x, 200), top: menu.y + 8, background: TV.painel, border: `1px solid ${TV.borda}`, color: TV.texto }}>
+          <div data-linha-botao className="absolute z-20 min-w-[160px] rounded-md p-1 text-[12px] shadow-xl" style={{ left: Math.min(menu.x, 200), top: menu.y + 8, background: TVC.painel, border: `1px solid ${TVC.borda}`, color: TVC.texto }}>
             {menu.dono.tipo === "pos" && (() => {
               const dono = menu.dono as Extract<Dono, { tipo: "pos" }>
               const p = posicoes.find((q) => q.id === dono.id)
@@ -1561,7 +1642,7 @@ export default function GraficoLeve(props: GraficoProps & {
             {menu.dono.tipo === "ord" && (
               <button className="block w-full rounded px-2 py-1.5 text-left text-rose-300 hover:bg-white/5" onClick={() => { const id = (menu.dono as { id: string }).id; setMenu(null); accao(`Cancelar ordem ${simbolo.symbol}`, () => props.onCancelarPendente(id)).catch(() => {}) }}>Cancelar ordem</button>
             )}
-            <button className="block w-full rounded px-2 py-1.5 text-left hover:bg-white/5" style={{ color: TV.textoFraco }} onClick={() => setMenu(null)}>Fechar menu</button>
+            <button className="block w-full rounded px-2 py-1.5 text-left hover:bg-white/5" style={{ color: TVC.textoFraco }} onClick={() => setMenu(null)}>Fechar menu</button>
           </div>
         )}
       </div>

@@ -3,18 +3,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { AlarmClock, Bell, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
+import { AlarmClock, Bell, Monitor, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { usePrecos } from "@/components/funded/use-precos"
 import { InterruptorModo } from "@/components/funded/modo-webtrader"
 import type { SimboloFicha } from "@/components/funded/api"
 import type { MapaPrecos } from "@/lib/mtmfunded/simulado/matematica"
-import { TIMEFRAMES } from "@/components/funded/grafico-tipos"
+import { TIMEFRAMES, type EstadoPineGrafico, type PineNoGrafico, type TemaGrafico } from "@/components/funded/grafico-tipos"
 import { URL_VELAS, deColunas } from "@/lib/webtrader/velas"
 import { ESTRATEGIAS_CHARTS, tfTradingView, type SinalComum } from "@/lib/mtmcharts/estrategias"
 import { eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
 import DialogoIndicadores from "./dialogo-indicadores"
+import PineAtivo from "./pine-ativo"
 
 const carregando = () => <div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-[#D2A63C]" /></div>
 const FundedWebtrader = dynamic(() => import("@/components/funded/funded-webtrader"), { ssr: false, loading: carregando })
@@ -46,6 +47,29 @@ const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell }> =
 ]
 const CHAVE_INDICADORES = "mtmcharts_indicadores"
 const CHAVE_VISTA = "mtmcharts_vista"
+const CHAVE_PINE = "mtmcharts_pine"
+const CHAVE_TEMA = "mtmcharts_tema"
+
+/**
+ * Tema dinâmico: «auto» segue o sistema (e muda ao vivo quando o telemóvel/computador muda), ou
+ * escolhe-se escuro/claro. As cores vivem em variáveis CSS (--mc-*) que o gráfico partilhado também
+ * lê; fora do /mtmcharts essas variáveis não existem e tudo fica no escuro de sempre.
+ */
+type PreferenciaTema = "auto" | TemaGrafico
+const VARS_TEMA: Record<TemaGrafico, Record<string, string>> = {
+  escuro: {
+    "--mc-fundo": "#131722", "--mc-fundo2": "#0d0f14", "--mc-painel": "#1E222D", "--mc-borda": "#2A2E39",
+    "--mc-hover": "#2A2E39", "--mc-subtil": "rgba(255,255,255,0.03)", "--mc-texto": "#D1D4DC", "--mc-medio": "#B2B5BE",
+    "--mc-fraco": "#787B86", "--mc-forte": "#FFFFFF", "--mc-ouro": "#E9C46A", "--mc-esquema": "dark",
+  },
+  claro: {
+    "--mc-fundo": "#FFFFFF", "--mc-fundo2": "#F8F9FD", "--mc-painel": "#FFFFFF", "--mc-borda": "#E0E3EB",
+    "--mc-hover": "#F0F3FA", "--mc-subtil": "rgba(19,23,34,0.03)", "--mc-texto": "#131722", "--mc-medio": "#434651",
+    "--mc-fraco": "#787B86", "--mc-forte": "#000000", "--mc-ouro": "#9A7420", "--mc-esquema": "light",
+  },
+}
+const ICONE_TEMA = { auto: Monitor, escuro: Moon, claro: Sun } as const
+const ROTULO_TEMA = { auto: "Tema: automático (segue o sistema)", escuro: "Tema: escuro", claro: "Tema: claro" } as const
 
 const TFS_ALERTA = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"]
 const CHAVE_LISTA = "mtmcharts_lista"
@@ -81,14 +105,45 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
   const [lista, setLista] = useState<string[]>(LISTA_OMISSAO)
   const [vista, setVista] = useState<Vista>("grafico")
   const [consolaAberta, setConsolaAberta] = useState(false)
+  const [prefTema, setPrefTema] = useState<PreferenciaTema>("auto")
+  const [sistemaClaro, setSistemaClaro] = useState(false)
+  useEffect(() => {
+    const g = localStorage.getItem(CHAVE_TEMA)
+    if (g === "auto" || g === "escuro" || g === "claro") setPrefTema(g)
+    const mq = window.matchMedia("(prefers-color-scheme: light)")
+    setSistemaClaro(mq.matches)
+    const ouvir = (e: MediaQueryListEvent) => setSistemaClaro(e.matches)
+    mq.addEventListener("change", ouvir)
+    return () => mq.removeEventListener("change", ouvir)
+  }, [])
+  const tema: TemaGrafico = prefTema === "auto" ? (sistemaClaro ? "claro" : "escuro") : prefTema
+  const mudarTema = useCallback(() => {
+    setPrefTema((p) => {
+      const n: PreferenciaTema = p === "auto" ? "escuro" : p === "escuro" ? "claro" : "auto"
+      try { localStorage.setItem(CHAVE_TEMA, n) } catch { /* modo privado */ }
+      return n
+    })
+  }, [])
+  const IconeTema = ICONE_TEMA[prefTema]
   const [dialogoIndicadores, setDialogoIndicadores] = useState(false)
   const [indicadores, setIndicadores] = useState<ChaveIndicador[]>([])
   const [estrategia, setEstrategia] = useState<string | null | undefined>(undefined)
+  // Script Pine no gráfico (motor MTM): da consola (com o código) ou do menu (só o id, corre no servidor).
+  const [pine, setPine] = useState<PineNoGrafico | null>(null)
+  const [estadoPine, setEstadoPine] = useState<EstadoPineGrafico | null>(null)
+  const porPine = (p: PineNoGrafico | null) => {
+    setPine(p)
+    try {
+      if (p?.scriptId && !p.codigo) localStorage.setItem(CHAVE_PINE, JSON.stringify({ chave: p.chave, nome: p.nome, scriptId: p.scriptId, inputs: p.inputs }))
+      else localStorage.removeItem(CHAVE_PINE)
+    } catch { /* ok */ }
+  }
 
   useEffect(() => {
     try { const v = JSON.parse(localStorage.getItem(CHAVE_LISTA) || "null"); if (Array.isArray(v) && v.length) setLista(v) } catch { /* omissão */ }
     try { const v = JSON.parse(localStorage.getItem(CHAVE_INDICADORES) || "null"); if (Array.isArray(v)) setIndicadores(v.filter((c) => typeof c === "string" && eChaveIndicador(c))) } catch { /* omissão */ }
     try { const v = localStorage.getItem(CHAVE_VISTA); if (v === "grafico" || v === "negociar") setVista(v) } catch { /* omissão */ }
+    try { const v = JSON.parse(localStorage.getItem(CHAVE_PINE) || "null"); if (v?.scriptId) setPine(v) } catch { /* omissão */ }
   }, [])
   const gravarLista = (l: string[]) => { setLista(l); try { localStorage.setItem(CHAVE_LISTA, JSON.stringify(l)) } catch { /* ok */ } }
   const gravarIndicadores = (l: ChaveIndicador[]) => { setIndicadores(l); try { localStorage.setItem(CHAVE_INDICADORES, JSON.stringify(l)) } catch { /* ok */ } }
@@ -136,50 +191,53 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
 
   if (!isLoading && !user) {
     return (
-      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[#0b0b0b] p-6 text-center text-zinc-200">
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[var(--mc-fundo)] p-6 text-center text-[var(--mc-texto)]" style={VARS_TEMA[tema] as React.CSSProperties}>
         <LineChart className="h-10 w-10 text-[#D2A63C]" />
-        <h1 className="text-2xl font-bold text-[#E9C46A]">MTM Charts</h1>
-        <p className="max-w-sm text-sm text-zinc-400">Gráficos, estratégias MTM e alertas com webhook, sem depender do TradingView. Entra na tua conta para continuar.</p>
-        <Link href="/login?redirect=/mtmcharts" className="rounded-lg bg-[#D2A63C] px-5 py-2 font-semibold text-black hover:bg-[#E9C46A]">Entrar</Link>
+        <h1 className="text-2xl font-bold text-[var(--mc-ouro)]">MTM Charts</h1>
+        <p className="max-w-sm text-sm text-[var(--mc-fraco)]">Gráficos, estratégias MTM e alertas com webhook, sem depender do TradingView. Entra na tua conta para continuar.</p>
+        <Link href="/login?redirect=/mtmcharts" className="rounded-lg bg-[#D2A63C] px-5 py-2 font-semibold text-black hover:bg-[var(--mc-ouro)]">Entrar</Link>
       </div>
     )
   }
 
   const p = precos[simbolo]
-  const botaoBarra = "flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-[13px] text-[#D1D4DC] hover:bg-[#2A2E39]"
+  const botaoBarra = "flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-[13px] text-[var(--mc-texto)] hover:bg-[var(--mc-borda)]"
   return (
-    <div className="flex h-[100dvh] flex-col bg-[#131722] text-[#D1D4DC]">
+    <div className="flex h-[100dvh] flex-col bg-[var(--mc-fundo)] text-[var(--mc-texto)]" style={{ ...VARS_TEMA[tema], colorScheme: tema === "claro" ? "light" : "dark" } as React.CSSProperties}>
       {/* Barra de cima, como a do TradingView: símbolo · indicadores · alerta · vista … consola · painel. */}
-      <header className="flex h-11 shrink-0 items-center gap-1 border-b border-[#2A2E39] px-1.5">
-        <Link href="/mtmcharts" title="MTM Charts" className="flex h-8 items-center gap-1.5 rounded px-1.5 font-bold text-[#E9C46A] hover:bg-[#2A2E39]">
+      <header className="flex h-11 shrink-0 items-center gap-1 border-b border-[var(--mc-borda)] px-1.5">
+        <Link href="/mtmcharts" title="MTM Charts" className="flex h-8 items-center gap-1.5 rounded px-1.5 font-bold text-[var(--mc-ouro)] hover:bg-[var(--mc-borda)]">
           <LineChart className="h-5 w-5 text-[#D2A63C]" /><span className="hidden lg:inline">MTM Charts</span>
         </Link>
-        <span className="mx-0.5 h-5 w-px bg-[#2A2E39]" />
+        <span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
         <PesquisaSimbolo atual={simbolo} onEscolher={setSimbolo} />
-        <span className="hidden min-w-0 truncate px-1 text-xs tabular-nums text-[#787B86] md:inline" translate="no">
+        <span className="hidden min-w-0 truncate px-1 text-xs tabular-nums text-[var(--mc-fraco)] md:inline" translate="no">
           {p ? `${p.bid}` : ""}
         </span>
-        <span className="mx-0.5 h-5 w-px bg-[#2A2E39]" />
+        <span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
         <button type="button" onClick={() => setDialogoIndicadores(true)} className={botaoBarra} title="Indicadores e estratégias (/)">
           <span className="font-serif italic">ƒx</span><span className="hidden sm:inline">Indicadores</span>
-          {(indicadores.length > 0 || estrategia) && <span className="rounded bg-[#D2A63C]/20 px-1 text-[10px] text-[#E9C46A]">{indicadores.length + (estrategia ? 1 : 0)}</span>}
+          {(indicadores.length > 0 || estrategia) && <span className="rounded bg-[#D2A63C]/20 px-1 text-[10px] text-[var(--mc-ouro)]">{indicadores.length + (estrategia ? 1 : 0)}</span>}
         </button>
         <button type="button" onClick={() => { setPainelAberto(true); setSep("alertas") }} className={botaoBarra} title="Criar alerta (Alt+A)">
           <AlarmClock className="h-4 w-4" /><span className="hidden sm:inline">Alerta</span>
         </button>
-        <span className="mx-0.5 hidden h-5 w-px bg-[#2A2E39] sm:inline" />
-        <div className="flex h-8 items-center rounded border border-[#2A2E39] p-0.5 text-[12px]" role="tablist" aria-label="Vista">
+        <span className="mx-0.5 hidden h-5 w-px bg-[var(--mc-borda)] sm:inline" />
+        <div className="flex h-8 items-center rounded border border-[var(--mc-borda)] p-0.5 text-[12px]" role="tablist" aria-label="Vista">
           {([["grafico", "Gráfico"], ["negociar", "Negociar"]] as const).map(([k, rotulo]) => (
             <button key={k} type="button" role="tab" aria-selected={vista === k} onClick={() => mudarVista(k)}
-              className={`h-full rounded px-2 ${vista === k ? "bg-[#2A2E39] text-white" : "text-[#787B86] hover:text-white"}`}>{rotulo}</button>
+              className={`h-full rounded px-2 ${vista === k ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : "text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"}`}>{rotulo}</button>
           ))}
         </div>
         <div className="ml-auto flex items-center gap-1">
           <InterruptorModo compacto />
-          <button type="button" onClick={() => setConsolaAberta((v) => !v)} aria-pressed={consolaAberta} className={`${botaoBarra} ${consolaAberta ? "bg-[#2A2E39] text-white" : ""}`} title="Consola de scripts Pine">
+          <button type="button" onClick={mudarTema} className={botaoBarra} title={ROTULO_TEMA[prefTema]} aria-label={ROTULO_TEMA[prefTema]}>
+            <IconeTema className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={() => setConsolaAberta((v) => !v)} aria-pressed={consolaAberta} className={`${botaoBarra} ${consolaAberta ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Consola de scripts Pine">
             <Code2 className="h-4 w-4" /><span className="hidden md:inline">Consola Pine</span>
           </button>
-          <button type="button" onClick={() => setPainelAberto((v) => !v)} aria-pressed={painelAberto} className={`${botaoBarra} ${painelAberto ? "bg-[#2A2E39] text-white" : ""}`} title="Painel lateral">
+          <button type="button" onClick={() => setPainelAberto((v) => !v)} aria-pressed={painelAberto} className={`${botaoBarra} ${painelAberto ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Painel lateral">
             <PanelRight className="h-4 w-4" />
           </button>
         </div>
@@ -191,10 +249,12 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
             {vista === "negociar" ? (
               // As contas ligadas do utilizador (MTM Funded, MT5/TradeLocker do MTM Auto e do T2T): o
               // WebTrader inteiro, com a ferramenta Long/Short, SL/TP arrastáveis e confirmação na conta real.
-              <div className="h-full overflow-y-auto">
+              <div className="h-full overflow-y-auto" style={VARS_TEMA.escuro as React.CSSProperties}>
                 <FundedWebtrader contexto="app" onSimbolo={(s) => setSimbolo(s.toUpperCase())} />
               </div>
             ) : ficha ? (
+              <>
+              {pine && <PineAtivo pine={pine} estado={estadoPine} onInputs={(v) => porPine({ ...pine, inputs: v })} onTirar={() => porPine(null)} />}
               <FundedGrafico
                 simbolo={ficha}
                 preco={precos[ficha.symbol]}
@@ -208,6 +268,9 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
                 desenhos
                 estrategiasTodas
                 indicadores={indicadores}
+                tema={tema}
+                pine={pine}
+                onPine={setEstadoPine}
                 estrategiaAtiva={estrategia}
                 onEstrategia={(c) => setEstrategia(c)}
                 chaveTf="mtmcharts"
@@ -217,30 +280,39 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
                 onCancelarPendente={async () => undefined}
                 onMudarSimbolo={(s) => setSimbolo(s.toUpperCase())}
               />
+              </>
             ) : (
-              <div className="flex h-full items-center justify-center text-sm text-[#787B86]">
+              <div className="flex h-full items-center justify-center text-sm text-[var(--mc-fraco)]">
                 {erroFicha ?? <Loader2 className="h-5 w-5 animate-spin" />}
               </div>
             )}
           </main>
           {consolaAberta && (
-            <section className="flex min-h-[45dvh] flex-[2] flex-col border-t border-[#2A2E39] bg-[#0d0f14] md:min-h-0" aria-label="Consola Pine">
-              <div className="flex h-8 shrink-0 items-center gap-2 border-b border-[#2A2E39] px-2 text-xs">
-                <Code2 className="h-3.5 w-3.5 text-[#D2A63C]" /><span className="font-semibold text-white">Consola Pine</span>
-                <button type="button" onClick={() => setConsolaAberta(false)} className="ml-auto rounded p-1 text-[#787B86] hover:text-white" aria-label="Fechar consola"><X className="h-3.5 w-3.5" /></button>
+            <section className="flex min-h-[45dvh] flex-[2] flex-col border-t border-[var(--mc-borda)] bg-[var(--mc-fundo2)] md:min-h-0" aria-label="Consola Pine">
+              <div className="flex h-8 shrink-0 items-center gap-2 border-b border-[var(--mc-borda)] px-2 text-xs">
+                <Code2 className="h-3.5 w-3.5 text-[#D2A63C]" /><span className="font-semibold text-[var(--mc-forte)]">Consola Pine</span>
+                <button type="button" onClick={() => setConsolaAberta(false)} className="ml-auto rounded p-1 text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]" aria-label="Fechar consola"><X className="h-3.5 w-3.5" /></button>
               </div>
-              <div className="min-h-0 flex-1"><ConsolaScripts /></div>
+              <div className="min-h-0 flex-1">
+                <ConsolaScripts
+                  estado={estadoPine}
+                  noGrafico={pine}
+                  onCorrer={(codigo, nome) => porPine({ chave: `consola:${nome}`, nome, codigo, inputs: pine?.chave === `consola:${nome}` ? pine.inputs : undefined })}
+                  onCorrerScript={(id, nome) => porPine({ chave: `script:${id}`, nome, scriptId: id })}
+                  onParar={() => porPine(null)}
+                />
+              </div>
             </section>
           )}
         </div>
 
         {painelAberto && (
-          <aside className="flex min-h-0 w-full shrink-0 flex-col border-t border-[#2A2E39] md:w-[340px] md:flex-row-reverse md:border-l md:border-t-0">
+          <aside className="flex min-h-0 w-full shrink-0 flex-col border-t border-[var(--mc-borda)] md:w-[340px] md:flex-row-reverse md:border-l md:border-t-0">
             {/* Barra de ícones à direita, como a do TradingView. */}
-            <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#2A2E39] p-1 md:w-12 md:flex-col md:border-b-0 md:border-l">
+            <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--mc-borda)] p-1 md:w-12 md:flex-col md:border-b-0 md:border-l">
               {SEPARADORES.map(({ k, rotulo, Icone }) => (
                 <button key={k} type="button" onClick={() => setSep(k)} title={rotulo} aria-label={rotulo}
-                  className={`flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs md:h-10 md:w-10 md:justify-center md:px-0 ${sep === k ? "bg-[#2A2E39] text-[#E9C46A]" : "text-[#787B86] hover:bg-[#2A2E39] hover:text-white"}`}>
+                  className={`flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs md:h-10 md:w-10 md:justify-center md:px-0 ${sep === k ? "bg-[var(--mc-borda)] text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
                   <Icone className="h-[18px] w-[18px]" /><span className="md:hidden">{rotulo}</span>
                 </button>
               ))}
@@ -255,13 +327,14 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
           </aside>
         )}
       </div>
-      <p className="shrink-0 border-t border-[#2A2E39] px-3 py-1 text-[10px] text-[#787B86]">
+      <p className="shrink-0 border-t border-[var(--mc-borda)] px-3 py-1 text-[10px] text-[var(--mc-fraco)]">
         Conteúdo educativo, não é consultoria financeira. Gráficos com Lightweight Charts™ da <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline">TradingView</a>.
       </p>
       {dialogoIndicadores && (
         <DialogoIndicadores
           ativos={indicadores} onMudar={gravarIndicadores}
           estrategia={estrategia ?? null} onEstrategia={(c) => setEstrategia(c)}
+          pine={pine} onPine={porPine}
           onFechar={() => setDialogoIndicadores(false)}
         />
       )}
@@ -285,27 +358,27 @@ function PesquisaSimbolo({ atual, onEscolher }: { atual: string; onEscolher: (s:
   }, [q, aberto])
   return (
     <div className="relative">
-      <button type="button" onClick={() => setAberto(true)} className="flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-sm font-semibold text-white" translate="no">
-        <Search className="h-3.5 w-3.5 text-zinc-400" />{atual}
+      <button type="button" onClick={() => setAberto(true)} className="flex items-center gap-1.5 rounded-md border border-[var(--mc-borda)] bg-[var(--mc-hover)] px-2 py-1 text-sm font-semibold text-[var(--mc-forte)]" translate="no">
+        <Search className="h-3.5 w-3.5 text-[var(--mc-fraco)]" />{atual}
       </button>
       {aberto && (
-        <div className="absolute left-0 top-9 z-50 w-72 rounded-lg border border-white/10 bg-[#141414] p-2 shadow-xl">
+        <div className="absolute left-0 top-9 z-50 w-72 rounded-lg border border-[var(--mc-borda)] bg-[#141414] p-2 shadow-xl">
           <div className="flex items-center gap-1">
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procurar símbolo…"
-              className="h-8 flex-1 rounded border border-white/10 bg-black px-2 text-sm outline-none focus:border-[#D2A63C]/60" />
-            <button type="button" onClick={() => setAberto(false)} className="p-1 text-zinc-400 hover:text-white"><X className="h-4 w-4" /></button>
+              className="h-8 flex-1 rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 text-sm outline-none focus:border-[#D2A63C]/60" />
+            <button type="button" onClick={() => setAberto(false)} className="p-1 text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"><X className="h-4 w-4" /></button>
           </div>
           <ul className="mt-2 max-h-72 overflow-y-auto">
             {res.map((s) => (
               <li key={s.symbol}>
                 <button type="button" onClick={() => { onEscolher(s.symbol); setAberto(false); setQ("") }}
-                  className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-white/5">
+                  className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-[var(--mc-hover)]">
                   <span className="font-semibold" translate="no">{s.symbol}</span>
-                  <span className="truncate pl-2 text-xs text-zinc-500">{s.nome ?? s.classe}</span>
+                  <span className="truncate pl-2 text-xs text-[var(--mc-fraco)]">{s.nome ?? s.classe}</span>
                 </button>
               </li>
             ))}
-            {!res.length && <li className="px-2 py-3 text-xs text-zinc-500">Sem resultados.</li>}
+            {!res.length && <li className="px-2 py-3 text-xs text-[var(--mc-fraco)]">Sem resultados.</li>}
           </ul>
         </div>
       )}
@@ -329,28 +402,28 @@ function PainelMtmAlerts({ onAbrir }: { onAbrir: (s: string) => void }) {
     <div className="space-y-2">
       <Titulo>MTM Alerts · sinais das estratégias</Titulo>
       {erro && <p className="text-xs text-red-400">{erro}</p>}
-      {!alertas && !erro && <Loader2 className="h-4 w-4 animate-spin text-zinc-500" />}
+      {!alertas && !erro && <Loader2 className="h-4 w-4 animate-spin text-[var(--mc-fraco)]" />}
       {alertas?.map((a) => (
         <button key={a.id} type="button" onClick={() => a.ticker && onAbrir(a.ticker.replace(/^.*:/, "").toUpperCase())}
-          className="w-full rounded-lg border border-white/10 bg-white/[0.03] p-2 text-left hover:border-[#D2A63C]/40">
+          className="w-full rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-subtil)] p-2 text-left hover:border-[#D2A63C]/40">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-white" translate="no">{a.ticker} <span className="text-zinc-500">{a.timeframe}</span></span>
-            <span className={a.direction === "buy" ? "text-emerald-400" : a.direction === "sell" ? "text-red-400" : "text-zinc-400"}>
+            <span className="font-semibold text-[var(--mc-forte)]" translate="no">{a.ticker} <span className="text-[var(--mc-fraco)]">{a.timeframe}</span></span>
+            <span className={a.direction === "buy" ? "text-emerald-400" : a.direction === "sell" ? "text-red-400" : "text-[var(--mc-fraco)]"}>
               {a.direction === "buy" ? "COMPRA" : a.direction === "sell" ? "VENDA" : "—"}
             </span>
           </div>
-          <div className="mt-0.5 flex items-center justify-between text-[11px] text-zinc-400">
+          <div className="mt-0.5 flex items-center justify-between text-[11px] text-[var(--mc-fraco)]">
             <span>{a.strategy ?? a.alertName ?? "MTM"}</span><span>{quando(a.createdAt)}</span>
           </div>
           {a.entry != null && (
-            <div className="mt-1 text-[11px] tabular-nums text-zinc-300" translate="no">
+            <div className="mt-1 text-[11px] tabular-nums text-[var(--mc-texto)]" translate="no">
               E {a.entry} · SL {a.stopLoss ?? "—"} · TP {a.takeProfits?.[0] ?? "—"}
-              {a.tradeStatus && <span className="ml-1 text-zinc-500">({a.tradeStatus})</span>}
+              {a.tradeStatus && <span className="ml-1 text-[var(--mc-fraco)]">({a.tradeStatus})</span>}
             </div>
           )}
         </button>
       ))}
-      {alertas && !alertas.length && <p className="text-xs text-zinc-500">Ainda não há sinais.</p>}
+      {alertas && !alertas.length && <p className="text-xs text-[var(--mc-fraco)]">Ainda não há sinais.</p>}
     </div>
   )
 }
@@ -398,37 +471,37 @@ function PainelAlertas({ simbolo, tfInicial, preco, onAbrir }: { simbolo: string
         <Titulo>Os meus alertas</Titulo>
         <div className="flex gap-1">
           <button type="button" onClick={avaliarAgora} disabled={aCorrer} title="Avaliar agora"
-            className="flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-zinc-300 hover:text-white disabled:opacity-50">
+            className="flex items-center gap-1 rounded-md border border-[var(--mc-borda)] px-2 py-1 text-[11px] text-[var(--mc-texto)] hover:text-[var(--mc-forte)] disabled:opacity-50">
             {aCorrer ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}Avaliar
           </button>
-          <button type="button" onClick={() => setNovo((v) => !v)} className="flex items-center gap-1 rounded-md bg-[#D2A63C] px-2 py-1 text-[11px] font-semibold text-black hover:bg-[#E9C46A]">
+          <button type="button" onClick={() => setNovo((v) => !v)} className="flex items-center gap-1 rounded-md bg-[#D2A63C] px-2 py-1 text-[11px] font-semibold text-black hover:bg-[var(--mc-ouro)]">
             <Plus className="h-3 w-3" />Novo
           </button>
         </div>
       </div>
-      {aviso && <p className="rounded bg-white/5 p-2 text-[11px] text-[#E9C46A]">{aviso}</p>}
+      {aviso && <p className="rounded bg-[var(--mc-hover)] p-2 text-[11px] text-[var(--mc-ouro)]">{aviso}</p>}
       {erro && <p className="text-xs text-red-400">{erro}</p>}
       {novo && <FormAlerta simbolo={simbolo} tfInicial={tfInicial} preco={preco} admin={admin} onCriado={() => { setNovo(false); carregar() }} />}
-      {!alertas && !erro && <Loader2 className="h-4 w-4 animate-spin text-zinc-500" />}
+      {!alertas && !erro && <Loader2 className="h-4 w-4 animate-spin text-[var(--mc-fraco)]" />}
       {alertas?.map((a) => (
-        <div key={a.id} className={`rounded-lg border p-2 ${a.ativo ? "border-white/10 bg-white/[0.03]" : "border-white/5 opacity-60"}`}>
+        <div key={a.id} className={`rounded-lg border p-2 ${a.ativo ? "border-[var(--mc-borda)] bg-[var(--mc-subtil)]" : "border-[var(--mc-borda)] opacity-60"}`}>
           <div className="flex items-center justify-between gap-2">
-            <button type="button" onClick={() => onAbrir(a.simbolo)} className="min-w-0 truncate text-left text-xs font-semibold text-white">{a.nome}</button>
+            <button type="button" onClick={() => onAbrir(a.simbolo)} className="min-w-0 truncate text-left text-xs font-semibold text-[var(--mc-forte)]">{a.nome}</button>
             <div className="flex shrink-0 items-center gap-1">
-              <button type="button" onClick={() => alternar(a)} className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${a.ativo ? "bg-emerald-500/20 text-emerald-300" : "bg-white/10 text-zinc-400"}`}>
+              <button type="button" onClick={() => alternar(a)} className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${a.ativo ? "bg-emerald-500/20 text-emerald-300" : "bg-[var(--mc-hover)] text-[var(--mc-fraco)]"}`}>
                 {a.ativo ? "Ligado" : "Desligado"}
               </button>
-              <button type="button" onClick={() => apagar(a)} title="Apagar" className="p-0.5 text-zinc-500 hover:text-red-400"><Trash2 className="h-3.5 w-3.5" /></button>
+              <button type="button" onClick={() => apagar(a)} title="Apagar" className="p-0.5 text-[var(--mc-fraco)] hover:text-red-400"><Trash2 className="h-3.5 w-3.5" /></button>
             </div>
           </div>
-          <div className="mt-1 text-[11px] text-zinc-400" translate="no">
+          <div className="mt-1 text-[11px] text-[var(--mc-fraco)]" translate="no">
             {a.simbolo} · {a.tf} · {a.tipo === "estrategia" ? ESTRATEGIAS_CHARTS.find((e) => e.chave === a.estrategia)?.rotulo : `${a.condicao?.replace("_", " ")} ${a.preco}`}
             {" → "}{a.destino === "app" ? "app" : a.destino === "mtm" ? "webhook MTM" : "webhook"}
           </div>
-          <div className="mt-0.5 text-[10px] text-zinc-500">Último disparo {quando(a.ultimo_disparo_em)} · avaliado {quando(a.ultima_avaliacao_em)}</div>
+          <div className="mt-0.5 text-[10px] text-[var(--mc-fraco)]">Último disparo {quando(a.ultimo_disparo_em)} · avaliado {quando(a.ultima_avaliacao_em)}</div>
         </div>
       ))}
-      {alertas && !alertas.length && !novo && <p className="text-xs text-zinc-500">Ainda não tens alertas. Cria um com «Novo».</p>}
+      {alertas && !alertas.length && !novo && <p className="text-xs text-[var(--mc-fraco)]">Ainda não tens alertas. Cria um com «Novo».</p>}
     </div>
   )
 }
@@ -460,41 +533,41 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado }: { simbolo: s
     } finally { setAGravar(false) }
   }
 
-  const campo = "h-8 w-full rounded border border-white/10 bg-black px-2 text-xs outline-none focus:border-[#D2A63C]/60"
+  const campo = "h-8 w-full rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 text-xs outline-none focus:border-[#D2A63C]/60"
   return (
     <div className="space-y-2 rounded-lg border border-[#D2A63C]/30 bg-[#D2A63C]/[0.04] p-2.5">
-      <div className="text-xs font-semibold text-[#E9C46A]" translate="no">Novo alerta · {simbolo}</div>
+      <div className="text-xs font-semibold text-[var(--mc-ouro)]" translate="no">Novo alerta · {simbolo}</div>
       <div className="grid grid-cols-2 gap-1">
         {(["estrategia", "preco"] as const).map((t) => (
-          <button key={t} type="button" onClick={() => setTipo(t)} className={`rounded py-1 text-[11px] ${tipo === t ? "bg-[#D2A63C] font-semibold text-black" : "bg-white/5 text-zinc-300"}`}>
+          <button key={t} type="button" onClick={() => setTipo(t)} className={`rounded py-1 text-[11px] ${tipo === t ? "bg-[#D2A63C] font-semibold text-black" : "bg-[var(--mc-hover)] text-[var(--mc-texto)]"}`}>
             {t === "estrategia" ? "Estratégia MTM" : "Preço"}
           </button>
         ))}
       </div>
-      <label className="block text-[10px] text-zinc-400">Timeframe
+      <label className="block text-[10px] text-[var(--mc-fraco)]">Timeframe
         <select value={tf} onChange={(e) => setTf(e.target.value)} className={campo}>
           {TFS_ALERTA.map((t) => <option key={t} value={t}>{TIMEFRAMES.find((x) => x.chave === t)?.rotulo ?? t}</option>)}
         </select>
       </label>
       {tipo === "estrategia" ? (
-        <label className="block text-[10px] text-zinc-400">Estratégia
+        <label className="block text-[10px] text-[var(--mc-fraco)]">Estratégia
           <select value={estrategia} onChange={(e) => setEstrategia(e.target.value)} className={campo}>
             {ESTRATEGIAS_CHARTS.map((e) => <option key={e.chave} value={e.chave}>{e.rotulo}</option>)}
           </select>
         </label>
       ) : (
         <div className="grid grid-cols-2 gap-1">
-          <label className="block text-[10px] text-zinc-400">Condição
+          <label className="block text-[10px] text-[var(--mc-fraco)]">Condição
             <select value={condicao} onChange={(e) => setCondicao(e.target.value)} className={campo}>
               <option value="cruza">Cruza</option><option value="cruza_acima">Cruza para cima</option><option value="cruza_abaixo">Cruza para baixo</option>
             </select>
           </label>
-          <label className="block text-[10px] text-zinc-400">Preço
+          <label className="block text-[10px] text-[var(--mc-fraco)]">Preço
             <input value={nivel} onChange={(e) => setNivel(e.target.value)} inputMode="decimal" className={campo} translate="no" />
           </label>
         </div>
       )}
-      <label className="block text-[10px] text-zinc-400">Enviar para
+      <label className="block text-[10px] text-[var(--mc-fraco)]">Enviar para
         <select value={destino} onChange={(e) => setDestino(e.target.value as typeof destino)} className={campo}>
           <option value="app">Só notificação na app</option>
           <option value="url">Webhook (URL https)</option>
@@ -508,18 +581,18 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado }: { simbolo: s
         </p>
       )}
       {destino !== "app" && (
-        <label className="block text-[10px] text-zinc-400">Mensagem (vazio = JSON do Pine; aceita {"{{ticker}} {{close}} {{interval}} {{time}}"})
-          <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value)} rows={3} className="w-full rounded border border-white/10 bg-black p-2 font-mono text-[11px] outline-none focus:border-[#D2A63C]/60" />
+        <label className="block text-[10px] text-[var(--mc-fraco)]">Mensagem (vazio = JSON do Pine; aceita {"{{ticker}} {{close}} {{interval}} {{time}}"})
+          <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value)} rows={3} className="w-full rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] p-2 font-mono text-[11px] outline-none focus:border-[#D2A63C]/60" />
         </label>
       )}
-      <label className="flex items-center gap-2 text-[11px] text-zinc-300">
+      <label className="flex items-center gap-2 text-[11px] text-[var(--mc-texto)]">
         <input type="checkbox" checked={umaVez} onChange={(e) => setUmaVez(e.target.checked)} />Só uma vez (desliga depois de disparar)
       </label>
       {erro && <p className="text-[11px] text-red-400">{erro}</p>}
-      <button type="button" onClick={gravar} disabled={aGravar} className="w-full rounded bg-[#D2A63C] py-1.5 text-xs font-semibold text-black hover:bg-[#E9C46A] disabled:opacity-50">
+      <button type="button" onClick={gravar} disabled={aGravar} className="w-full rounded bg-[#D2A63C] py-1.5 text-xs font-semibold text-black hover:bg-[var(--mc-ouro)] disabled:opacity-50">
         {aGravar ? "A gravar…" : "Criar alerta"}
       </button>
-      <p className="text-[10px] text-zinc-500">Avalia no fecho de cada vela (como «Once Per Bar Close»).</p>
+      <p className="text-[10px] text-[var(--mc-fraco)]">Avalia no fecho de cada vela (como «Once Per Bar Close»).</p>
     </div>
   )
 }
@@ -536,18 +609,18 @@ function PainelDisparos() {
   return (
     <div className="space-y-2">
       <Titulo>Disparos</Titulo>
-      {!disparos && <Loader2 className="h-4 w-4 animate-spin text-zinc-500" />}
+      {!disparos && <Loader2 className="h-4 w-4 animate-spin text-[var(--mc-fraco)]" />}
       {disparos?.map((d) => (
-        <div key={d.id} className="rounded-lg border border-white/10 bg-white/[0.03] p-2 text-[11px]">
+        <div key={d.id} className="rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-subtil)] p-2 text-[11px]">
           <button type="button" onClick={() => setAberto(aberto === d.id ? null : d.id)} className="flex w-full items-center justify-between text-left">
-            <span className="font-semibold text-white" translate="no">{d.simbolo} {d.tf} <span className={d.direcao === "buy" ? "text-emerald-400" : "text-red-400"}>{d.direcao}</span></span>
-            <span className="flex items-center gap-1 text-zinc-500">{quando(d.em)}<ChevronRight className={`h-3 w-3 transition ${aberto === d.id ? "rotate-90" : ""}`} /></span>
+            <span className="font-semibold text-[var(--mc-forte)]" translate="no">{d.simbolo} {d.tf} <span className={d.direcao === "buy" ? "text-emerald-400" : "text-red-400"}>{d.direcao}</span></span>
+            <span className="flex items-center gap-1 text-[var(--mc-fraco)]">{quando(d.em)}<ChevronRight className={`h-3 w-3 transition ${aberto === d.id ? "rotate-90" : ""}`} /></span>
           </button>
-          <div className="text-zinc-500">→ {d.destino}{d.webhook_estado != null ? ` · HTTP ${d.webhook_estado}` : ""}{d.webhook_resposta ? ` · ${d.webhook_resposta.slice(0, 80)}` : ""}</div>
-          {aberto === d.id && <pre className="mt-1 overflow-x-auto rounded bg-black p-2 text-[10px] text-zinc-300" translate="no">{JSON.stringify(d.corpo, null, 2)}</pre>}
+          <div className="text-[var(--mc-fraco)]">→ {d.destino}{d.webhook_estado != null ? ` · HTTP ${d.webhook_estado}` : ""}{d.webhook_resposta ? ` · ${d.webhook_resposta.slice(0, 80)}` : ""}</div>
+          {aberto === d.id && <pre className="mt-1 overflow-x-auto rounded bg-[var(--mc-fundo2)] p-2 text-[10px] text-[var(--mc-texto)]" translate="no">{JSON.stringify(d.corpo, null, 2)}</pre>}
         </div>
       ))}
-      {disparos && !disparos.length && <p className="text-xs text-zinc-500">Ainda nada disparou.</p>}
+      {disparos && !disparos.length && <p className="text-xs text-[var(--mc-fraco)]">Ainda nada disparou.</p>}
     </div>
   )
 }
@@ -583,31 +656,31 @@ function PainelEstrategias({ simbolo }: { simbolo: string }) {
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <Titulo>Estratégias · último sinal</Titulo>
-        <select value={tf} onChange={(e) => setTf(e.target.value)} className="h-7 rounded border border-white/10 bg-black px-1 text-[11px]">
+        <select value={tf} onChange={(e) => setTf(e.target.value)} className="h-7 rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-1 text-[11px]">
           {TFS_ALERTA.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       </div>
-      <p className="text-[10px] text-zinc-500">Calculado aqui, com os motores MTM portados do Pine. O JSON é o que o alerta envia ao webhook.</p>
-      {!res && <Loader2 className="h-4 w-4 animate-spin text-zinc-500" />}
+      <p className="text-[10px] text-[var(--mc-fraco)]">Calculado aqui, com os motores MTM portados do Pine. O JSON é o que o alerta envia ao webhook.</p>
+      {!res && <Loader2 className="h-4 w-4 animate-spin text-[var(--mc-fraco)]" />}
       {res && ESTRATEGIAS_CHARTS.map((e) => {
         const s = res[e.chave]
         return (
-          <div key={e.chave} className="rounded-lg border border-white/10 bg-white/[0.03] p-2 text-[11px]">
+          <div key={e.chave} className="rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-subtil)] p-2 text-[11px]">
             <button type="button" onClick={() => setAberto(aberto === e.chave ? null : e.chave)} className="flex w-full items-center justify-between text-left">
-              <span className="flex items-center gap-1.5 font-semibold text-white"><span className="h-2 w-2 rounded-full" style={{ background: e.cor }} />{e.rotulo}</span>
-              <span className="text-zinc-400">
+              <span className="flex items-center gap-1.5 font-semibold text-[var(--mc-forte)]"><span className="h-2 w-2 rounded-full" style={{ background: e.cor }} />{e.rotulo}</span>
+              <span className="text-[var(--mc-fraco)]">
                 {s === "erro" ? "erro no motor" : s ? <><span className={s.direcao === "buy" ? "text-emerald-400" : "text-red-400"}>{s.direcao === "buy" ? "COMPRA" : "VENDA"}</span> · {new Date(s.t * 1000).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</> : "sem sinal"}
               </span>
             </button>
             {s && s !== "erro" && (
-              <div className="mt-0.5 tabular-nums text-zinc-400" translate="no">E {s.entrada ?? "—"} · SL {s.sl ?? "—"} · TP {s.tps.join(" / ") || "—"}</div>
+              <div className="mt-0.5 tabular-nums text-[var(--mc-fraco)]" translate="no">E {s.entrada ?? "—"} · SL {s.sl ?? "—"} · TP {s.tps.join(" / ") || "—"}</div>
             )}
             {aberto === e.chave && s && s !== "erro" && (
-              <pre className="mt-1 overflow-x-auto rounded bg-black p-2 text-[10px] text-zinc-300" translate="no">
+              <pre className="mt-1 overflow-x-auto rounded bg-[var(--mc-fundo2)] p-2 text-[10px] text-[var(--mc-texto)]" translate="no">
                 {JSON.stringify(e.payload(s, { ticker: simbolo, exchange: "", timeframe: tfTradingView(tf) }), null, 2)}
               </pre>
             )}
-            <div className="mt-0.5 text-[10px] text-zinc-500">{e.webhook ? `webhook: ?strategy=${e.webhook}` : "só app / webhook próprio"}</div>
+            <div className="mt-0.5 text-[10px] text-[var(--mc-fraco)]">{e.webhook ? `webhook: ?strategy=${e.webhook}` : "só app / webhook próprio"}</div>
           </div>
         )
       })}
@@ -624,16 +697,16 @@ function PainelLista({ lista, precos, atual, onAbrir, onGravar }: { lista: strin
       <div className="flex items-center justify-between">
         <Titulo>Lista</Titulo>
         <button type="button" onClick={() => onGravar(tem ? lista.filter((s) => s !== atual) : [...lista, atual])}
-          className="flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-zinc-300 hover:text-white">
+          className="flex items-center gap-1 rounded-md border border-[var(--mc-borda)] px-2 py-1 text-[11px] text-[var(--mc-texto)] hover:text-[var(--mc-forte)]">
           <Star className={`h-3 w-3 ${tem ? "fill-[#D2A63C] text-[#D2A63C]" : ""}`} />{tem ? "Tirar" : "Juntar"} {atual}
         </button>
       </div>
       <ul className="divide-y divide-white/5">
         {lista.map((s) => (
           <li key={s}>
-            <button type="button" onClick={() => onAbrir(s)} className={`flex w-full items-center justify-between px-1 py-2 text-xs ${s === atual ? "text-[#E9C46A]" : "text-zinc-200"}`}>
+            <button type="button" onClick={() => onAbrir(s)} className={`flex w-full items-center justify-between px-1 py-2 text-xs ${s === atual ? "text-[var(--mc-ouro)]" : "text-[var(--mc-texto)]"}`}>
               <span className="font-semibold" translate="no">{s}</span>
-              <span className="tabular-nums text-zinc-400" translate="no">{precos[s]?.bid ?? "—"}</span>
+              <span className="tabular-nums text-[var(--mc-fraco)]" translate="no">{precos[s]?.bid ?? "—"}</span>
             </button>
           </li>
         ))}
@@ -643,5 +716,5 @@ function PainelLista({ lista, precos, atual, onAbrir, onGravar }: { lista: strin
 }
 
 function Titulo({ children }: { children: React.ReactNode }) {
-  return <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-400"><ListChecks className="h-3.5 w-3.5 text-[#D2A63C]" />{children}</h2>
+  return <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--mc-fraco)]"><ListChecks className="h-3.5 w-3.5 text-[#D2A63C]" />{children}</h2>
 }

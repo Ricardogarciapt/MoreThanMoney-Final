@@ -1,4 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { NextResponse } from 'next/server'
+import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
+import { userIdDoPedido } from '@/lib/sessao-do-pedido'
+import { areasPermitidas, normalizarAreas } from '@/lib/backoffice-acessos-site'
+import type { UserProfile } from '@/lib/role-redirect'
 import { TF_SEG_GRAFICO } from '@/lib/webtrader/timeframes'
 import { estrategiaCharts } from './estrategias'
 
@@ -53,4 +58,27 @@ export function validarAlerta(b: Record<string, unknown>, admin: boolean): { err
   }
   linha.destino = destino
   return { linha }
+}
+
+/**
+ * A MESMA porta do site (middleware + lib/member-access): sessão válida, membro registado e activo
+ * (isRegisteredMember) e, se o Ricardo restringiu a pessoa por áreas, ter a área «scanner». Os admins
+ * passam sempre. Devolve o user id ou a resposta de recusa já pronta.
+ */
+export async function membroDoPedido(request: Request): Promise<string | NextResponse> {
+  const uid = await userIdDoPedido(request)
+  if (!uid) return NextResponse.json({ error: 'Entra na tua conta.' }, { status: 401 })
+  const db = getSupabaseAdmin()
+  const [p, a] = await Promise.all([
+    db.from('profiles')
+      .select('id, email, user_type, member_category, is_active, inactive_reason, subscription_plan, subscription_platform, subscription_status, stripe_subscription_id, subscription_expires_at, trial_expires_at, trial_expired, profile_data')
+      .eq('id', uid).maybeSingle(),
+    db.from('backoffice_acessos_site').select('areas').eq('user_id', uid).maybeSingle(),
+  ])
+  const perfil = p.data as (UserProfile & { user_type?: string; is_active?: boolean }) | null
+  if (perfil?.user_type === 'admin' && perfil.is_active !== false) return uid
+  if (!areasPermitidas(perfil, normalizarAreas((a.data as { areas?: unknown } | null)?.areas)).has('scanner')) {
+    return NextResponse.json({ error: 'O MTM Charts é para membros ativos.' }, { status: 403 })
+  }
+  return uid
 }
