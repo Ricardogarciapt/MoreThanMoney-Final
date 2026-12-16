@@ -107,7 +107,7 @@ export default function LegendaEstudos({ itens, onOcultar, onRemover, onDefinico
   return (
     <>
       {itens.filter((it) => paineis[it.id] != null).map((it) => (
-        <div key={`p-${it.id}`} style={{ top: paineis[it.id] }} className="absolute left-2 z-[8] flex max-w-[min(92%,420px)] text-[12px]"
+        <div key={`p-${it.id}`} style={{ top: paineis[it.id] }} className="absolute left-12 z-[8] flex max-w-[min(92%,420px)] text-[12px]"
           onPointerDown={(e) => e.stopPropagation()}>{linhaItem(it)}</div>
       ))}
       <div ref={raiz} style={{ top: topo }} className="absolute left-12 z-[8] flex max-w-[min(92%,420px)] flex-col items-start gap-0.5 text-[12px]">
