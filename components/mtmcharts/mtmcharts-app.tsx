@@ -31,7 +31,8 @@ import { TIMEFRAMES, type EstadoPineGrafico, type PineNoGrafico, type TemaGrafic
 import { URL_VELAS, deColunas } from "@/lib/webtrader/velas"
 import { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco } from "@/lib/mtmcharts/condicoes"
 import { ESTRATEGIAS_CHARTS, tfTradingView, type SinalComum } from "@/lib/mtmcharts/estrategias"
-import { eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
+import { INDICADORES, eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
+import { CONDICOES_INDICADOR, codificarRegra, descreverRegra, lerRegra, type CondicaoIndicador } from "@/lib/mtmcharts/alerta-indicador"
 import DialogoIndicadores from "./dialogo-indicadores"
 import PineAtivo from "./pine-ativo"
 
@@ -1039,7 +1040,7 @@ function PainelAlertas({ simbolo, tfInicial, preco, onAbrir, pedido }: { simbolo
             </div>
           </div>
           <div className="mt-1 text-[11px] text-[var(--mc-fraco)]" translate="no">
-            {a.simbolo} · {a.tf} · {a.tipo === "estrategia" ? ESTRATEGIAS_CHARTS.find((e) => e.chave === a.estrategia)?.rotulo : `${ROTULO_CONDICAO[a.condicao as CondicaoPreco] ?? a.condicao} ${a.preco}${a.preco2 != null ? ` · ${a.preco2}` : ""}`}
+            {a.simbolo} · {a.tf} · {a.tipo === "estrategia" ? (lerRegra(a.estrategia) ? descreverRegra(lerRegra(a.estrategia)!) : ESTRATEGIAS_CHARTS.find((e) => e.chave === a.estrategia)?.rotulo) : `${ROTULO_CONDICAO[a.condicao as CondicaoPreco] ?? a.condicao} ${a.preco}${a.preco2 != null ? ` · ${a.preco2}` : ""}`}
             {" → "}{a.destino === "app" ? "app" : a.destino === "mtm" ? "webhook MTM" : "webhook"}
           </div>
           <div className="mt-0.5 text-[10px] text-[var(--mc-fraco)]">Último disparo {quando(a.ultimo_disparo_em)} · avaliado {quando(a.ultima_avaliacao_em)}</div>
@@ -1050,8 +1051,14 @@ function PainelAlertas({ simbolo, tfInicial, preco, onAbrir, pedido }: { simbolo
   )
 }
 
-function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial }: { simbolo: string; tfInicial: string; preco: number | null; admin: boolean; onCriado: () => void; tipoInicial?: "estrategia" | "preco" }) {
-  const [tipo, setTipo] = useState<"estrategia" | "preco">(tipoInicial ?? "estrategia")
+function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial }: { simbolo: string; tfInicial: string; preco: number | null; admin: boolean; onCriado: () => void; tipoInicial?: "estrategia" | "preco" | "indicador" }) {
+  const [tipo, setTipo] = useState<"estrategia" | "preco" | "indicador">(tipoInicial ?? "estrategia")
+  const [indicador, setIndicador] = useState<ChaveIndicador>("rsi")
+  const defInd = INDICADORES.find((i) => i.chave === indicador)!
+  const [serieInd, setSerieInd] = useState("rsi")
+  const [condInd, setCondInd] = useState<CondicaoIndicador>("cruza")
+  const [alvoTipo, setAlvoTipo] = useState<"valor" | "close" | string>("valor")
+  const [alvoValor, setAlvoValor] = useState("30")
   const [estrategia, setEstrategia] = useState("defy")
   const [tf, setTf] = useState(TFS_ALERTA.includes(tfInicial) ? tfInicial : "M15")
   const [condicao, setCondicao] = useState("cruza")
@@ -1074,7 +1081,9 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial }:
     try {
       await json(await fetch("/api/mtmcharts/alertas", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ simbolo, tf, tipo, estrategia, condicao, preco: Number(nivel), preco2: dois ? Number(nivel2) : undefined, expira_em: expira ? new Date(expira).toISOString() : undefined, nome: nome || undefined, destino, webhook_url: url, mensagem, uma_vez: umaVez }),
+        body: JSON.stringify({ simbolo, tf, tipo: tipo === "indicador" ? "estrategia" : tipo,
+          estrategia: tipo === "indicador" ? codificarRegra({ indicador, serie: serieInd, condicao: condInd, alvo: alvoTipo === "valor" ? Number(alvoValor) : alvoTipo === "close" ? "@close" : `@${alvoTipo}` }) : estrategia,
+          condicao, preco: Number(nivel), preco2: dois ? Number(nivel2) : undefined, expira_em: expira ? new Date(expira).toISOString() : undefined, nome: nome || undefined, destino, webhook_url: url, mensagem, uma_vez: umaVez }),
       }))
       onCriado()
     } catch (e) {
@@ -1086,10 +1095,10 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial }:
   return (
     <div className="space-y-2 rounded-lg border border-[#D2A63C]/30 bg-[#D2A63C]/[0.04] p-2.5">
       <div className="text-xs font-semibold text-[var(--mc-ouro)]" translate="no">Novo alerta · {simbolo}</div>
-      <div className="grid grid-cols-2 gap-1">
-        {(["estrategia", "preco"] as const).map((t) => (
+      <div className="grid grid-cols-3 gap-1">
+        {(["estrategia", "indicador", "preco"] as const).map((t) => (
           <button key={t} type="button" onClick={() => setTipo(t)} className={`rounded py-1 text-[11px] ${tipo === t ? "bg-[#D2A63C] font-semibold text-black" : "bg-[var(--mc-hover)] text-[var(--mc-texto)]"}`}>
-            {t === "estrategia" ? "Estratégia MTM" : "Preço"}
+            {t === "estrategia" ? "Estratégia" : t === "indicador" ? "Indicador" : "Preço"}
           </button>
         ))}
       </div>
@@ -1104,6 +1113,41 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial }:
             {ESTRATEGIAS_CHARTS.map((e) => <option key={e.chave} value={e.chave}>{e.rotulo}</option>)}
           </select>
         </label>
+      ) : tipo === "indicador" ? (
+        <div className="space-y-1">
+          <div className="grid grid-cols-2 gap-1">
+            <label className="block text-[10px] text-[var(--mc-fraco)]">Indicador
+              <select value={indicador} onChange={(e) => { const c = e.target.value as ChaveIndicador; const d = INDICADORES.find((i) => i.chave === c)!; setIndicador(c); setSerieInd(d.series.find((x) => x.tipo !== "histograma")?.nome ?? d.series[0].nome); setAlvoTipo(d.painel ? "valor" : "close"); setAlvoValor(String(d.niveis?.[d.niveis.length - 1] ?? 0)) }} className={campo}>
+                {INDICADORES.map((i) => <option key={i.chave} value={i.chave}>{i.nome}</option>)}
+              </select>
+            </label>
+            <label className="block text-[10px] text-[var(--mc-fraco)]">Linha
+              <select value={serieInd} onChange={(e) => setSerieInd(e.target.value)} className={campo} disabled={defInd.series.length < 2}>
+                {defInd.series.map((x) => <option key={x.nome} value={x.nome}>{x.nome}</option>)}
+              </select>
+            </label>
+          </div>
+          <label className="block text-[10px] text-[var(--mc-fraco)]">Condição
+            <select value={condInd} onChange={(e) => setCondInd(e.target.value as CondicaoIndicador)} className={campo}>
+              {(Object.keys(CONDICOES_INDICADOR) as CondicaoIndicador[]).map((c) => <option key={c} value={c}>{CONDICOES_INDICADOR[c]}</option>)}
+            </select>
+          </label>
+          <div className="grid grid-cols-2 gap-1">
+            <label className="block text-[10px] text-[var(--mc-fraco)]">Alvo
+              <select value={alvoTipo} onChange={(e) => setAlvoTipo(e.target.value)} className={campo}>
+                <option value="valor">Valor</option>
+                <option value="close">Preço (fecho)</option>
+                {defInd.series.filter((x) => x.nome !== serieInd).map((x) => <option key={x.nome} value={x.nome}>{x.nome}</option>)}
+              </select>
+            </label>
+            {alvoTipo === "valor" && (
+              <label className="block text-[10px] text-[var(--mc-fraco)]">Valor
+                <input value={alvoValor} onChange={(e) => setAlvoValor(e.target.value)} inputMode="decimal" className={campo} translate="no" />
+              </label>
+            )}
+          </div>
+          <p className="text-[10px] text-[var(--mc-fraco)]">Avaliado em cada vela fechada, como no TradingView.</p>
+        </div>
       ) : (
         <div className="space-y-1">
           <label className="block text-[10px] text-[var(--mc-fraco)]">Condição
