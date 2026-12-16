@@ -13,13 +13,21 @@ export async function GET(request: NextRequest) {
   const uid = await membroDoPedido(request)
   if (typeof uid !== 'string') return uid
   const db = getSupabaseAdmin()
-  const [a, d, admin] = await Promise.all([
-    db.from('mtmcharts_alertas').select('*').eq('user_id', uid).order('criado_em', { ascending: false }),
-    db.from('mtmcharts_disparos').select('*').eq('user_id', uid).order('em', { ascending: false }).limit(50),
-    eAdmin(db, uid),
-  ])
+  const admin = await eAdmin(db, uid)
+  // Os alertas da CASA (destino «mtm»: alimentam o webhook dos sinais, o MTM Alerts e as apps) são só
+  // dos admins: todos os admins veem-nos e gerem-nos; um membro nunca os vê, nem os próprios disparos.
+  const [a, d] = admin
+    ? await Promise.all([
+      db.from('mtmcharts_alertas').select('*').or(`user_id.eq.${uid},destino.eq.mtm`).order('criado_em', { ascending: false }),
+      db.from('mtmcharts_disparos').select('*').or(`user_id.eq.${uid},destino.eq.mtm`).order('em', { ascending: false }).limit(80),
+    ])
+    : await Promise.all([
+      db.from('mtmcharts_alertas').select('*').eq('user_id', uid).neq('destino', 'mtm').order('criado_em', { ascending: false }),
+      db.from('mtmcharts_disparos').select('*').eq('user_id', uid).neq('destino', 'mtm').order('em', { ascending: false }).limit(50),
+    ])
   if (a.error) return NextResponse.json({ error: a.error.message }, { status: 500 })
-  return NextResponse.json({ alertas: a.data ?? [], disparos: d.data ?? [], admin })
+  const alertas = (a.data ?? []).map((x: { destino?: string; user_id?: string }) => ({ ...x, casa: x.destino === 'mtm', meu: x.user_id === uid }))
+  return NextResponse.json({ alertas, disparos: d.data ?? [], admin })
 }
 
 export async function POST(request: NextRequest) {

@@ -60,13 +60,40 @@ export function marcasDosNegocios(negocios: NegocioGrafico[], tf: string, limite
     })
 }
 
-/** Como se desenham os preços (o MT5 e o TradingView dão os quatro). */
-export type TipoGrafico = "velas" | "barras" | "linha" | "area"
-export const TIPOS_GRAFICO: Array<[TipoGrafico, string]> = [["velas", "Velas"], ["barras", "Barras"], ["linha", "Linha"], ["area", "Área"]]
+/** Como se desenham os preços: os tipos do TradingView que cabem num eixo de tempo. */
+export type TipoGrafico = "velas" | "ocas" | "heikin" | "barras" | "linha" | "passos" | "area" | "base" | "maxmin"
+export const TIPOS_GRAFICO: Array<[TipoGrafico, string]> = [
+  ["velas", "Velas"], ["ocas", "Velas ocas"], ["heikin", "Heikin Ashi"], ["barras", "Barras"],
+  ["linha", "Linha"], ["passos", "Linha em degraus"], ["area", "Área"], ["base", "Linha de base"], ["maxmin", "Máx-Mín"],
+]
+type VelaT = { time: number; open: number; high: number; low: number; close: number }
+const OHLC = new Set<TipoGrafico>(["barras", "ocas", "heikin", "maxmin"])
 
-/** Uma vela para a série do tipo escolhido: barras levam OHLC; linha e área só o fecho. */
-export function pontoDoTipo(tipo: TipoGrafico, v: { time: number; open: number; high: number; low: number; close: number }) {
-  return tipo === "barras" ? { time: v.time, open: v.open, high: v.high, low: v.low, close: v.close } : { time: v.time, value: v.close }
+/** Heikin Ashi a partir da anterior (ou da própria vela, na primeira). */
+export function velaHeikin(v: VelaT, ant: VelaT | null): VelaT {
+  const close = (v.open + v.high + v.low + v.close) / 4
+  const open = ant ? (ant.open + ant.close) / 2 : (v.open + v.close) / 2
+  return { time: v.time, open, high: Math.max(v.high, open, close), low: Math.min(v.low, open, close), close }
+}
+
+/** Uma vela para a série do tipo escolhido. `ant` = o ponto Heikin Ashi anterior (só para «heikin»). */
+export function pontoDoTipo(tipo: TipoGrafico, v: VelaT, ant: VelaT | null = null, fechoAnterior?: number) {
+  if (tipo === "heikin") return velaHeikin(v, ant)
+  if (tipo === "maxmin") return { time: v.time, open: v.high, high: v.high, low: v.low, close: v.low }
+  if (OHLC.has(tipo)) return { time: v.time, open: v.open, high: v.high, low: v.low, close: v.close }
+  return { time: v.time, value: v.close }
+}
+
+/** A série inteira do tipo (o Heikin Ashi e as colunas dependem da vela anterior). */
+export function pontosDoTipo(tipo: TipoGrafico, velas: VelaT[]) {
+  const out: Array<ReturnType<typeof pontoDoTipo>> = []
+  let ant: VelaT | null = null
+  for (let i = 0; i < velas.length; i++) {
+    const p = pontoDoTipo(tipo, velas[i], ant, velas[i - 1]?.close)
+    if (tipo === "heikin") ant = p as VelaT
+    out.push(p)
+  }
+  return out
 }
 
 export interface GraficoProps {
@@ -117,6 +144,8 @@ export interface GraficoProps {
   /** Indicadores clássicos escolhidos (biblioteca gratuita, lib/webtrader/indicadores) — MTM Charts. */
   indicadores?: import("@/lib/webtrader/indicadores").ChaveIndicador[]
   /** Script Pine a correr no gráfico pelo motor MTM (lib/pine) — consola e menu do MTM Charts. */
+  /** Recebe o gráfico do Lightweight Charts e a série das velas (null ao desmontar): o /mtmcharts sincroniza vários. */
+  onChart?: (chart: any | null, serie: any | null) => void
   /** Tema (só o /mtmcharts o muda; omissão = escuro). */
   tema?: TemaGrafico
   pine?: PineNoGrafico | null
