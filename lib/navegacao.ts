@@ -101,6 +101,7 @@ export const DESTINOS_NAVEGACAO: DestinoNavegacao[] = [
   { id: 'mtmauto', href: '/mtmauto', rotuloPt: 'MTM Auto', grupo: 'trading', seccaoPt: 'Negociar', comoUsar: 'o MTM Auto' },
   { id: 'mtm-terminal', href: '/mtm-terminal', chave: 'navfooter.subMtmTerminal', rotuloPt: 'Terminal MTM', grupo: 'trading', seccaoPt: 'Negociar', comoUsar: 'o Terminal MTM' },
 
+  { id: 'mtmcharts', href: '/mtmcharts', rotuloPt: 'MTM Charts', grupo: 'trading', seccaoPt: 'Sinais e análise', comoUsar: 'os gráficos MTM Charts' },
   { id: 'alertas-mtm', href: '/alertas-mtm', chave: 'navfooter.subMtmAlerts', rotuloPt: 'Alertas MTM', grupo: 'trading', seccaoPt: 'Sinais e análise', comoUsar: 'os alertas MTM' },
   { id: 'scanner-ao-vivo', href: '/scanner-access', chave: 'navfooter.subLiveScanner', rotuloPt: 'Scanner ao Vivo', grupo: 'trading', seccaoPt: 'Sinais e análise', comoUsar: 'o nosso scanner ao vivo' },
   { id: 'scanners', href: '/scanner', chave: 'navfooter.subOurScanners', rotuloPt: 'Os nossos Scanners', grupo: 'trading', seccaoPt: 'Sinais e análise', comoUsar: 'os nossos scanners' },
