@@ -53,7 +53,7 @@ export default function DefinicoesEstudo({ item, onFechar }: { item: ItemLegenda
               : defs.length === 0 ? <p className="text-sm text-[var(--mc-fraco)]">Este script não tem entradas.</p>
                 : (
                   <>
-                    <Definicoes key={JSON.stringify(valores)} inputs={defs} valores={valores}
+                    <Definicoes embutido key={JSON.stringify(valores)} inputs={defs} valores={valores}
                       onAplicar={(v) => { gravarInputsCasa(chave, Object.keys(v).length ? v : null); onFechar() }} onFechar={onFechar} />
                     <button type="button" onClick={() => { gravarInputsCasa(chave, null); onFechar() }} className="mt-2 flex items-center gap-1.5 text-[12px] text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">
                       <RotateCcw className="h-3.5 w-3.5" />Repor os valores do script

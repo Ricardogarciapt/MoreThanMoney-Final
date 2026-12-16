@@ -47,13 +47,13 @@ const hex = (c: unknown): string => {
   return "#" + [x.r, x.g, x.b].map((n) => Math.round(n ?? 0).toString(16).padStart(2, "0")).join("")
 }
 
-export function Definicoes({ inputs, valores, onAplicar, onFechar }: { inputs: InputDef[]; valores: Record<string, unknown>; onAplicar: (v: Record<string, unknown>) => void; onFechar: () => void }) {
+export function Definicoes({ inputs, valores, onAplicar, onFechar, embutido }: { inputs: InputDef[]; valores: Record<string, unknown>; onAplicar: (v: Record<string, unknown>) => void; onFechar: () => void; embutido?: boolean }) {
   const [v, setV] = useState<Record<string, unknown>>(() => ({ ...valores }))
   const valor = (i: InputDef) => (i.titulo in v ? v[i.titulo] : i.valor)
   const mudar = (i: InputDef, x: unknown) => setV((o) => ({ ...o, [i.titulo]: x }))
   let grupo: string | undefined
   return (
-    <div className="mt-1 max-h-[60dvh] w-[min(92vw,360px)] overflow-y-auto rounded border border-[var(--mc-borda)] bg-[var(--mc-painel)] p-2 text-[var(--mc-texto)] shadow-xl">
+    <div className={embutido ? "text-[var(--mc-texto)]" : "mt-1 max-h-[60dvh] w-[min(92vw,360px)] overflow-y-auto rounded border border-[var(--mc-borda)] bg-[var(--mc-painel)] p-2 text-[var(--mc-texto)] shadow-xl"}>
       {inputs.map((i) => {
         const cab = i.grupo && i.grupo !== grupo ? (grupo = i.grupo) : null
         const x = valor(i)
@@ -85,7 +85,7 @@ export function Definicoes({ inputs, valores, onAplicar, onFechar }: { inputs: I
           </div>
         )
       })}
-      <div className="mt-2 flex justify-end gap-2">
+      <div className={embutido ? "sticky bottom-0 -mx-3 mt-2 flex justify-end gap-2 border-t border-[var(--mc-borda)] bg-[var(--mc-painel)] px-3 py-2" : "mt-2 flex justify-end gap-2"}>
         <button type="button" onClick={() => setV({})} className="rounded border border-[var(--mc-borda)] px-2 py-1 text-[var(--mc-medio)]">Repor</button>
         <button type="button" onClick={onFechar} className="rounded border border-[var(--mc-borda)] px-2 py-1 text-[var(--mc-medio)]">Cancelar</button>
         <button type="button" onClick={() => onAplicar(v)} className="rounded bg-[#D2A63C] px-2 py-1 font-semibold text-black">Aplicar</button>
