@@ -22,7 +22,7 @@ import { modoNiveisPermitido } from "@/lib/webtrader/ticket"
 const NOMES_NIVEIS: Array<[ModoNiveis, string]> = [["preco", "Preço"], ["pips", "Pips"], ["usd", "$"], ["pct", "%"]]
 const NOMES_VOLUME: Array<[ModoVolume, string]> = [["lote", "Lote"], ["risco_usd", "Risco $"], ["risco_pct", "Risco %"]]
 
-export interface Prefill { direcao?: Direcao; sl?: number | null; tp?: number | null; origem?: string; ideiaRef?: string | null }
+export interface Prefill { direcao?: Direcao; sl?: number | null; tp?: number | null; entrada?: number | null; origem?: string; ideiaRef?: string | null }
 
 /**
  * Ligado nos dois sentidos ao gráfico pelo rascunho (rascunho-ordem.tsx): escrever aqui desenha

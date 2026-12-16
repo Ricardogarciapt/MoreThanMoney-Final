@@ -231,7 +231,7 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo }: {
     if (semCripto() && ehSimboloCripto(sp.get("symbol"))) return null
     return {
       direcao: dir === "buy" || dir === "sell" ? dir : undefined,
-      sl: n(sp.get("sl")), tp: n(sp.get("tp")),
+      sl: n(sp.get("sl")), tp: n(sp.get("tp")), entrada: n(sp.get("entrada")),
       origem: sp.get("origem") === "ideia_mtm" ? "ideia_mtm" : sp.get("origem") === "scanner" ? "scanner" : "manual",
       ideiaRef: sp.get("ref"),
     }

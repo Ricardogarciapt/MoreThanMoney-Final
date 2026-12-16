@@ -87,7 +87,8 @@ import type { ResultadoPine } from "@/lib/pine"
  */
 
 import { GraficoSemTempo } from "./grafico-sem-tempo"
-import { EVENTO_DEFINICOES, lerDefinicoes, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
+import { EVENTO_DEFINICOES, lerDefinicoes, gravarDefinicoes, formatarTempo, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
+import { emitir, EVENTO_ALERTA_EM, EVENTO_ORDEM_EM, EVENTO_ABRIR_DEFINICOES, EVENTO_REMOVER_INDICADORES, EVENTO_ARVORE, EVENTO_ALERTAS_MUDARAM, EVENTO_LINHA_H, type PedidoAlerta, type PedidoOrdem, type PedidoLinhaH } from "@/lib/mtmcharts/eventos"
 import { eSemTempo } from "@/lib/webtrader/sem-tempo"
 
 type LW = typeof import("lightweight-charts")
@@ -250,6 +251,9 @@ export default function GraficoLeve(props: GraficoProps & {
   const [rascunho, setRascunho] = useState<Record<string, number>>({})
   const [ys, setYs] = useState<Record<string, number>>({})
   const [menu, setMenu] = useState<{ x: number; y: number; dono: Dono } | null>(null)
+  const [menuG, setMenuG] = useState<{ x: number; y: number; preco: number; escala: boolean; mais?: boolean } | null>(null)
+  /** O «+» do eixo de preços (como o TradingView): segue a mira e abre alerta / ordem / linha. */
+  const [maisY, setMaisY] = useState<{ y: number; preco: number } | null>(null)
   const [pronto, setPronto] = useState(false)
   const temaRef = useRef(props.tema)
   const onChartRef = useRef(props.onChart)
@@ -381,7 +385,7 @@ export default function GraficoLeve(props: GraficoProps & {
   // Telemóvel: os painéis começam fechados (tapavam o gráfico todo); abrem-se no botão.
   useEffect(() => { try { if (window.matchMedia("(max-width: 767px)").matches) setPaineisAbertos(false) } catch { /* ok */ } }, [])
 
-  useEffect(() => { setRascunho({}); setMenu(null) }, [simbolo.symbol])
+  useEffect(() => { setRascunho({}); setMenu(null); setMenuG(null) }, [simbolo.symbol])
 
   const arred = useCallback((v: number) => arredAosDigitos(v, simbolo.digits), [simbolo.digits])
 
@@ -400,24 +404,98 @@ export default function GraficoLeve(props: GraficoProps & {
   useEffect(() => {
     const c = graficoRef.current, serie = serieRef.current
     if (!c || !serie || !pronto || !defs) return
-    const g = corGrelha(props.tema)
+    const g = defs.corGrelha || corGrelha(props.tema)
+    const dig = defs.precisao === "" ? simbolo.digits : Number(defs.precisao)
     try {
+      const fundo = defs.fundo
+        ? (defs.fundo2 ? { type: "gradient", topColor: defs.fundo, bottomColor: defs.fundo2 } : { type: "solid", color: defs.fundo })
+        : null
+      const linhaMira = { style: defs.estiloMira, ...(defs.corMira ? { color: defs.corMira } : {}) }
       c.applyOptions({
         grid: { vertLines: { visible: defs.grelhaV, color: g }, horzLines: { visible: defs.grelhaH, color: g } },
-        crosshair: { mode: defs.mira },
-        timeScale: { rightOffset: defs.margemDireita, secondsVisible: defs.segundos },
-        ...(defs.fundo ? { layout: { background: { type: "solid", color: defs.fundo } } } : {}),
+        crosshair: { mode: defs.mira, vertLine: linhaMira, horzLine: linhaMira },
+        timeScale: {
+          rightOffset: defs.margemDireita, secondsVisible: defs.segundos,
+          tickMarkFormatter: (t: number, tipo: number) => formatarTempo(Number(t), defs, tipo <= 0 ? "ano" : tipo === 1 ? "mes" : tipo === 2 ? "dia" : tipo === 3 ? "hora" : "segundos"),
+        },
+        rightPriceScale: { scaleMargins: { top: defs.margemTopo / 100, bottom: defs.margemBaixo / 100 } },
+        localization: { priceFormatter: (x: number) => x.toFixed(dig), timeFormatter: (t: number) => formatarTempo(Number(t), defs, "completo") },
+        layout: { fontSize: defs.tamanhoTexto, ...(defs.corTexto ? { textColor: defs.corTexto } : {}), ...(fundo ? { background: fundo } : {}) },
       })
       if ((props.tipoGrafico ?? "velas") === "velas") {
         serie.applyOptions({
-          upColor: defs.sobe, downColor: defs.desce, borderVisible: defs.contorno, borderUpColor: defs.sobe, borderDownColor: defs.desce,
+          upColor: defs.corpo ? defs.sobe : "rgba(0,0,0,0)", downColor: defs.corpo ? defs.desce : "rgba(0,0,0,0)",
+          borderVisible: defs.contorno || !defs.corpo, borderUpColor: defs.sobe, borderDownColor: defs.desce,
           wickVisible: defs.pavio, wickUpColor: defs.sobe, wickDownColor: defs.desce,
         })
       }
-      serie.applyOptions({ priceLineVisible: defs.linhaPreco })
+      serie.applyOptions({ priceLineVisible: defs.linhaPreco, priceFormat: { type: "price", precision: dig, minMove: Math.pow(10, -dig) } })
       marcaAguaRef.current?.applyOptions({ visible: defs.marcaAgua })
     } catch { /* gráfico a desmontar */ }
-  }, [defs, pronto, props.tema, props.tipoGrafico])
+  }, [defs, pronto, props.tema, props.tipoGrafico, simbolo.digits])
+  // Linhas dos alertas MTM Charts deste símbolo (Definições › Alertas, como no TradingView).
+  const [alertasMtm, setAlertasMtm] = useState<Array<{ id: string; preco: number; nota?: string | null }>>([])
+  useEffect(() => {
+    if (!props.desenhos || !defs?.linhasAlertas) { setAlertasMtm([]); return }
+    let vivo = true
+    const ler = () => {
+      fetch("/api/mtmcharts/alertas", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+        if (!vivo || !j) return
+        const lista = (Array.isArray(j.alertas) ? j.alertas : []) as Array<Record<string, any>>
+        setAlertasMtm(lista
+          .filter((a) => String(a.simbolo ?? "").toUpperCase() === simbolo.symbol.toUpperCase() && Number.isFinite(Number(a.preco)) && Number(a.preco) > 0 && (!defs.soAlertasAtivos || a.ativo !== false))
+          .map((a) => ({ id: `mtm:${a.id}`, preco: Number(a.preco), nota: a.nome ?? a.condicao ?? null })))
+      }).catch(() => { /* sem rede */ })
+    }
+    ler()
+    window.addEventListener(EVENTO_ALERTAS_MUDARAM, ler)
+    return () => { vivo = false; window.removeEventListener(EVENTO_ALERTAS_MUDARAM, ler) }
+  }, [props.desenhos, defs?.linhasAlertas, defs?.soAlertasAtivos, simbolo.symbol])
+  useEffect(() => {
+    const chart = graficoRef.current
+    if (!pronto || !chart || !props.desenhos) return
+    const mover = (param: any) => {
+      const pt = param?.point
+      if (!pt || pt.y == null) { setMaisY((a) => (a && menuGRef.current?.mais ? a : null)); return }
+      const p = serieRef.current?.coordinateToPrice(pt.y)
+      if (p == null || !Number.isFinite(p)) return
+      setMaisY({ y: pt.y, preco: Number(p) })
+    }
+    try { chart.subscribeCrosshairMove(mover) } catch { /* ok */ }
+    return () => { try { chart.unsubscribeCrosshairMove(mover) } catch { /* ok */ } }
+  }, [pronto, props.desenhos])
+  // Fecho do dia anterior e máximo/mínimo do que se vê (Escalas e linhas).
+  const linhasExtraRef = useRef<{ fecho?: any; max?: any; min?: any }>({})
+  useEffect(() => {
+    const serie = serieRef.current, chart = graficoRef.current
+    const x = linhasExtraRef.current
+    const tirar = (k: "fecho" | "max" | "min") => { if (x[k]) { try { serie?.removePriceLine(x[k]) } catch { /* ok */ } x[k] = undefined } }
+    if (!serie || !chart || !pronto || !defs) { tirar("fecho"); tirar("max"); tirar("min"); return }
+    const por = (k: "fecho" | "max" | "min", preco: number | null, cor: string, titulo: string) => {
+      if (preco == null || !Number.isFinite(preco)) { tirar(k); return }
+      const o = { price: preco, color: cor, lineWidth: 1 as const, lineStyle: 2, axisLabelVisible: true, title: titulo }
+      try { if (x[k]) x[k].applyOptions(o); else x[k] = serie.createPriceLine(o) } catch { /* ok */ }
+    }
+    const arr = velasRef.current
+    if (defs.fechoAnterior && arr.length) {
+      const diaDe = (t: number) => Math.floor(t / 86400)
+      const hoje = diaDe(arr[arr.length - 1].t)
+      let i = arr.length - 1
+      while (i >= 0 && diaDe(arr[i].t) === hoje) i--
+      por("fecho", i >= 0 ? arr[i].c : null, "#787B86", "Fecho ant.")
+    } else tirar("fecho")
+    if (!defs.maxMinVisiveis) { tirar("max"); tirar("min"); return }
+    const medir = () => {
+      const r = chart.timeScale().getVisibleRange?.()
+      const vis = velasRef.current.filter((v) => !r || (v.t >= Number(r.from) && v.t <= Number(r.to)))
+      if (!vis.length) { tirar("max"); tirar("min"); return }
+      por("max", Math.max(...vis.map((v) => v.h)), "#089981", "Máx")
+      por("min", Math.min(...vis.map((v) => v.l)), "#F23645", "Mín")
+    }
+    medir()
+    try { chart.timeScale().subscribeVisibleTimeRangeChange(medir) } catch { /* ok */ }
+    return () => { try { chart.timeScale().unsubscribeVisibleTimeRangeChange(medir) } catch { /* ok */ } }
+  }, [defs, pronto, versaoVelas, simbolo.symbol, tf])
   // Contagem para o fecho da vela (como o TradingView, por baixo do último preço no eixo).
   const [contagem, setContagem] = useState<{ y: number; txt: string } | null>(null)
   useEffect(() => {
@@ -804,7 +882,7 @@ export default function GraficoLeve(props: GraficoProps & {
         out.push({ chave: `pos:${p.id}:tp${i + 1}`, preco: t.preco, cor: `${TV.tp}aa`, corpo: `TP${i + 1} · ${t.pct}%`, arrastavel: false, tracejada: true, dono: { tipo: "sinal", id: `tp:${p.id}:${i}`, campo: "tp" } })
       }
     }
-    for (const a of props.alertas ?? []) {
+    for (const a of [...(props.alertas ?? []), ...alertasMtm]) {
       out.push({ chave: `alerta:${a.id}`, preco: a.preco, cor: "#F5B301", corpo: `🔔 ${a.nota ? a.nota.slice(0, 24) : "alerta"}`, arrastavel: false, tracejada: true, dono: { tipo: "sinal", id: `alerta:${a.id}`, campo: "entrada" } })
     }
     // O sinal activo do estudo: só referência visual (ténue, não arrasta, não fecha).
@@ -832,7 +910,7 @@ export default function GraficoLeve(props: GraficoProps & {
       if (k.tp != null) out.push({ chave: "tool:tp", preco: k.tp, cor: erros.tp ? invalido : TV.tp, corpo: `${erros.tp ? "⚠ " : ""}Alvo ${resumo.pipsTp ?? "—"} pips · ${resumo.ganho != null && resumo.ganho >= 0 ? "+" : ""}${usd(resumo.ganho)} $${resumo.ganhoPct != null ? ` (${resumo.ganhoPct}%)` : ""}${resumo.rr ? ` · R:R ${resumo.rr}` : ""}`, arrastavel: true, tracejada: Boolean(erros.tp), dono: { tipo: "tool", campo: "tp" } })
     }
     return out
-  }, [posicoes, ordens, k.mostrar, k.entrada, k.sl, k.tp, k.r, k.erros, k.resumo, rascunho, podeNegociar, simbolo, volume, precos, preco, props.sinalAtivo, props.alertas, foco]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [posicoes, ordens, k.mostrar, k.entrada, k.sl, k.tp, k.r, k.erros, k.resumo, rascunho, podeNegociar, simbolo, volume, precos, preco, props.sinalAtivo, props.alertas, alertasMtm, foco]) // eslint-disable-line react-hooks/exhaustive-deps
   linhasRef.current = linhas
 
   // Setas dos sinais dos estudos, na vela em que chegaram (arredondada ao timeframe).
@@ -1232,6 +1310,7 @@ export default function GraficoLeve(props: GraficoProps & {
     try { graficoRef.current?.priceScale("right").applyOptions({ mode: escala.modo, invertScale: escala.inv, autoScale: true }) } catch { /* ok */ }
   }, [escala, pronto, props.desenhos])
   const [ocultar, setOcultarEstado] = useState({ indicadores: false, posicoes: false })
+  const esconderPos = ocultar.posicoes || defs?.posicoesOrdens === false
   const setOcultar = useCallback((o: { indicadores: boolean; posicoes: boolean }) => {
     setOcultarEstado((a) => (a.indicadores === o.indicadores && a.posicoes === o.posicoes ? a : o))
   }, [])
@@ -1246,8 +1325,8 @@ export default function GraficoLeve(props: GraficoProps & {
   })
   const ocultadosRef = useRef(false)
   useEffect(() => {
-    for (const [, e] of etiquetasEixoRef.current) { try { e.pl.applyOptions({ lineVisible: !ocultar.posicoes, axisLabelVisible: !ocultar.posicoes }) } catch { /* ok */ } }
-  }, [ocultar.posicoes])
+    for (const [, e] of etiquetasEixoRef.current) { try { e.pl.applyOptions({ lineVisible: !esconderPos, axisLabelVisible: !esconderPos }) } catch { /* ok */ } }
+  }, [esconderPos])
   const indicadoresRef = useRef<SeriesIndicadores | null>(null)
   const chavesIndicadores = (props.indicadores ?? []).join(",")
   const ultimoIndicadoresRef = useRef(0)
@@ -1408,8 +1487,8 @@ export default function GraficoLeve(props: GraficoProps & {
     const vistas = new Set<string>()
     for (const l of linhas) {
       vistas.add(l.chave)
-      const opcoes = { price: l.preco, color: l.cor, lineWidth: 1 as const, lineStyle: l.tracejada ? 2 : 0, lineVisible: !ocultar.posicoes, axisLabelVisible: !ocultar.posicoes, title: "" }
-      const assinatura = `${l.preco}|${l.cor}|${l.tracejada ? 1 : 0}|${ocultar.posicoes ? 1 : 0}`
+      const opcoes = { price: l.preco, color: l.cor, lineWidth: 1 as const, lineStyle: l.tracejada ? 2 : 0, lineVisible: !esconderPos, axisLabelVisible: !esconderPos, title: "" }
+      const assinatura = `${l.preco}|${l.cor}|${l.tracejada ? 1 : 0}|${esconderPos ? 1 : 0}`
       const existente = mapa.get(l.chave)
       try {
         if (existente) {
@@ -1422,7 +1501,7 @@ export default function GraficoLeve(props: GraficoProps & {
       try { serie.removePriceLine(e.pl) } catch { /* ok */ }
       mapa.delete(chave)
     }
-  }, [linhas, pronto, ocultar.posicoes])
+  }, [linhas, pronto, esconderPos])
 
   /**
    * COORDENADAS DAS LINHAS — recalculadas só quando algo as pode ter mexido (05/10).
@@ -1649,11 +1728,53 @@ export default function GraficoLeve(props: GraficoProps & {
   const aoMenuContexto = (e: React.MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
     const y = e.clientY - r.top
+    const x = e.clientX - r.left
+    setMenuG(null)
     const l = linhaPerto(y, 10)
-    if (!l || l.dono.tipo === "tool") return
+    if (l && l.dono.tipo !== "tool") {
+      e.preventDefault()
+      setMenu({ x, y, dono: l.dono })
+      return
+    }
+    // Botão direito à TradingView (16/12, pedido do Ricardo) — só no MTM Charts. Um desenho debaixo
+    // do cursor já tratou o evento (menu do desenho).
+    if (!props.desenhos || e.nativeEvent.defaultPrevented) return
+    const p = precoNoY(y)
+    if (p == null) return
     e.preventDefault()
-    setMenu({ x: e.clientX - r.left, y, dono: l.dono })
+    setMenu(null)
+    setMenuG({ x, y, preco: p, escala: x >= r.width - (larguraEscalaRef.current || 56) })
   }
+  const menuGRef = useRef(menuG)
+  menuGRef.current = menuG
+  const precoReferencia = (): number | null => {
+    if (preco && preco.bid > 0) return (preco.bid + preco.ask) / 2
+    return ultimaVelaRef.current?.close ?? null
+  }
+  const pedirOrdem = (direcao: Direcao, entrada: number | null) => {
+    if (podeNegociar) {
+      const ref = entrada ?? (preco ? (direcao === "buy" ? preco.ask : preco.bid) : precoReferencia())
+      if (ref != null) colocarFerramenta(direcao, ref)
+      return
+    }
+    emitir<PedidoOrdem>(EVENTO_ORDEM_EM, { simbolo: simbolo.symbol, direcao, entrada })
+  }
+  const mudarDef = (p: Partial<DefinicoesGrafico>) => { gravarDefinicoes({ ...lerDefinicoes(), ...p }) }
+  const reporVista = () => {
+    try {
+      graficoRef.current?.priceScale("right").applyOptions({ autoScale: true })
+      graficoRef.current?.timeScale().resetTimeScale()
+      graficoRef.current?.timeScale().scrollToRealTime()
+    } catch { /* ok */ }
+  }
+  useEffect(() => {
+    if (!menuG) return
+    const fechar = (ev: Event) => { if (!(ev.target as HTMLElement | null)?.closest?.("[data-menu-grafico]")) setMenuG(null) }
+    const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") setMenuG(null) }
+    window.addEventListener("pointerdown", fechar, true)
+    window.addEventListener("keydown", tecla)
+    return () => { window.removeEventListener("pointerdown", fechar, true); window.removeEventListener("keydown", tecla) }
+  }, [menuG])
 
   const larguraEscala = larguraEscalaRef.current
 
@@ -1673,6 +1794,17 @@ export default function GraficoLeve(props: GraficoProps & {
         {contagem && !semTempo && (
           <span className="pointer-events-none absolute z-10 rounded-sm px-1 text-[10px] tabular-nums text-white" translate="no"
             style={{ right: 0, top: contagem.y + 10, width: larguraEscalaRef.current || 56, textAlign: "center", background: "rgba(120,123,134,0.85)" }}>{contagem.txt}</span>
+        )}
+        {props.desenhos && pronto && !semTempo && maisY && !menuG && (
+          <button type="button" data-linha-botao title={`Adicionar alerta ou ordem a ${maisY.preco.toFixed(defs?.precisao ? Number(defs.precisao) : simbolo.digits)}`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation()
+              const w = caixaRef.current?.clientWidth ?? 600
+              setMenuG({ x: w - (larguraEscalaRef.current || 56) - 270, y: maisY.y, preco: arred(maisY.preco), escala: false, mais: true })
+            }}
+            className="absolute z-[11] grid h-[20px] w-[20px] -translate-y-1/2 place-items-center rounded-sm text-[14px] font-bold leading-none text-white"
+            style={{ right: (larguraEscalaRef.current || 56), top: maisY.y, background: "#131722", border: "1px solid rgba(255,255,255,0.35)" }}>+</button>
         )}
         {props.desenhos && pronto && !semTempo && (
           <div className="absolute bottom-[30px] z-10 flex gap-0.5 text-[10.5px]" style={{ right: (larguraEscalaRef.current || 56) + 6 }}>
@@ -1697,7 +1829,7 @@ export default function GraficoLeve(props: GraficoProps & {
         {/* Sobreposição: só as etiquetas (as linhas e as zonas estão no canvas do gráfico). Não
             apanha toques — quem os apanha é a caixa por cima, na fase de captura. Só os botões das
             etiquetas («×») são clicáveis. */}
-        <div className={`pointer-events-none absolute inset-0 z-[5] overflow-hidden ${ocultar.posicoes ? "hidden" : ""}`}>
+        <div className={`pointer-events-none absolute inset-0 z-[5] overflow-hidden ${esconderPos ? "hidden" : ""}`}>
           {linhas.map((l) => {
             const y = ys[l.chave]
             if (y == null) return null
@@ -1770,7 +1902,24 @@ export default function GraficoLeve(props: GraficoProps & {
             />
           </div>
         )}
-        {props.legenda && <LegendaOhlc v={ohlc} digitos={simbolo.digits} symbol={simbolo.symbol} tf={tf} />}
+        {props.legenda && defs?.legenda !== false && <LegendaOhlc v={ohlc} digitos={defs?.precisao ? Number(defs.precisao) : simbolo.digits} symbol={simbolo.symbol} tf={tf} variacao={defs?.legendaVariacao !== false} />}
+        {props.desenhos && props.legenda && defs?.botoesCompraVenda !== false && pronto && !semTempo && (preco?.bid || ultimaVelaRef.current) && (() => {
+          const bid = preco?.bid || ultimaVelaRef.current?.close || 0
+          const ask = preco?.ask || bid
+          const dig = defs?.precisao ? Number(defs.precisao) : simbolo.digits
+          const spread = simbolo.pip_size ? (ask - bid) / simbolo.pip_size : 0
+          return (
+            <div className="absolute left-12 top-[26px] z-[7] flex items-stretch overflow-hidden rounded text-[11px] font-semibold leading-tight shadow" translate="no">
+              <button type="button" title="Vender a mercado" onClick={() => pedirOrdem("sell", null)} className="flex flex-col items-start px-2 py-1 text-white" style={{ background: "#F23645" }}>
+                <span className="tabular-nums">{bid.toFixed(dig)}</span><span className="text-[9px] font-normal opacity-90">VENDER</span>
+              </button>
+              <span className="grid place-items-center px-1 text-[9.5px] tabular-nums" style={{ background: TVC.painel, color: TVC.textoFraco }}>{spread > 0 ? spread.toFixed(1) : "·"}</span>
+              <button type="button" title="Comprar a mercado" onClick={() => pedirOrdem("buy", null)} className="flex flex-col items-end px-2 py-1 text-white" style={{ background: "#2962FF" }}>
+                <span className="tabular-nums">{ask.toFixed(dig)}</span><span className="text-[9px] font-normal opacity-90">COMPRAR</span>
+              </button>
+            </div>
+          )
+        })()}
         {podeNegociar && !modo && foco != null && posicoes.some((q) => q.id === foco) && (
           <div className="pointer-events-none absolute bottom-8 left-1/2 z-[6] -translate-x-1/2 whitespace-nowrap rounded px-3 py-1 text-[11px]" style={{ background: TVC.painel, color: TVC.texto, border: "1px solid rgba(210,166,60,0.5)" }}>
             Arrasta a linha da posição: para o lucro põe o TP, para a perda o SL
@@ -1796,6 +1945,75 @@ export default function GraficoLeve(props: GraficoProps & {
           <div className="pointer-events-none absolute inset-0 grid place-items-center"><Loader2 className="h-5 w-5 animate-spin" style={{ color: TV.azul }} /></div>
         )}
         {erroLib && <div className="absolute inset-0 grid place-items-center text-[12px] text-rose-300">{erroLib}</div>}
+        {menuG && (() => {
+          const mg = menuG
+          const dig = defs?.precisao ? Number(defs.precisao) : simbolo.digits
+          const txt = mg.preco.toFixed(dig)
+          const ref = precoReferencia()
+          const acima = ref != null && mg.preco > ref
+          const item = (rotulo: React.ReactNode, fn: () => void, atalho?: string, cor?: string) => (
+            <button type="button" className="flex w-full items-center justify-between gap-6 rounded px-2.5 py-1.5 text-left hover:bg-white/5" style={cor ? { color: cor } : undefined}
+              onClick={() => { setMenuG(null); fn() }}>
+              <span>{rotulo}</span>{atalho && <span className="text-[10.5px]" style={{ color: TVC.textoFraco }}>{atalho}</span>}
+            </button>
+          )
+          const marca = (sim: boolean) => <span className="mr-1.5 inline-block w-3 text-center">{sim ? "✓" : ""}</span>
+          const sep = <div className="my-1 h-px" style={{ background: TVC.borda }} />
+          const largura = caixaRef.current?.clientWidth ?? 600
+          const altura = caixaRef.current?.clientHeight ?? 400
+          return (
+            <div data-menu-grafico data-linha-botao className="absolute z-30 min-w-[250px] rounded-md py-1 text-[12.5px] shadow-2xl"
+              style={{ left: Math.max(4, Math.min(mg.x, largura - 260)), top: Math.max(4, Math.min(mg.y, altura - (mg.escala ? 330 : 380))), background: TVC.painel, border: `1px solid ${TVC.borda}`, color: TVC.texto }}
+              onContextMenu={(ev) => ev.preventDefault()}>
+              {mg.mais ? (
+                <>
+                  {item(<>🔔 Adicionar alerta a {simbolo.symbol} em <b className="tabular-nums">{txt}</b></>, () => emitir<PedidoAlerta>(EVENTO_ALERTA_EM, { simbolo: simbolo.symbol, preco: mg.preco }), "⌥A")}
+                  {sep}
+                  {item(<>⌄ Vender {simbolo.symbol} @ <b className="tabular-nums">{txt}</b> {acima ? "limite" : "stop"}</>, () => pedirOrdem("sell", mg.preco), undefined, "#F7525F")}
+                  {item(<>⌃ Comprar {simbolo.symbol} @ <b className="tabular-nums">{txt}</b> {acima ? "stop" : "limite"}</>, () => pedirOrdem("buy", mg.preco), undefined, "#5B9CF6")}
+                  {item(<>Adicionar ordem em {simbolo.symbol} a <b className="tabular-nums">{txt}</b>…</>, () => pedirOrdem(acima ? "sell" : "buy", mg.preco), "⇧T")}
+                  {sep}
+                  {item(<>⟝ Desenhar linha horizontal em <b className="tabular-nums">{txt}</b></>, () => emitir<PedidoLinhaH>(EVENTO_LINHA_H, { simbolo: simbolo.symbol, preco: mg.preco }), "⌥H")}
+                </>
+              ) : mg.escala ? (
+                <>
+                  {item("Repor a escala de preços", reporVista, "⌥R")}
+                  {item(<>{marca(true)}Escala automática</>, () => { try { graficoRef.current?.priceScale("right").applyOptions({ autoScale: true }) } catch { /* ok */ } })}
+                  {item(<>{marca(escala.inv)}Inverter a escala</>, () => mudarEscala({ ...escala, inv: !escala.inv }), "⌥I")}
+                  {sep}
+                  {([[0, "Regular"], [2, "Percentagem"], [3, "Indexada a 100"], [1, "Logarítmica"]] as const).map(([m, n]) => (
+                    <div key={n}>{item(<>{marca(escala.modo === m)}{n}</>, () => mudarEscala({ ...escala, modo: m }))}</div>
+                  ))}
+                  {sep}
+                  <div className="px-2.5 pb-0.5 pt-1 text-[10.5px] uppercase tracking-wide" style={{ color: TVC.textoFraco }}>Etiquetas e linhas</div>
+                  {item(<>{marca(defs?.linhaPreco !== false)}Linha do último preço</>, () => mudarDef({ linhaPreco: !(defs?.linhaPreco !== false) }))}
+                  {item(<>{marca(Boolean(defs?.contagem))}Contagem para o fecho da vela</>, () => mudarDef({ contagem: !defs?.contagem }))}
+                  {item(<>{marca(Boolean(defs?.fechoAnterior))}Fecho do dia anterior</>, () => mudarDef({ fechoAnterior: !defs?.fechoAnterior }))}
+                  {item(<>{marca(Boolean(defs?.maxMinVisiveis))}Máximo e mínimo visíveis</>, () => mudarDef({ maxMinVisiveis: !defs?.maxMinVisiveis }))}
+                  {item(<>{marca(defs?.linhasAlertas !== false)}Linhas dos alertas</>, () => mudarDef({ linhasAlertas: !(defs?.linhasAlertas !== false) }))}
+                  {sep}
+                  {item("Definições da escala…", () => emitir(EVENTO_ABRIR_DEFINICOES, "escalas"))}
+                </>
+              ) : (
+                <>
+                  {item("Repor a vista do gráfico", reporVista, "⌥R")}
+                  {item(<>Copiar o preço <b className="tabular-nums">{txt}</b></>, () => { try { void navigator.clipboard?.writeText(txt) } catch { /* ok */ } })}
+                  {sep}
+                  {item(<>🔔 Adicionar alerta em {simbolo.symbol} a <b className="tabular-nums">{txt}</b>…</>, () => emitir<PedidoAlerta>(EVENTO_ALERTA_EM, { simbolo: simbolo.symbol, preco: mg.preco }), "⌥A")}
+                  {item(<>Vender {simbolo.symbol} @ <b className="tabular-nums">{txt}</b> {acima ? "limite" : "stop"}</>, () => pedirOrdem("sell", mg.preco), undefined, "#F7525F")}
+                  {item(<>Comprar {simbolo.symbol} @ <b className="tabular-nums">{txt}</b> {acima ? "stop" : "limite"}</>, () => pedirOrdem("buy", mg.preco), undefined, "#5B9CF6")}
+                  {item(<>Adicionar ordem em {simbolo.symbol} a <b className="tabular-nums">{txt}</b>…</>, () => pedirOrdem(acima ? "sell" : "buy", mg.preco), "⇧T")}
+                  {item(<>Desenhar linha horizontal em <b className="tabular-nums">{txt}</b></>, () => emitir<PedidoLinhaH>(EVENTO_LINHA_H, { simbolo: simbolo.symbol, preco: mg.preco }), "⌥H")}
+                  {sep}
+                  {item("Árvore de objetos…", () => emitir(EVENTO_ARVORE))}
+                  {item("Remover indicadores", () => emitir(EVENTO_REMOVER_INDICADORES), undefined, "#F7525F")}
+                  {sep}
+                  {item("Definições…", () => emitir(EVENTO_ABRIR_DEFINICOES))}
+                </>
+              )}
+            </div>
+          )
+        })()}
         {menu && (
           <div data-linha-botao className="absolute z-20 min-w-[160px] rounded-md p-1 text-[12px] shadow-xl" style={{ left: Math.min(menu.x, 200), top: menu.y + 8, background: TVC.painel, border: `1px solid ${TVC.borda}`, color: TVC.texto }}>
             {menu.dono.tipo === "pos" && (() => {
