@@ -1,0 +1,85 @@
+//@version=6
+// ─────────────────────────────────────────────────────────────────────────────
+// MOMENTUM by MTM — seguimento de direcção por cores, com cinco confirmações
+//
+// Escrito de raiz pela MTM (16/12/2026) para substituir os dois estudos de terceiros do
+// scanner mobile. Nenhum código de terceiros.
+//
+// AS CINCO CONFIRMAÇÕES (cada uma vale +1 a favor da compra ou −1 a favor da venda)
+//  1. Médias rápidas: EMA 9 acima / abaixo da EMA 21
+//  2. Tendência de fundo: fecho acima / abaixo da EMA 50
+//  3. Força: RSI 14 acima de 55 / abaixo de 45
+//  4. Impulso: histograma do MACD (12, 26, 9) positivo e a subir / negativo e a descer
+//  5. Direcção com força: ADX 14 acima de 20 com +DI acima de −DI / −DI acima de +DI
+//
+// CORES DAS VELAS: +5 verde forte · +4 verde · −4 vermelho · −5 vermelho forte · resto cinzento.
+// SINAL: a primeira vela fechada com as cinco confirmações (+5 ou −5) depois de pelo menos uma
+// vela sem elas. SL no extremo das últimas 5 velas ± 0,5 ATR; alvos 1R, 2R e 3R.
+//
+// ALERTAS / WEBHOOK MTM: «Any alert() function call», «Once Per Bar Close», Webhook URL:
+//   https://www.morethanmoney.pt/api/webhooks/tradingview?strategy=momentum&secret=<secret>
+// Conteúdo educativo, não constitui consultoria financeira.
+// ─────────────────────────────────────────────────────────────────────────────
+indicator("Momentum by MTM", overlay=true, max_labels_count=200)
+
+grpC = "Confirmações"
+emaR    = input.int(9,  "EMA rápida", minval=1, group=grpC)
+emaL    = input.int(21, "EMA lenta", minval=1, group=grpC)
+emaT    = input.int(50, "EMA de tendência", minval=1, group=grpC)
+rsiLen  = input.int(14, "RSI", minval=2, group=grpC)
+rsiCima = input.float(55, "RSI compra acima de", group=grpC)
+rsiBaixo= input.float(45, "RSI venda abaixo de", group=grpC)
+adxLen  = input.int(14, "ADX / DMI", minval=2, group=grpC)
+adxMin  = input.float(20, "ADX mínimo", group=grpC)
+grpS = "Sinal e gestão"
+slAtr   = input.float(0.5, "Folga do SL (× ATR)", minval=0, step=0.1, group=grpS)
+slVelas = input.int(5, "SL no extremo das últimas N velas", minval=1, group=grpS)
+pintar  = input.bool(true, "Pintar as velas", group=grpS)
+verMedias = input.bool(true, "Mostrar médias", group=grpS)
+
+e1 = ta.ema(close, emaR)
+e2 = ta.ema(close, emaL)
+e3 = ta.ema(close, emaT)
+r  = ta.rsi(close, rsiLen)
+[_m, _s, hist] = ta.macd(close, 12, 26, 9)
+[diP, diM, adx] = ta.dmi(adxLen, adxLen)
+
+c1 = e1 > e2 ? 1 : e1 < e2 ? -1 : 0
+c2 = close > e3 ? 1 : close < e3 ? -1 : 0
+c3 = r > rsiCima ? 1 : r < rsiBaixo ? -1 : 0
+c4 = hist > 0 and hist > hist[1] ? 1 : hist < 0 and hist < hist[1] ? -1 : 0
+c5 = adx > adxMin ? (diP > diM ? 1 : diM > diP ? -1 : 0) : 0
+score = c1 + c2 + c3 + c4 + c5
+
+corVela = score >= 5 ? color.new(#089981, 0) : score == 4 ? color.new(#089981, 45) : score <= -5 ? color.new(#F23645, 0) : score == -4 ? color.new(#F23645, 45) : color.new(#787B86, 30)
+barcolor(pintar ? corVela : na)
+plot(verMedias ? e1 : na, "EMA rápida", color=color.new(#E9C46A, 0))
+plot(verMedias ? e2 : na, "EMA lenta", color=color.new(#2962FF, 0))
+plot(verMedias ? e3 : na, "EMA de tendência", color=color.new(#787B86, 0), linewidth=2)
+
+compra = score == 5 and score[1] < 5
+venda  = score == -5 and score[1] > -5
+a = ta.atr(14)
+slC = ta.lowest(low, slVelas) - slAtr * a
+slV = ta.highest(high, slVelas) + slAtr * a
+riscoC = close - slC
+riscoV = slV - close
+
+if compra
+    label.new(bar_index, low, "BUY", style=label.style_label_up, color=#089981, textcolor=color.white, size=size.small)
+if venda
+    label.new(bar_index, high, "SELL", style=label.style_label_down, color=#F23645, textcolor=color.white, size=size.small)
+
+f_json(dir, sl, risco) =>
+    tp1 = close + dir * risco
+    tp2 = close + dir * risco * 2
+    tp3 = close + dir * risco * 3
+    '{"strategy":"Momentum","event":"entry","id":"' + str.tostring(time) + '","ticker":"' + syminfo.ticker + '","tf":"' + timeframe.period + '","side":"' + (dir > 0 ? "buy" : "sell") + '","entry":' + str.tostring(close) + ',"sl":' + str.tostring(sl) + ',"tp1":' + str.tostring(tp1) + ',"tp2":' + str.tostring(tp2) + ',"tp3":' + str.tostring(tp3) + ',"score":' + str.tostring(score) + '}'
+
+if compra and riscoC > 0
+    alert(f_json(1, slC, riscoC), alert.freq_once_per_bar_close)
+if venda and riscoV > 0
+    alert(f_json(-1, slV, riscoV), alert.freq_once_per_bar_close)
+
+alertcondition(compra, "Momentum compra", "Momentum by MTM: compra em {{ticker}} ({{interval}})")
+alertcondition(venda, "Momentum venda", "Momentum by MTM: venda em {{ticker}} ({{interval}})")
