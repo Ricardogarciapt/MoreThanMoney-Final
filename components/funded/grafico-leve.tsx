@@ -88,6 +88,7 @@ import type { ResultadoPine } from "@/lib/pine"
 
 import { GraficoSemTempo } from "./grafico-sem-tempo"
 import { EVENTO_DEFINICOES, lerDefinicoes, gravarDefinicoes, formatarTempo, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
+import { EVENTO_PREFS_ESTUDOS, guardarDefsCasa, lerInputsCasa } from "@/lib/mtmcharts/estudos-prefs"
 import { emitir, EVENTO_ALERTA_EM, EVENTO_ORDEM_EM, EVENTO_ABRIR_DEFINICOES, EVENTO_REMOVER_INDICADORES, EVENTO_ARVORE, EVENTO_ALERTAS_MUDARAM, EVENTO_LINHA_H, EVENTO_REPLAY, type PedidoAlerta, type PedidoOrdem, type PedidoLinhaH } from "@/lib/mtmcharts/eventos"
 import { eSemTempo } from "@/lib/webtrader/sem-tempo"
 
@@ -1505,6 +1506,13 @@ export default function GraficoLeve(props: GraficoProps & {
   // ── Estratégias MTM com o Pine original (16/12): uma corrida no servidor por estratégia, cada uma
   // com o seu estado de desenho; corre de novo com cada vela fechada nova (não com cada tick). ──
   const chavesCasa = (props.pinesCasa ?? []).join(",")
+  // As entradas de cada estratégia (roda dentada da legenda): mudar volta a correr o Pine.
+  const [versaoPrefs, setVersaoPrefs] = useState(0)
+  useEffect(() => {
+    const f = () => setVersaoPrefs((v) => v + 1)
+    window.addEventListener(EVENTO_PREFS_ESTUDOS, f)
+    return () => window.removeEventListener(EVENTO_PREFS_ESTUDOS, f)
+  }, [])
   const casaRef = useRef<Map<string, { estado: EstadoPine; pedido: number }>>(new Map())
   const ultimaVelaCasa = useRef("")
   useEffect(() => () => { casaRef.current.forEach((x) => limparPine(x.estado)); casaRef.current.clear() }, [])
@@ -1515,7 +1523,8 @@ export default function GraficoLeve(props: GraficoProps & {
     if (!lista.length || !pronto || estadoVelas === "a_carregar" || !velasRef.current.length) return
     const todas = velasRef.current
     // a última vela ainda aberta não conta: só volta a correr quando fecha uma vela
-    const assinatura = `${chavesCasa}|${simbolo.symbol}|${tf}|${todas.length > 1 ? todas[todas.length - 2].t : 0}|${historicoCompleto}`
+    const inputsCasa = lerInputsCasa()
+    const assinatura = `${chavesCasa}|${simbolo.symbol}|${tf}|${todas.length > 1 ? todas[todas.length - 2].t : 0}|${historicoCompleto}|${JSON.stringify(lista.map((c) => inputsCasa[c] ?? null))}`
     if (assinatura === ultimaVelaCasa.current) return
     ultimaVelaCasa.current = assinatura
     const tfSeg = TF_SEG_GRAFICO[tf]
@@ -1527,11 +1536,12 @@ export default function GraficoLeve(props: GraficoProps & {
       const vs = todas.slice(-n).map((v) => ({ t: v.t, o: v.o, h: v.h, l: v.l, c: v.c, v: Number(v.v) || 0 }))
       fetch(`/api/mtmcharts/casa/${encodeURIComponent(chave)}/correr`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ velas: vs, ticker: simbolo.symbol, mintick: Math.pow(10, -simbolo.digits), tfSeg }),
+        body: JSON.stringify({ velas: vs, ticker: simbolo.symbol, mintick: Math.pow(10, -simbolo.digits), tfSeg, ...(inputsCasa[chave] ? { inputs: inputsCasa[chave] } : {}) }),
       })
         .then((r) => r.json())
         .then((j: { r?: ResultadoPine }) => {
           if (!j.r || id !== st.pedido || !mapa.has(chave)) return
+          guardarDefsCasa(chave, j.r.inputs ?? [])
           const chart = graficoRef.current, serie = serieRef.current
           if (!chart || !serie) return
           return carregarLW().then((LW) => {
@@ -1541,7 +1551,7 @@ export default function GraficoLeve(props: GraficoProps & {
         })
         .catch(() => { /* sem ligação: fica o desenho anterior */ })
     }
-  }, [chavesCasa, pronto, estadoVelas, versaoVelas, historicoCompleto, simbolo.symbol, tf]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [chavesCasa, pronto, estadoVelas, versaoVelas, historicoCompleto, simbolo.symbol, tf, versaoPrefs]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Legenda O/H/L/C (PRO) ──
   const [ohlc, setOhlc] = useState<Ohlc | null>(null)

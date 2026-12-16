@@ -27,6 +27,8 @@ const nextConfig = {
     '/api/mtmcharts/pine-mtm': ['./docs/pine/**/*.pine', './docs/pine/**/*.txt'],
     // estratégias MTM a correr com o Pine original (o resultado sai, a fonte não)
     '/api/mtmcharts/casa/[chave]/correr': ['./docs/pine/**/*.pine', './docs/pine/**/*.txt'],
+    // alertas «qualquer alert()» avaliados na Vercel (rede de segurança do VPS e «Avaliar agora»)
+    '/api/mtmcharts/avaliar': ['./docs/pine/**/*.pine', './docs/pine/**/*.txt'],
   },
   outputFileTracingExcludes: {
     // public/social (imagens das redes, servidas pelo raw/estático) e public/downloads (APKs) nunca se leem

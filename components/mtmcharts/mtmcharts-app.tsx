@@ -32,6 +32,8 @@ import { TIMEFRAMES, type EstadoPineGrafico, type PineNoGrafico, type TemaGrafic
 import { URL_VELAS, deColunas } from "@/lib/webtrader/velas"
 import { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco } from "@/lib/mtmcharts/condicoes"
 import { ESTRATEGIAS_CHARTS, tfTradingView, type SinalComum } from "@/lib/mtmcharts/estrategias"
+import { OPCOES_CASA, PREFIXO_CASA, chaveCasa, nomeCasa, webhookDaCasa } from "@/lib/mtmcharts/alerta-casa"
+import { CANAIS_OMISSAO, CHAVE_NOTIFICAR, ROTULO_CANAL, canaisDoAlerta, lerMapaCanais, type Canais } from "@/lib/mtmcharts/notificar"
 import { INDICADORES, eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
 import { CONDICOES_INDICADOR, codificarRegra, descreverRegra, lerRegra, type CondicaoIndicador } from "@/lib/mtmcharts/alerta-indicador"
 import DialogoIndicadores from "./dialogo-indicadores"
@@ -41,6 +43,9 @@ import LegendaEstudos, { type ItemLegenda } from "./legenda-estudos"
 import { NOME_TV } from "@/lib/mtmcharts/pine-casa"
 import { ESTUDOS_WEBTRADER } from "@/lib/scanners/estudos"
 import PineAtivo from "./pine-ativo"
+import DefinicoesEstudo from "./definicoes-estudo"
+import AvisosAlertas from "./avisos-alertas"
+import { EVENTO_PREFS_ESTUDOS, lerVisibilidade, visivelNoIntervalo } from "@/lib/mtmcharts/estudos-prefs"
 
 const carregando = () => <div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-[#D2A63C]" /></div>
 const FundedWebtrader = dynamic(() => import("@/components/funded/funded-webtrader"), { ssr: false, loading: carregando })
@@ -298,7 +303,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const [listas, setListas] = useState<Listas>(() => lerListas(null))
   const lista = useMemo(() => simbolosDe(listaAtiva(listas)), [listas])
   const [defsAbertas, setDefsAbertas] = useState<false | string>(false)
-  const [pedidoAlerta, setPedidoAlerta] = useState<{ preco: number; n: number; indicador?: ChaveIndicador } | null>(null)
+  const [pedidoAlerta, setPedidoAlerta] = useState<{ preco: number; n: number; indicador?: ChaveIndicador; casa?: string } | null>(null)
   const [partilhaAberta, setPartilhaAberta] = useState(false)
   const [avisoPartilha, setAvisoPartilha] = useState<string | null>(null)
   const [consolaAberta, setConsolaAberta] = useState(false)
@@ -401,8 +406,21 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   }, [])
   const gravarListas = (l: Listas) => { setListas(l); try { localStorage.setItem(CHAVE_LISTAS, JSON.stringify(l)) } catch { /* ok */ } }
   const gravarIndicadores = (l: ChaveIndicador[]) => { setIndicadores(l); try { localStorage.setItem(CHAVE_INDICADORES, JSON.stringify(l)) } catch { /* ok */ } }
-  const indVisiveis = useMemo(() => indicadores.filter((c) => !ocultos.includes(`ind:${c}`)), [indicadores, ocultos])
-  const estVisiveis = useMemo(() => estrategias?.filter((c) => !ocultos.includes(`est:${c}`)), [estrategias, ocultos])
+  // Visibilidade nos intervalos (menu ⋯ da legenda): o intervalo do gráfico principal lê-se do
+  // armazém do gráfico; a lista de preferências muda por evento.
+  const [tfAtual, setTfAtual] = useState<string | null>(null)
+  const [visTf, setVisTf] = useState<Record<string, string[]>>({})
+  useEffect(() => {
+    const lerTf = () => { try { const v = JSON.parse(localStorage.getItem("mtmfunded_tfmtmcharts") || "null"); setTfAtual(typeof v === "string" ? v : null) } catch { setTfAtual(null) } }
+    const lerVis = () => setVisTf(lerVisibilidade())
+    lerTf(); lerVis()
+    const id = setInterval(lerTf, 1000)
+    window.addEventListener(EVENTO_PREFS_ESTUDOS, lerVis)
+    return () => { clearInterval(id); window.removeEventListener(EVENTO_PREFS_ESTUDOS, lerVis) }
+  }, [])
+  const indVisiveis = useMemo(() => indicadores.filter((c) => !ocultos.includes(`ind:${c}`) && visivelNoIntervalo(visTf, `ind:${c}`, tfAtual)), [indicadores, ocultos, visTf, tfAtual])
+  const estVisiveis = useMemo(() => estrategias?.filter((c) => !ocultos.includes(`est:${c}`) && visivelNoIntervalo(visTf, `est:${c}`, tfAtual)), [estrategias, ocultos, visTf, tfAtual])
+  const [defEstudo, setDefEstudo] = useState<ItemLegenda | null>(null)
   const pineVisivel = pine && !ocultos.includes("pine") ? pine : null
   // O gráfico devolve a lista que desenha; as ocultas não vão nela, por isso juntam-se de volta.
   const itensLegenda = useMemo<ItemLegenda[]>(() => [
@@ -688,8 +706,15 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                   else if (it.tipo === "est") setEstrategias((l) => (l ?? []).filter((x) => x !== c))
                   else porPine(null)
                 }}
-                onDefinicoes={(it) => { if (it.tipo === "pine") setConsolaAberta(true); else setDialogoIndicadores(true) }}
-                onAlerta={(it) => { setPainelAberto(true); setSep("alertas"); setPedidoAlerta({ preco: precos[simbolo]?.bid ?? 0, n: Date.now(), indicador: it.id.slice(4) as ChaveIndicador }) }}
+                onDefinicoes={(it) => { if (it.tipo === "pine") setConsolaAberta(true); else setDefEstudo(it) }}
+                onAlerta={(it) => { setPainelAberto(true); setSep("alertas"); setPedidoAlerta(it.tipo === "est" ? { preco: precos[simbolo]?.bid ?? 0, n: Date.now(), casa: it.id.slice(4) } : { preco: precos[simbolo]?.bid ?? 0, n: Date.now(), indicador: it.id.slice(4) as ChaveIndicador }) }}
+                onOrdem={(it, para) => {
+                  // A ordem da lista é a ordem de desenho: o último fica por cima.
+                  const c = it.id.slice(4)
+                  const levar = <T,>(l: T[], x: T) => { const n = l.filter((y) => y !== x); return para === "frente" ? [...n, x] : [x, ...n] }
+                  if (it.tipo === "ind") gravarIndicadores(levar(indicadores, c as ChaveIndicador))
+                  else if (it.tipo === "est") setEstrategias((l) => levar(l ?? [], c))
+                }}
                 onMover={(it, dir) => {
                   const mover = <T,>(l: T[], x: T) => { const i = l.indexOf(x), j = i + dir; if (i < 0 || j < 0 || j >= l.length) return l; const n = [...l]; [n[i], n[j]] = [n[j], n[i]]; return n }
                   const c = it.id.slice(4)
@@ -798,6 +823,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
           tema={prefTema} onTema={mudarTema} onFechar={() => setDefsAbertas(false)} separadorInicial={defsAbertas}
           onSair={async () => { setDefsAbertas(false); try { await logout() } finally { window.location.href = "/login?redirect=/mtmcharts" } }} />
       )}
+      {defEstudo && <DefinicoesEstudo item={defEstudo} onFechar={() => setDefEstudo(null)} />}
+      <AvisosAlertas onAbrir={escolherSimbolo} />
       {dialogoIndicadores && (
         <DialogoIndicadores
           ativos={indicadores} onMudar={gravarIndicadores}
@@ -901,7 +928,10 @@ function SemNegociar({ simbolo, preco, precos, children }: { simbolo: SimboloFic
  * setas + Enter, pesquisas recentes e estrela para juntar à lista de observação.
  */
 const CHAVE_RECENTES = "mtmcharts_pesquisas"
-const NOME_CLASSE: Record<string, string> = { forex: "Forex", metais: "Metais", indices: "Índices", energia: "Energia", acoes: "Ações", cripto: "Cripto", commodities: "Matérias-primas" }
+const NOME_CLASSE: Record<string, string> = {
+  forex: "Forex", metais: "Metais", metal: "Metais", indices: "Índices", indice: "Índices", energia: "Energia", acoes: "Ações", acao: "Ações",
+  cripto: "Cripto", commodities: "Matérias-primas", commodity: "Matérias-primas", etf: "ETF", obrigacao: "Obrigações", obrigacoes: "Obrigações", casa: "MTM",
+}
 function PesquisaSimbolo({ atual, onEscolher, naLista, onJuntar }: { atual: string; onEscolher: (s: string) => void; naLista?: (s: string) => boolean; onJuntar?: (s: string) => void }) {
   const [q, setQ] = useState("")
   const [aberto, setAberto] = useState(false)
@@ -957,22 +987,23 @@ function PesquisaSimbolo({ atual, onEscolher, naLista, onJuntar }: { atual: stri
       {aberto && (
         <div className="fixed inset-0 z-[960] flex items-start justify-center bg-black/50 p-3 pt-[8dvh]" onClick={() => setAberto(false)} role="dialog" aria-modal="true" aria-label="Pesquisa de símbolos">
           <div className="flex max-h-[80dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[var(--mc-borda)] bg-[var(--mc-painel)] text-[var(--mc-texto)] shadow-2xl" onClick={(e) => e.stopPropagation()} onKeyDown={teclas}>
-            <div className="flex items-center gap-2 border-b border-[var(--mc-borda)] px-3 py-2">
+            <div className="flex shrink-0 items-center gap-2 border-b border-[var(--mc-borda)] px-3 py-2">
               <Search className="h-4 w-4 text-[var(--mc-fraco)]" />
               <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Símbolo, nome ou mercado (ex.: ouro, EUR, NAS)"
                 className="h-9 flex-1 bg-transparent text-base text-[var(--mc-forte)] outline-none placeholder:text-[var(--mc-fraco)]" />
               <button type="button" onClick={() => setAberto(false)} className="rounded p-1 text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]" aria-label="Fechar"><X className="h-4 w-4" /></button>
             </div>
-            <div className="flex gap-1 overflow-x-auto border-b border-[var(--mc-borda)] px-3 py-1.5 text-xs [scrollbar-width:none]">
+            {/* Filtros de mercado: linha própria que nunca encolhe (no iPhone ficavam cortados por baixo da lista). */}
+            <div className="flex min-h-[44px] shrink-0 items-center gap-1.5 overflow-x-auto border-b border-[var(--mc-borda)] px-3 py-2 text-xs [scrollbar-width:none]">
               {["", ...classes].map((c) => (
                 <button key={c || "todas"} type="button" onClick={() => setClasse(c)}
-                  className={`shrink-0 rounded-full px-3 py-1 ${classe === c ? "bg-[#D2A63C] font-semibold text-black" : "bg-[var(--mc-hover)] text-[var(--mc-texto)] hover:text-[var(--mc-forte)]"}`}>
+                  className={`h-7 shrink-0 whitespace-nowrap rounded-full px-3 leading-7 ${classe === c ? "bg-[#D2A63C] font-semibold text-black" : "bg-[var(--mc-hover)] text-[var(--mc-texto)] hover:text-[var(--mc-forte)]"}`}>
                   {c ? NOME_CLASSE[c] ?? c : "Todas"}
                 </button>
               ))}
             </div>
             {!q && !classe && recentes.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1 border-b border-[var(--mc-borda)] px-3 py-1.5 text-[11px]">
+              <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-[var(--mc-borda)] px-3 py-1.5 text-[11px]">
                 <span className="text-[var(--mc-fraco)]">Recentes:</span>
                 {recentes.map((r) => <button key={r} type="button" onClick={() => escolher(r)} className="rounded bg-[var(--mc-hover)] px-1.5 py-0.5 font-semibold" translate="no">{r}</button>)}
               </div>
@@ -997,7 +1028,7 @@ function PesquisaSimbolo({ atual, onEscolher, naLista, onJuntar }: { atual: stri
                 <li className="px-3 py-2"><button type="button" onClick={() => setPagina((p) => p + 1)} className="w-full rounded-md border border-[var(--mc-borda)] py-1.5 text-xs text-[var(--mc-texto)] hover:text-[var(--mc-forte)]">Mostrar mais ({total - res.length})</button></li>
               )}
             </ul>
-            <div className="border-t border-[var(--mc-borda)] px-3 py-1.5 text-[10.5px] text-[var(--mc-fraco)]">{total} símbolos · ↑↓ para escolher, Enter para abrir, Esc para fechar</div>
+            <div className="shrink-0 border-t border-[var(--mc-borda)] px-3 py-1.5 text-[10.5px] text-[var(--mc-fraco)]">{total} símbolos · ↑↓ para escolher, Enter para abrir, Esc para fechar</div>
           </div>
         </div>
       )}
@@ -1040,7 +1071,7 @@ function PainelMtmAlerts({ onAbrir, onTapToTrade }: { onAbrir: (s: string) => vo
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-function PainelAlertas({ simbolo, tfInicial, preco, onAbrir, pedido }: { simbolo: string; tfInicial: string; preco: number | null; onAbrir: (s: string) => void; pedido?: { preco: number; n: number; indicador?: ChaveIndicador } | null }) {
+function PainelAlertas({ simbolo, tfInicial, preco, onAbrir, pedido }: { simbolo: string; tfInicial: string; preco: number | null; onAbrir: (s: string) => void; pedido?: { preco: number; n: number; indicador?: ChaveIndicador; casa?: string } | null }) {
   const [alertas, setAlertas] = useState<AlertaUI[] | null>(null)
   const [admin, setAdmin] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -1095,7 +1126,7 @@ function PainelAlertas({ simbolo, tfInicial, preco, onAbrir, pedido }: { simbolo
       </div>
       {aviso && <p className="rounded bg-[var(--mc-hover)] p-2 text-[11px] text-[var(--mc-ouro)]">{aviso}</p>}
       {erro && <p className="text-xs text-red-400">{erro}</p>}
-      {novo && <FormAlerta key={pedido?.n ?? 0} simbolo={simbolo} tfInicial={tfInicial} preco={pedido?.preco ?? preco} tipoInicial={pedido?.indicador ? "indicador" : pedido ? "preco" : undefined} indicadorInicial={pedido?.indicador} admin={admin} onCriado={() => { setNovo(false); emitir(EVENTO_ALERTAS_MUDARAM); carregar() }} />}
+      {novo && <FormAlerta key={pedido?.n ?? 0} simbolo={simbolo} tfInicial={tfInicial} preco={pedido?.preco ?? preco} tipoInicial={pedido?.casa ? "estrategia" : pedido?.indicador ? "indicador" : pedido ? "preco" : undefined} indicadorInicial={pedido?.indicador} casaInicial={pedido?.casa} admin={admin} onCriado={() => { setNovo(false); emitir(EVENTO_ALERTAS_MUDARAM); carregar() }} />}
       {!alertas && !erro && <Loader2 className="h-4 w-4 animate-spin text-[var(--mc-fraco)]" />}
       {alertas?.map((a) => (
         <div key={a.id} className={`rounded-lg border p-2 ${a.ativo ? "border-[var(--mc-borda)] bg-[var(--mc-subtil)]" : "border-[var(--mc-borda)] opacity-60"}`}>
@@ -1112,8 +1143,8 @@ function PainelAlertas({ simbolo, tfInicial, preco, onAbrir, pedido }: { simbolo
             </div>
           </div>
           <div className="mt-1 text-[11px] text-[var(--mc-fraco)]" translate="no">
-            {a.simbolo} · {a.tf} · {a.tipo === "estrategia" ? (lerRegra(a.estrategia) ? descreverRegra(lerRegra(a.estrategia)!) : ESTRATEGIAS_CHARTS.find((e) => e.chave === a.estrategia)?.rotulo) : `${ROTULO_CONDICAO[a.condicao as CondicaoPreco] ?? a.condicao} ${a.preco}${a.preco2 != null ? ` · ${a.preco2}` : ""}`}
-            {" → "}{a.destino === "app" ? "app" : a.destino === "mtm" ? "webhook MTM" : "webhook"}
+            {a.simbolo} · {a.tf} · {a.tipo === "estrategia" ? (chaveCasa(a.estrategia) ? `${nomeCasa(chaveCasa(a.estrategia)!)} · qualquer alert()` : lerRegra(a.estrategia) ? descreverRegra(lerRegra(a.estrategia)!) : ESTRATEGIAS_CHARTS.find((e) => e.chave === a.estrategia)?.rotulo) : `${ROTULO_CONDICAO[a.condicao as CondicaoPreco] ?? a.condicao} ${a.preco}${a.preco2 != null ? ` · ${a.preco2}` : ""}`}
+            {" → "}{(() => { const c = canaisDoAlerta(lerMapaCanais(typeof window !== "undefined" ? localStorage.getItem(CHAVE_NOTIFICAR) : null), a.id); return (Object.keys(c) as Array<keyof Canais>).filter((k) => c[k]).map((k) => ({ app: "app", push: "push", popup: "pop-up", som: "som", email: "email" })[k]).join(" · ") || "sem aviso" })()}{a.destino === "mtm" ? " + webhook MTM" : a.destino === "url" ? " + webhook" : ""}
           </div>
           <div className="mt-0.5 text-[10px] text-[var(--mc-fraco)]">Último disparo {quando(a.ultimo_disparo_em)} · avaliado {quando(a.ultima_avaliacao_em)}</div>
         </div>
@@ -1123,7 +1154,12 @@ function PainelAlertas({ simbolo, tfInicial, preco, onAbrir, pedido }: { simbolo
   )
 }
 
-function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial, indicadorInicial }: { simbolo: string; tfInicial: string; preco: number | null; admin: boolean; onCriado: () => void; tipoInicial?: "estrategia" | "preco" | "indicador"; indicadorInicial?: ChaveIndicador }) {
+function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial, indicadorInicial, casaInicial }: { simbolo: string; tfInicial: string; preco: number | null; admin: boolean; onCriado: () => void; tipoInicial?: "estrategia" | "preco" | "indicador"; indicadorInicial?: ChaveIndicador; casaInicial?: string }) {
+  // Estratégia/indicador MTM: «Qualquer chamada alert()» (como o TradingView, em sincronia com o
+  // webhook) ou só o sinal de entrada do motor.
+  const [modoEst, setModoEst] = useState<"alert" | "sinal">("alert")
+  const [estudoCasa, setEstudoCasa] = useState(casaInicial && OPCOES_CASA.some((o) => o.chave === casaInicial) ? casaInicial : "Defy")
+  const [canais, setCanais] = useState<Canais>({ ...CANAIS_OMISSAO })
   const [tipo, setTipo] = useState<"estrategia" | "preco" | "indicador">(tipoInicial ?? "estrategia")
   const [indicador, setIndicador] = useState<ChaveIndicador>(indicadorInicial ?? "rsi")
   const defInd = INDICADORES.find((i) => i.chave === indicador)!
@@ -1146,18 +1182,30 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial, i
   const [erro, setErro] = useState<string | null>(null)
   const [aGravar, setAGravar] = useState(false)
   const est = ESTRATEGIAS_CHARTS.find((e) => e.chave === estrategia)
+  const temWebhookMtm = tipo === "estrategia" && (modoEst === "alert" ? Boolean(webhookDaCasa(estudoCasa)) : Boolean(est?.webhook))
   const dois = CONDICOES_COM_DOIS.has(condicao as CondicaoPreco)
   const pct = condicao === "sobe_pct" || condicao === "desce_pct"
 
   async function gravar() {
     setAGravar(true); setErro(null)
     try {
-      await json(await fetch("/api/mtmcharts/alertas", {
+      const r = await json(await fetch("/api/mtmcharts/alertas", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ simbolo, tf, tipo: tipo === "indicador" ? "estrategia" : tipo,
-          estrategia: tipo === "indicador" ? codificarRegra({ indicador, serie: serieInd, condicao: condInd, alvo: alvoTipo === "valor" ? Number(alvoValor) : alvoTipo === "close" ? "@close" : `@${alvoTipo}` }) : estrategia,
-          condicao, preco: Number(nivel), preco2: dois ? Number(nivel2) : undefined, expira_em: expira ? new Date(expira).toISOString() : undefined, nome: nome || undefined, destino, webhook_url: url, mensagem, uma_vez: umaVez }),
+          estrategia: tipo === "indicador" ? codificarRegra({ indicador, serie: serieInd, condicao: condInd, alvo: alvoTipo === "valor" ? Number(alvoValor) : alvoTipo === "close" ? "@close" : `@${alvoTipo}` }) : modoEst === "alert" ? `${PREFIXO_CASA}${estudoCasa}` : estrategia,
+          condicao, preco: Number(nivel), preco2: dois ? Number(nivel2) : undefined, expira_em: expira ? new Date(expira).toISOString() : undefined, nome: nome || undefined, destino, webhook_url: url, mensagem, uma_vez: umaVez, notificar: canais }),
       }))
+      const id = (r as { alerta?: { id?: string } })?.alerta?.id
+      if (id) {
+        try {
+          const mapa = lerMapaCanais(localStorage.getItem(CHAVE_NOTIFICAR))
+          mapa[id] = canais
+          localStorage.setItem(CHAVE_NOTIFICAR, JSON.stringify(mapa))
+        } catch { /* o servidor já guardou */ }
+      }
+      if ((canais.popup || canais.push) && typeof Notification !== "undefined" && Notification.permission === "default") {
+        Notification.requestPermission().catch(() => undefined)
+      }
       onCriado()
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Falhou.")
@@ -1181,11 +1229,32 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial, i
         </select>
       </label>
       {tipo === "estrategia" ? (
-        <label className="block text-[10px] text-[var(--mc-fraco)]">Estratégia
-          <select value={estrategia} onChange={(e) => setEstrategia(e.target.value)} className={campo}>
-            {ESTRATEGIAS_CHARTS.map((e) => <option key={e.chave} value={e.chave}>{e.rotulo}</option>)}
-          </select>
-        </label>
+        <div className="space-y-1">
+          <label className="block text-[10px] text-[var(--mc-fraco)]">Condição
+            <select value={modoEst} onChange={(e) => setModoEst(e.target.value as "alert" | "sinal")} className={campo}>
+              <option value="alert">Qualquer chamada alert() (igual ao TradingView)</option>
+              <option value="sinal">Só sinal de entrada</option>
+            </select>
+          </label>
+          {modoEst === "alert" ? (
+            <label className="block text-[10px] text-[var(--mc-fraco)]">Estratégia MTM
+              <select value={estudoCasa} onChange={(e) => setEstudoCasa(e.target.value)} className={campo}>
+                {[...OPCOES_CASA].sort((a, b) => a.nome.localeCompare(b.nome, "pt")).map((o) => <option key={o.chave} value={o.chave}>{o.nome}</option>)}
+              </select>
+            </label>
+          ) : (
+            <label className="block text-[10px] text-[var(--mc-fraco)]">Estratégia MTM
+              <select value={estrategia} onChange={(e) => setEstrategia(e.target.value)} className={campo}>
+                {ESTRATEGIAS_CHARTS.map((e) => <option key={e.chave} value={e.chave}>{e.rotulo}</option>)}
+              </select>
+            </label>
+          )}
+          <p className="text-[10px] leading-snug text-[var(--mc-fraco)]">
+            {modoEst === "alert"
+              ? "Corre o Pine original no fecho de cada vela e dispara em cada alert(): entradas, TP, SL e BE, com a mesma mensagem que o TradingView manda ao webhook."
+              : "Dispara quando o motor vê uma entrada nova (compra ou venda)."}
+          </p>
+        </div>
       ) : tipo === "indicador" ? (
         <div className="space-y-1">
           <div className="grid grid-cols-2 gap-1">
@@ -1240,21 +1309,31 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial, i
           </div>
         </div>
       )}
-      <label className="block text-[10px] text-[var(--mc-fraco)]">Enviar para
-        <select value={destino} onChange={(e) => setDestino(e.target.value as typeof destino)} className={campo}>
-          <option value="app">Só notificação na app</option>
-          <option value="url">Webhook (URL https)</option>
-          {admin && tipo === "estrategia" && est?.webhook && <option value="mtm">Webhook MTM (sinais da casa)</option>}
-        </select>
-      </label>
+      <div className="rounded border border-[var(--mc-borda)] p-2">
+        <p className="mb-1 text-[10px] uppercase tracking-wide text-[var(--mc-fraco)]">Notificações</p>
+        <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
+          {(Object.keys(ROTULO_CANAL) as Array<keyof Canais>).map((k) => (
+            <label key={k} className="flex items-center gap-2 text-[11px] text-[var(--mc-texto)]">
+              <input type="checkbox" checked={canais[k]} onChange={(e) => setCanais((c) => ({ ...c, [k]: e.target.checked }))} />{ROTULO_CANAL[k]}
+            </label>
+          ))}
+        </div>
+        <label className="mt-1.5 block text-[10px] text-[var(--mc-fraco)]">Webhook
+          <select value={destino} onChange={(e) => setDestino(e.target.value as typeof destino)} className={campo}>
+            <option value="app">Sem webhook</option>
+            <option value="url">Webhook (URL https)</option>
+            {admin && temWebhookMtm && <option value="mtm">Webhook MTM (sinais da casa)</option>}
+          </select>
+        </label>
+      </div>
       {destino === "url" && <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" className={campo} />}
       {destino === "mtm" && (
         <p className="text-[10px] leading-snug text-amber-300">
-          Vai para /api/webhooks/tradingview?strategy={est?.webhook} com o JSON igual ao do Pine. Fica em sombra até o interruptor MTMCHARTS_WEBHOOK_MTM_ATIVO estar ligado.
+          Vai para /api/webhooks/tradingview?strategy={tipo === "estrategia" && modoEst === "alert" ? webhookDaCasa(estudoCasa) : est?.webhook} com o JSON igual ao do Pine. Fica em sombra até o interruptor MTMCHARTS_WEBHOOK_MTM_ATIVO estar ligado.
         </p>
       )}
       {destino !== "app" && (
-        <label className="block text-[10px] text-[var(--mc-fraco)]">Mensagem (vazio = JSON do Pine; aceita {"{{ticker}} {{close}} {{interval}} {{time}}"})
+        <label className="block text-[10px] text-[var(--mc-fraco)]">Mensagem (vazio = a mensagem do alert() do Pine, igual ao TradingView; aceita {"{{ticker}} {{close}} {{interval}} {{time}}"})
           <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value)} rows={3} className="w-full rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] p-2 font-mono text-[11px] outline-none focus:border-[#D2A63C]/60" />
         </label>
       )}

@@ -2,11 +2,14 @@
 
 /**
  * A legenda dos estudos no topo do gráfico, como a do TradingView: um por linha, com o olho para
- * ocultar (fica cinzento, não sai do gráfico), e ao tocar mostra definições, remover e «⋯» com o
- * menu (alerta, mover, ocultar, remover, sobre). A seta recolhe a lista.
+ * ocultar (fica cinzento, não sai do gráfico), e ao tocar mostra definições (as entradas do PRÓPRIO
+ * estudo), remover e «⋯» com o menu do TradingView: alerta, adicionar, favoritos, ordem visual,
+ * visibilidade nos intervalos, mover, sobre, ocultar, remover, árvore de objetos, configurações.
  */
 import { useEffect, useRef, useState } from "react"
-import { AlarmClockPlus, ArrowDown, ArrowUp, ChevronUp, Eye, EyeOff, Info, MoreHorizontal, Plus, Settings, Trash2 } from "lucide-react"
+import { AlarmClockPlus, ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, ChevronUp, Clock, Eye, EyeOff, Info, Layers, ListTree, MoreHorizontal, Plus, Settings, Star, Trash2 } from "lucide-react"
+import { EVENTO_PREFS_ESTUDOS, INTERVALOS_VIS, alternarFavorito, gravarVisibilidade, lerFavoritos, lerVisibilidade } from "@/lib/mtmcharts/estudos-prefs"
+import { emitir, EVENTO_ARVORE } from "@/lib/mtmcharts/eventos"
 
 export interface ItemLegenda {
   id: string
@@ -17,19 +20,29 @@ export interface ItemLegenda {
   descricao?: string
 }
 
-export default function LegendaEstudos({ itens, onOcultar, onRemover, onDefinicoes, onAlerta, onMover, onAdicionar }: {
+export default function LegendaEstudos({ itens, onOcultar, onRemover, onDefinicoes, onAlerta, onMover, onOrdem, onAdicionar }: {
   itens: ItemLegenda[]
   onOcultar: (it: ItemLegenda) => void
   onRemover: (it: ItemLegenda) => void
   onDefinicoes: (it: ItemLegenda) => void
   onAlerta: (it: ItemLegenda) => void
   onMover: (it: ItemLegenda, dir: -1 | 1) => void
+  onOrdem: (it: ItemLegenda, para: "frente" | "tras") => void
   onAdicionar: () => void
 }) {
   const [recolhida, setRecolhida] = useState(false)
   const [sel, setSel] = useState<string | null>(null)
   const [menu, setMenu] = useState<ItemLegenda | null>(null)
   const [sobre, setSobre] = useState<ItemLegenda | null>(null)
+  const [aberto, setAberto] = useState<string | null>(null)
+  const [favs, setFavs] = useState<string[]>([])
+  useEffect(() => {
+    const f = () => setFavs(lerFavoritos())
+    f()
+    window.addEventListener(EVENTO_PREFS_ESTUDOS, f)
+    return () => window.removeEventListener(EVENTO_PREFS_ESTUDOS, f)
+  }, [])
+  useEffect(() => { if (!menu) setAberto(null) }, [menu])
   const raiz = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -83,17 +96,54 @@ export default function LegendaEstudos({ itens, onOcultar, onRemover, onDefinico
                 </button>
               )
               const m = menu
+              const fav = favs.includes(m.id)
+              const vis = lerVisibilidade()[m.id] ?? null
+              const sub = (k: string, texto: string, Icone: typeof Eye) => (
+                <button type="button" onClick={() => setAberto(aberto === k ? null : k)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[14px] text-[var(--mc-forte)] hover:bg-[var(--mc-hover)]">
+                  <span className="grid w-5 place-items-center"><Icone className="h-4 w-4" /></span><span className="flex-1 truncate">{texto}</span>
+                  <ChevronRight className={`h-4 w-4 text-[var(--mc-fraco)] transition-transform ${aberto === k ? "rotate-90" : ""}`} />
+                </button>
+              )
+              const dentro = (filhos: React.ReactNode) => <div className="mb-1 ml-8 border-l border-[var(--mc-borda)] pl-2">{filhos}</div>
+              const tipoNome = m.tipo === "ind" ? "indicador" : m.tipo === "est" ? "estratégia" : "script"
               return (<>
-                {m.tipo === "ind" && linha(AlarmClockPlus, `Adicionar alerta para ${m.nome}`, () => onAlerta(m))}
-                {linha(Plus, "Adicionar indicador/estratégia", onAdicionar)}
+                {m.tipo !== "pine" && linha(AlarmClockPlus, `Adicionar alerta para ${m.nome}`, () => onAlerta(m))}
+                {linha(Plus, `Adicionar ${tipoNome} em ${m.nome}`, onAdicionar)}
+                {linha(Star, fav ? "Remover dos favoritos" : "Adicionar aos favoritos", () => alternarFavorito(m.id))}
                 <div className="my-1 h-px bg-[var(--mc-borda)]" />
-                {linha(ArrowUp, "Mover para cima", () => onMover(m, -1))}
-                {linha(ArrowDown, "Mover para baixo", () => onMover(m, 1))}
-                {linha(Settings, "Definições…", () => onDefinicoes(m))}
+                {sub("ordem", "Ordem visual", Layers)}
+                {aberto === "ordem" && dentro(<>
+                  {linha(null, "Trazer para a frente", () => onOrdem(m, "frente"))}
+                  {linha(null, "Enviar para trás", () => onOrdem(m, "tras"))}
+                </>)}
+                {sub("vis", "Visibilidade nos intervalos", Clock)}
+                {aberto === "vis" && dentro(
+                  <div className="grid grid-cols-4 gap-1 py-1 pr-2">
+                    <button type="button" onClick={() => gravarVisibilidade(m.id, null)} className={`col-span-4 rounded px-2 py-1 text-left text-[12px] ${!vis ? "bg-[#D2A63C] font-semibold text-black" : "bg-[var(--mc-hover)] text-[var(--mc-texto)]"}`}>Todos os intervalos</button>
+                    {INTERVALOS_VIS.map((tf) => {
+                      const on = !vis || vis.includes(tf)
+                      return (
+                        <button key={tf} type="button" onClick={() => {
+                          const base = vis ?? [...INTERVALOS_VIS]
+                          const n = on ? base.filter((x) => x !== tf) : [...base, tf]
+                          gravarVisibilidade(m.id, n.length === INTERVALOS_VIS.length ? null : n)
+                        }} className={`rounded px-1 py-1 text-[11px] ${on ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : "text-[var(--mc-fraco)] line-through"}`} translate="no">{tf}</button>
+                      )
+                    })}
+                  </div>,
+                )}
+                {sub("mover", "Mover", ArrowUpDown)}
+                {aberto === "mover" && dentro(<>
+                  {linha(ArrowUp, "Para cima", () => onMover(m, -1))}
+                  {linha(ArrowDown, "Para baixo", () => onMover(m, 1))}
+                </>)}
                 {linha(Info, "Sobre este script…", () => setSobre(m))}
                 <div className="my-1 h-px bg-[var(--mc-borda)]" />
                 {linha(m.oculto ? Eye : EyeOff, m.oculto ? "Mostrar" : "Ocultar", () => onOcultar(m))}
                 {linha(Trash2, "Remover", () => onRemover(m), true)}
+                <div className="my-1 h-px bg-[var(--mc-borda)]" />
+                {linha(ListTree, "Árvore de objetos…", () => emitir(EVENTO_ARVORE))}
+                {linha(Settings, "Configurações…", () => onDefinicoes(m))}
               </>)
             })()}
           </div>

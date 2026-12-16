@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Check, FileCode2, Pin, Search, X } from "lucide-react"
+import { Check, FileCode2, Pin, Search, Star, X } from "lucide-react"
+import { EVENTO_PREFS_ESTUDOS, alternarFavorito, lerFavoritos } from "@/lib/mtmcharts/estudos-prefs"
 import type { PineNoGrafico } from "@/components/funded/grafico-tipos"
 import { useAuth } from "@/contexts/auth-context"
 import { scannersPermitidos } from "@/lib/mtmfunded/acesso"
@@ -59,6 +60,35 @@ export default function DialogoIndicadores({ ativos, onMudar, estrategias: ligad
   const estrategias = permitidas.filter((e) => !termo || nomeDe(e).toLowerCase().includes(termo))
   const todas = scannersPermitidos(user ?? null) === null
   const indicadoresCasa = todas ? INDICADORES_CASA.filter((x) => !termo || x.nome.toLowerCase().includes(termo)) : []
+  // Ricardo 16/12: «ser tudo estratégias MTM» — uma lista só, por ordem alfabética, favoritas em cima.
+  const [favs, setFavs] = useState<string[]>(() => lerFavoritos())
+  useEffect(() => {
+    const f = () => setFavs(lerFavoritos())
+    window.addEventListener(EVENTO_PREFS_ESTUDOS, f)
+    return () => window.removeEventListener(EVENTO_PREFS_ESTUDOS, f)
+  }, [])
+  const mtm = [
+    ...estrategias.map((e) => ({ chave: e.chave, nome: nomeDe(e), cor: e.cor })),
+    ...indicadoresCasa.map((e) => ({ chave: e.chave, nome: e.nome, cor: e.cor })),
+  ].sort((a, b) => a.nome.replace(/^(MoreThanMoney - |MTM )/i, "").localeCompare(b.nome.replace(/^(MoreThanMoney - |MTM )/i, ""), "pt"))
+  const favMtm = mtm.filter((e) => favs.includes(`est:${e.chave}`))
+  const linhaMtm = (e: { chave: string; nome: string; cor: string }) => {
+    const on = ligadas.includes(e.chave)
+    const fav = favs.includes(`est:${e.chave}`)
+    return (
+      <div key={e.chave} className={`${item} group`}>
+        <button type="button" onClick={() => onEstrategia(e.chave)} className="flex flex-1 items-center gap-3 text-left">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: e.cor }} />
+          <span className="flex-1 text-[var(--mc-forte)]">{e.nome}</span>
+          {on && <Check className="h-4 w-4 text-[var(--mc-ouro)]" />}
+        </button>
+        <button type="button" onClick={() => alternarFavorito(`est:${e.chave}`)} aria-label={fav ? "Tirar das favoritas" : "Adicionar às favoritas"}
+          className={`shrink-0 p-0.5 ${fav ? "text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] opacity-60 hover:opacity-100"}`}>
+          <Star className={`h-3.5 w-3.5 ${fav ? "fill-current" : ""}`} />
+        </button>
+      </div>
+    )
+  }
   const lista = INDICADORES.filter((i) =>
     termo ? (i.nome + " " + i.descricao).toLowerCase().includes(termo) : cat === "todos" || i.grupo === cat)
 
@@ -85,34 +115,16 @@ export default function DialogoIndicadores({ ativos, onMudar, estrategias: ligad
             ))}
           </nav>
           <div className="min-h-0 flex-1 overflow-y-auto p-2">
-            {mostraMtm && estrategias.length > 0 && (
+            {mostraMtm && mtm.length > 0 && (
               <>
-                <p className="px-3 pb-1 pt-1 text-[11px] uppercase tracking-wide text-[var(--mc-fraco)]">Estratégias MTM</p>
-                {estrategias.map((e) => {
-                  const on = ligadas.includes(e.chave)
-                  return (
-                    <button key={e.chave} type="button" onClick={() => onEstrategia(e.chave)} className={item}>
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: e.cor }} />
-                      <span className="flex-1 text-[var(--mc-forte)]">{nomeDe(e)}</span>
-                      {on && <Check className="h-4 w-4 text-[var(--mc-ouro)]" />}
-                    </button>
-                  )
-                })}
-              </>
-            )}
-            {mostraMtm && indicadoresCasa.length > 0 && (
-              <>
-                <p className="px-3 pb-1 pt-2 text-[11px] uppercase tracking-wide text-[var(--mc-fraco)]">Indicadores MTM</p>
-                {indicadoresCasa.map((e) => {
-                  const on = ligadas.includes(e.chave)
-                  return (
-                    <button key={e.chave} type="button" onClick={() => onEstrategia(e.chave)} className={item}>
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: e.cor }} />
-                      <span className="flex-1 text-[var(--mc-forte)]">{e.nome}</span>
-                      {on && <Check className="h-4 w-4 text-[var(--mc-ouro)]" />}
-                    </button>
-                  )
-                })}
+                {favMtm.length > 0 && !termo && (
+                  <>
+                    <p className="px-3 pb-1 pt-1 text-[11px] uppercase tracking-wide text-[var(--mc-fraco)]">Favoritas</p>
+                    {favMtm.map(linhaMtm)}
+                  </>
+                )}
+                <p className="px-3 pb-1 pt-2 text-[11px] uppercase tracking-wide text-[var(--mc-fraco)]">Estratégias MTM · {mtm.length}</p>
+                {mtm.map(linhaMtm)}
               </>
             )}
             {onPine && scripts && (termo || cat === "scripts") && (() => {

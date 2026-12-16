@@ -47,7 +47,7 @@ const hex = (c: unknown): string => {
   return "#" + [x.r, x.g, x.b].map((n) => Math.round(n ?? 0).toString(16).padStart(2, "0")).join("")
 }
 
-function Definicoes({ inputs, valores, onAplicar, onFechar }: { inputs: InputDef[]; valores: Record<string, unknown>; onAplicar: (v: Record<string, unknown>) => void; onFechar: () => void }) {
+export function Definicoes({ inputs, valores, onAplicar, onFechar }: { inputs: InputDef[]; valores: Record<string, unknown>; onAplicar: (v: Record<string, unknown>) => void; onFechar: () => void }) {
   const [v, setV] = useState<Record<string, unknown>>(() => ({ ...valores }))
   const valor = (i: InputDef) => (i.titulo in v ? v[i.titulo] : i.valor)
   const mudar = (i: InputDef, x: unknown) => setV((o) => ({ ...o, [i.titulo]: x }))

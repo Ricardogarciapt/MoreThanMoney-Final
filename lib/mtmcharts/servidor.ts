@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { PREFIXO_CASA, chaveCasa, eAlertaCasa, nomeCasa, webhookDaCasa } from './alerta-casa'
 import { codificarRegra, descreverRegra, eRegraIndicador, lerRegra } from './alerta-indicador'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
@@ -37,6 +38,11 @@ export function validarAlerta(b: Record<string, unknown>, admin: boolean): { err
     if (!r) return { erro: 'Condição de indicador inválida.' }
     linha.estrategia = codificarRegra(r)
     if (!String(b.nome ?? '').trim()) linha.nome = `${descreverRegra(r)} · ${simbolo}`.slice(0, 80)
+  } else if (tipo === 'estrategia' && eAlertaCasa(String(b.estrategia ?? ''))) {
+    const k = chaveCasa(String(b.estrategia))
+    if (!k) return { erro: 'Estudo MTM desconhecido.' }
+    linha.estrategia = `${PREFIXO_CASA}${k}`
+    if (!String(b.nome ?? '').trim()) linha.nome = `${nomeCasa(k)} · qualquer alert() · ${simbolo}`.slice(0, 80)
   } else if (tipo === 'estrategia') {
     const est = estrategiaCharts(String(b.estrategia ?? ''))
     if (!est) return { erro: 'Estratégia desconhecida.' }
@@ -62,7 +68,9 @@ export function validarAlerta(b: Record<string, unknown>, admin: boolean): { err
   const destino = b.destino === 'url' ? 'url' : b.destino === 'mtm' ? 'mtm' : 'app'
   if (destino === 'mtm') {
     if (!admin) return { erro: 'O webhook MTM é só para administradores.' }
-    if (tipo !== 'estrategia' || eRegraIndicador(String(linha.estrategia)) || !estrategiaCharts(String(linha.estrategia))?.webhook) return { erro: 'Esta estratégia ainda não tem webhook MTM.' }
+    const casa = chaveCasa(String(linha.estrategia ?? ''))
+    const temWebhook = casa ? Boolean(webhookDaCasa(casa)) : !eRegraIndicador(String(linha.estrategia)) && Boolean(estrategiaCharts(String(linha.estrategia))?.webhook)
+    if (tipo !== 'estrategia' || !temWebhook) return { erro: 'Esta estratégia ainda não tem webhook MTM.' }
   }
   if (destino === 'url') {
     const url = String(b.webhook_url ?? '').trim()
