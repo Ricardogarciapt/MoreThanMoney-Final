@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import { membroDoPedido } from "@/lib/mtmcharts/servidor"
-import { BUCKET_PARTILHAS, PASTA_PARTILHAS, novoSlug, type Partilha } from "@/lib/mtmcharts/partilha"
+import { BUCKET_DADOS_PARTILHAS, BUCKET_PARTILHAS, PASTA_DADOS_PARTILHAS, PASTA_PARTILHAS, lerTrade, novoSlug, type Partilha } from "@/lib/mtmcharts/partilha"
 import { getSiteOrigin } from "@/lib/site-url"
 
 export const dynamic = "force-dynamic"
@@ -39,10 +39,10 @@ export async function POST(request: NextRequest) {
   const p: Partilha = {
     slug, user_id: uid, autor: (perfil as { full_name?: string | null } | null)?.full_name ?? null,
     simbolo, tf, titulo: `${simbolo}${tf ? ` · ${tf}` : ""}`, texto, imagem_url,
-    desenhos: desenhos as Partilha["desenhos"], criado_em: new Date().toISOString(),
+    desenhos: desenhos as Partilha["desenhos"], trade: lerTrade(b.trade), criado_em: new Date().toISOString(),
   }
-  const { error } = await db.storage.from(BUCKET_PARTILHAS)
-    .upload(`${PASTA_PARTILHAS}/${slug}.json`, Buffer.from(JSON.stringify(p)), { contentType: "application/json", upsert: false })
-  if (error) return NextResponse.json({ error: "Não deu para guardar a partilha." }, { status: 500 })
+  const { error } = await db.storage.from(BUCKET_DADOS_PARTILHAS)
+    .upload(`${PASTA_DADOS_PARTILHAS}/${slug}.json`, Buffer.from(JSON.stringify(p)), { contentType: "application/json", upsert: false })
+  if (error) { console.error("[mtmcharts/partilhas] json", error.message); return NextResponse.json({ error: "Não deu para guardar a partilha." }, { status: 500 }) }
   return NextResponse.json({ slug, url: `${getSiteOrigin()}/g/${slug}`, imagem_url })
 }

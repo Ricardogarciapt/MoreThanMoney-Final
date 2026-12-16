@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useSyncExternalStore } from "react"
+import { createContext, useCallback, useContext, useSyncExternalStore } from "react"
 import { LayoutDashboard, Smartphone } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 
@@ -40,7 +40,11 @@ function subscrever(cb: () => void) {
   return () => { window.removeEventListener(EVENTO, cb); window.removeEventListener("storage", cb) }
 }
 
+/** O MTM Charts fixa o modo Pro em todos os aparelhos (16/12, pedido do Ricardo): sem interruptor. */
+export const ModoForcado = createContext<ModoWebtrader | null>(null)
+
 export function useModoWebtrader(): { modo: ModoWebtrader; definir: (m: ModoWebtrader) => void; escolhido: boolean } {
+  const forcado = useContext(ModoForcado)
   const { user } = useAuth()
   const uid = user?.id ?? null
   // No servidor (e no primeiro render) é SIMPLE: é o que não parte num ecrã pequeno.
@@ -54,10 +58,12 @@ export function useModoWebtrader(): { modo: ModoWebtrader; definir: (m: ModoWebt
     try { localStorage.setItem(chave(uid), m) } catch { /* modo privado: vale só nesta página */ }
     window.dispatchEvent(new Event(EVENTO))
   }, [uid])
+  if (forcado) return { modo: forcado, definir: () => {}, escolhido: true }
   return { modo: guardado ?? largura, definir, escolhido: guardado != null }
 }
 
 export function InterruptorModo({ compacto }: { compacto?: boolean }) {
+  if (useContext(ModoForcado)) return null
   const { modo, definir } = useModoWebtrader()
   const opcoes: Array<[ModoWebtrader, string, typeof Smartphone]> = [["simples", "Simple", Smartphone], ["pro", "PRO", LayoutDashboard]]
   return (

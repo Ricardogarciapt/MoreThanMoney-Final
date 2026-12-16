@@ -26,7 +26,7 @@ export default async function PaginaPartilha({ params }: Props) {
   const { slug } = await params
   const p = await lerPartilha(slug)
   if (!p) notFound()
-  const trade = resumoDoTrade(p.desenhos)
+  const trade = resumoDoTrade(p.desenhos, p.trade)
   return (
     <main className="min-h-dvh bg-[#0B0D10] px-4 py-8 text-zinc-200">
       <div className="mx-auto max-w-4xl space-y-4">
