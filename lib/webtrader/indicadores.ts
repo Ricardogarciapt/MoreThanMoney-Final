@@ -479,6 +479,7 @@ export function aplicarIndicadores(LW: any, chart: any, velas: Vela[], chaves: C
       if (panes.length > 1) for (let i = 1; i < panes.length; i++) panes[i].setHeight?.(110)
     } catch { /* versão sem setHeight */ }
   }
+  marcarPaineis(chart, ordem)
   if (!ordem.length || velas.length < 2) return
   for (const def of ordem) {
     const dados = calcularIndicador(def.chave, velas)
@@ -493,4 +494,25 @@ export function aplicarIndicadores(LW: any, chart: any, velas: Vela[], chaves: C
       } catch { /* tempos fora de ordem — o próximo cálculo corrige */ }
     }
   }
+}
+
+/**
+ * Marca o elemento de cada painel de oscilador com `data-painel-ind="<chave>"`: a legenda do MTM
+ * Charts põe o nome do indicador DENTRO do seu painel (como no TradingView), e não no topo do gráfico.
+ */
+function marcarPaineis(chart: any, ordem: Array<{ chave: string; painel: boolean }>) {
+  const marcar = () => {
+    try {
+      const panes = chart.panes?.() ?? []
+      let n = 0
+      for (const p of panes) p.getHTMLElement?.()?.removeAttribute?.("data-painel-ind")
+      for (const def of ordem) {
+        if (!def.painel) continue
+        n++
+        panes[n]?.getHTMLElement?.()?.setAttribute?.("data-painel-ind", def.chave)
+      }
+    } catch { /* gráfico já removido */ }
+  }
+  marcar()
+  if (typeof requestAnimationFrame !== "undefined") requestAnimationFrame(marcar)
 }
