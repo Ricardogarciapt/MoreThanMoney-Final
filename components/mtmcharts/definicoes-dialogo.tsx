@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Bell, CandlestickChart, Keyboard, LogOut, Paintbrush, RotateCcw, Ruler, SlidersHorizontal, TrendingUp, User, X } from "lucide-react"
 import { DEFINICOES_OMISSAO, FUSOS, gravarDefinicoes, lerDefinicoes, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
 
@@ -25,6 +25,7 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
     const m: Record<string, Sep> = { grafico: "simbolo", escalas: "escalas", tela: "tela", conta: "conta", alertas: "alertas", negociacao: "negociacao" }
     return m[separadorInicial ?? ""] ?? "simbolo"
   })
+  const toqueSep = useRef<{ k: Sep; x: number; y: number } | null>(null)
   const [d, setD] = useState<DefinicoesGrafico>(DEFINICOES_OMISSAO)
   useEffect(() => { setD(lerDefinicoes()) }, [])
   useEffect(() => {
@@ -66,7 +67,7 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
 
   return (
     <div className="fixed inset-0 z-[970] flex items-start justify-center bg-black/50 p-3 pt-[7dvh]" onClick={onFechar} role="dialog" aria-modal="true" aria-label="Definições">
-      <div className="flex max-h-[84dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[var(--mc-borda)] bg-[var(--mc-painel)] text-[var(--mc-texto)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div style={{ touchAction: "manipulation" }} className="flex max-h-[84dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[var(--mc-borda)] bg-[var(--mc-painel)] text-[var(--mc-texto)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center border-b border-[var(--mc-borda)] px-4 py-2.5">
           <h2 className="text-base font-semibold text-[var(--mc-forte)]">Definições</h2>
           <button type="button" onClick={onFechar} className="ml-auto rounded p-1 text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]" aria-label="Fechar"><X className="h-4 w-4" /></button>
@@ -75,6 +76,13 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
           <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--mc-borda)] p-2 md:w-48 md:flex-col md:border-b-0 md:border-r">
             {SEPS.map(([k, r, I]) => (
               <button key={k} type="button" onClick={() => setSep(k)}
+                // iPhone: o Safari às vezes engole o click (só aplica o hover) quando a página mexe no DOM
+                // durante o toque (preços ao vivo) — o pointerup muda de separador na mesma.
+                onPointerDown={(e) => { toqueSep.current = { k, x: e.clientX, y: e.clientY } }}
+                onPointerUp={(e) => {
+                  const t = toqueSep.current; toqueSep.current = null
+                  if (e.pointerType !== "mouse" && t?.k === k && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 10) setSep(k)
+                }}
                 className={`flex items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm ${sep === k ? "bg-[#D2A63C]/15 text-[var(--mc-ouro)]" : "text-[var(--mc-texto)] hover:bg-[var(--mc-hover)]"}`}>
                 <I className="h-4 w-4" />{r}
               </button>
