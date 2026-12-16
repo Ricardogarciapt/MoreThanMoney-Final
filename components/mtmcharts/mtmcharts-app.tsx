@@ -46,6 +46,8 @@ import PineAtivo from "./pine-ativo"
 import DefinicoesEstudo from "./definicoes-estudo"
 import AvisosAlertas from "./avisos-alertas"
 import SeletorLingua from "./seletor-lingua"
+import { useI18n } from "@/components/i18n-provider"
+import { useTradutorGrafico } from "@/lib/mtmcharts/traduzir-estudos"
 import { EVENTO_PREFS_ESTUDOS, lerVisibilidade, visivelNoIntervalo } from "@/lib/mtmcharts/estudos-prefs"
 
 const carregando = () => <div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-[#D2A63C]" /></div>
@@ -189,6 +191,8 @@ async function json<T>(r: Response): Promise<T> {
  */
 export default function MtmChartsApp(props: { simboloInicial: string; tfInicial: string }) {
   const { user, isLoading } = useAuth()
+  const { lang } = useI18n()
+  useTradutorGrafico(lang)
   const [pronto, setPronto] = useState(false)
   const ultimo = useRef<string>("")
   useEffect(() => {

@@ -4,6 +4,8 @@ import { useState } from "react"
 import { AlertTriangle, Loader2, Settings2, X } from "lucide-react"
 import type { EstadoPineGrafico, PineNoGrafico } from "@/components/funded/grafico-tipos"
 import type { InputDef } from "@/lib/pine"
+import { useI18n } from "@/components/i18n-provider"
+import { useTradEstudos } from "@/lib/mtmcharts/traduzir-estudos"
 
 /**
  * O script Pine que está no gráfico: o nome, o estado da corrida, a roda dentada dos inputs (como a
@@ -49,6 +51,7 @@ const hex = (c: unknown): string => {
 
 export function Definicoes({ inputs, valores, onAplicar, onFechar, embutido }: { inputs: InputDef[]; valores: Record<string, unknown>; onAplicar: (v: Record<string, unknown>) => void; onFechar: () => void; embutido?: boolean }) {
   const [v, setV] = useState<Record<string, unknown>>(() => ({ ...valores }))
+  const tr = useTradEstudos(useI18n().lang)
   const valor = (i: InputDef) => (i.titulo in v ? v[i.titulo] : i.valor)
   const mudar = (i: InputDef, x: unknown) => setV((o) => ({ ...o, [i.titulo]: x }))
   let grupo: string | undefined
@@ -59,14 +62,14 @@ export function Definicoes({ inputs, valores, onAplicar, onFechar, embutido }: {
         const x = valor(i)
         return (
           <div key={i.id}>
-            {cab && <p className="mt-2 border-b border-[var(--mc-borda)] pb-0.5 text-[10px] uppercase tracking-wide text-[var(--mc-fraco)]">{cab}</p>}
+            {cab && <p translate="no" className="notranslate mt-2 border-b border-[var(--mc-borda)] pb-0.5 text-[10px] uppercase tracking-wide text-[var(--mc-fraco)]">{tr(cab)}</p>}
             <label className="flex items-center gap-2 py-1">
-              <span className="min-w-0 flex-1 truncate" title={i.titulo}>{i.titulo}</span>
+              <span translate="no" className="notranslate min-w-0 flex-1 truncate" title={tr(i.titulo)}>{tr(i.titulo)}</span>
               {i.tipo === "bool" ? (
                 <input type="checkbox" checked={Boolean(x)} onChange={(e) => mudar(i, e.target.checked)} />
               ) : i.opcoes?.length ? (
-                <select value={String(x)} onChange={(e) => { const o = i.opcoes!.find((op) => String(op) === e.target.value); mudar(i, o ?? e.target.value) }} className="max-w-[160px] rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo)] px-1 py-0.5">
-                  {i.opcoes.map((op) => <option key={String(op)} value={String(op)}>{String(op)}</option>)}
+                <select translate="no" value={String(x)} onChange={(e) => { const o = i.opcoes!.find((op) => String(op) === e.target.value); mudar(i, o ?? e.target.value) }} className="max-w-[160px] rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo)] px-1 py-0.5">
+                  {i.opcoes.map((op) => <option key={String(op)} value={String(op)}>{tr(String(op))}</option>)}
                 </select>
               ) : i.tipo === "int" || i.tipo === "float" ? (
                 <input type="number" value={Number.isFinite(Number(x)) ? Number(x) : ""} min={i.min} max={i.max} step={i.passo ?? (i.tipo === "int" ? 1 : "any")}

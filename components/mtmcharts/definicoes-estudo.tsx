@@ -40,7 +40,7 @@ export default function DefinicoesEstudo({ item, onFechar }: { item: ItemLegenda
       <div onClick={(e) => e.stopPropagation()} className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-2xl border border-[var(--mc-borda)] bg-[var(--mc-painel)] text-[var(--mc-texto)] shadow-2xl md:rounded-xl">
         <div className="flex items-center gap-2 px-4 pt-3">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: item.cor }} />
-          <h2 className="flex-1 truncate text-[15px] font-semibold text-[var(--mc-forte)]">{item.nome}</h2>
+          <h2 translate="no" className="notranslate flex-1 truncate text-[15px] font-semibold text-[var(--mc-forte)]">{item.nome}</h2>
           <button type="button" onClick={onFechar} className="rounded p-1 text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]" aria-label="Fechar"><X className="h-4 w-4" /></button>
         </div>
         <div className="flex border-b border-[var(--mc-borda)] px-2">
