@@ -16,6 +16,7 @@ const ROTAS: { titulo: string; href: string; sub: string }[] = [
   { titulo: "Gestão de utilizadores", href: "/admin?tab=users", sub: "/admin?tab=users" },
   { titulo: "Página cliente MTM Auto", href: "/mtmauto", sub: "/mtmauto" },
   { titulo: "WebTrader", href: "/webtrader", sub: "/webtrader" },
+  { titulo: "MTM Charts (gráficos + alertas)", href: "/mtmcharts", sub: "/mtmcharts" },
 ]
 
 /** Paleta de comandos (Ctrl/⌘+K): secções, rotas, contas, utilizadores, estratégias. */

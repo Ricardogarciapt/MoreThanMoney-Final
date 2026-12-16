@@ -30,6 +30,7 @@ import { bracosReais, motorLigado } from '../../lib/funis-bracos'
 import { pollMasterAccounts } from '../../lib/mtmcopy/master-poll'
 import { correrTrader, registarDecisoesNoLivro } from '../../lib/agentes/trader'
 import { correrAgenteCripto } from '../../lib/cripto/ciclo'
+import { avaliarAlertas } from '../../lib/mtmcharts/avaliar'
 import { SERVICO_VIGIAS, TAREFAS_VIGIAS, type EstadoTarefa, type TarefaVigia } from '../../lib/vigias/tarefas'
 
 const VERSAO = 'vigias-011'
@@ -54,6 +55,7 @@ const CORRER: Record<TarefaVigia, () => Promise<unknown>> = {
     return r
   },
   'agente-cripto': () => correrAgenteCripto(getSupabaseAdmin()),
+  'mtmcharts-alertas': () => avaliarAlertas(getSupabaseAdmin(), { origem: process.env.NEXT_PUBLIC_SITE_URL || 'https://www.morethanmoney.pt' }),
 }
 
 /** Os mesmos ritmos mínimos da Vercel onde o trabalho é caro (master-poll era de 2 em 2 min). */
@@ -64,6 +66,8 @@ const INTERVALO_MIN_MS: Partial<Record<TarefaVigia, number>> = {
   'agente-trader': 60_000,
   // Velas de 5 min: de minuto a minuto chega. O GeckoTerminal aceita ~30 pedidos/min.
   'agente-cripto': 60_000,
+  // Velas fechadas de M1 para cima: de 20 em 20 s apanha o fecho sem martelar as fontes de velas.
+  'mtmcharts-alertas': 20_000,
 }
 
 function log(...a: unknown[]) {
