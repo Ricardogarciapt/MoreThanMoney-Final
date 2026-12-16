@@ -9,6 +9,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { requireAdmin } from '@/lib/admin-api-helpers'
 import { BUCKET_DOWNLOADS, DOWNLOADS } from '@/lib/downloads/produtos-digitais'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
+import { configR2, urlAssinadoR2 } from '@/lib/downloads/r2'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +20,15 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ slug: 
   const { slug } = await ctx.params
   const ficheiro = DOWNLOADS[slug]
   if (!ficheiro) return NextResponse.json({ error: 'Produto sem download' }, { status: 404 })
+
+  // Com o R2 configurado, devolve um PUT pré-assinado de 2 h (R2 aceita até 5 GB num só PUT).
+  const r2 = configR2()
+  if (r2) {
+    return NextResponse.json(
+      { destino: 'r2', caminho: ficheiro.caminho, signedUrl: urlAssinadoR2(r2, 'PUT', ficheiro.caminho, 7200) },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
 
   const { data, error } = await getSupabaseAdmin()
     .storage.from(BUCKET_DOWNLOADS)

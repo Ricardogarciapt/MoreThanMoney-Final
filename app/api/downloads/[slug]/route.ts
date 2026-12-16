@@ -11,6 +11,7 @@ import { temAcessoAoProduto } from '@/lib/marketplace/regras'
 import { comprasDoMembro } from '@/lib/marketplace/servidor'
 import { sessaoDoMembro } from '@/lib/marketplace/sessao'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
+import { configR2, urlAssinadoR2 } from '@/lib/downloads/r2'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,6 +33,13 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ slug: s
   const compras = await comprasDoMembro(sessao.userId)
   if (!temAcessoAoProduto(compras, produto.id as string, new Date().toISOString(), sessao.perfil)) {
     return NextResponse.redirect(new URL(`/marketplace/${slug}`, request.url))
+  }
+
+  // R2 primeiro (ficheiros grandes, decisão de 16/12); Supabase fica como recurso.
+  const r2 = configR2()
+  if (r2) {
+    const url = urlAssinadoR2(r2, 'GET', ficheiro.caminho, VALIDADE_LINK_S, ficheiro.nome)
+    return NextResponse.redirect(url, { headers: { 'Cache-Control': 'no-store' } })
   }
 
   const { data, error } = await db.storage
