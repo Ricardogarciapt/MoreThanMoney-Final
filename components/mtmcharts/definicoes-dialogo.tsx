@@ -3,7 +3,7 @@
 import { SeletorCor } from "@/components/funded/seletor-cor"
 import { useEffect, useRef, useState } from "react"
 import { Bell, CandlestickChart, Keyboard, LogOut, Paintbrush, RotateCcw, Ruler, SlidersHorizontal, TrendingUp, User, X } from "lucide-react"
-import { DEFINICOES_OMISSAO, FUSOS, gravarDefinicoes, lerDefinicoes, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
+import { aplicarModelo, DEFINICOES_OMISSAO, FUSOS, gravarDefinicoes, gravarModelosDefinicoes, lerDefinicoes, lerModelosDefinicoes, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
 
 /**
  * DEFINIÇÕES do MTM Charts (16/12, pedido do Ricardo), como o diálogo do TradingView:
@@ -97,8 +97,8 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
               <>
                 <T>Velas</T>
                 <Linha r="Corpo"><Interruptor v={d.corpo} on={(v) => mudar({ corpo: v })} /><Cor v={d.sobe} on={(v) => mudar({ sobe: v })} /><Cor v={d.desce} on={(v) => mudar({ desce: v })} /></Linha>
-                <Linha r="Contorno"><Interruptor v={d.contorno} on={(v) => mudar({ contorno: v })} /></Linha>
-                <Linha r="Pavio"><Interruptor v={d.pavio} on={(v) => mudar({ pavio: v })} /></Linha>
+                <Linha r="Contorno"><Interruptor v={d.contorno} on={(v) => mudar({ contorno: v })} /><Cor v={d.contornoSobe || d.sobe} on={(v) => mudar({ contornoSobe: v })} /><Cor v={d.contornoDesce || d.desce} on={(v) => mudar({ contornoDesce: v })} /></Linha>
+                <Linha r="Pavio"><Interruptor v={d.pavio} on={(v) => mudar({ pavio: v })} /><Cor v={d.pavioSobe || d.sobe} on={(v) => mudar({ pavioSobe: v })} /><Cor v={d.pavioDesce || d.desce} on={(v) => mudar({ pavioDesce: v })} /></Linha>
                 <T>Dados</T>
                 <Linha r="Precisão">
                   <Sel v={d.precisao} on={(v) => mudar({ precisao: v as DefinicoesGrafico["precisao"] })} op={[["", "Do símbolo"], ...["0", "1", "2", "3", "4", "5", "6", "7", "8"].map((n) => [n, n === "0" ? "1" : `1/${10 ** Number(n)}`] as [string, string])]} />
@@ -172,9 +172,12 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
               </>
             )}
             {GRAFICO.includes(sep) && (
-              <button type="button" onClick={() => mudar(DEFINICOES_OMISSAO)} className="mt-3 flex items-center gap-1.5 text-xs text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">
-                <RotateCcw className="h-3.5 w-3.5" /> Repor as definições de origem
-              </button>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Modelos atual={d} aplicar={(m) => mudar(aplicarModelo(m))} />
+                <button type="button" onClick={() => mudar(DEFINICOES_OMISSAO)} className="flex items-center gap-1.5 text-xs text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">
+                  <RotateCcw className="h-3.5 w-3.5" /> Repor as definições de origem
+                </button>
+              </div>
             )}
             {sep === "conta" && (
               <>
@@ -211,6 +214,38 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** «Modelo» do TradingView: aplicar um conjunto guardado, guardar o atual com nome, apagar. */
+function Modelos({ atual, aplicar }: { atual: DefinicoesGrafico; aplicar: (m: Partial<DefinicoesGrafico>) => void }) {
+  const [modelos, setModelos] = useState(() => (typeof window === "undefined" ? {} : lerModelosDefinicoes()))
+  const nomes = Object.keys(modelos)
+  const guardar = () => {
+    const nome = window.prompt("Nome do modelo")?.trim().slice(0, 40)
+    if (!nome) return
+    const n = { ...modelos, [nome]: atual }
+    setModelos(n); gravarModelosDefinicoes(n)
+  }
+  const apagar = (nome: string) => {
+    const n = { ...modelos }; delete n[nome]
+    setModelos(n); gravarModelosDefinicoes(n)
+  }
+  return (
+    <div className="flex items-center gap-1.5 text-xs">
+      <span className="text-[var(--mc-fraco)]">Modelo</span>
+      <select value="" onChange={(e) => {
+        const v = e.target.value
+        if (v === "__guardar") guardar()
+        else if (v.startsWith("__apagar:")) apagar(v.slice(9))
+        else if (modelos[v]) aplicar(modelos[v])
+      }} className="rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 py-1 text-[var(--mc-texto)]">
+        <option value="">{nomes.length ? "Escolher…" : "Sem modelos"}</option>
+        {nomes.map((n) => <option key={n} value={n}>{n}</option>)}
+        <option value="__guardar">Guardar as atuais como…</option>
+        {nomes.map((n) => <option key={`x${n}`} value={`__apagar:${n}`}>Apagar «{n}»</option>)}
+      </select>
     </div>
   )
 }
