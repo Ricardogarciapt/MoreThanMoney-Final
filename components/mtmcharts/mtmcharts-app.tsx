@@ -1086,13 +1086,23 @@ function PainelMtmAlerts({ onAbrir, onTapToTrade }: { onAbrir: (s: string) => vo
       .catch((e) => setErro(e.message))
   }, [])
   useEffect(() => { carregar(); const t = setInterval(carregar, 30_000); return () => clearInterval(t) }, [carregar])
+  const [f, mudarF] = useFiltro("mtmcharts_filtro_alerts")
+  const simDe = (a: MtmAlertUI) => (a.ticker ?? "").replace(/^.*:/, "").toUpperCase()
+  const estDe = (a: MtmAlertUI) => a.strategy ?? a.alertName ?? "MTM"
+  const estrategias = useMemo(() => [...new Set((alertas ?? []).map(estDe))].sort(), [alertas])
+  const simbolos = useMemo(() => [...new Set((alertas ?? []).map(simDe).filter(Boolean))].sort(), [alertas])
+  const visiveis = (alertas ?? []).filter((a) =>
+    (!f.estrategia || estDe(a) === f.estrategia) && (!f.simbolo || simDe(a) === f.simbolo) && (!f.dir || a.direction === f.dir) &&
+    (!f.estado || (f.estado === "fechados") === estadoFechado(a.tradeStatus)))
   return (
     <div className="space-y-2">
       <Titulo>MTM Alerts · sinais das estratégias</Titulo>
+      {alertas && alertas.length > 0 && <BarraFiltros f={f} onMudar={mudarF} estrategias={estrategias} simbolos={simbolos} />}
       {erro && <p className="text-xs text-red-400">{erro}</p>}
       {!alertas && !erro && <Loader2 className="h-4 w-4 animate-spin text-[var(--mc-fraco)]" />}
-      {alertas?.map((a) => {
-        const sym = (a.ticker ?? "").replace(/^.*:/, "").toUpperCase()
+      {alertas && alertas.length > 0 && !visiveis.length && <p className="text-xs text-[var(--mc-fraco)]">Nenhum sinal com estes filtros.</p>}
+      {visiveis.map((a) => {
+        const sym = simDe(a)
         const dir = a.direction === "buy" || a.direction === "sell" ? a.direction : null
         const tps = (a.takeProfits ?? []).map(Number).filter((x) => Number.isFinite(x))
         return (
@@ -1429,6 +1439,10 @@ function PainelEstrategias({ simbolo, onTapToTrade }: { simbolo: string; onTapTo
   const [tf, setTf] = useState("M15")
   const [res, setRes] = useState<Record<string, SinalComum | null | "erro"> | null>(null)
   const [aberto, setAberto] = useState<string | null>(null)
+  const [f, mudarF] = useFiltro("mtmcharts_filtro_estrategias")
+  const [soComSinal, setSoComSinal] = useState(false)
+  useEffect(() => { try { setSoComSinal(localStorage.getItem("mtmcharts_so_com_sinal") === "1") } catch { /* ok */ } }, [])
+  const mudarSoComSinal = (v: boolean) => { setSoComSinal(v); try { localStorage.setItem("mtmcharts_so_com_sinal", v ? "1" : "0") } catch { /* ok */ } }
 
   useEffect(() => {
     let vivo = true
@@ -1458,10 +1472,16 @@ function PainelEstrategias({ simbolo, onTapToTrade }: { simbolo: string; onTapTo
           {TFS_ALERTA.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       </div>
+      <BarraFiltros f={f} onMudar={mudarF} estrategias={ESTRATEGIAS_CHARTS.map((e) => e.rotulo)} comEstado={false} />
+      <label className="flex items-center gap-1.5 text-[10.5px] text-[var(--mc-texto)]"><input type="checkbox" checked={soComSinal} onChange={(e) => mudarSoComSinal(e.target.checked)} className="h-3.5 w-3.5 accent-[#D2A63C]" />Só estratégias com sinal</label>
       <p className="text-[10px] text-[var(--mc-fraco)]">Calculado aqui, com os motores MTM portados do Pine. O JSON é o que o alerta envia ao webhook.</p>
       {!res && <Loader2 className="h-4 w-4 animate-spin text-[var(--mc-fraco)]" />}
       {res && ESTRATEGIAS_CHARTS.map((e) => {
         const s = res[e.chave]
+        const comSinal = !!s && s !== "erro"
+        if (f.estrategia && e.rotulo !== f.estrategia) return null
+        if (f.dir && (!comSinal || (s as SinalComum).direcao !== f.dir)) return null
+        if (soComSinal && !comSinal) return null
         return (
           <div key={e.chave} className="space-y-1 text-[11px]">
             {s && s !== "erro" ? (
@@ -1635,6 +1655,49 @@ function PainelLista({ listas, precos, atual, onAbrir, onGravar }: { listas: Lis
         })}
       </ul>
       {!simbolosDe(lista).length && <p className="px-1 text-xs text-[var(--mc-fraco)]">Lista vazia. Escreve um símbolo acima ou usa «Juntar».</p>}
+    </div>
+  )
+}
+
+/** Filtros dos painéis de sinais (MTM Alerts e Estratégias), guardados no browser. */
+type FiltroSinais = { estrategia: string; simbolo: string; dir: "" | "buy" | "sell"; estado: "" | "abertos" | "fechados" }
+const FILTRO_VAZIO: FiltroSinais = { estrategia: "", simbolo: "", dir: "", estado: "" }
+function useFiltro(chave: string) {
+  const [f, setF] = useState<FiltroSinais>(FILTRO_VAZIO)
+  useEffect(() => { try { const v = localStorage.getItem(chave); if (v) setF({ ...FILTRO_VAZIO, ...JSON.parse(v) }) } catch { /* ok */ } }, [chave])
+  const mudar = (p: Partial<FiltroSinais>) => setF((a) => { const n = { ...a, ...p }; try { localStorage.setItem(chave, JSON.stringify(n)) } catch { /* ok */ } return n })
+  return [f, mudar] as const
+}
+const estadoFechado = (e: string | null | undefined) => !!e && /exit|tp|sl|stop|be|break|clos|fech|cancel|expir|loss|win/i.test(e) && !/^active|pend|open|entry/i.test(e)
+function BarraFiltros({ f, onMudar, estrategias, simbolos, comEstado = true }: { f: FiltroSinais; onMudar: (p: Partial<FiltroSinais>) => void; estrategias: string[]; simbolos?: string[]; comEstado?: boolean }) {
+  const sel = "h-7 min-w-0 rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-1 text-[11px] text-[var(--mc-texto)]"
+  const ativos = (f.estrategia ? 1 : 0) + (f.simbolo ? 1 : 0) + (f.dir ? 1 : 0) + (f.estado ? 1 : 0)
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <select aria-label="Estratégia" value={f.estrategia} onChange={(e) => onMudar({ estrategia: e.target.value })} className={`${sel} max-w-[130px] flex-1`}>
+        <option value="">Todas as estratégias</option>
+        {estrategias.map((x) => <option key={x} value={x}>{x}</option>)}
+      </select>
+      {simbolos && (
+        <select aria-label="Símbolo" value={f.simbolo} onChange={(e) => onMudar({ simbolo: e.target.value })} className={`${sel} max-w-[100px]`}>
+          <option value="">Todos os símbolos</option>
+          {simbolos.map((x) => <option key={x} value={x}>{x}</option>)}
+        </select>
+      )}
+      <div className="flex overflow-hidden rounded border border-[var(--mc-borda)] text-[10.5px]">
+        {([["", "Todos"], ["buy", "Compra"], ["sell", "Venda"]] as const).map(([v, r]) => (
+          <button key={v} type="button" onClick={() => onMudar({ dir: v })}
+            className={`px-1.5 py-1 ${f.dir === v ? "bg-[#D2A63C] font-semibold text-black" : "text-[var(--mc-texto)] hover:text-[var(--mc-forte)]"}`}>{r}</button>
+        ))}
+      </div>
+      {comEstado && (
+        <select aria-label="Estado" value={f.estado} onChange={(e) => onMudar({ estado: e.target.value as FiltroSinais["estado"] })} className={sel}>
+          <option value="">Qualquer estado</option>
+          <option value="abertos">Em curso</option>
+          <option value="fechados">Terminados</option>
+        </select>
+      )}
+      {ativos > 0 && <button type="button" onClick={() => onMudar(FILTRO_VAZIO)} className="px-1 text-[10.5px] text-[var(--mc-ouro,#D2A63C)] hover:underline">Limpar ({ativos})</button>}
     </div>
   )
 }
