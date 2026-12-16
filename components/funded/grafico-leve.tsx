@@ -904,6 +904,10 @@ export default function GraficoLeve(props: GraficoProps & {
     const t = inicioDaVela(Math.floor(new Date(preco.em).getTime() / 1000), tf)
     const v = preco.bid
     const u = ultimaVelaRef.current
+    // Um preço sem valor, ou de OUTRO símbolo (ao trocar de ativo o preço antigo chega um instante
+    // ao gráfico novo: o EURUSD a 1,07 numa vela do ouro), puxava uma sombra até ~0 e partia a escala.
+    if (!(v > 0)) return
+    if (u && u.close > 0 && Math.abs(v - u.close) / u.close > 0.2) return
     let nova
     // Incremental: só a última vela muda (`update`), nunca se reescreve a série inteira por tick.
     // O volume da vela viva conta os preços recebidos (ticks), como o volume de ticks da MetaApi.
