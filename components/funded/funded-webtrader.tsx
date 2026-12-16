@@ -449,8 +449,8 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo, barr
         {todas.length > 0 && (
           <div className="relative min-w-0 shrink overflow-hidden">
             <button ref={botaoSeletor} onClick={() => { if (seletorAberto) fecharSeletor(); else { setErroEtiqueta(null); setSeletorAberto(true) } }} aria-expanded={seletorAberto} aria-haspopup="listbox"
-              className="flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-left text-[12px]">
-              {emCharts && soAnalise ? <span className="whitespace-nowrap text-zinc-300">Conta: só análise</span> : atual ? (
+              className={`flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden rounded-lg border px-2 py-1 text-left text-[12px] ${emCharts ? "h-8 border-[var(--mc-borda)] text-[var(--mc-forte)] hover:border-[#D2A63C]/60" : "border-white/10 bg-black/40"}`}>
+              {emCharts && soAnalise ? <span className="whitespace-nowrap">Conta: só análise</span> : atual ? (
                 <>
                   <span className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-bold text-black" style={{ background: atual.real ? COR_PLATAFORMA[atual.real.plataforma] : "#D2A63C" }}>{atual.real ? atual.etiqueta : pastilhaDaConta(atual)}</span>
                   {atual.real && <span className="shrink-0 text-[10px] font-bold text-rose-300">REAL</span>}
