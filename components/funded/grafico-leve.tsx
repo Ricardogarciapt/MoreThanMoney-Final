@@ -1396,16 +1396,44 @@ export default function GraficoLeve(props: GraficoProps & {
   // Recalculam-se com velas novas e, com a vela viva a mexer, no máximo uma vez por segundo.
   // «Ocultar» da barra de desenho (MTM Charts): indicadores (e Pine) e posições/ordens.
   // Escala de preço como no canto do TradingView: %, log, indexada a 100, invertida, auto (MTM Charts).
-  const [escala, setEscala] = useState<{ modo: 0 | 1 | 2 | 3; inv: boolean }>({ modo: 0, inv: false })
+  // Roda dentada do canto inferior direito (16/12, Ricardo): o menu da escala do TradingView —
+  // auto, fixar (escala parada), só o preço conta para a escala, inverter, modos e escala à esquerda.
+  type Escala = { modo: 0 | 1 | 2 | 3; inv: boolean; fixa?: boolean; soPreco?: boolean; esquerda?: boolean }
+  const [escala, setEscala] = useState<Escala>({ modo: 0, inv: false })
   useEffect(() => {
     if (!props.desenhos) return
-    try { const e = JSON.parse(localStorage.getItem("mtmcharts_escala") || "null"); if (e && typeof e.modo === "number") setEscala({ modo: e.modo, inv: !!e.inv }) } catch { /* omissão */ }
+    try { const e = JSON.parse(localStorage.getItem("mtmcharts_escala") || "null"); if (e && typeof e.modo === "number") setEscala({ modo: e.modo, inv: !!e.inv, fixa: !!e.fixa, soPreco: !!e.soPreco, esquerda: !!e.esquerda }) } catch { /* omissão */ }
   }, [props.desenhos])
-  const mudarEscala = (e: { modo: 0 | 1 | 2 | 3; inv: boolean }) => { setEscala(e); try { localStorage.setItem("mtmcharts_escala", JSON.stringify(e)) } catch { /* ok */ } }
+  const escalaRef = useRef<Escala>(escala)
+  escalaRef.current = escala
+  const mudarEscala = (e: Escala) => { setEscala(e); try { localStorage.setItem("mtmcharts_escala", JSON.stringify(e)) } catch { /* ok */ } }
+  const [versaoSeries, setVersaoSeries] = useState(0)
   useEffect(() => {
     if (!pronto || !props.desenhos) return
-    try { graficoRef.current?.priceScale("right").applyOptions({ mode: escala.modo, invertScale: escala.inv, autoScale: true }) } catch { /* ok */ }
-  }, [escala, pronto, props.desenhos])
+    const g = graficoRef.current
+    if (!g) return
+    const lado = escala.esquerda ? "left" : "right"
+    try {
+      g.applyOptions({ leftPriceScale: { visible: Boolean(escala.esquerda) }, rightPriceScale: { visible: !escala.esquerda } })
+      g.priceScale(lado).applyOptions({ mode: escala.modo, invertScale: escala.inv, autoScale: !escala.fixa })
+    } catch { /* ok */ }
+    // Todas as séries do painel principal mudam de lado juntas (senão ficavam em escalas diferentes);
+    // «apenas escala de preço»: as outras séries deixam de puxar a escala.
+    try {
+      const paineis = (g as unknown as { panes?: () => Array<{ getSeries: () => Array<{ applyOptions: (o: Record<string, unknown>) => void; options: () => { priceScaleId?: string } }> }> }).panes?.() ?? []
+      const principal = paineis[0]
+      for (const sr of principal?.getSeries() ?? []) {
+        const id = sr.options().priceScaleId
+        if (id === "right" || id === "left" || id === undefined) sr.applyOptions({ priceScaleId: lado })
+        if (sr !== (serieRef.current as unknown)) sr.applyOptions({ autoscaleInfoProvider: escala.soPreco ? () => null : undefined })
+      }
+    } catch { /* ok */ }
+  }, [escala, pronto, props.desenhos, versaoSeries])
+  useEffect(() => {
+    if (!props.desenhos) return
+    const id = setInterval(() => setVersaoSeries((v) => v + 1), 4000)
+    return () => clearInterval(id)
+  }, [props.desenhos])
   const [ocultar, setOcultarEstado] = useState({ indicadores: false, posicoes: false })
   const esconderPos = ocultar.posicoes || defs?.posicoesOrdens === false
   const setOcultar = useCallback((o: { indicadores: boolean; posicoes: boolean }) => {
@@ -1697,7 +1725,7 @@ export default function GraficoLeve(props: GraficoProps & {
   const bloquearPan = (sim: boolean) => {
     try { graficoRef.current?.applyOptions({ handleScroll: !sim, handleScale: !sim }) } catch { /* ok */ }
     // Escala parada durante o arrasto (ver autoscaleInfoProvider); volta a automática ao largar.
-    try { graficoRef.current?.priceScale("right").applyOptions({ autoScale: !sim }) } catch { /* ok */ }
+    try { graficoRef.current?.priceScale(escalaRef.current.esquerda ? "left" : "right").applyOptions({ autoScale: !sim && !escalaRef.current.fixa }) } catch { /* ok */ }
   }
 
   const colocarFerramenta = (direcao: Direcao, entrada: number) => {
@@ -1883,7 +1911,7 @@ export default function GraficoLeve(props: GraficoProps & {
   const mudarDef = (p: Partial<DefinicoesGrafico>) => { gravarDefinicoes({ ...lerDefinicoes(), ...p }) }
   const reporVista = () => {
     try {
-      graficoRef.current?.priceScale("right").applyOptions({ autoScale: true })
+      graficoRef.current?.priceScale(escalaRef.current.esquerda ? "left" : "right").applyOptions({ autoScale: true })
       graficoRef.current?.timeScale().resetTimeScale()
       graficoRef.current?.timeScale().scrollToRealTime()
     } catch { /* ok */ }
@@ -1928,16 +1956,12 @@ export default function GraficoLeve(props: GraficoProps & {
             style={{ right: (larguraEscalaRef.current || 56), top: maisY.y, background: "#131722", border: "1px solid rgba(255,255,255,0.35)" }}>+</button>
         )}
         {props.desenhos && pronto && !semTempo && (
-          <div className="absolute bottom-[30px] z-10 flex gap-0.5 text-[10.5px]" style={{ right: (larguraEscalaRef.current || 56) + 6 }}>
-            {([[2, "%", "Escala em percentagem"], [1, "log", "Escala logarítmica"], [3, "100", "Indexada a 100"]] as const).map(([m, r, t]) => (
-              <button key={r} type="button" title={t} aria-pressed={escala.modo === m} onClick={() => mudarEscala({ ...escala, modo: escala.modo === m ? 0 : m })}
-                className="rounded px-1.5 py-0.5" style={{ color: escala.modo === m ? "#2962FF" : TVC.textoFraco, background: escala.modo === m ? "rgba(41,98,255,0.12)" : TVC.fundo }}>{r}</button>
-            ))}
-            <button type="button" title="Inverter a escala" aria-pressed={escala.inv} onClick={() => mudarEscala({ ...escala, inv: !escala.inv })}
-              className="rounded px-1.5 py-0.5" style={{ color: escala.inv ? "#2962FF" : TVC.textoFraco, background: escala.inv ? "rgba(41,98,255,0.12)" : TVC.fundo }}>inv</button>
-            <button type="button" title="Escala automática (repor)" onClick={() => { try { graficoRef.current?.priceScale("right").applyOptions({ autoScale: true }); graficoRef.current?.timeScale().scrollToRealTime() } catch { /* ok */ } }}
-              className="rounded px-1.5 py-0.5" style={{ color: TVC.textoFraco, background: TVC.fundo }}>auto</button>
-          </div>
+          <button type="button" title="Definições da escala" aria-label="Definições da escala"
+            onClick={() => { const w = caixaRef.current?.clientWidth ?? 600, h = caixaRef.current?.clientHeight ?? 400; setMenuG({ x: w - 270, y: h - 380, preco: 0, escala: true }) }}
+            className="absolute bottom-[2px] z-10 grid h-[24px] w-[24px] place-items-center rounded"
+            style={{ ...(escala.esquerda ? { left: 4 } : { right: 4 }), color: TVC.textoFraco, background: TVC.fundo }}>
+            <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+          </button>
         )}
         {semTempo && pronto && (
           <GraficoSemTempo tipo={semTempo} digits={simbolo.digits} passo={(TF_SEG_GRAFICO as Record<string, number>)[tf] ?? 300} tema={props.tema} versao={versaoVelas}
@@ -2119,15 +2143,20 @@ export default function GraficoLeve(props: GraficoProps & {
                 </>
               ) : mg.escala ? (
                 <>
-                  {item("Repor a escala de preços", reporVista, "⌥R")}
-                  {item(<>{marca(true)}Escala automática</>, () => { try { graficoRef.current?.priceScale("right").applyOptions({ autoScale: true }) } catch { /* ok */ } })}
-                  {item(<>{marca(escala.inv)}Inverter a escala</>, () => mudarEscala({ ...escala, inv: !escala.inv }), "⌥I")}
+                  {item("↺ Reiniciar escala de preços", () => { mudarEscala({ ...escala, fixa: false }); reporVista() }, "⌥R")}
                   {sep}
-                  {([[0, "Regular"], [2, "Percentagem"], [3, "Indexada a 100"], [1, "Logarítmica"]] as const).map(([m, n]) => (
-                    <div key={n}>{item(<>{marca(escala.modo === m)}{n}</>, () => mudarEscala({ ...escala, modo: m }))}</div>
+                  {item(<>{marca(!escala.fixa)}Auto (ajusta os dados ao ecrã)</>, () => { mudarEscala({ ...escala, fixa: false }); try { graficoRef.current?.priceScale(escala.esquerda ? "left" : "right").applyOptions({ autoScale: true }) } catch { /* ok */ } })}
+                  {item(<>{marca(Boolean(escala.fixa))}Fixar a escala (preço por barra)</>, () => mudarEscala({ ...escala, fixa: !escala.fixa }))}
+                  {item(<>{marca(Boolean(escala.soPreco))}Apenas escala de preço</>, () => mudarEscala({ ...escala, soPreco: !escala.soPreco }))}
+                  {item(<>{marca(escala.inv)}Inverter escala</>, () => mudarEscala({ ...escala, inv: !escala.inv }), "⌥I")}
+                  {sep}
+                  {([[0, "Regular"], [2, "Percentual"], [3, "Indexada em 100"], [1, "Logarítmica"]] as const).map(([m, n]) => (
+                    <div key={n}>{item(<>{marca(escala.modo === m)}{n}</>, () => mudarEscala({ ...escala, modo: m }), m === 1 ? "⌥L" : undefined)}</div>
                   ))}
                   {sep}
-                  <div className="px-2.5 pb-0.5 pt-1 text-[10.5px] uppercase tracking-wide" style={{ color: TVC.textoFraco }}>Etiquetas e linhas</div>
+                  {item(escala.esquerda ? "Mover a escala para a direita" : "Mover a escala para a esquerda", () => mudarEscala({ ...escala, esquerda: !escala.esquerda }))}
+                  {sep}
+                  <div className="px-2.5 pb-0.5 pt-1 text-[10.5px] uppercase tracking-wide" style={{ color: TVC.textoFraco }}>Legendas</div>
                   {item(<>{marca(defs?.linhaPreco !== false)}Linha do último preço</>, () => mudarDef({ linhaPreco: !(defs?.linhaPreco !== false) }))}
                   {item(<>{marca(Boolean(defs?.contagem))}Contagem para o fecho da vela</>, () => mudarDef({ contagem: !defs?.contagem }))}
                   {item(<>{marca(Boolean(defs?.fechoAnterior))}Fecho do dia anterior</>, () => mudarDef({ fechoAnterior: !defs?.fechoAnterior }))}
