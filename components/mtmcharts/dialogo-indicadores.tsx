@@ -58,38 +58,38 @@ export default function DialogoIndicadores({ ativos, onMudar, estrategia, onEstr
     termo ? (i.nome + " " + i.descricao).toLowerCase().includes(termo) : cat === "todos" || i.grupo === cat)
 
   const alternar = (c: ChaveIndicador) => onMudar(ativos.includes(c) ? ativos.filter((x) => x !== c) : [...ativos, c])
-  const item = "flex w-full items-center gap-3 rounded px-3 py-2 text-left text-[13px] hover:bg-[#2A2E39]"
+  const item = "flex w-full items-center gap-3 rounded px-3 py-2 text-left text-[13px] hover:bg-[var(--mc-borda)]"
 
   return (
-    <div className="fixed inset-0 z-[950] flex items-start justify-center bg-black/60 p-3 pt-[8dvh]" role="dialog" aria-modal="true" aria-label="Indicadores" onClick={onFechar}>
-      <div className="flex max-h-[80dvh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-[#2A2E39] bg-[#1E222D] text-[#D1D4DC] shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2 border-b border-[#2A2E39] px-4 py-3">
-          <h2 className="text-base font-semibold text-white">Indicadores e estratégias</h2>
-          <button type="button" onClick={onFechar} className="ml-auto rounded p-1 text-[#787B86] hover:text-white" aria-label="Fechar"><X className="h-4 w-4" /></button>
+    <div className="fixed inset-0 z-[950] flex items-start justify-center bg-[var(--mc-fundo2)] p-3 pt-[8dvh]" role="dialog" aria-modal="true" aria-label="Indicadores" onClick={onFechar}>
+      <div className="flex max-h-[80dvh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-painel)] text-[var(--mc-texto)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 border-b border-[var(--mc-borda)] px-4 py-3">
+          <h2 className="text-base font-semibold text-[var(--mc-forte)]">Indicadores e estratégias</h2>
+          <button type="button" onClick={onFechar} className="ml-auto rounded p-1 text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]" aria-label="Fechar"><X className="h-4 w-4" /></button>
         </div>
-        <div className="flex items-center gap-2 border-b border-[#2A2E39] px-4 py-2">
-          <Search className="h-4 w-4 text-[#787B86]" />
+        <div className="flex items-center gap-2 border-b border-[var(--mc-borda)] px-4 py-2">
+          <Search className="h-4 w-4 text-[var(--mc-fraco)]" />
           <input ref={campo} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pesquisar"
-            className="w-full bg-transparent text-sm outline-none placeholder:text-[#787B86]" />
+            className="w-full bg-transparent text-sm outline-none placeholder:text-[var(--mc-fraco)]" />
         </div>
         <div className="flex min-h-0 flex-1">
-          <nav className="hidden w-48 shrink-0 flex-col gap-0.5 border-r border-[#2A2E39] p-2 sm:flex">
+          <nav className="hidden w-48 shrink-0 flex-col gap-0.5 border-r border-[var(--mc-borda)] p-2 sm:flex">
             {([["mtm", "Estratégias MTM"], ...(onPine ? [["scripts", "Scripts Pine"]] : []), ["todos", "Biblioteca gratuita"], ...GRUPOS_INDICADORES.map((g) => [g.chave, g.nome])] as Array<[Categoria, string]>).map(([k, nome]) => (
               <button key={k} type="button" onClick={() => { setCat(k); setQ("") }}
-                className={`rounded px-2 py-1.5 text-left text-[13px] ${cat === k && !termo ? "bg-[#2A2E39] text-white" : "text-[#B2B5BE] hover:bg-[#2A2E39]"} ${k !== "mtm" && k !== "todos" ? "pl-4 text-[12px]" : ""}`}>{nome}</button>
+                className={`rounded px-2 py-1.5 text-left text-[13px] ${cat === k && !termo ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : "text-[var(--mc-medio)] hover:bg-[var(--mc-borda)]"} ${k !== "mtm" && k !== "todos" ? "pl-4 text-[12px]" : ""}`}>{nome}</button>
             ))}
           </nav>
           <div className="min-h-0 flex-1 overflow-y-auto p-2">
             {mostraMtm && estrategias.length > 0 && (
               <>
-                <p className="px-3 pb-1 pt-1 text-[11px] uppercase tracking-wide text-[#787B86]">Estratégias MTM · uma de cada vez</p>
+                <p className="px-3 pb-1 pt-1 text-[11px] uppercase tracking-wide text-[var(--mc-fraco)]">Estratégias MTM · uma de cada vez</p>
                 {estrategias.map((e) => {
                   const on = estrategia === e.chave
                   return (
                     <button key={e.chave} type="button" onClick={() => onEstrategia(on ? null : e.chave)} className={item}>
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: e.cor }} />
-                      <span className="flex-1 text-white">{e.rotulo}</span>
-                      {on && <Check className="h-4 w-4 text-[#E9C46A]" />}
+                      <span className="flex-1 text-[var(--mc-forte)]">{e.rotulo}</span>
+                      {on && <Check className="h-4 w-4 text-[var(--mc-ouro)]" />}
                     </button>
                   )
                 })}
@@ -100,15 +100,15 @@ export default function DialogoIndicadores({ ativos, onMudar, estrategia, onEstr
               const blocos: [string, ScriptLinha[]][] = [["Os meus scripts", filtrar(scripts.meus)], ["Partilhados pela MTM", filtrar(scripts.partilhados)]]
               return blocos.map(([titulo, l]) => (l.length === 0 && termo ? null : (
                 <div key={titulo}>
-                  <p className="px-3 pb-1 pt-2 text-[11px] uppercase tracking-wide text-[#787B86]">{titulo}</p>
-                  {l.length === 0 && <p className="px-3 py-2 text-sm text-[#787B86]">Nenhum script.</p>}
+                  <p className="px-3 pb-1 pt-2 text-[11px] uppercase tracking-wide text-[var(--mc-fraco)]">{titulo}</p>
+                  {l.length === 0 && <p className="px-3 py-2 text-sm text-[var(--mc-fraco)]">Nenhum script.</p>}
                   {l.map((x) => {
                     const chave = `script:${x.id}`
                     const on = pine?.chave === chave
                     return (
                       <button key={x.id} type="button" onClick={() => onPine(on ? null : { chave, nome: x.nome, scriptId: x.id })}
-                        className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-[#2A2E39] ${on ? "text-[#E9C46A]" : "text-[#D1D4DC]"}`}>
-                        {x.permanente ? <Pin className="h-3.5 w-3.5 shrink-0 text-[#D2A63C]" /> : <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[#787B86]" />}
+                        className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-[var(--mc-borda)] ${on ? "text-[var(--mc-ouro)]" : "text-[var(--mc-texto)]"}`}>
+                        {x.permanente ? <Pin className="h-3.5 w-3.5 shrink-0 text-[#D2A63C]" /> : <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[var(--mc-fraco)]" />}
                         <span className="flex-1 truncate">{x.nome}</span>
                         {on && <Check className="h-4 w-4 text-[#D2A63C]" />}
                       </button>
@@ -119,18 +119,18 @@ export default function DialogoIndicadores({ ativos, onMudar, estrategia, onEstr
             })()}
             {(termo || (cat !== "mtm" && cat !== "scripts")) && (
               <>
-                <p className="px-3 pb-1 pt-2 text-[11px] uppercase tracking-wide text-[#787B86]">Biblioteca gratuita</p>
-                {lista.length === 0 && <p className="px-3 py-2 text-sm text-[#787B86]">Nada encontrado.</p>}
+                <p className="px-3 pb-1 pt-2 text-[11px] uppercase tracking-wide text-[var(--mc-fraco)]">Biblioteca gratuita</p>
+                {lista.length === 0 && <p className="px-3 py-2 text-sm text-[var(--mc-fraco)]">Nada encontrado.</p>}
                 {lista.map((i) => {
                   const on = ativos.includes(i.chave)
                   return (
                     <button key={i.chave} type="button" onClick={() => alternar(i.chave)} className={item}>
                       <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: i.cor }} />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-white">{i.nome}</span>
-                        <span className="block truncate text-[11px] text-[#787B86]">{i.descricao}</span>
+                        <span className="block text-[var(--mc-forte)]">{i.nome}</span>
+                        <span className="block truncate text-[11px] text-[var(--mc-fraco)]">{i.descricao}</span>
                       </span>
-                      {on && <Check className="h-4 w-4 text-[#E9C46A]" />}
+                      {on && <Check className="h-4 w-4 text-[var(--mc-ouro)]" />}
                     </button>
                   )
                 })}
@@ -139,10 +139,10 @@ export default function DialogoIndicadores({ ativos, onMudar, estrategia, onEstr
           </div>
         </div>
         {ativos.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-[#2A2E39] px-4 py-2 text-xs">
-            <span className="text-[#787B86]">No gráfico:</span>
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--mc-borda)] px-4 py-2 text-xs">
+            <span className="text-[var(--mc-fraco)]">No gráfico:</span>
             {ativos.map((c) => (
-              <button key={c} type="button" onClick={() => alternar(c)} className="flex items-center gap-1 rounded bg-[#2A2E39] px-2 py-0.5 text-white">
+              <button key={c} type="button" onClick={() => alternar(c)} className="flex items-center gap-1 rounded bg-[var(--mc-borda)] px-2 py-0.5 text-[var(--mc-forte)]">
                 {INDICADORES.find((i) => i.chave === c)?.nome}<X className="h-3 w-3" />
               </button>
             ))}

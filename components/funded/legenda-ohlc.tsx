@@ -15,8 +15,8 @@ export default function LegendaOhlc({ v, digitos, symbol, tf, topo = 6 }: { v: O
   const pct = base ? (dif / base) * 100 : 0
   const cor = dif >= 0 ? "#089981" : "#F23645"
   return (
-    <div className="pointer-events-none absolute left-12 z-[6] flex flex-wrap items-baseline gap-x-2 font-mono text-[10.5px]" style={{ top: topo, color: "#B2B5BE" }}>
-      <span className="font-sans font-semibold text-white">{symbol} · {tf}</span>
+    <div className="pointer-events-none absolute left-12 z-[6] flex flex-wrap items-baseline gap-x-2 font-mono text-[10.5px]" style={{ top: topo, color: "var(--mc-medio, #B2B5BE)" }}>
+      <span className="font-sans font-semibold text-[var(--mc-forte,#fff)]">{symbol} · {tf}</span>
       <span>O<b style={{ color: cor }} className="ml-0.5 font-normal">{f(v.o)}</b></span>
       <span>H<b style={{ color: cor }} className="ml-0.5 font-normal">{f(v.h)}</b></span>
       <span>L<b style={{ color: cor }} className="ml-0.5 font-normal">{f(v.l)}</b></span>

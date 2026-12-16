@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { ChevronDown, Star } from "lucide-react"
-import { type Tf, TIMEFRAMES, TV } from "./grafico-tipos"
+import { type Tf, TIMEFRAMES, TV, TVC } from "./grafico-tipos"
 
 /**
  * TEMPORALIDADES com favoritas (09/12, pedido do Ricardo): ao lado do menu só aparecem as favoritas
@@ -61,23 +61,23 @@ export default function SeletorTf({ tf, setTf, dourado = false }: { tf: Tf; setT
             if (r) setPos({ x: Math.max(4, Math.min(r.left, window.innerWidth - 196)), y: r.bottom + 4 })
             setAberto((x) => !x)
           }} aria-haspopup="listbox" aria-expanded={aberto} aria-label="Temporalidade (todas)"
-          className="flex min-h-[30px] items-center gap-1 rounded border px-2 text-[11.5px] font-semibold" style={{ borderColor: TV.borda, color: corAtiva }}>
+          className="flex min-h-[30px] items-center gap-1 rounded border px-2 text-[11.5px] font-semibold" style={{ borderColor: TVC.borda, color: corAtiva }}>
           {rotulo(tf)} <ChevronDown className="h-3 w-3" />
         </button>
         {aberto && pos && (
-          <div role="listbox" aria-label="Temporalidades" className="fixed z-[960] max-h-[70vh] w-48 overflow-y-auto rounded-md border p-1 shadow-xl" style={{ left: pos.x, top: pos.y, background: TV.fundo, borderColor: TV.borda }}>
+          <div role="listbox" aria-label="Temporalidades" className="fixed z-[960] max-h-[70vh] w-48 overflow-y-auto rounded-md border p-1 shadow-xl" style={{ left: pos.x, top: pos.y, background: TVC.fundo, borderColor: TVC.borda }}>
             {GRUPOS.map(([grupo, chaves]) => (
               <div key={grupo} className="py-0.5">
-                <p className="px-2 pb-0.5 pt-1 text-[9.5px] uppercase tracking-wide" style={{ color: TV.textoFraco }}>{grupo}</p>
+                <p className="px-2 pb-0.5 pt-1 text-[9.5px] uppercase tracking-wide" style={{ color: TVC.textoFraco }}>{grupo}</p>
                 {chaves.map((c) => {
                   const fav = favoritas.includes(c)
                   return (
                     <div key={c} className="flex items-center rounded hover:bg-white/5">
                       <button type="button" role="option" aria-selected={tf === c} onClick={() => { setTf(c); setAberto(false) }}
-                        className="flex-1 px-2 py-1.5 text-left text-[12px]" style={{ color: tf === c ? corAtiva : TV.texto }}>{rotulo(c)}</button>
+                        className="flex-1 px-2 py-1.5 text-left text-[12px]" style={{ color: tf === c ? corAtiva : TVC.texto }}>{rotulo(c)}</button>
                       <button type="button" onClick={() => alternar(c)} aria-pressed={fav} aria-label={fav ? `tirar ${rotulo(c)} das favoritas` : `pôr ${rotulo(c)} nas favoritas`}
                         title={fav ? "Tirar das favoritas" : "Pôr nas favoritas (fica ao lado do menu)"} className="grid h-7 w-8 place-items-center">
-                        <Star className="h-3.5 w-3.5" style={fav ? { color: "#E9C46A", fill: "#E9C46A" } : { color: TV.textoFraco }} />
+                        <Star className="h-3.5 w-3.5" style={fav ? { color: "#E9C46A", fill: "#E9C46A" } : { color: TVC.textoFraco }} />
                       </button>
                     </div>
                   )
@@ -89,7 +89,7 @@ export default function SeletorTf({ tf, setTf, dourado = false }: { tf: Tf; setT
       </div>
       {favoritas.map((c) => (
         <button key={c} type="button" onClick={() => setTf(c)} aria-pressed={tf === c}
-          className="min-h-[30px] shrink-0 rounded px-2 text-[11.5px] font-medium" style={tf === c ? { color: corAtiva, background: fundoAtivo } : { color: TV.texto }}>
+          className="min-h-[30px] shrink-0 rounded px-2 text-[11.5px] font-medium" style={tf === c ? { color: corAtiva, background: fundoAtivo } : { color: TVC.texto }}>
           {rotulo(c)}
         </button>
       ))}
