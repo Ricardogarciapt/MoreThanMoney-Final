@@ -1,8 +1,8 @@
 "use client"
 
 import { useContext, useEffect, useRef, useState } from "react"
-import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels"
-import { Loader2, Receipt } from "lucide-react"
+import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelHandle } from "react-resizable-panels"
+import { ChevronDown, ChevronUp, Loader2, Receipt } from "lucide-react"
 import { metricasDaConta } from "./layout-pro"
 import { px } from "./api"
 import { PainelNegociacaoMtm, TicketMtm } from "@/components/mtmcharts/negociacao"
@@ -78,6 +78,9 @@ function Arrumacao({ t, recusado, largo }: { t: TraderBase; recusado: string | n
   const extras = useContext(ExtrasGraficoContexto)
   const simbolo = t.simbolo!
   const [ticket, setTicket] = useState(false)
+  // Painel de baixo: arrastável pela pega e colapsável pelo botão na própria pega (16/12, pedido do Ricardo).
+  const negRef = useRef<ImperativePanelHandle>(null)
+  const [negAberto, setNegAberto] = useState(true)
   const k = useRascunho()
   const irPara = (s: string) => { if (extras?.onSimboloPedido) extras.onSimboloPedido(s); else void t.selecionarPorNome(s) }
 
@@ -121,8 +124,15 @@ function Arrumacao({ t, recusado, largo }: { t: TraderBase; recusado: string | n
               )}
             </div>
           </Panel>
-          <PanelResizeHandle hitAreaMargins={{ coarse: 16, fine: 6 }} className="relative h-1 shrink-0 bg-[var(--mc-borda)] transition-colors hover:bg-[#D2A63C]/60 data-[resize-handle-state=drag]:bg-[#D2A63C] after:absolute after:inset-x-0 after:-inset-y-1.5" />
-          <Panel id="negociacao" order={2} defaultSize={largo ? 28 : 38} minSize={6} collapsible collapsedSize={6}>
+          <PanelResizeHandle hitAreaMargins={{ coarse: 16, fine: 6 }} className="relative h-1 shrink-0 bg-[var(--mc-borda)] transition-colors hover:bg-[#D2A63C]/60 data-[resize-handle-state=drag]:bg-[#D2A63C] after:absolute after:inset-x-0 after:-inset-y-1.5">
+            <button type="button" aria-label={negAberto ? "Ocultar painel de baixo" : "Mostrar painel de baixo"} title={negAberto ? "Ocultar painel de baixo" : "Mostrar painel de baixo"}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => { const p = negRef.current; if (!p) return; if (p.isCollapsed()) p.expand(); else p.collapse() }}
+              className="absolute left-1/2 -top-3 z-10 flex h-5 w-10 -translate-x-1/2 items-center justify-center rounded-md border border-[var(--mc-borda)] bg-[var(--mc-fundo)] text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">
+              {negAberto ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
+            </button>
+          </PanelResizeHandle>
+          <Panel ref={negRef} id="negociacao" order={2} defaultSize={largo ? 28 : 38} minSize={6} collapsible collapsedSize={6} onCollapse={() => setNegAberto(false)} onExpand={() => setNegAberto(true)}>
             <PainelNegociacaoMtm t={t} metricas={metricasDaConta(t)} onSimbolo={irPara} />
           </Panel>
         </PanelGroup>
