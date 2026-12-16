@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { arredAosDigitos } from "@/lib/webtrader/formato"
 import { ChevronDown, ChevronUp, Loader2 } from "lucide-react"
 import ChecklistSensei from "@/lib/estudos/sensei/checklist"
+import DesenhosGrafico from "./desenhos-grafico"
 import LegendaGoldKiller from "@/lib/estudos/goldkiller/legenda"
 import type { InputsGoldKiller, ResultadoGoldKiller } from "@/lib/estudos/goldkiller/tipos"
 import LegendaMTMScanner from "@/lib/estudos/mtmscanner/legenda"
@@ -1432,7 +1433,10 @@ export default function GraficoLeve(props: GraficoProps & {
         onContextMenu={aoMenuContexto}
       >
         <div ref={caixaRef} className="absolute inset-0" />
-        {/* A barra de desenho lateral saiu (09/12, pedido do Ricardo): o gráfico fica só Lightweight Charts. */}
+        {/* A barra de desenho lateral saiu do WebTrader (09/12, pedido do Ricardo); volta só no MTM Charts (prop `desenhos`). */}
+        {props.desenhos && pronto && graficoRef.current && serieRef.current && (
+          <DesenhosGrafico chart={graficoRef.current} serie={serieRef.current} symbol={simbolo.symbol} />
+        )}
         {/* Sobreposição: só as etiquetas (as linhas e as zonas estão no canvas do gráfico). Não
             apanha toques — quem os apanha é a caixa por cima, na fase de captura. Só os botões das
             etiquetas («×») são clicáveis. */}

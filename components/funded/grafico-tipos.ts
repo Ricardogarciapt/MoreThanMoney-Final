@@ -114,6 +114,16 @@ export interface GraficoProps {
   onUsarSinal?: (s: SinalEstudo) => void
   /** A biblioteca do TradingView tem pesquisa de símbolos própria: quando se muda lá, o trader segue. */
   onMudarSimbolo?: (symbol: string) => void
+  /** Indicadores clássicos escolhidos (biblioteca gratuita, lib/webtrader/indicadores) — MTM Charts. */
+  indicadores?: import("@/lib/webtrader/indicadores").ChaveIndicador[]
+  /** Barra de desenhos à esquerda (linhas, tendência, Fibonacci, texto) — MTM Charts. */
+  desenhos?: boolean
+  /** Todas as estratégias MTM no menu (MTM Charts), e não só as quatro do WebTrader. */
+  estrategiasTodas?: boolean
+  /** Estratégia escolhida de fora (diálogo de indicadores do MTM Charts): chave ou null = nenhuma. */
+  estrategiaAtiva?: string | null
+  /** Avisa quem está fora quando a estratégia muda no menu do gráfico. */
+  onEstrategia?: (chave: string | null) => void
 }
 
 /**

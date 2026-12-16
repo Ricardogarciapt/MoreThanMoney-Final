@@ -23,6 +23,8 @@ const nextConfig = {
     '/api/ebooks-traducoes/[slug]': servidos(LIVROS.flatMap((l) => [`${l}-en`, `${l}-es`, `${l}-fr`, `${l}-de`])),
     // material do curso do Ruben (slides, caderno e guia nas 4 línguas, ~31 MB): só sai pela rota com acesso
     '/api/cursos/a-primeira-chave/material': ['./conteudo-privado/cursos/a-primeira-chave/**/*.pdf'],
+    // fonte dos Pine MTM: só os admins a leem na consola do MTM Charts
+    '/api/mtmcharts/pine-mtm': ['./docs/pine/**/*.pine', './docs/pine/**/*.txt'],
   },
   outputFileTracingExcludes: {
     // public/social (imagens das redes, servidas pelo raw/estático) e public/downloads (APKs) nunca se leem

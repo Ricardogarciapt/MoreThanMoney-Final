@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Bell, BellRing, ChevronRight, LineChart, ListChecks, Loader2, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
+import dynamic from "next/dynamic"
+import { AlarmClock, Bell, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { usePrecos } from "@/components/funded/use-precos"
@@ -12,12 +13,20 @@ import type { MapaPrecos } from "@/lib/mtmfunded/simulado/matematica"
 import { TIMEFRAMES } from "@/components/funded/grafico-tipos"
 import { URL_VELAS, deColunas } from "@/lib/webtrader/velas"
 import { ESTRATEGIAS_CHARTS, tfTradingView, type SinalComum } from "@/lib/mtmcharts/estrategias"
+import { eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
+import DialogoIndicadores from "./dialogo-indicadores"
+
+const carregando = () => <div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-[#D2A63C]" /></div>
+const FundedWebtrader = dynamic(() => import("@/components/funded/funded-webtrader"), { ssr: false, loading: carregando })
+const ConsolaScripts = dynamic(() => import("./consola"), { ssr: false, loading: carregando })
 
 /**
  * MTM CHARTS — a plataforma de gráficos própria (sem TradingView pago).
  *
  * O gráfico é o do WebTrader (Lightweight Charts v5 + estudos MTM portados do Pine + indicadores +
- * desenhos), aqui sem negociação. À direita, como no TradingView, uma barra de separadores:
+ * desenhos). Em «Negociar» abre o WebTrader com as contas ligadas do utilizador (MTM Funded, MT5 e
+ * TradeLocker do MTM Auto/T2T): desenhas a ordem no gráfico e confirmas. Em baixo, a Consola Pine.
+ * À direita, como no TradingView, uma barra de ícones com separadores:
  *   · MTM Alerts — os sinais das estratégias que já chegam ao site;
  *   · Alertas — os alertas do utilizador (estratégia ou preço → app, webhook próprio ou webhook MTM);
  *   · Disparos — o registo do que disparou e o que o webhook respondeu;
@@ -26,14 +35,17 @@ import { ESTRATEGIAS_CHARTS, tfTradingView, type SinalComum } from "@/lib/mtmcha
  */
 
 type Separador = "mtmalerts" | "alertas" | "disparos" | "estrategias" | "lista"
+type Vista = "grafico" | "negociar"
 
 const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell }> = [
+  { k: "lista", rotulo: "Lista de observação", Icone: ListChecks },
+  { k: "alertas", rotulo: "Alertas", Icone: AlarmClock },
   { k: "mtmalerts", rotulo: "MTM Alerts", Icone: Radio },
-  { k: "alertas", rotulo: "Alertas", Icone: Bell },
-  { k: "disparos", rotulo: "Disparos", Icone: BellRing },
-  { k: "estrategias", rotulo: "Estratégias", Icone: Zap },
-  { k: "lista", rotulo: "Lista", Icone: Star },
+  { k: "disparos", rotulo: "Registo de disparos", Icone: BellRing },
+  { k: "estrategias", rotulo: "Estratégias e webhooks", Icone: Zap },
 ]
+const CHAVE_INDICADORES = "mtmcharts_indicadores"
+const CHAVE_VISTA = "mtmcharts_vista"
 
 const TFS_ALERTA = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"]
 const CHAVE_LISTA = "mtmcharts_lista"
@@ -64,14 +76,23 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
   const [simbolo, setSimbolo] = useState(simboloInicial)
   const [ficha, setFicha] = useState<SimboloFicha | null>(null)
   const [erroFicha, setErroFicha] = useState<string | null>(null)
-  const [sep, setSep] = useState<Separador>("alertas")
+  const [sep, setSep] = useState<Separador>("lista")
   const [painelAberto, setPainelAberto] = useState(true)
   const [lista, setLista] = useState<string[]>(LISTA_OMISSAO)
+  const [vista, setVista] = useState<Vista>("grafico")
+  const [consolaAberta, setConsolaAberta] = useState(false)
+  const [dialogoIndicadores, setDialogoIndicadores] = useState(false)
+  const [indicadores, setIndicadores] = useState<ChaveIndicador[]>([])
+  const [estrategia, setEstrategia] = useState<string | null | undefined>(undefined)
 
   useEffect(() => {
     try { const v = JSON.parse(localStorage.getItem(CHAVE_LISTA) || "null"); if (Array.isArray(v) && v.length) setLista(v) } catch { /* omissão */ }
+    try { const v = JSON.parse(localStorage.getItem(CHAVE_INDICADORES) || "null"); if (Array.isArray(v)) setIndicadores(v.filter((c) => typeof c === "string" && eChaveIndicador(c))) } catch { /* omissão */ }
+    try { const v = localStorage.getItem(CHAVE_VISTA); if (v === "grafico" || v === "negociar") setVista(v) } catch { /* omissão */ }
   }, [])
   const gravarLista = (l: string[]) => { setLista(l); try { localStorage.setItem(CHAVE_LISTA, JSON.stringify(l)) } catch { /* ok */ } }
+  const gravarIndicadores = (l: ChaveIndicador[]) => { setIndicadores(l); try { localStorage.setItem(CHAVE_INDICADORES, JSON.stringify(l)) } catch { /* ok */ } }
+  const mudarVista = (v: Vista) => { setVista(v); try { localStorage.setItem(CHAVE_VISTA, v) } catch { /* ok */ } }
 
   // Ficha do símbolo (dígitos, classe…) — o gráfico precisa dela.
   useEffect(() => {
@@ -94,6 +115,18 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
     return () => { vivo = false }
   }, [simbolo])
 
+  // Atalhos como no TradingView: «/» abre os indicadores; Alt+A cria um alerta.
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      const alvo = e.target as HTMLElement | null
+      if (alvo && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable)) return
+      if (e.key === "/") { e.preventDefault(); setDialogoIndicadores(true) }
+      else if (e.altKey && e.key.toLowerCase() === "a") { e.preventDefault(); setPainelAberto(true); setSep("alertas") }
+    }
+    window.addEventListener("keydown", f)
+    return () => window.removeEventListener("keydown", f)
+  }, [])
+
   const { precos } = usePrecos(useMemo(() => [simbolo, ...lista], [simbolo, lista]))
   const mapa: MapaPrecos = useMemo(() => {
     const m: MapaPrecos = {}
@@ -112,76 +145,126 @@ export default function MtmChartsApp({ simboloInicial, tfInicial }: { simboloIni
     )
   }
 
+  const p = precos[simbolo]
+  const botaoBarra = "flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-[13px] text-[#D1D4DC] hover:bg-[#2A2E39]"
   return (
-    <div className="flex h-[100dvh] flex-col bg-[#0b0b0b] text-zinc-200">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-white/10 px-2 sm:px-3">
-        <Link href="/mtmcharts" className="flex items-center gap-1.5 pr-1 font-bold text-[#E9C46A]">
-          <LineChart className="h-5 w-5 text-[#D2A63C]" /><span className="hidden sm:inline">MTM Charts</span>
+    <div className="flex h-[100dvh] flex-col bg-[#131722] text-[#D1D4DC]">
+      {/* Barra de cima, como a do TradingView: símbolo · indicadores · alerta · vista … consola · painel. */}
+      <header className="flex h-11 shrink-0 items-center gap-1 border-b border-[#2A2E39] px-1.5">
+        <Link href="/mtmcharts" title="MTM Charts" className="flex h-8 items-center gap-1.5 rounded px-1.5 font-bold text-[#E9C46A] hover:bg-[#2A2E39]">
+          <LineChart className="h-5 w-5 text-[#D2A63C]" /><span className="hidden lg:inline">MTM Charts</span>
         </Link>
+        <span className="mx-0.5 h-5 w-px bg-[#2A2E39]" />
         <PesquisaSimbolo atual={simbolo} onEscolher={setSimbolo} />
-        <span className="hidden text-xs tabular-nums text-zinc-400 md:inline" translate="no">
-          {precos[simbolo] ? `${precos[simbolo].bid}` : ""}
+        <span className="hidden min-w-0 truncate px-1 text-xs tabular-nums text-[#787B86] md:inline" translate="no">
+          {p ? `${p.bid}` : ""}
         </span>
-        <div className="ml-auto flex items-center gap-2">
+        <span className="mx-0.5 h-5 w-px bg-[#2A2E39]" />
+        <button type="button" onClick={() => setDialogoIndicadores(true)} className={botaoBarra} title="Indicadores e estratégias (/)">
+          <span className="font-serif italic">ƒx</span><span className="hidden sm:inline">Indicadores</span>
+          {(indicadores.length > 0 || estrategia) && <span className="rounded bg-[#D2A63C]/20 px-1 text-[10px] text-[#E9C46A]">{indicadores.length + (estrategia ? 1 : 0)}</span>}
+        </button>
+        <button type="button" onClick={() => { setPainelAberto(true); setSep("alertas") }} className={botaoBarra} title="Criar alerta (Alt+A)">
+          <AlarmClock className="h-4 w-4" /><span className="hidden sm:inline">Alerta</span>
+        </button>
+        <span className="mx-0.5 hidden h-5 w-px bg-[#2A2E39] sm:inline" />
+        <div className="flex h-8 items-center rounded border border-[#2A2E39] p-0.5 text-[12px]" role="tablist" aria-label="Vista">
+          {([["grafico", "Gráfico"], ["negociar", "Negociar"]] as const).map(([k, rotulo]) => (
+            <button key={k} type="button" role="tab" aria-selected={vista === k} onClick={() => mudarVista(k)}
+              className={`h-full rounded px-2 ${vista === k ? "bg-[#2A2E39] text-white" : "text-[#787B86] hover:text-white"}`}>{rotulo}</button>
+          ))}
+        </div>
+        <div className="ml-auto flex items-center gap-1">
           <InterruptorModo compacto />
-          <button type="button" onClick={() => setPainelAberto((v) => !v)} className="rounded-md border border-white/10 px-2 py-1 text-xs text-zinc-300 hover:text-white">
-            {painelAberto ? "Esconder painel" : "Painel"}
+          <button type="button" onClick={() => setConsolaAberta((v) => !v)} aria-pressed={consolaAberta} className={`${botaoBarra} ${consolaAberta ? "bg-[#2A2E39] text-white" : ""}`} title="Consola de scripts Pine">
+            <Code2 className="h-4 w-4" /><span className="hidden md:inline">Consola Pine</span>
+          </button>
+          <button type="button" onClick={() => setPainelAberto((v) => !v)} aria-pressed={painelAberto} className={`${botaoBarra} ${painelAberto ? "bg-[#2A2E39] text-white" : ""}`} title="Painel lateral">
+            <PanelRight className="h-4 w-4" />
           </button>
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <main className="relative min-h-[55dvh] min-w-0 flex-1 md:min-h-0">
-          {ficha ? (
-            <FundedGrafico
-              simbolo={ficha}
-              preco={precos[ficha.symbol]}
-              precos={mapa}
-              volume={0.01}
-              posicoes={[]}
-              ordens={[]}
-              podeNegociar={false}
-              ferramenta={false}
-              preencher
-              chaveTf="mtmcharts"
-              onModificarPosicao={async () => undefined}
-              onModificarPendente={async () => undefined}
-              onFecharPosicao={async () => undefined}
-              onCancelarPendente={async () => undefined}
-              onMudarSimbolo={(s) => setSimbolo(s.toUpperCase())}
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-sm text-zinc-500">
-              {erroFicha ?? <Loader2 className="h-5 w-5 animate-spin" />}
-            </div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <main className={`relative min-w-0 ${consolaAberta ? "min-h-[40dvh] flex-[3]" : "min-h-[55dvh] flex-1"} md:min-h-0`}>
+            {vista === "negociar" ? (
+              // As contas ligadas do utilizador (MTM Funded, MT5/TradeLocker do MTM Auto e do T2T): o
+              // WebTrader inteiro, com a ferramenta Long/Short, SL/TP arrastáveis e confirmação na conta real.
+              <div className="h-full overflow-y-auto">
+                <FundedWebtrader contexto="app" onSimbolo={(s) => setSimbolo(s.toUpperCase())} />
+              </div>
+            ) : ficha ? (
+              <FundedGrafico
+                simbolo={ficha}
+                preco={precos[ficha.symbol]}
+                precos={mapa}
+                volume={0.01}
+                posicoes={[]}
+                ordens={[]}
+                podeNegociar={false}
+                ferramenta={false}
+                preencher
+                desenhos
+                estrategiasTodas
+                indicadores={indicadores}
+                estrategiaAtiva={estrategia}
+                onEstrategia={(c) => setEstrategia(c)}
+                chaveTf="mtmcharts"
+                onModificarPosicao={async () => undefined}
+                onModificarPendente={async () => undefined}
+                onFecharPosicao={async () => undefined}
+                onCancelarPendente={async () => undefined}
+                onMudarSimbolo={(s) => setSimbolo(s.toUpperCase())}
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm text-[#787B86]">
+                {erroFicha ?? <Loader2 className="h-5 w-5 animate-spin" />}
+              </div>
+            )}
+          </main>
+          {consolaAberta && (
+            <section className="flex min-h-[45dvh] flex-[2] flex-col border-t border-[#2A2E39] bg-[#0d0f14] md:min-h-0" aria-label="Consola Pine">
+              <div className="flex h-8 shrink-0 items-center gap-2 border-b border-[#2A2E39] px-2 text-xs">
+                <Code2 className="h-3.5 w-3.5 text-[#D2A63C]" /><span className="font-semibold text-white">Consola Pine</span>
+                <button type="button" onClick={() => setConsolaAberta(false)} className="ml-auto rounded p-1 text-[#787B86] hover:text-white" aria-label="Fechar consola"><X className="h-3.5 w-3.5" /></button>
+              </div>
+              <div className="min-h-0 flex-1"><ConsolaScripts /></div>
+            </section>
           )}
-        </main>
+        </div>
 
         {painelAberto && (
-          <aside className="flex min-h-0 w-full shrink-0 flex-col border-t border-white/10 md:w-[380px] md:flex-row-reverse md:border-l md:border-t-0">
-            <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-white/10 p-1 md:flex-col md:border-b-0 md:border-l">
+          <aside className="flex min-h-0 w-full shrink-0 flex-col border-t border-[#2A2E39] md:w-[340px] md:flex-row-reverse md:border-l md:border-t-0">
+            {/* Barra de ícones à direita, como a do TradingView. */}
+            <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#2A2E39] p-1 md:w-12 md:flex-col md:border-b-0 md:border-l">
               {SEPARADORES.map(({ k, rotulo, Icone }) => (
-                <button key={k} type="button" onClick={() => setSep(k)} title={rotulo}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-xs md:flex-col md:gap-0.5 md:px-1.5 md:text-[10px] ${sep === k ? "bg-[#D2A63C]/15 text-[#E9C46A]" : "text-zinc-400 hover:text-white"}`}>
-                  <Icone className="h-4 w-4" />{rotulo}
+                <button key={k} type="button" onClick={() => setSep(k)} title={rotulo} aria-label={rotulo}
+                  className={`flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs md:h-10 md:w-10 md:justify-center md:px-0 ${sep === k ? "bg-[#2A2E39] text-[#E9C46A]" : "text-[#787B86] hover:bg-[#2A2E39] hover:text-white"}`}>
+                  <Icone className="h-[18px] w-[18px]" /><span className="md:hidden">{rotulo}</span>
                 </button>
               ))}
             </nav>
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
-              {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={setSimbolo} />}
+              {sep === "lista" && <PainelLista lista={lista} precos={precos} atual={simbolo} onAbrir={setSimbolo} onGravar={gravarLista} />}
               {sep === "alertas" && <PainelAlertas simbolo={simbolo} tfInicial={tfInicial} preco={precos[simbolo]?.bid ?? null} onAbrir={setSimbolo} />}
+              {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={setSimbolo} />}
               {sep === "disparos" && <PainelDisparos />}
               {sep === "estrategias" && <PainelEstrategias simbolo={simbolo} />}
-              {sep === "lista" && (
-                <PainelLista lista={lista} precos={precos} atual={simbolo} onAbrir={setSimbolo} onGravar={gravarLista} />
-              )}
             </div>
           </aside>
         )}
       </div>
-      <p className="shrink-0 border-t border-white/5 px-3 py-1 text-[10px] text-zinc-500">
+      <p className="shrink-0 border-t border-[#2A2E39] px-3 py-1 text-[10px] text-[#787B86]">
         Conteúdo educativo, não é consultoria financeira. Gráficos com Lightweight Charts™ da <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline">TradingView</a>.
       </p>
+      {dialogoIndicadores && (
+        <DialogoIndicadores
+          ativos={indicadores} onMudar={gravarIndicadores}
+          estrategia={estrategia ?? null} onEstrategia={(c) => setEstrategia(c)}
+          onFechar={() => setDialogoIndicadores(false)}
+        />
+      )}
     </div>
   )
 }

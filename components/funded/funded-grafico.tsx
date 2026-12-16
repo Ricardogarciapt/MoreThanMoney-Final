@@ -171,7 +171,8 @@ export default function FundedGrafico(props: GraficoProps) {
     // Uma estratégia de cada vez (pedido do Ricardo, 22/11): de uma lista antiga com várias fica a última.
     const guardados = ler<ChaveEstudoWebtrader[]>(CHAVE_ESTUDOS, ["PremiumScanner"]).slice(-1)
     // Uma estratégia que saiu do menu (Sensei, GoldKiller…) dá lugar ao Premium.
-    setEstudos(guardados.length && !ESTRATEGIAS_WEBTRADER.some((e) => e.chave === guardados[0]) ? ["PremiumScanner"] : guardados)
+    const menu: ReadonlyArray<{ chave: string }> = props.estrategiasTodas ? ESTUDOS_WEBTRADER : ESTRATEGIAS_WEBTRADER
+    setEstudos(guardados.length && !menu.some((e) => e.chave === guardados[0]) ? ["PremiumScanner"] : guardados)
     const guardado = ler<string | null>(CHAVE_TF + (props.chaveTf ?? ""), null)
     if (guardado && TIMEFRAMES.some((t) => t.chave === guardado)) setTfEstado(guardado as Tf)
   }, [])
@@ -181,10 +182,12 @@ export default function FundedGrafico(props: GraficoProps) {
   const permitidos = useMemo(() => {
     const lista = scannersPermitidos(user ?? null)
     // Só as quatro estratégias do WebTrader (09/12, pedido do Ricardo), pela ordem e com os nomes dele.
-    return ESTRATEGIAS_WEBTRADER
-      .map(({ chave, nome }) => ({ ...ESTUDOS_WEBTRADER.find((e) => e.chave === chave)!, rotulo: nome }))
-      .filter((e) => lista === null || lista.some((p) => p.toLowerCase() === e.acesso.toLowerCase()))
-  }, [user])
+    // O MTM Charts (estrategiasTodas) mostra todos os estudos MTM, com os nomes do catálogo.
+    const base = props.estrategiasTodas
+      ? ESTUDOS_WEBTRADER.map((e) => ({ ...e }))
+      : ESTRATEGIAS_WEBTRADER.map(({ chave, nome }) => ({ ...ESTUDOS_WEBTRADER.find((e) => e.chave === chave)!, rotulo: nome }))
+    return base.filter((e) => lista === null || lista.some((p) => p.toLowerCase() === e.acesso.toLowerCase()))
+  }, [user, props.estrategiasTodas])
   const ativos = useMemo(
     () => estudos.filter((c) => permitidos.some((p) => p.chave === c)),
     [estudos, permitidos],
@@ -194,7 +197,15 @@ export default function FundedGrafico(props: GraficoProps) {
     const novo: ChaveEstudoWebtrader[] = estudos.includes(c) ? [] : [c]
     setEstudos(novo)
     guardar(CHAVE_ESTUDOS, novo)
+    props.onEstrategia?.(novo[0] ?? null)
   }
+  // Escolhida de fora (MTM Charts): segue o pai.
+  useEffect(() => {
+    if (props.estrategiaAtiva === undefined) return
+    const novo = props.estrategiaAtiva ? [props.estrategiaAtiva as ChaveEstudoWebtrader] : []
+    setEstudos(novo)
+    guardar(CHAVE_ESTUDOS, novo)
+  }, [props.estrategiaAtiva])
 
   // Sensei, GoldKiller e MTM Scanner: o estudo completo calculado aqui, no gráfico Lightweight.
   const senseiLocal = ativos.includes("Sensei")
@@ -365,7 +376,7 @@ export default function FundedGrafico(props: GraficoProps) {
       <GraficoLeve {...props}
         negocios={verNegocios && !simples ? props.negocios : []} linhaAsk={verAsk && !simples} tipoGrafico={simples ? "velas" : tipoGrafico} eventos={verEventos && !simples ? eventos : []} preencher={encher}
         sinais={simples ? (ultimoAtivo ? [ultimoAtivo] : []) : sinais} sinalAtivo={simples ? ultimoAtivo : ultimoAlerta}
-        soSinal={simples} indicadores={[]} legenda={!simples} sensei={configSensei} goldkiller={configGK} mtmscanner={configMS} trendshot={configTS} defy={configDF} premium={configPS} rocketnova={configRN} tf={tf} modo={modo} setModo={setModo} />
+        soSinal={simples} indicadores={simples ? [] : (props.indicadores ?? [])} legenda={!simples} sensei={configSensei} goldkiller={configGK} mtmscanner={configMS} trendshot={configTS} defy={configDF} premium={configPS} rocketnova={configRN} tf={tf} modo={modo} setModo={setModo} />
       </div>
     </div>
   )

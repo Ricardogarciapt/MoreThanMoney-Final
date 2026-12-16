@@ -31,3 +31,13 @@
    poucos pips para o feed do TradingView mudam sinais na margem — comparar lado a lado antes de desligar alertas TV.
 4. Pine arbitrário (scripts de terceiros): o PineTS (LuxAlgo) corre Pine em JS mas é **AGPL-3.0** —
    usar num site fechado obriga a abrir o código ou a licença comercial. Por isso os nossos scripts portam-se.
+
+## 16/12/2026 — aspecto e funções ao estilo do TradingView
+
+- **Barra de cima**: símbolo, `ƒx Indicadores` (atalho `/`), `Alerta` (Alt+A), vista **Gráfico | Negociar**, Consola Pine e painel lateral.
+- **Negociar**: o WebTrader inteiro (`FundedWebtrader`) com as contas ligadas do utilizador — MTM Funded, MT5/TradeLocker do MTM Auto e T2T. Ordem desenhada no gráfico (ferramenta Long/Short, SL/TP arrastáveis); conta real pede sempre confirmação.
+- **Indicadores** (`components/mtmcharts/dialogo-indicadores.tsx`): estratégias MTM (uma de cada vez, todas as de `ESTUDOS_WEBTRADER`) + biblioteca gratuita de 26 indicadores escritos por nós (`lib/webtrader/indicadores.ts`, inclui o Momentum by MTM). Teste: `node_modules/.bin/tsx lib/webtrader/__tests__/indicadores.check.ts`.
+- **Desenhos**: a barra lateral (horizontal, tendência, Fibonacci, texto) volta só no MTM Charts (`desenhos` no `FundedGrafico`).
+- **Consola Pine** (`components/mtmcharts/consola.tsx`): scripts do utilizador em `mtmcharts_scripts` (migração 303), importar do TradingView (link + código open-source, autor/licença), **permanente** (admin) = disponível a todos. A fonte dos Pine MTM (`docs/pine`) só sai pela rota `/api/mtmcharts/pine-mtm`, que recusa quem não é admin; um script permanente da casa (sem origem TV) não devolve o código a quem não é o dono.
+- Momentum by MTM: `docs/pine/momentum-mtm.pine` (nosso, cinco confirmações), substitui os dois estudos de terceiros do scanner mobile.
+- Falta: motor Pine próprio (correr os scripts da consola no gráfico), alvo = os Pine de `docs/pine` com os mesmos sinais do TradingView.
