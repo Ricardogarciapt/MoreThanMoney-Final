@@ -1,5 +1,6 @@
 "use client"
 
+import { SeletorCor } from "@/components/funded/seletor-cor"
 import { useEffect, useRef, useState } from "react"
 import { Bell, CandlestickChart, Keyboard, LogOut, Paintbrush, RotateCcw, Ruler, SlidersHorizontal, TrendingUp, User, X } from "lucide-react"
 import { DEFINICOES_OMISSAO, FUSOS, gravarDefinicoes, lerDefinicoes, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
@@ -13,6 +14,34 @@ import { DEFINICOES_OMISSAO, FUSOS, gravarDefinicoes, lerDefinicoes, type Defini
  */
 type Sep = "simbolo" | "estado" | "escalas" | "tela" | "negociacao" | "alertas" | "conta" | "atalhos"
 const GRAFICO: Sep[] = ["simbolo", "estado", "escalas", "tela", "negociacao", "alertas"]
+
+// Peças do diálogo FORA do componente (16/12): definidas lá dentro eram um componente novo a cada
+// render, e cada mudança remontava o controlo — o seletor de cor abria e fechava logo.
+const Linha = ({ r, children }: { r: string; children: React.ReactNode }) => (
+  <div className="flex items-center justify-between gap-3 border-b border-[var(--mc-borda)] py-2 text-sm last:border-0">
+    <span className="text-[var(--mc-texto)]">{r}</span><div className="flex items-center gap-2">{children}</div>
+  </div>
+)
+const Interruptor = ({ v, on }: { v: boolean; on: (v: boolean) => void }) => (
+  <button type="button" role="switch" aria-checked={v} onClick={() => on(!v)}
+    className={`relative h-5 w-9 rounded-full transition ${v ? "bg-[#D2A63C]" : "bg-[var(--mc-borda)]"}`}>
+    <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition ${v ? "left-[18px]" : "left-0.5"}`} />
+  </button>
+)
+const Cor = ({ v, on }: { v: string; on: (v: string) => void }) => (
+  <SeletorCor valor={v || "#131722"} onCor={on} tamanho={24} alinhar="dir" />
+)
+const T = ({ children }: { children: React.ReactNode }) => <p className="pt-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)] first:pt-1">{children}</p>
+const Sel = ({ v, on, op }: { v: string; on: (v: string) => void; op: Array<[string, string]> }) => (
+  <select value={v} onChange={(e) => on(e.target.value)} className="h-8 max-w-[200px] rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 text-sm">
+    {op.map(([k, r]) => <option key={k} value={k}>{r}</option>)}
+  </select>
+)
+const Num = ({ v, max, on }: { v: number; max: number; on: (v: number) => void }) => (
+  <input type="number" min={0} max={max} value={v} onChange={(e) => on(Math.max(0, Math.min(max, Number(e.target.value) || 0)))}
+    className="h-8 w-20 rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 text-sm tabular-nums" />
+)
+const Limpar = ({ on }: { on: () => void }) => <button type="button" onClick={on} className="text-xs text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">do tema</button>
 
 export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, onFechar, separadorInicial }: {
   email: string | null; nome: string | null
@@ -35,31 +64,6 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
   }, [onFechar])
   const mudar = (p: Partial<DefinicoesGrafico>) => { const n = { ...d, ...p }; setD(n); gravarDefinicoes(n) }
 
-  const Linha = ({ r, children }: { r: string; children: React.ReactNode }) => (
-    <div className="flex items-center justify-between gap-3 border-b border-[var(--mc-borda)] py-2 text-sm last:border-0">
-      <span className="text-[var(--mc-texto)]">{r}</span><div className="flex items-center gap-2">{children}</div>
-    </div>
-  )
-  const Interruptor = ({ v, on }: { v: boolean; on: (v: boolean) => void }) => (
-    <button type="button" role="switch" aria-checked={v} onClick={() => on(!v)}
-      className={`relative h-5 w-9 rounded-full transition ${v ? "bg-[#D2A63C]" : "bg-[var(--mc-borda)]"}`}>
-      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition ${v ? "left-[18px]" : "left-0.5"}`} />
-    </button>
-  )
-  const Cor = ({ v, on }: { v: string; on: (v: string) => void }) => (
-    <input type="color" value={v || "#131722"} onChange={(e) => on(e.target.value)} className="h-7 w-9 cursor-pointer rounded border border-[var(--mc-borda)] bg-transparent" />
-  )
-  const T = ({ children }: { children: React.ReactNode }) => <p className="pt-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)] first:pt-1">{children}</p>
-  const Sel = ({ v, on, op }: { v: string; on: (v: string) => void; op: Array<[string, string]> }) => (
-    <select value={v} onChange={(e) => on(e.target.value)} className="h-8 max-w-[200px] rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 text-sm">
-      {op.map(([k, r]) => <option key={k} value={k}>{r}</option>)}
-    </select>
-  )
-  const Num = ({ v, max, on }: { v: number; max: number; on: (v: number) => void }) => (
-    <input type="number" min={0} max={max} value={v} onChange={(e) => on(Math.max(0, Math.min(max, Number(e.target.value) || 0)))}
-      className="h-8 w-20 rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-2 text-sm tabular-nums" />
-  )
-  const Limpar = ({ on }: { on: () => void }) => <button type="button" onClick={on} className="text-xs text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">do tema</button>
   const SEPS: Array<[Sep, string, typeof User]> = [
     ["simbolo", "Símbolo", CandlestickChart], ["estado", "Linha de estado", SlidersHorizontal], ["escalas", "Escalas e linhas", Ruler],
     ["tela", "Aparência", Paintbrush], ["negociacao", "Negociação", TrendingUp], ["alertas", "Alertas", Bell], ["conta", "Conta", User], ["atalhos", "Atalhos", Keyboard],
