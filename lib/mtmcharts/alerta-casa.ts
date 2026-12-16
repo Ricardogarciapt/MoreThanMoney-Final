@@ -16,6 +16,8 @@ export const PINE_DA_ESTRATEGIA: Record<string, string> = {
   goldkiller: 'Goldkiller', mtmscanner: 'MTMScanner', sensei: 'Sensei',
 }
 
+const WEBHOOK_SO_PINE: Record<string, string> = { AurumFlow: 'aurum' }
+
 export const eAlertaCasa = (s: string | null | undefined) => Boolean(s?.startsWith(PREFIXO_CASA))
 export function chaveCasa(s: string | null | undefined): string | null {
   if (!eAlertaCasa(s)) return null
@@ -26,7 +28,9 @@ export function chaveCasa(s: string | null | undefined): string | null {
 /** ?strategy= do webhook MTM para este Pine (null = o webhook ainda não o conhece). */
 export function webhookDaCasa(chave: string): string | null {
   const est = Object.entries(PINE_DA_ESTRATEGIA).find(([, p]) => p === chave)?.[0]
-  return est ? ESTRATEGIAS_CHARTS.find((e) => e.chave === est)?.webhook ?? null : null
+  if (est) return ESTRATEGIAS_CHARTS.find((e) => e.chave === est)?.webhook ?? null
+  // Sem motor TS próprio, mas com webhook no pipeline (o mesmo ?strategy= dos alertas do TradingView).
+  return WEBHOOK_SO_PINE[chave] ?? null
 }
 
 export function nomeCasa(chave: string): string {

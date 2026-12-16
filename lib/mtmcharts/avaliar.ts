@@ -268,6 +268,20 @@ async function postar(url: string, texto: string): Promise<{ estado: number; res
 }
 
 /** URL do webhook MTM de sempre, com o segredo do servidor (nunca sai para o navegador). */
+/** Chave sincronizada com as entradas de cada alerta: { [id do alerta]: { [título do input]: valor } }. */
+export const CHAVE_INPUTS_ALERTA = 'mtmcharts_inputs_alerta'
+
+/** As do gráfico para este Pine, com as do próprio alerta por cima. */
+export function inputsDoAlerta(
+  p: { inputs: Record<string, Record<string, unknown>>; porAlerta: Record<string, Record<string, unknown>> } | undefined,
+  casa: string, alertaId: string,
+): Record<string, unknown> | undefined {
+  const base = p?.inputs[casa]
+  const proprio = p?.porAlerta[alertaId]
+  if (!base && !proprio) return undefined
+  return { ...(base ?? {}), ...(proprio ?? {}) }
+}
+
 export function urlWebhookMtm(origem: string, strategy: string): string | null {
   const segredo = (process.env.TRADINGVIEW_WEBHOOK_SECRET || '').split(',').map((s) => s.trim()).filter(Boolean)[0]
   if (!segredo) return null
@@ -301,14 +315,18 @@ export async function avaliarAlertas(db: SupabaseClient, opcoes: { userId?: stri
 
   // Do espaço de trabalho de cada dono: onde avisar (por alerta) e as entradas dos Pine da casa —
   // os mesmos valores que o gráfico usa, para o alerta disparar com o que a pessoa está a ver.
-  const prefs = new Map<string, { canais: Record<string, Canais>; inputs: Record<string, Record<string, unknown>> }>()
+  const prefs = new Map<string, { canais: Record<string, Canais>; inputs: Record<string, Record<string, unknown>>; porAlerta: Record<string, Record<string, unknown>> }>()
   {
     const donosTodos = [...new Set(alertas.map((a) => a.user_id))]
     const { data: est } = await db.from('mtmcharts_estado').select('user_id, dados').in('user_id', donosTodos)
     for (const x of (est ?? []) as Array<{ user_id: string; dados: Record<string, unknown> | null }>) {
       let inputs: Record<string, Record<string, unknown>> = {}
       try { inputs = JSON.parse(String(x.dados?.mtmcharts_inputs_casa ?? '{}')) ?? {} } catch { inputs = {} }
-      prefs.set(x.user_id, { canais: lerMapaCanais(x.dados?.[CHAVE_NOTIFICAR]), inputs })
+      // Entradas próprias de um alerta (como no TradingView, cada alerta guarda as suas: dois alertas do
+      // Premium Scanner no mesmo ouro, um «Unânime» e outro com as de omissão). Ganham às do gráfico.
+      let porAlerta: Record<string, Record<string, unknown>> = {}
+      try { porAlerta = JSON.parse(String(x.dados?.[CHAVE_INPUTS_ALERTA] ?? '{}')) ?? {} } catch { porAlerta = {} }
+      prefs.set(x.user_id, { canais: lerMapaCanais(x.dados?.[CHAVE_NOTIFICAR]), inputs, porAlerta })
     }
   }
 
@@ -347,7 +365,7 @@ export async function avaliarAlertas(db: SupabaseClient, opcoes: { userId?: stri
         const codigo = await fontePineCasa(casa)
         if (!codigo) { ultimoSinalT = a.ultimo_sinal_t == null ? null : Number(a.ultimo_sinal_t); erroAval = 'Pine da casa indisponível' }
         else {
-          const r = decidirCasa(a, velas, tfSeg, codigo, prefs.get(a.user_id)?.inputs[casa])
+          const r = decidirCasa(a, velas, tfSeg, codigo, inputsDoAlerta(prefs.get(a.user_id), casa, a.id))
           disparos = r.disparos; ultimoSinalT = r.ultimoSinalT; erroAval = r.erro ?? null
         }
       } else {
