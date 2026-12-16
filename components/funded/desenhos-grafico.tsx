@@ -17,6 +17,7 @@ import {
 import { desenharExtra } from "./desenhos-extra"
 import DefinicoesDesenho from "./definicoes-desenho"
 import { ICONES_DESENHO } from "./icones-desenho"
+import { SeletorCor } from "./seletor-cor"
 import { emitir, EVENTO_ARVORE, EVENTO_ORDEM_EM, EVENTO_ALERTAS_MUDARAM, EVENTO_LINHA_H, type PedidoOrdem, type PedidoLinhaH } from "@/lib/mtmcharts/eventos"
 
 /**
@@ -1160,10 +1161,9 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
       {sel && !ferramenta && !aviso && (
         <div role="toolbar" aria-label="Desenho selecionado" data-desenhos className="absolute left-1/2 top-2 z-[9] flex -translate-x-1/2 items-center gap-1 rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] px-1.5 py-1 shadow-lg">
           <span className="max-w-[140px] truncate px-1 text-[11px] text-[var(--mc-fraco,#a1a1aa)]">{sel.nome ?? INFO[sel.tipo as FerramentaDesenho]?.[0]}</span>
-          {CORES.map((c) => (
-            <button key={c} type="button" title="Cor" aria-label={`Cor ${c}`} onClick={() => estilo({ cor: c })}
-              className={`h-4 w-4 rounded-full ring-1 ${(sel.cor ?? COR) === c ? "ring-2 ring-[#D2A63C]" : "ring-black/30"}`} style={{ background: c }} />
-          ))}
+          <span className="flex h-6 w-6 items-center justify-center">
+            <SeletorCor key={sel.id} valor={sel.cor ?? COR} onCor={(c) => estilo({ cor: c })} tamanho={16} alinhar="esq" />
+          </span>
           <span className="mx-0.5 h-4 w-px bg-[var(--mc-borda,rgba(255,255,255,0.1))]" />
           {[1, 2, 3].map((w) => (
             <button key={w} type="button" title={`Espessura ${w}`} onClick={() => estilo({ w: w === 1 ? 1.5 : w + 0.5 })}

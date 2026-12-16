@@ -10,9 +10,9 @@
  */
 import { useState } from "react"
 import { RotateCcw, X } from "lucide-react"
+import { SeletorCor } from "./seletor-cor"
 import { LINHAS_TV, NIVEIS_OMISSAO, contasPosicao, pontosDe, temNiveis, type Desenho, type EstatLinha, type NivelDesenho, type PontoDesenho } from "@/lib/webtrader/desenhos"
 
-const CORES = ["#E9C46A", "#D2A63C", "#2962FF", "#089981", "#4CAF50", "#F23645", "#FF9800", "#9C27B0", "#00BCD4", "#E91E63", "#FFFFFF", "#787B86", "#131722"]
 const TFS = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"]
 const COM_FUNDO = new Set(["retangulo", "ganncaixa", "fibo", "fiboext", "circulo", "elipse", "triangulo", "caixa"])
 const COM_PROLONGAR = new Set(["tendencia", "raio", "alargada", "seta", "infolinha", "angulo", "fibo", "fiboext", "retangulo"])
@@ -46,15 +46,7 @@ export default function DefinicoesDesenho({ d, nome, coordenadas = true, onMudar
   const linhaCls = "flex items-center justify-between gap-3 py-1.5"
   const rot = "shrink-0 whitespace-nowrap text-[12.5px] text-[var(--mc-texto,#d4d4d8)]"
 
-  const Cor = ({ valor, onCor }: { valor: string | undefined; onCor: (c: string) => void }) => (
-    <div className="flex flex-wrap justify-end gap-1">
-      {CORES.map((c) => (
-        <button key={c} type="button" aria-label={`Cor ${c}`} onClick={() => onCor(c)}
-          className={`h-5 w-5 rounded ring-1 ${valor === c ? "ring-2 ring-[#D2A63C]" : "ring-black/30"}`} style={{ background: c }} />
-      ))}
-      <input type="color" aria-label="Outra cor" value={/^#[0-9a-f]{6}$/i.test(valor ?? "") ? valor : "#E9C46A"} onChange={(e) => onCor(e.target.value)} className="h-5 w-6 cursor-pointer rounded border-0 bg-transparent p-0" />
-    </div>
-  )
+  const Cor = SeletorCor
   const Caixa = ({ on, onTroca, texto }: { on: boolean; onTroca: (v: boolean) => void; texto: string }) => (
     <label className={`${linhaCls} cursor-pointer`}><span className={rot}>{texto}</span><input type="checkbox" checked={on} onChange={(e) => onTroca(e.target.checked)} className="h-4 w-4 accent-[#D2A63C]" /></label>
   )
