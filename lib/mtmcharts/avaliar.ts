@@ -21,6 +21,13 @@ import { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco } from './condi
 export { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco }
 import { avaliarRegra, descreverRegra, lerRegra, VELAS_INDICADOR } from './alerta-indicador'
 import { estrategiaCharts, preencherMensagem, tfTradingView, type SinalComum } from './estrategias'
+import { chaveCasa, nomeCasa, webhookDaCasa } from './alerta-casa'
+import { fontePineCasa } from './alerta-casa-servidor'
+import { VELAS_PINE_CASA, VELAS_PINE_CASA_OMISSAO } from './pine-casa'
+import { canaisDoAlerta, lerMapaCanais, CHAVE_NOTIFICAR, type Canais } from './notificar'
+import { correrPine, eFalha } from '@/lib/pine'
+import { internalApiHeaders } from '@/lib/internal-api'
+import { createMailTransporter, mailFrom, prepareBrandedEmailHtml, brandedMailAttachments } from '@/lib/mail-transport'
 
 export interface AlertaLinha {
   id: string
@@ -172,6 +179,80 @@ export function decidir(a: AlertaLinha, velas: Vela[], tfSeg: number): { disparo
   return { disparo: { chave: `${est.chave}:${sinal.t}`, direcao: sinal.direcao, corpo, texto, resumo }, ultimoSinalT: sinal.t }
 }
 
+/** Os avisos do disparo, pelos canais escolhidos (o pop-up e o som são do ecrã aberto). */
+async function avisar(db: SupabaseClient, origem: string, a: AlertaLinha, d: Disparo, canais: Canais) {
+  const url = `/mtmcharts?symbol=${encodeURIComponent(a.simbolo)}&tf=${encodeURIComponent(a.tf)}`
+  const titulo = `🔔 ${a.nome}`
+  if (canais.app) {
+    await db.from('notifications').insert({
+      user_id: a.user_id, type: 'mtmcharts_alerta', title: titulo, message: d.resumo, read: false,
+      data: { url, alertaId: a.id },
+    })
+  }
+  if (canais.push) {
+    try {
+      await fetch(`${origem}/api/notifications/send-push`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...internalApiHeaders() },
+        body: JSON.stringify({ userId: a.user_id, skipInApp: true, title: titulo, body: d.resumo, url, tag: `mtmcharts-${a.id}`, data: { type: 'mtmcharts_alerta', url, alertaId: a.id } }),
+        signal: AbortSignal.timeout(6000),
+      })
+    } catch { /* o sino e o ecrã continuam a avisar */ }
+  }
+  if (canais.email) {
+    try {
+      const { data } = await db.auth.admin.getUserById(a.user_id)
+      const para = data?.user?.email
+      if (para) {
+        const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] as string)
+        await createMailTransporter().sendMail({
+          from: mailFrom(), to: para, subject: `${titulo} · ${a.simbolo} ${a.tf}`,
+          html: prepareBrandedEmailHtml(`<h2>${esc(titulo)}</h2><p>${esc(d.resumo)}</p><pre style="white-space:pre-wrap;font-size:12px">${esc(d.texto.slice(0, 3000))}</pre><p><a href="${origem}${url}">Abrir no MTM Charts</a></p><p style="font-size:11px;color:#888">Conteúdo educativo, não é consultoria financeira.</p>`),
+          attachments: brandedMailAttachments(),
+        })
+      }
+    } catch { /* email é extra */ }
+  }
+}
+
+/** Casas decimais do preço, para o syminfo.mintick do Pine. */
+function mintickDe(velas: Vela[]): number {
+  let d = 0
+  for (const v of velas.slice(-50)) {
+    const t = String(v.c)
+    const i = t.indexOf('.')
+    if (i >= 0) d = Math.max(d, t.length - i - 1)
+  }
+  return Math.pow(10, -Math.min(d, 6))
+}
+
+/**
+ * «Qualquer chamada alert()»: corre o Pine original nas velas fechadas e devolve um disparo por cada
+ * alert()/alertcondition da ÚLTIMA vela fechada, com a mensagem tal e qual (é o corpo do webhook do TV).
+ */
+export function decidirCasa(a: AlertaLinha, velas: Vela[], tfSeg: number, codigo: string, inputs?: Record<string, unknown>): { disparos: Disparo[]; ultimoSinalT: number | null; erro?: string } {
+  const ultimoVisto = a.ultimo_sinal_t == null ? null : Number(a.ultimo_sinal_t)
+  const ultima = velas[velas.length - 1]
+  if (!ultima || (ultimoVisto != null && ultimoVisto >= ultima.t)) return { disparos: [], ultimoSinalT: ultimoVisto }
+  const chave = chaveCasa(a.estrategia) ?? ''
+  const r = correrPine(codigo, { velas, ticker: a.simbolo, mintick: mintickDe(velas), tfSeg, inputs, ultimaAberta: false, maxIteracoes: 2_000_000 })
+  if (eFalha(r)) return { disparos: [], ultimoSinalT: ultimoVisto, erro: 'o Pine falhou nestas velas' }
+  const ultimoBar = velas.length - 1
+  const daVela = r.alertas.filter((x) => x.bar === ultimoBar)
+  const disparos: Disparo[] = daVela.map((x, i) => {
+    const texto = x.mensagem || x.titulo || `${nomeCasa(chave)} ${a.simbolo}`
+    let corpo: Record<string, unknown>
+    try { const j = JSON.parse(texto); corpo = j && typeof j === 'object' ? j as Record<string, unknown> : { message: texto } } catch { corpo = { message: texto } }
+    const lado = String(corpo.side ?? corpo.action ?? corpo.direction ?? corpo.signal ?? texto).toLowerCase()
+    const direcao: 'buy' | 'sell' | null = /\b(buy|long|compra)\b/.test(lado) ? 'buy' : /\b(sell|short|venda)\b/.test(lado) ? 'sell' : null
+    const curto = texto.length > 140 ? `${texto.slice(0, 140)}…` : texto
+    return {
+      chave: `casa:${ultima.t}:${i}`, direcao, corpo, texto: a.mensagem?.trim() ? preencherMensagem(a.mensagem, { ticker: a.simbolo, exchange: '', interval: tfTradingView(a.tf), close: ultima.c, time: ultima.t }) : texto,
+      resumo: `${nomeCasa(chave)} ${a.simbolo} ${a.tf} · ${curto}`,
+    }
+  })
+  return { disparos, ultimoSinalT: ultima.t }
+}
+
 async function postar(url: string, texto: string): Promise<{ estado: number; resposta: string }> {
   const ctl = new AbortController()
   const t = setTimeout(() => ctl.abort(), 8000)
@@ -218,6 +299,19 @@ export async function avaliarAlertas(db: SupabaseClient, opcoes: { userId?: stri
   }
   const mtmLigado = process.env.MTMCHARTS_WEBHOOK_MTM_ATIVO === '1'
 
+  // Do espaço de trabalho de cada dono: onde avisar (por alerta) e as entradas dos Pine da casa —
+  // os mesmos valores que o gráfico usa, para o alerta disparar com o que a pessoa está a ver.
+  const prefs = new Map<string, { canais: Record<string, Canais>; inputs: Record<string, Record<string, unknown>> }>()
+  {
+    const donosTodos = [...new Set(alertas.map((a) => a.user_id))]
+    const { data: est } = await db.from('mtmcharts_estado').select('user_id, dados').in('user_id', donosTodos)
+    for (const x of (est ?? []) as Array<{ user_id: string; dados: Record<string, unknown> | null }>) {
+      let inputs: Record<string, Record<string, unknown>> = {}
+      try { inputs = JSON.parse(String(x.dados?.mtmcharts_inputs_casa ?? '{}')) ?? {} } catch { inputs = {} }
+      prefs.set(x.user_id, { canais: lerMapaCanais(x.dados?.[CHAVE_NOTIFICAR]), inputs })
+    }
+  }
+
   const grupos = new Map<string, AlertaLinha[]>()
   for (const a of alertas) {
     const k = `${a.simbolo}|${a.tf}`
@@ -229,7 +323,7 @@ export async function avaliarAlertas(db: SupabaseClient, opcoes: { userId?: stri
     const [simbolo, tf] = k.split('|')
     const tfSeg = TF_SEG_GRAFICO[tf as keyof typeof TF_SEG_GRAFICO]
     if (!tfSeg) { res.erros.push(`${k}: timeframe desconhecido`); continue }
-    const limite = Math.max(...lista.map((a) => (a.tipo === 'estrategia' ? (a.estrategia?.startsWith('ind:') ? VELAS_INDICADOR : VELAS_POR_ESTRATEGIA[a.estrategia ?? ''] ?? VELAS_OMISSAO) : 50)))
+    const limite = Math.max(...lista.map((a) => (a.tipo === 'estrategia' ? (a.estrategia?.startsWith('ind:') ? VELAS_INDICADOR : chaveCasa(a.estrategia) ? VELAS_PINE_CASA[chaveCasa(a.estrategia)!] ?? VELAS_PINE_CASA_OMISSAO : VELAS_POR_ESTRATEGIA[a.estrategia ?? ''] ?? VELAS_OMISSAO) : 50)))
     let velas: Vela[] = []
     try {
       velas = soFechadas((await obterVelas(simbolo, tf, limite)).velas as Vela[], tfSeg)
@@ -245,39 +339,56 @@ export async function avaliarAlertas(db: SupabaseClient, opcoes: { userId?: stri
         await db.from('mtmcharts_alertas').update({ ativo: false, ultima_avaliacao_em: agora, erro: 'expirou' }).eq('id', a.id)
         continue
       }
-      const { disparo, ultimoSinalT } = decidir(a, velas, tfSeg)
-      const patch: Record<string, unknown> = { ultima_avaliacao_em: agora, ultimo_sinal_t: ultimoSinalT, erro: null }
-      if (disparo) {
+      let disparos: Disparo[] = []
+      let ultimoSinalT: number | null
+      let erroAval: string | null = null
+      const casa = chaveCasa(a.estrategia)
+      if (casa) {
+        const codigo = await fontePineCasa(casa)
+        if (!codigo) { ultimoSinalT = a.ultimo_sinal_t == null ? null : Number(a.ultimo_sinal_t); erroAval = 'Pine da casa indisponível' }
+        else {
+          const r = decidirCasa(a, velas, tfSeg, codigo, prefs.get(a.user_id)?.inputs[casa])
+          disparos = r.disparos; ultimoSinalT = r.ultimoSinalT; erroAval = r.erro ?? null
+        }
+      } else {
+        const r = decidir(a, velas, tfSeg)
+        if (r.disparo) disparos = [r.disparo]
+        ultimoSinalT = r.ultimoSinalT
+      }
+      const patch: Record<string, unknown> = { ultima_avaliacao_em: agora, ultimo_sinal_t: ultimoSinalT, erro: erroAval }
+      const canais = canaisDoAlerta(prefs.get(a.user_id)?.canais ?? {}, a.id)
+      let disparou = false
+      for (const disparo of disparos) {
         const { error: eIns } = await db.from('mtmcharts_disparos').insert({
           alerta_id: a.id, user_id: a.user_id, chave: disparo.chave, simbolo: a.simbolo, tf: a.tf,
           direcao: disparo.direcao, corpo: disparo.corpo, destino: a.destino,
         })
-        if (!eIns) {
-          let estado: number | null = null
-          let resposta: string | null = null
-          if (a.destino === 'url' && a.webhook_url) {
-            const r = await postar(a.webhook_url, disparo.texto)
-            estado = r.estado; resposta = r.resposta
-          } else if (a.destino === 'mtm') {
-            const est = estrategiaCharts(a.estrategia)
-            const url = est?.webhook ? urlWebhookMtm(opcoes.origem, est.webhook) : null
-            if (!admins.has(a.user_id)) resposta = 'recusado: o webhook MTM é só para administradores'
-            else if (!url) resposta = 'sem webhook MTM para esta estratégia (ou segredo em falta)'
-            else if (!mtmLigado) resposta = 'sombra: MTMCHARTS_WEBHOOK_MTM_ATIVO desligado — corpo gravado, não enviado'
-            else { const r = await postar(url, disparo.texto); estado = r.estado; resposta = r.resposta }
-          }
-          if (estado != null || resposta != null) {
-            await db.from('mtmcharts_disparos').update({ webhook_estado: estado, webhook_resposta: resposta })
-              .eq('alerta_id', a.id).eq('chave', disparo.chave)
-          }
-          await db.from('notifications').insert({
-            user_id: a.user_id, type: 'mtmcharts_alerta', title: `🔔 ${a.nome}`, message: disparo.resumo, read: false,
-            data: { url: `/mtmcharts?symbol=${encodeURIComponent(a.simbolo)}&tf=${encodeURIComponent(a.tf)}`, alertaId: a.id },
-          })
-          patch.ultimo_disparo_em = agora
-          if (a.uma_vez) patch.ativo = false
-          res.disparos.push({ alerta: a.id, resumo: disparo.resumo, destino: a.destino, estado })
+        if (eIns) continue
+        disparou = true
+        let estado: number | null = null
+        let resposta: string | null = null
+        if (a.destino === 'url' && a.webhook_url) {
+          const r = await postar(a.webhook_url, disparo.texto)
+          estado = r.estado; resposta = r.resposta
+        } else if (a.destino === 'mtm') {
+          const est = estrategiaCharts(a.estrategia)
+          const strat = casa ? webhookDaCasa(casa) : est?.webhook
+          const url = strat ? urlWebhookMtm(opcoes.origem, strat) : null
+          if (!admins.has(a.user_id)) resposta = 'recusado: o webhook MTM é só para administradores'
+          else if (!url) resposta = 'sem webhook MTM para esta estratégia (ou segredo em falta)'
+          else if (!mtmLigado) resposta = 'sombra: MTMCHARTS_WEBHOOK_MTM_ATIVO desligado — corpo gravado, não enviado'
+          else { const r = await postar(url, disparo.texto); estado = r.estado; resposta = r.resposta }
         }
+        if (estado != null || resposta != null) {
+          await db.from('mtmcharts_disparos').update({ webhook_estado: estado, webhook_resposta: resposta })
+            .eq('alerta_id', a.id).eq('chave', disparo.chave)
+        }
+        await avisar(db, opcoes.origem, a, disparo, canais)
+        res.disparos.push({ alerta: a.id, resumo: disparo.resumo, destino: a.destino, estado })
+      }
+      if (disparou) {
+        patch.ultimo_disparo_em = agora
+        if (a.uma_vez) patch.ativo = false
       }
       await db.from('mtmcharts_alertas').update(patch).eq('id', a.id)
     }
