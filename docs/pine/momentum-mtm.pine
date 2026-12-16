@@ -1,168 +1,176 @@
 //@version=6
 // ─────────────────────────────────────────────────────────────────────────────
-// MOMENTUM by MTM — seguimento de direcção por cores, com cinco confirmações
+// MOMENTUM by MTM — quatro estratégias de seguimento, com alvos e gestão no gráfico
 //
-// Escrito de raiz pela MTM (16/12/2026) para substituir os dois estudos de terceiros do
-// scanner mobile. Nenhum código de terceiros.
+// Escrito de raiz pela MTM (16/12/2026, v2). Nenhum código de terceiros: replica o
+// COMPORTAMENTO do estudo Momentum do scanner mobile (quatro modos, sensibilidade, ATR,
+// médias, fita, velas pintadas, entrada/SL/TP1–TP5), com cálculo e marcas próprias.
 //
-// AS CINCO CONFIRMAÇÕES (cada uma vale +1 a favor da compra ou −1 a favor da venda)
-//  1. Médias rápidas: EMA 9 acima / abaixo da EMA 21
-//  2. Tendência de fundo: fecho acima / abaixo da EMA 50
-//  3. Força: RSI 14 acima de 55 / abaixo de 45
-//  4. Impulso: histograma do MACD (12, 26, 9) positivo e a subir / negativo e a descer
-//  5. Direcção com força: ADX 14 acima de 20 com +DI acima de −DI / −DI acima de +DI
+// MODOS
+//  · Rompimento — trailing stop de volatilidade (ATR × sensibilidade); o sinal é a viragem.
+//  · SMA        — fecho a cruzar a SMA, confirmado pelo trailing stop.
+//  · Cruzamento — EMA rápida a cruzar a EMA lenta.
+//  · Tendência  — a fita (EMA 21 vs EMA 55) muda de lado com o preço do lado certo.
+// MARCAS (por omissão, próprias da MTM): 🟢 compra · 🔴 venda · ⭐ saída de sobrevenda ·
+// 🔥 saída de sobrecompra · ⚡ explosão de volatilidade.
 //
-// CORES DAS VELAS: +5 verde forte · +4 verde · −4 vermelho · −5 vermelho forte · resto cinzento.
-// SINAL: a primeira vela fechada com as cinco confirmações (+5 ou −5) depois de pelo menos uma
-// vela sem elas. SL no extremo das últimas 5 velas ± 0,5 ATR; alvos 1R, 2R e 3R.
-//
-// ALERTAS / WEBHOOK MTM: «Any alert() function call», «Once Per Bar Close», Webhook URL:
-//   https://www.morethanmoney.pt/api/webhooks/tradingview?strategy=momentum&secret=<secret>
+// ALERTAS / WEBHOOK MTM: «Any alert() function call», «Once Per Bar Close».
 // Conteúdo educativo, não constitui consultoria financeira.
 // ─────────────────────────────────────────────────────────────────────────────
 indicator("Momentum by MTM", overlay=true, max_labels_count=500, max_lines_count=500)
 
-grpC = "Confirmações"
-emaR    = input.int(9,  "EMA rápida", minval=1, group=grpC)
-emaL    = input.int(21, "EMA lenta", minval=1, group=grpC)
-emaT    = input.int(50, "EMA de tendência", minval=1, group=grpC)
-rsiLen  = input.int(14, "RSI", minval=2, group=grpC)
-rsiCima = input.float(55, "RSI compra acima de", group=grpC)
-rsiBaixo= input.float(45, "RSI venda abaixo de", group=grpC)
-adxLen  = input.int(14, "ADX / DMI", minval=2, group=grpC)
-adxMin  = input.float(20, "ADX mínimo", group=grpC)
-grpS = "Sinal e gestão"
-slAtr   = input.float(0.5, "Folga do SL (× ATR)", minval=0, step=0.1, group=grpS)
-slVelas = input.int(5, "SL no extremo das últimas N velas", minval=1, group=grpS)
-pintar  = input.bool(true, "Pintar as velas", group=grpS)
-verMedias = input.bool(true, "Mostrar médias", group=grpS)
+grpE = "Estratégia"
+modo     = input.string("Rompimento", "Estratégia", options=["Rompimento", "SMA", "Cruzamento", "Tendência"], group=grpE)
+sens     = input.float(4, "Sensibilidade", minval=0.5, step=0.5, group=grpE)
+atrLen   = input.int(5, "ATR", minval=1, group=grpE)
+smaLen   = input.int(50, "SMA", minval=2, group=grpE)
+emaLen   = input.int(200, "EMA", minval=2, group=grpE)
+rapLen   = input.int(9, "EMA rápida (cruzamento)", minval=1, group=grpE)
+lenLen   = input.int(21, "EMA lenta (cruzamento)", minval=2, group=grpE)
 
-e1 = ta.ema(close, emaR)
-e2 = ta.ema(close, emaL)
-e3 = ta.ema(close, emaT)
-r  = ta.rsi(close, rsiLen)
-[_m, _s, hist] = ta.macd(close, 12, 26, 9)
-[diP, diM, adx] = ta.dmi(adxLen, adxLen)
+grpV = "Mostrar"
+verSma   = input.bool(true, "SMA", group=grpV)
+verEma   = input.bool(true, "EMA", group=grpV)
+verFita  = input.bool(true, "Fita", group=grpV)
+pintar   = input.bool(true, "Pintar as velas", group=grpV)
+verExtra = input.bool(true, "Marcas ⭐ 🔥 ⚡", group=grpV)
+marcaC   = input.string("🟢", "Marca de compra", group=grpV)
+marcaV   = input.string("🔴", "Marca de venda", group=grpV)
 
-c1 = e1 > e2 ? 1 : e1 < e2 ? -1 : 0
-c2 = close > e3 ? 1 : close < e3 ? -1 : 0
-c3 = r > rsiCima ? 1 : r < rsiBaixo ? -1 : 0
-c4 = hist > 0 and hist > hist[1] ? 1 : hist < 0 and hist < hist[1] ? -1 : 0
-c5 = adx > adxMin ? (diP > diM ? 1 : diM > diP ? -1 : 0) : 0
-score = c1 + c2 + c3 + c4 + c5
-
-corVela = score >= 5 ? color.new(#089981, 0) : score == 4 ? color.new(#089981, 45) : score <= -5 ? color.new(#F23645, 0) : score == -4 ? color.new(#F23645, 45) : color.new(#787B86, 30)
-barcolor(pintar ? corVela : na)
-plot(verMedias ? e1 : na, "EMA rápida", color=color.new(#E9C46A, 0))
-plot(verMedias ? e2 : na, "EMA lenta", color=color.new(#2962FF, 0))
-plot(verMedias ? e3 : na, "EMA de tendência", color=color.new(#787B86, 0), linewidth=2)
-
-compra = score == 5 and score[1] < 5
-venda  = score == -5 and score[1] > -5
-a = ta.atr(14)
-slC = ta.lowest(low, slVelas) - slAtr * a
-slV = ta.highest(high, slVelas) + slAtr * a
-riscoC = close - slC
-riscoV = slV - close
-
-// ── Gestão do trade no gráfico (16/12): entrada, SL e alvos 1R/2R/3R desenhados; marcas de saída
-// TP1 / TP2 / TP3 / SL / BE como no scanner. Depois do TP1 o stop passa para a entrada. Um sinal
-// contrário fecha o trade aberto («Inverte»).
 grpG = "Gestão no gráfico"
 verGestao = input.bool(true, "Desenhar entrada, SL e alvos", group=grpG)
+nAlvos    = input.int(5, "Número de alvos", minval=1, maxval=5, group=grpG)
+passoAlvo = input.float(0.5, "Distância entre alvos (× risco)", minval=0.1, step=0.1, group=grpG)
 beTp1     = input.bool(true, "Stop na entrada depois do TP1", group=grpG)
-largura   = input.int(20, "Largura das linhas (velas)", minval=5, group=grpG)
+largura   = input.int(15, "Comprimento das linhas (velas)", minval=3, group=grpG)
 
+// ── Cálculo ──
+a = ta.atr(atrLen)
+sma = ta.sma(close, smaLen)
+ema = ta.ema(close, emaLen)
+f1 = ta.ema(close, 21)
+f2 = ta.ema(close, 55)
+rap = ta.ema(close, rapLen)
+len = ta.ema(close, lenLen)
+
+// Trailing stop de volatilidade (o motor do modo Rompimento e o filtro do SMA).
+var float ts = na
+var int dirTs = 1
+dist = sens * a
+if na(ts)
+    ts := close - dist
+else if dirTs == 1
+    ts := math.max(ts, close - dist)
+    if close < ts
+        dirTs := -1
+        ts := close + dist
+else
+    ts := math.min(ts, close + dist)
+    if close > ts
+        dirTs := 1
+        ts := close - dist
+
+var int estado = 0
+novo = estado
+if modo == "Rompimento"
+    novo := dirTs
+else if modo == "SMA"
+    novo := close > sma and dirTs == 1 ? 1 : close < sma and dirTs == -1 ? -1 : estado
+else if modo == "Cruzamento"
+    novo := rap > len ? 1 : rap < len ? -1 : estado
+else
+    novo := f1 > f2 and close > f1 ? 1 : f1 < f2 and close < f1 ? -1 : estado
+compra = novo == 1 and estado != 1 and bar_index > atrLen
+venda  = novo == -1 and estado != -1 and bar_index > atrLen
+estado := novo
+
+// ── Desenho ──
+plot(verSma ? sma : na, "SMA", color=color.new(#5C6BFF, 0), linewidth=1)
+plot(verEma ? ema : na, "EMA", color=color.new(#D2A63C, 0), linewidth=1)
+p1 = plot(verFita ? f1 : na, "Fita rápida", color=color.new(f1 > f2 ? #089981 : #F23645, 40))
+p2 = plot(verFita ? f2 : na, "Fita lenta", color=color.new(f1 > f2 ? #089981 : #F23645, 40))
+fill(p1, p2, color=verFita ? color.new(f1 > f2 ? #089981 : #F23645, 75) : na, title="Fita")
+barcolor(pintar ? (estado == 1 ? #26A69A : estado == -1 ? #EF5350 : na) : na)
+
+if compra
+    label.new(bar_index, low - a * 0.3, marcaC + " COMPRA", style=label.style_label_up, color=color.new(#089981, 10), textcolor=color.white, size=size.small)
+if venda
+    label.new(bar_index, high + a * 0.3, marcaV + " VENDA", style=label.style_label_down, color=color.new(#F23645, 10), textcolor=color.white, size=size.small)
+
+r = ta.rsi(close, 14)
+saiSobrevenda   = r[1] < 30 and r >= 30
+saiSobrecompra  = r[1] > 70 and r <= 70
+explosao = ta.tr > a * 2.5 and ta.tr[1] <= a[1] * 2.5
+if verExtra and saiSobrevenda
+    label.new(bar_index, low, "⭐", style=label.style_none, textcolor=color.white, size=size.normal, yloc=yloc.belowbar)
+if verExtra and saiSobrecompra
+    label.new(bar_index, high, "🔥", style=label.style_none, textcolor=color.white, size=size.normal, yloc=yloc.abovebar)
+if verExtra and explosao
+    label.new(bar_index, close > open ? low : high, "⚡", style=label.style_none, textcolor=color.white, size=size.normal, yloc=close > open ? yloc.belowbar : yloc.abovebar)
+
+// ── Gestão do trade: entrada, SL (o trailing stop no momento do sinal) e TP1–TP5 ──
 var int   tDir = 0
 var float tEnt = na
 var float tSl  = na
-var float tT1  = na
-var float tT2  = na
-var float tT3  = na
+var float tRisco = na
 var int   tHits = 0
-
-f_nivel(y, txt, col) =>
-    line.new(bar_index, y, bar_index + largura, y, color=col, width=1)
-    label.new(bar_index + largura, y, txt, style=label.style_label_left, color=col, textcolor=color.white, size=size.tiny)
+var array<line>  linhas = array.new<line>()
+var array<label> rotulos = array.new<label>()
 
 f_saida(txt, col, emCima) =>
     label.new(bar_index, emCima ? high : low, txt, style=emCima ? label.style_label_down : label.style_label_up, color=col, textcolor=color.white, size=size.tiny)
 
-// Saídas do trade aberto (antes de um sinal novo nesta vela)
+f_alvo(k) => tEnt + tDir * tRisco * passoAlvo * k
+
 if tDir != 0
     bool fechou = false
-    if tDir > 0
-        if low <= tSl
-            f_saida(tHits > 0 and beTp1 ? "BE" : "SL", tHits > 0 and beTp1 ? #787B86 : #F23645, false)
-            fechou := true
-        else
-            if tHits < 1 and high >= tT1
-                tHits := 1
-                f_saida("TP1", #089981, true)
-                if beTp1
-                    tSl := tEnt
-            if tHits < 2 and high >= tT2
-                tHits := 2
-                f_saida("TP2", #089981, true)
-            if tHits < 3 and high >= tT3
-                tHits := 3
-                f_saida("TP3 ◆", #089981, true)
-                fechou := true
+    bool bateuSl = tDir > 0 ? low <= tSl : high >= tSl
+    if bateuSl
+        f_saida(tHits > 0 and beTp1 ? "BE" : "SL", tHits > 0 and beTp1 ? #787B86 : #F23645, tDir < 0)
+        fechou := true
     else
-        if high >= tSl
-            f_saida(tHits > 0 and beTp1 ? "BE" : "SL", tHits > 0 and beTp1 ? #787B86 : #F23645, true)
-            fechou := true
-        else
-            if tHits < 1 and low <= tT1
-                tHits := 1
-                f_saida("TP1", #F23645, false)
-                if beTp1
+        for k = 1 to nAlvos
+            if tHits < k and (tDir > 0 ? high >= f_alvo(k) : low <= f_alvo(k))
+                tHits := k
+                f_saida("TP" + str.tostring(k), tDir > 0 ? #089981 : #F23645, tDir > 0)
+                if k == 1 and beTp1
                     tSl := tEnt
-            if tHits < 2 and low <= tT2
-                tHits := 2
-                f_saida("TP2", #F23645, false)
-            if tHits < 3 and low <= tT3
-                tHits := 3
-                f_saida("TP3 ◆", #F23645, false)
-                fechou := true
+        if tHits >= nAlvos
+            fechou := true
     if not fechou and ((tDir > 0 and venda) or (tDir < 0 and compra))
         f_saida("Inverte", #787B86, tDir > 0)
         fechou := true
     if fechou
         tDir := 0
 
-if compra
-    label.new(bar_index, low, "BUY", style=label.style_label_up, color=#089981, textcolor=color.white, size=size.small)
-if venda
-    label.new(bar_index, high, "SELL", style=label.style_label_down, color=#F23645, textcolor=color.white, size=size.small)
+f_nivel(y, txt, col) =>
+    array.push(linhas, line.new(bar_index, y, bar_index + largura, y, color=col, width=1))
+    array.push(rotulos, label.new(bar_index + largura, y, txt, style=label.style_label_left, color=color.new(color.black, 100), textcolor=col, size=size.small))
 
-if (compra and riscoC > 0) or (venda and riscoV > 0)
+if compra or venda
     d = compra ? 1 : -1
-    rk = compra ? riscoC : riscoV
-    tDir := d
-    tEnt := close
-    tSl  := compra ? slC : slV
-    tT1  := close + d * rk
-    tT2  := close + d * rk * 2
-    tT3  := close + d * rk * 3
-    tHits := 0
-    if verGestao
-        f_nivel(tEnt, "Entrada " + str.tostring(tEnt, format.mintick), #B2B5BE)
-        f_nivel(tSl, "SL " + str.tostring(tSl, format.mintick), #F23645)
-        f_nivel(tT1, "TP1 " + str.tostring(tT1, format.mintick), #089981)
-        f_nivel(tT2, "TP2 " + str.tostring(tT2, format.mintick), #089981)
-        f_nivel(tT3, "TP3 " + str.tostring(tT3, format.mintick), #089981)
-
-f_json(dir, sl, risco) =>
-    tp1 = close + dir * risco
-    tp2 = close + dir * risco * 2
-    tp3 = close + dir * risco * 3
-    '{"strategy":"Momentum","event":"entry","id":"' + str.tostring(time) + '","ticker":"' + syminfo.ticker + '","tf":"' + timeframe.period + '","side":"' + (dir > 0 ? "buy" : "sell") + '","entry":' + str.tostring(close) + ',"sl":' + str.tostring(sl) + ',"tp1":' + str.tostring(tp1) + ',"tp2":' + str.tostring(tp2) + ',"tp3":' + str.tostring(tp3) + ',"score":' + str.tostring(score) + '}'
-
-if compra and riscoC > 0
-    alert(f_json(1, slC, riscoC), alert.freq_once_per_bar_close)
-if venda and riscoV > 0
-    alert(f_json(-1, slV, riscoV), alert.freq_once_per_bar_close)
+    sl = d > 0 ? math.min(ts, close - a) : math.max(ts, close + a)
+    risco = math.abs(close - sl)
+    if risco > 0
+        tDir := d
+        tEnt := close
+        tSl := sl
+        tRisco := risco
+        tHits := 0
+        if verGestao
+            // Só o trade mais recente fica desenhado, como no estudo do scanner.
+            while array.size(linhas) > 0
+                line.delete(array.pop(linhas))
+            while array.size(rotulos) > 0
+                label.delete(array.pop(rotulos))
+            f_nivel(tSl, "SL: " + str.tostring(tSl, format.mintick), #F23645)
+            f_nivel(tEnt, "Entrada: " + str.tostring(tEnt, format.mintick), #E9C46A)
+            for k = 1 to nAlvos
+                f_nivel(f_alvo(k), "TP " + str.tostring(k) + ": " + str.tostring(f_alvo(k), format.mintick), #F5A623)
+        tps = ""
+        for k = 1 to nAlvos
+            tps := tps + ',"tp' + str.tostring(k) + '":' + str.tostring(f_alvo(k))
+        alert('{"strategy":"Momentum","event":"entry","mode":"' + modo + '","id":"' + str.tostring(time) + '","ticker":"' + syminfo.ticker + '","tf":"' + timeframe.period + '","side":"' + (d > 0 ? "buy" : "sell") + '","entry":' + str.tostring(close) + ',"sl":' + str.tostring(sl) + tps + '}', alert.freq_once_per_bar_close)
 
 alertcondition(compra, "Momentum compra", "Momentum by MTM: compra em {{ticker}} ({{interval}})")
 alertcondition(venda, "Momentum venda", "Momentum by MTM: venda em {{ticker}} ({{interval}})")
