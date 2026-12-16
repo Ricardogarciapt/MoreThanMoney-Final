@@ -303,6 +303,26 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   // Painel lateral e consola com tamanho à escolha (arrastar a aresta), guardado na conta.
   const [larguraPainel, setLarguraPainel] = useState(340)
   const [alturaConsola, setAlturaConsola] = useState(320)
+  // Telemóvel: o painel é uma folha de baixo que se arrasta pela pega (altura) e se desliza para os
+  // lados (muda de separador), como os painéis da app do TradingView.
+  const [altPainelMovel, setAltPainelMovel] = useState(42)
+  const toqueSep = useRef<{ x: number; y: number } | null>(null)
+  const arrastarFolha = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const y0 = e.clientY, base = altPainelMovel
+    let ultimo = base
+    const mexer = (ev: PointerEvent) => {
+      ultimo = Math.min(85, Math.max(12, base - ((ev.clientY - y0) / window.innerHeight) * 100))
+      setAltPainelMovel(ultimo)
+    }
+    const largar = () => {
+      window.removeEventListener("pointermove", mexer); window.removeEventListener("pointerup", largar)
+      // Encaixa como uma folha: pequena, meio ou quase inteira; abaixo de 15 % fecha.
+      if (ultimo < 15) { setPainelAberto(false); setAltPainelMovel(42); return }
+      setAltPainelMovel([25, 42, 70, 85].reduce((a, b) => (Math.abs(b - ultimo) < Math.abs(a - ultimo) ? b : a)))
+    }
+    window.addEventListener("pointermove", mexer); window.addEventListener("pointerup", largar)
+  }
   useEffect(() => {
     try {
       const v = JSON.parse(localStorage.getItem("mtmcharts_tamanhos") || "null")
@@ -598,7 +618,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <main id="mtmcharts-area" className="relative min-h-[55dvh] min-w-0 flex-1 md:min-h-0">
+          <main id="mtmcharts-area" className="relative min-h-[14dvh] min-w-0 flex-1 md:min-h-0">
             {avisoPartilha && (
               <div className="absolute left-1/2 top-2 z-[30] flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-md border border-[#D2A63C]/40 bg-[var(--mc-painel)] px-3 py-1.5 text-xs text-[var(--mc-ouro)] shadow-lg">
                 <span>{avisoPartilha}</span>
@@ -692,7 +712,10 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         </div>
 
         {painelAberto && (
-          <aside className="relative flex min-h-0 w-full shrink-0 flex-col border-t border-[var(--mc-borda)] md:w-[var(--mc-larg-painel)] md:flex-row-reverse md:border-l md:border-t-0" style={{ ["--mc-larg-painel" as string]: `${larguraPainel}px` }}>
+          <aside className="relative flex h-[var(--mc-alt-painel)] min-h-0 w-full shrink-0 flex-col border-t border-[var(--mc-borda)] md:h-auto md:w-[var(--mc-larg-painel)] md:flex-row-reverse md:border-l md:border-t-0" style={{ ["--mc-larg-painel" as string]: `${larguraPainel}px`, ["--mc-alt-painel" as string]: `${altPainelMovel}dvh` }}>
+            <div onPointerDown={arrastarFolha} className="flex h-5 shrink-0 touch-none cursor-row-resize items-center justify-center md:hidden" aria-label="Arrastar para mudar a altura do painel">
+              <span className="h-1 w-10 rounded-full bg-[var(--mc-fraco)]/60" />
+            </div>
             <div onPointerDown={arrastarAresta("x")} title="Arrastar para mudar a largura" className="absolute inset-y-0 -left-1 z-10 hidden w-2 cursor-col-resize hover:bg-[#D2A63C]/40 md:block" />
             {/* Barra de ícones à direita, como a do TradingView. */}
             <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--mc-borda)] p-1 md:w-12 md:flex-col md:border-b-0 md:border-l">
@@ -703,7 +726,20 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
                 </button>
               ))}
             </nav>
-            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3"
+              onTouchStart={(e) => { const t = e.touches[0]; toqueSep.current = { x: t.clientX, y: t.clientY } }}
+              onTouchEnd={(e) => {
+                const i = toqueSep.current; toqueSep.current = null
+                const t = e.changedTouches[0]
+                if (!i || window.matchMedia("(min-width: 768px)").matches) return
+                const dx = t.clientX - i.x, dy = t.clientY - i.y
+                if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return
+                if ((e.target as HTMLElement).closest("input, textarea, select, [data-sem-deslize]")) return
+                const lista = SEPARADORES.filter((x) => !x.soAdmin || eAdminUI).map((x) => x.k)
+                const i0 = lista.indexOf(sep)
+                const prox = lista[(i0 + (dx < 0 ? 1 : -1) + lista.length) % lista.length]
+                if (prox) setSep(prox)
+              }}>
               {sep === "lista" && <PainelLista listas={listas} precos={precos} atual={simboloAtivo} onAbrir={escolherSimbolo} onGravar={gravarListas} />}
               {sep === "alertas" && <PainelAlertas simbolo={simboloAtivo} tfInicial={tfInicial} preco={precos[simboloAtivo]?.bid ?? null} onAbrir={escolherSimbolo} pedido={pedidoAlerta} />}
               {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={escolherSimbolo} onTapToTrade={tapToTrade} />}

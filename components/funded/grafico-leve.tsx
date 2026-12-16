@@ -1843,7 +1843,22 @@ export default function GraficoLeve(props: GraficoProps & {
     if (preco && preco.bid > 0) return (preco.bid + preco.ask) / 2
     return ultimaVelaRef.current?.close ?? null
   }
+  // SELL/BUY a mercado como no TradingView: com a negociação num clique ligada a ordem sai logo
+  // (com o volume, SL e TP do ticket); desligada, abre o resumo para confirmar. A preço dado
+  // (menu do botão direito, «+» do eixo) põe a ferramenta Long/Short arrastável, como antes.
+  const [envioMercado, setEnvioMercado] = useState<Direcao | null>(null)
+  useEffect(() => {
+    if (!envioMercado || k.r.lado !== envioMercado) return
+    setEnvioMercado(null)
+    if (k.temErros || k.entrada == null || k.aEnviar) k.set({ escolhido: true })
+    else void k.enviar()
+  }, [envioMercado, k.r.lado]) // eslint-disable-line react-hooks/exhaustive-deps
   const pedirOrdem = (direcao: Direcao, entrada: number | null) => {
+    if (podeNegociar && entrada == null) {
+      if (umClique.ligado) { k.set({ lado: direcao, visivel: true }); setEnvioMercado(direcao) }
+      else k.set({ lado: direcao, escolhido: true, visivel: true })
+      return
+    }
     if (podeNegociar) {
       const ref = entrada ?? (preco ? (direcao === "buy" ? preco.ask : preco.bid) : precoReferencia())
       if (ref != null) colocarFerramenta(direcao, ref)
