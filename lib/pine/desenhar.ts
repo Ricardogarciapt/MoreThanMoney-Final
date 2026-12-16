@@ -6,6 +6,7 @@
  *    que acompanha pan, zoom e escala.
  * O resultado chega do worker em JSON (NaN → null, Map → objeto).
  */
+import { trTexto } from "./texto-traduzido"
 import type { ResultadoPine, VelaP } from "./runtime"
 
 type Cor = { r: number; g: number; b: number; t: number } | null | undefined
@@ -125,7 +126,7 @@ export function aplicarPine(LW: any, chart: any, serieVelas: any, velas: VelaP[]
       const forma = p.tipo === "char" ? "circle"
         : /up/.test(estilo) ? "arrowUp" : /down/.test(estilo) ? "arrowDown" : /circle/.test(estilo) ? "circle" : "square"
       const posicao = loc.includes("absolute") ? "atPriceMiddle" : loc.includes("below") || loc.includes("bottom") ? "belowBar" : loc.includes("top") || loc.includes("above") ? "aboveBar" : "inBar"
-      const tx = textos[i]?.t ?? (p.tipo === "char" ? String(p.opcoes.char ?? "★") : "")
+      const tx = trTexto(textos[i]?.t ?? (p.tipo === "char" ? String(p.opcoes.char ?? "★") : ""))
       const tam = String(p.opcoes.size ?? "size.auto")
       marcas.push({
         time: t, position: posicao, shape: forma, color: p.cores[i] ?? "#2196F3", text: tx,
@@ -318,7 +319,7 @@ class PrimitivaPine {
       ctx.textBaseline = va.includes("top") ? "top" : va.includes("bottom") ? "bottom" : "middle"
       const tx = ha.includes("left") ? Math.min(x1, x2) + 4 : ha.includes("right") ? Math.max(x1, x2) - 4 : (x1 + x2) / 2
       const ty = va.includes("top") ? Math.min(y1, y2) + 3 : va.includes("bottom") ? Math.max(y1, y2) - 3 : (y1 + y2) / 2
-      ctx.fillText(String(p.text), tx, ty)
+      ctx.fillText(trTexto(String(p.text)), tx, ty)
     }
     ctx.restore()
   }
@@ -333,7 +334,7 @@ class PrimitivaPine {
     let y = Y(preco as number)
     if (y == null) return
     const estilo = String(p.style ?? "label.style_label_down")
-    const texto = String(p.text ?? "")
+    const texto = trTexto(String(p.text ?? ""))
     const fs = FONTE[String(p.size ?? "size.normal")] ?? 12
     ctx.save()
     ctx.font = `${fs}px ui-sans-serif, system-ui`
@@ -398,7 +399,7 @@ class PrimitivaPine {
       const [ci, ri] = k.split(":").map(Number)
       if (ci >= cols || ri >= lins) continue
       ctx.font = `${fonte(c)}px ui-sans-serif, system-ui`
-      const linhas = String(c.text ?? "").split("\n")
+      const linhas = trTexto(String(c.text ?? "")).split("\n")
       larg[ci] = Math.max(larg[ci], ...linhas.map((l) => ctx.measureText(l).width + 10))
       alt[ri] = Math.max(alt[ri], linhas.length * (fonte(c) + 3) + 6)
     }
@@ -423,7 +424,7 @@ class PrimitivaPine {
           ctx.textAlign = ha.includes("left") ? "left" : ha.includes("right") ? "right" : "center"
           ctx.textBaseline = "top"
           const tx = ha.includes("left") ? x + 5 : ha.includes("right") ? x + larg[ci] - 5 : x + larg[ci] / 2
-          String(c.text ?? "").split("\n").forEach((l, k) => ctx.fillText(l, tx, y + 3 + k * (fonte(c) + 3)))
+          trTexto(String(c.text ?? "")).split("\n").forEach((l, k) => ctx.fillText(l, tx, y + 3 + k * (fonte(c) + 3)))
         }
         x += larg[ci]
       }

@@ -89,7 +89,7 @@ export default function LegendaEstudos({ itens, onOcultar, onRemover, onDefinico
               onContextMenu={(e) => { e.preventDefault(); setMenu(it) }}
               className={`flex max-w-full cursor-pointer items-center gap-1 rounded px-1 py-0.5 ${ativo ? "border border-[#2962FF] bg-[var(--mc-painel)] shadow" : "border border-transparent hover:border-[var(--mc-borda)] hover:bg-[var(--mc-painel)]/80"}`}>
               <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: it.cor, opacity: it.oculto ? 0.35 : 1 }} />
-              <span className={`max-w-[180px] truncate ${it.oculto ? "text-[var(--mc-fraco)] opacity-60" : "text-[var(--mc-forte)]"}`} title={it.nome}>{it.nome}</span>
+              <span translate="no" className={`notranslate max-w-[180px] truncate ${it.oculto ? "text-[var(--mc-fraco)] opacity-60" : "text-[var(--mc-forte)]"}`} title={it.nome}>{it.nome}</span>
               {(ativo || it.oculto) && (
                 <button type="button" className={botao} title={it.oculto ? "Mostrar" : "Ocultar"} onClick={(e) => { e.stopPropagation(); onOcultar(it) }}>
                   {it.oculto ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
