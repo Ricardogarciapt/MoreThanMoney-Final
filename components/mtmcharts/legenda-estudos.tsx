@@ -55,6 +55,7 @@ export default function LegendaEstudos({ itens, onOcultar, onRemover, onDefinico
   // Fica sempre por baixo da legenda OHLC e dos botões Vender/Comprar do mesmo gráfico (a altura
   // destes muda com a conta, os lotes e o tamanho do ecrã): mede-os em vez de usar um topo fixo.
   const [topo, setTopo] = useState(64)
+  const [paineis, setPaineis] = useState<Record<string, number>>({})
   useEffect(() => {
     const medir = () => {
       const el = raiz.current, pai = el?.offsetParent as HTMLElement | null
@@ -64,21 +65,25 @@ export default function LegendaEstudos({ itens, onOcultar, onRemover, onDefinico
       pai.querySelectorAll("[data-topo-grafico]").forEach((x) => { const r = x.getBoundingClientRect(); if (r.height) fundo = Math.max(fundo, r.bottom - base) })
       const t = fundo ? Math.round(fundo + 6) : 64
       setTopo((v) => (v === t ? v : t))
+      // Indicadores com painel próprio (RSI, MACD…): a legenda vai para o topo desse painel.
+      const novo: Record<string, number> = {}
+      pai.querySelectorAll<HTMLElement>("[data-painel-ind]").forEach((x) => {
+        const r = x.getBoundingClientRect()
+        if (r.height > 12) novo[`ind:${x.dataset.painelInd}`] = Math.round(r.top - base + 3)
+      })
+      setPaineis((v) => (JSON.stringify(v) === JSON.stringify(novo) ? v : novo))
     }
     medir()
-    const id = window.setInterval(medir, 1000)
+    const id = window.setInterval(medir, 500)
     window.addEventListener("resize", medir)
     return () => { window.clearInterval(id); window.removeEventListener("resize", medir) }
   }, [itens.length])
   if (!itens.length) return null
   const botao = "grid h-6 w-6 place-items-center rounded text-[var(--mc-forte)] hover:bg-[var(--mc-hover)]"
 
-  return (
-    <>
-      <div ref={raiz} style={{ top: topo }} className="absolute left-12 z-[8] flex max-w-[min(92%,420px)] flex-col items-start gap-0.5 text-[12px]">
-        {!recolhida && itens.map((it) => {
-          const ativo = sel === it.id
-          return (
+  const linhaItem = (it: ItemLegenda) => {
+    const ativo = sel === it.id
+    return (
             <div key={it.id}
               onClick={() => setSel(ativo ? null : it.id)}
               onContextMenu={(e) => { e.preventDefault(); setMenu(it) }}
@@ -96,12 +101,23 @@ export default function LegendaEstudos({ itens, onOcultar, onRemover, onDefinico
                 <button type="button" className={botao} title="Mais" onClick={(e) => { e.stopPropagation(); setMenu(it) }}><MoreHorizontal className="h-3.5 w-3.5" /></button>
               </>)}
             </div>
-          )
-        })}
+    )
+  }
+
+  return (
+    <>
+      {itens.filter((it) => paineis[it.id] != null).map((it) => (
+        <div key={`p-${it.id}`} style={{ top: paineis[it.id] }} className="absolute left-2 z-[8] flex max-w-[min(92%,420px)] text-[12px]"
+          onPointerDown={(e) => e.stopPropagation()}>{linhaItem(it)}</div>
+      ))}
+      <div ref={raiz} style={{ top: topo }} className="absolute left-12 z-[8] flex max-w-[min(92%,420px)] flex-col items-start gap-0.5 text-[12px]">
+        {!recolhida && itens.filter((it) => paineis[it.id] == null).map((it) => linhaItem(it))}
+        {itens.some((it) => paineis[it.id] == null) && (
         <button type="button" onClick={() => setRecolhida((v) => !v)} title={recolhida ? `Mostrar ${itens.length} estudos` : "Recolher"}
           className="mt-0.5 flex h-6 items-center gap-1 rounded border border-[var(--mc-borda)] bg-[var(--mc-painel)] px-1.5 text-[11px] text-[var(--mc-texto)]">
           <ChevronUp className={`h-3.5 w-3.5 transition-transform ${recolhida ? "rotate-180" : ""}`} />{recolhida && <span>{itens.length}</span>}
         </button>
+        )}
       </div>
 
       {menu && (
