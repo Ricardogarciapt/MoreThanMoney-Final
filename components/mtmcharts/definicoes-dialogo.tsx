@@ -3,6 +3,7 @@
 import { SeletorCor } from "@/components/funded/seletor-cor"
 import { useEffect, useRef, useState } from "react"
 import { Bell, CandlestickChart, Keyboard, LogOut, Paintbrush, RotateCcw, Ruler, SlidersHorizontal, TrendingUp, User, X } from "lucide-react"
+import { MODOS_HISTORICO } from "@/components/funded/grafico-tipos"
 import { aplicarModelo, DEFINICOES_OMISSAO, FUSOS, gravarDefinicoes, gravarModelosDefinicoes, lerDefinicoes, lerModelosDefinicoes, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
 
 /**
@@ -161,6 +162,11 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
                 <T>Geral</T>
                 <Linha r="Botões de compra e venda"><Interruptor v={d.botoesCompraVenda} on={(v) => mudar({ botoesCompraVenda: v })} /></Linha>
                 <Linha r="Posições e ordens no gráfico"><Interruptor v={d.posicoesOrdens} on={(v) => mudar({ posicoesOrdens: v })} /></Linha>
+                <T>Histórico de negociação</T>
+                <Linha r="Mostrar o histórico no gráfico"><Interruptor v={d.historicoNegociacao} on={(v) => mudar({ historicoNegociacao: v })} /></Linha>
+                {d.historicoNegociacao && (
+                  <Linha r="Nas saídas, mostrar"><Sel v={d.historicoModo} on={(v) => mudar({ historicoModo: v as DefinicoesGrafico["historicoModo"] })} op={MODOS_HISTORICO} /></Linha>
+                )}
                 <p className="py-2 text-xs text-[var(--mc-fraco)]">A negociação num clique, o risco por ordem, o trailing e a gestão das posições acertam-se no painel Negociar, com a conta escolhida.</p>
               </>
             )}

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { Loader2, Minus, Plus, TrendingDown, TrendingUp, X } from "lucide-react"
 import { lucroUsd, normalizarVolume, pips, precoDeFecho } from "@/lib/mtmfunded/simulado/matematica"
 import { percentagemDeUsd, valorDoNivel } from "@/lib/mtmfunded/simulado/niveis-financeiros"
@@ -308,7 +308,7 @@ export function PainelNegociacaoMtm({ t, metricas, onSimbolo }: { t: TraderBase;
       <div className="min-h-0 flex-1 overflow-auto">
         {sep === "posicoes" ? <Posicoes t={t} onSimbolo={onSimbolo} />
           : sep === "ordens" ? <Ordens t={t} onSimbolo={onSimbolo} />
-          : sep === "historico" ? <Historico saidas={saidas} onSimbolo={onSimbolo} />
+          : sep === "historico" ? (t.historico ? <HistoricoCorretora h={t.historico} onSimbolo={onSimbolo} /> : <Historico saidas={saidas} onSimbolo={onSimbolo} />)
           : outro ? <div className="min-h-full bg-[#131722] text-white">{outro.conteudo({ irPara: mudar, denso: true, fechar: () => undefined })}</div>
           : <Posicoes t={t} onSimbolo={onSimbolo} />}
       </div>
@@ -438,6 +438,74 @@ function Historico({ saidas, onSimbolo }: { saidas: TraderBase["negocios"]; onSi
           </tr>
         ))}
       </Tabela>
+    </>
+  )
+}
+
+const PERIODOS = [
+  { chave: "hoje", nome: "Hoje", dias: 1, meiaNoite: true },
+  { chave: "semana", nome: "Semana", dias: 7, meiaNoite: false },
+  { chave: "mes", nome: "Mês", dias: 30, meiaNoite: false },
+  { chave: "trimestre", nome: "90 dias", dias: 90, meiaNoite: false },
+] as const
+type Periodo = (typeof PERIODOS)[number]["chave"]
+
+/**
+ * O histórico de uma conta REAL (MT5/TradeLocker), lido à corretora quando o separador abre e a
+ * cada mudança de período. Antes só aparecia se o painel do WebTrader o tivesse pedido — no MTM
+ * Charts nunca era pedido, e dizia «sem negociações fechadas» numa conta com histórico (17/12).
+ */
+function HistoricoCorretora({ h, onSimbolo }: { h: NonNullable<TraderBase["historico"]>; onSimbolo: (s: string) => void }) {
+  const [periodo, setPeriodo] = useState<Periodo>(() => { try { return (localStorage.getItem("mtmcharts_hist_periodo") as Periodo) || "mes" } catch { return "mes" } })
+  const p = PERIODOS.find((x) => x.chave === periodo) ?? PERIODOS[2]
+  const [soFechadas, setSoFechadas] = useState(true)
+  const { ler, dias, linhas: todas } = h
+  useEffect(() => { if (dias !== p.dias) void ler(p.dias) }, [p.dias, dias, ler])
+  const aCarregar = dias !== p.dias || todas == null
+  const escolher = (c: Periodo) => { setPeriodo(c); try { localStorage.setItem("mtmcharts_hist_periodo", c) } catch { /* ok */ } }
+
+  const linhas = useMemo(() => {
+    let l = todas ?? []
+    if (p.meiaNoite) {
+      const meiaNoite = new Date(); meiaNoite.setHours(0, 0, 0, 0)
+      l = l.filter((x) => x.em != null && new Date(x.em).getTime() >= meiaNoite.getTime())
+    }
+    // A TradeLocker só dá ordens executadas (sem «fechado»): aí mostra-se tudo, senão ficava vazio.
+    const temFechadas = l.some((x) => x.estado === "fechado")
+    return soFechadas && temFechadas ? l.filter((x) => x.estado === "fechado") : l
+  }, [todas, p.meiaNoite, soFechadas])
+  const comLucro = linhas.filter((l) => l.lucro != null)
+  const total = comLucro.reduce((a, l) => a + (l.lucro ?? 0), 0)
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-1 border-b border-[var(--mc-borda)] px-2 py-1">
+        {PERIODOS.map((x) => (
+          <button key={x.chave} type="button" onClick={() => escolher(x.chave)} aria-pressed={x.chave === periodo}
+            className={`rounded px-2 py-0.5 text-[11px] font-semibold ${x.chave === periodo ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : "text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"}`}>{x.nome}</button>
+        ))}
+        <span className="mx-1 h-4 w-px bg-[var(--mc-borda)]" />
+        <button type="button" onClick={() => setSoFechadas((v) => !v)} aria-pressed={soFechadas}
+          className={`rounded px-2 py-0.5 text-[11px] font-semibold ${soFechadas ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : "text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"}`}>Só fechadas</button>
+        <button type="button" onClick={() => void ler(p.dias)} title="Ler de novo à corretora" className="rounded px-2 py-0.5 text-[11px] text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">Atualizar</button>
+        {comLucro.length > 0 && <span className="ml-auto pr-1 text-[11px] text-[var(--mc-fraco)]"><b className={cor(total)} translate="no">{usd(total)} $</b></span>}
+      </div>
+      {aCarregar && !todas?.length ? <Loader2 className="m-4 h-4 w-4 animate-spin text-[var(--mc-fraco)]" /> : (
+        <Tabela cab={["Quando", "Símbolo", "Tipo", "Vol.", "Preço", "Lucro $", "Estado"]} vazio={linhas.length ? null : "Sem negociações neste período."}>
+          {linhas.map((n) => (
+            <tr key={n.id} className="border-t border-[var(--mc-borda)] hover:bg-[var(--mc-borda)]/40">
+              <td className="px-2 py-1 text-left">{n.em ? new Date(n.em).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"}</td>
+              <td className="px-2 text-right"><button type="button" onClick={() => onSimbolo(n.symbol)} className="font-sans font-semibold text-[var(--mc-forte)] hover:text-[#D2A63C]">{n.symbol}</button></td>
+              <td className="px-2 text-right">{n.direcao ? <Lado d={n.direcao} /> : "—"}</td>
+              <td className="px-2 text-right">{n.volume ?? "—"}</td>
+              <td className="px-2 text-right">{n.preco ?? "—"}</td>
+              <td className={`px-2 text-right font-semibold ${cor(n.lucro)}`}>{n.lucro == null ? "—" : usd(n.lucro)}</td>
+              <td className="px-2 text-right font-sans text-[var(--mc-fraco)]">{n.estado === "fechado" ? "Fecho" : n.estado === "aberto" ? "Abertura" : n.estado}</td>
+            </tr>
+          ))}
+        </Tabela>
+      )}
+      {aCarregar && !!todas?.length && <p className="px-2 py-1 text-[11px] text-[var(--mc-fraco)]">A ler à corretora…</p>}
     </>
   )
 }

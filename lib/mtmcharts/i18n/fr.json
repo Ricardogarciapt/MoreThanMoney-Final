@@ -2348,5 +2348,18 @@
   "Temporalidade não disponível": "Unité de temps indisponible",
   "Segundos": "Secondes",
   "Painel lateral (escondido fica só a barra de ícones)": "Panneau latéral (masqué, seule la barre d'icônes reste)",
-  "Ainda não tens favoritos: abre um grupo de ferramentas e toca na estrela ao lado de cada uma.": "Pas encore de favoris : ouvre un groupe d'outils et touche l'étoile à côté de chacun."
+  "Ainda não tens favoritos: abre um grupo de ferramentas e toca na estrela ao lado de cada uma.": "Pas encore de favoris : ouvre un groupe d'outils et touche l'étoile à côté de chacun.",
+  "Só fechadas": "Fermées uniquement",
+  "Atualizar": "Actualiser",
+  "Ler de novo à corretora": "Relire chez le courtier",
+  "Vol.": "Vol.",
+  "Sem negociações neste período.": "Aucune transaction sur cette période.",
+  "A ler à corretora…": "Lecture chez le courtier…",
+  "Histórico de negociação": "Historique de trading",
+  "Mostrar o histórico no gráfico": "Afficher l'historique sur le graphique",
+  "Nas saídas, mostrar": "Aux sorties, afficher",
+  "Só marcar as posições": "Marquer uniquement les positions",
+  "Resultado em pontos": "Résultat en points",
+  "Resultado em pips": "Résultat en pips",
+  "Resultado em saldo ($)": "Résultat en solde ($)"
 }

@@ -98,6 +98,8 @@ export interface NegocioWT {
   em: string | null
   /** 'fechado' (saída), 'aberto' (entrada), 'cancelada', 'executada'… */
   estado: string
+  /** A posição a que o negócio pertence (MT5: positionId) — junta a saída à entrada. */
+  posicao?: string | null
 }
 
 export interface SimboloWT {
