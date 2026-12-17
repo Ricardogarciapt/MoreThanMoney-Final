@@ -173,6 +173,8 @@ export interface GraficoProps {
   pinesCasa?: string[]
   /** MTM Charts: as temporalidades e o tipo de gráfico vão para a barra de cima (como no TradingView); sem cabeçalho próprio. */
   barraExterna?: HTMLElement | null
+  /** Pedido de fora para mudar a temporalidade (MTM Charts: o Terminal MTM põe H4). `n` muda a cada pedido. */
+  pedidoTf?: { tf: string; n: number } | null
   /** Estado da corrida do script (para a consola mostrar o erro com a linha, ou o resumo). */
   onPine?: (e: EstadoPineGrafico) => void
   /** Barra de desenhos à esquerda (linhas, tendência, Fibonacci, texto) — MTM Charts. */

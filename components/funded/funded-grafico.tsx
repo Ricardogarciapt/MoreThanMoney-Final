@@ -188,6 +188,11 @@ export default function FundedGrafico(props: GraficoProps) {
     if (guardado && TIMEFRAMES.some((t) => t.chave === guardado)) setTfEstado(guardado as Tf)
   }, [])
   const setTf = (t: Tf) => { setTfEstado(t); guardar(CHAVE_TF + (props.chaveTf ?? ""), t) }
+  useEffect(() => {
+    const t = props.pedidoTf?.tf
+    if (t && TIMEFRAMES.some((x) => x.chave === t)) setTf(t as Tf)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.pedidoTf?.n])
 
   // Quem pode usar que estudos — a mesma regra das páginas do MTM Funded e dos torneios.
   const permitidos = useMemo(() => {
