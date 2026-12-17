@@ -49,13 +49,19 @@ def ecra_em(e, t):
     return out
 
 def ecra_composto(t):
-    es = plano['ecras']; X = 0.22  # transição cruzada (s)
+    es = plano['ecras']; X = 0.22 if es[min(len(es)-1, 1)].get('entrada') != 'deslizar' else 0.38  # transição cruzada (s)
     atual = next((e for e in es if e['de'] <= t < e['ate']), es[-1] if t >= es[-1]['ate'] else es[0])
     img = ecra_em(atual, t)
     i = es.index(atual)
     if i + 1 < len(es) and t > atual['ate'] - X:
         k = suave((t - (atual['ate'] - X)) / X)
-        img = cv2.addWeighted(img, 1 - k, ecra_em(es[i + 1], t), k, 0)
+        prox = ecra_em(es[i + 1], t)
+        if es[i + 1].get('entrada') == 'deslizar':
+            h, w = img.shape[:2]; prox = cv2.resize(prox, (w, int(prox.shape[0] * w / prox.shape[1])))[:h]
+            if prox.shape[0] < h: prox = cv2.copyMakeBorder(prox, 0, h - prox.shape[0], 0, 0, cv2.BORDER_CONSTANT)
+            dx = int(w * k); out = np.zeros_like(img); out[:, :w - dx] = img[:, dx:]; out[:, w - dx:] = prox[:, :dx]
+            return out
+        img = cv2.addWeighted(img, 1 - k, prox, k, 0)
     return img
 
 def ordenar(pts):
@@ -63,8 +69,8 @@ def ordenar(pts):
     return np.array([pts[np.argmin(s)], pts[np.argmin(d)], pts[np.argmax(s)], pts[np.argmax(d)]], np.float32)
 
 def mascara_verde(f):
-    hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
-    m = cv2.inRange(hsv, (35, 70, 50), (90, 255, 255))
+    b, g, r = [x.astype(np.int16) for x in cv2.split(f)]
+    m = (((g - np.maximum(r, b)) > 70) & (g > 140)).astype(np.uint8) * 255
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     return m
 
@@ -73,12 +79,35 @@ def quad_do_verde(m):
     if not cs: return None
     c = max(cs, key=cv2.contourArea)
     if cv2.contourArea(c) < m.size * 0.01: return None
-    hull = cv2.convexHull(c)
-    per = cv2.arcLength(hull, True)
-    for eps in (0.02, 0.03, 0.05, 0.08):
-        ap = cv2.approxPolyDP(hull, eps * per, True)
-        if len(ap) == 4: return ordenar(ap.reshape(4, 2))
-    return ordenar(cv2.boxPoints(cv2.minAreaRect(hull)))
+    hull = cv2.convexHull(c).reshape(-1, 2).astype(np.float32)
+    # cantos = pontos extremos do hull nas 4 diagonais do rectângulo mínimo (robusto a cantos redondos e perspectiva)
+    (cx, cy), (rw, rh), ang = cv2.minAreaRect(hull)
+    t = np.deg2rad(ang); ux = np.array([np.cos(t), np.sin(t)]); uy = np.array([-np.sin(t), np.cos(t)])
+    pts = []
+    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        d = sx * ux / max(rw, 1) + sy * uy / max(rh, 1)
+        pts.append(hull[np.argmax(hull @ d)])
+    return ordenar(np.array(pts))
+
+def enquadrar(f):
+    # enquadrar o clipe em W×H (cobrir, com zoom/posição opcionais)
+    z = plano.get('zoom', 1.0); fh, fw = f.shape[:2]; s = max(W / fw, H / fh) * z
+    if plano.get('encaixar'):  # telemóvel deitado: cabe na largura, fundo desfocado do próprio clipe
+        sw = W / fw * z; g = cv2.resize(f, (int(fw * sw), int(fh * sw)), interpolation=cv2.INTER_LANCZOS4)
+        fb0 = f.copy(); fb0[mascara_verde(f) > 0] = (12, 12, 14); fundo = cv2.GaussianBlur(cv2.resize(fb0, (int(fw * H / fh), H)), (0, 0), 25)
+        xo = (fundo.shape[1] - W) // 2; fundo = (fundo[:, xo:xo + W] * 0.55).astype(np.uint8)
+        x0 = max(0, (g.shape[1] - W) // 2); g = g[:, x0:x0 + W]; y0 = (H - g.shape[0]) // 2
+        fundo[y0:y0 + g.shape[0], :g.shape[1]] = g
+        return fundo
+    if plano.get('centro', 'auto') == 'auto':
+        if 'centro_calc' not in plano:
+            mm = mascara_verde(f); ys, xs = np.nonzero(mm)
+            plano['centro_calc'] = [xs.mean() / fw, ys.mean() / fh] if len(xs) else [0.5, 0.5]
+        cx, cy = plano['centro_calc']
+    else: cx, cy = plano['centro']
+    f = cv2.resize(f, (int(fw * s + 0.5), int(fh * s + 0.5)), interpolation=cv2.INTER_LANCZOS4)
+    x0 = int(min(max(0, f.shape[1] * cx - W / 2), f.shape[1] - W)); y0 = int(min(max(0, f.shape[0] * cy - H / 2), f.shape[0] - H))
+    return f[y0:y0 + H, x0:x0 + W].copy()
 
 def main():
     clipe = P(plano['clipe']); ini = plano.get('inicio', 0); dur = plano['duracao']
@@ -86,25 +115,35 @@ def main():
     n = int(round(dur * FPS))
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                            '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-pix_fmt', 'yuv420p', SAIDA], stdin=subprocess.PIPE)
-    q_suave = None; ultimo = None
+    ultimo = [None]
+    def ler(k):
+        cap.set(cv2.CAP_PROP_POS_MSEC, (ini + k / FPS * plano.get('velocidade', 1.0)) * 1000)
+        ok, f = cap.read()
+        if not ok: f = ultimo[0]
+        ultimo[0] = f
+        if plano.get('espelhar'): f = cv2.flip(f, 1)
+        return enquadrar(f)
+    # 1.ª passagem: quadriláteros por fotograma; os que o dedo deforma (área fora da mediana) são interpolados
+    qs = [quad_do_verde(mascara_verde(ler(k))) for k in range(n)]
+    areas = np.array([cv2.contourArea(q) if q is not None else 0 for q in qs])
+    for k in range(n):
+        viz = areas[max(0, k - 20):k + 21]; med = np.median(viz[viz > 0]) if (viz > 0).any() else 0
+        if qs[k] is not None and (areas[k] < med * 0.97 or areas[k] > med * 1.06): qs[k] = None
+    bons = [k for k in range(n) if qs[k] is not None]
+    if not bons: raise SystemExit('sem ecrã verde')
+    Q = np.array([qs[min(bons, key=lambda b: abs(b - k))] if qs[k] is None else qs[k] for k in range(n)], np.float32)
+    for k in range(n):  # interpolar buracos entre os bons vizinhos
+        if qs[k] is None:
+            a_ = max([b for b in bons if b < k], default=None); b_ = min([b for b in bons if b > k], default=None)
+            if a_ is not None and b_ is not None: Q[k] = qs[a_] + (qs[b_] - qs[a_]) * (k - a_) / (b_ - a_)
+    Qs = Q.copy()
+    for k in range(n): Qs[k] = Q[max(0, k - 2):k + 3].mean(0)
+    cen = Qs.mean(1, keepdims=True); Qs = cen + (Qs - cen) * plano.get('expandir', 1.06)
     for k in range(n):
         t = k / FPS
-        cap.set(cv2.CAP_PROP_POS_MSEC, (ini + t * plano.get('velocidade', 1.0)) * 1000)
-        ok, f = cap.read()
-        if not ok: f = ultimo
-        ultimo = f
-        if plano.get('espelhar'): f = cv2.flip(f, 1)
-        # enquadrar o clipe em W×H (cobrir, com zoom/posição opcionais)
-        z = plano.get('zoom', 1.0); fh, fw = f.shape[:2]; s = max(W / fw, H / fh) * z
-        f = cv2.resize(f, (int(fw * s + 0.5), int(fh * s + 0.5)), interpolation=cv2.INTER_LANCZOS4)
-        cx, cy = plano.get('centro', [0.5, 0.5])
-        x0 = int(min(max(0, f.shape[1] * cx - W / 2), f.shape[1] - W)); y0 = int(min(max(0, f.shape[0] * cy - H / 2), f.shape[0] - H))
-        f = f[y0:y0 + H, x0:x0 + W].copy()
+        f = ler(k)
+        q_suave = Qs[k]
         m = mascara_verde(f)
-        q = quad_do_verde(m)
-        if q is not None:
-            q_suave = q if q_suave is None or np.abs(q - q_suave).max() > 60 else q_suave * 0.55 + q * 0.45
-        if q_suave is None: ff.stdin.write(f.tobytes()); continue
         tl, tr, br, bl = q_suave
         qw = (np.linalg.norm(tr - tl) + np.linalg.norm(br - bl)) / 2; qh = (np.linalg.norm(bl - tl) + np.linalg.norm(br - tr)) / 2
         img = ecra_composto(t)
@@ -118,13 +157,27 @@ def main():
         warp = cv2.warpPerspective(img, M, (W, H), flags=cv2.INTER_AREA if iw > qw else cv2.INTER_CUBIC)
         # alfa: verde suavizado, limitado ao ecrã (com folga), para não apanhar verdes do cenário
         area = np.zeros_like(m); cv2.fillConvexPoly(area, q_suave.astype(np.int32), 255)
-        area = cv2.dilate(area, np.ones((9, 9), np.uint8))
-        hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV).astype(np.float32)
-        verde = np.clip((hsv[..., 1] - 50) / 60, 0, 1) * ((hsv[..., 0] > 33) & (hsv[..., 0] < 92)) * np.clip((hsv[..., 2] - 40) / 40, 0, 1)
-        a = cv2.GaussianBlur(verde * (area / 255.0), (3, 3), 0)[..., None]
+        area = cv2.dilate(area, np.ones((17, 17), np.uint8))
+        fi = f.astype(np.float32)
+        verde = np.clip((fi[..., 1] - np.maximum(fi[..., 0], fi[..., 2]) - 12) / 38, 0, 1)
+        a = verde * (area / 255.0)
+        # dentro do ecrã: só a mão/dedo (mancha grande que toca na borda) fica por cima; marcas de tracking somem
+        dentro = cv2.erode(area, np.ones((15, 15), np.uint8))
+        nao = ((verde < 0.5) & (dentro > 0)).astype(np.uint8)
+        nc, lab, st, _ = cv2.connectedComponentsWithStats(nao, 8)
+        borda = (area > 0) & (dentro == 0)
+        mao = np.zeros_like(nao)
+        qa = cv2.contourArea(q_suave.astype(np.float32))
+        for c in range(1, nc):
+            if st[c, cv2.CC_STAT_AREA] < qa * 0.01: continue
+            comp = lab == c
+            if (cv2.dilate(comp.astype(np.uint8), np.ones((25, 25), np.uint8)) > 0)[borda].any(): mao |= comp
+        a = np.where((dentro > 0) & (mao == 0), 1.0, a)
+        a = cv2.GaussianBlur(a.astype(np.float32), (3, 3), 0)[..., None]
         # tirar o reflexo verde da pele/bordas
-        fb = f.astype(np.float32); g = fb[..., 1]; lim = np.maximum(fb[..., 0], fb[..., 2]) * 1.05
-        fb[..., 1] = np.where(area > 0, np.minimum(g, lim), g)
+        fb = f.astype(np.float32); g = fb[..., 1]; lim = np.maximum(fb[..., 0], fb[..., 2]) * 1.0
+        zona = cv2.dilate(area, np.ones((31, 31), np.uint8))
+        fb[..., 1] = np.where(zona > 0, np.minimum(g, lim), g)
         out = fb * (1 - a) + warp.astype(np.float32) * a
         ff.stdin.write(np.clip(out, 0, 255).astype(np.uint8).tobytes())
     ff.stdin.close(); ff.wait(); print('feito', SAIDA)
