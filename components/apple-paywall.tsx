@@ -3,10 +3,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { X, Apple, Shield, Zap, Star, Tag, Loader2, CheckCircle2, Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { MEMBRO_A_VENDA } from '@/lib/escada-precos'
 
 const REF_SPONSOR_KEY = 'mtm_ref_sponsor'
 
-const PRODUCTS = [
+const TODOS_PRODUTOS = [
   {
     id:       'pt.morethanmoney.app.member.monthly',
     label:    'Pack Membro',
@@ -30,7 +31,7 @@ const PRODUCTS = [
     label:    'Pack Premium',
     price:    '€65/mês',
     annual:   false,
-    features: ['Tudo do Membro', 'Acesso ao site completo', 'DCA & Portfólios', 'Comunidade Skool'],
+    features: ['Tudo incluído', 'MTM System + MTM Auto', 'Scanners e MTM Charts', 'Comunidade e cursos'],
     badge:    'Popular',
     tier:     'premium',
   },
@@ -39,11 +40,15 @@ const PRODUCTS = [
     label:    'Pack Premium Anual',
     price:    '€52/mês',
     annual:   true,
-    features: ['Tudo do Membro', 'Acesso ao site completo', 'DCA & Portfólios', 'Comunidade Skool'],
+    features: ['Tudo incluído', 'MTM System + MTM Auto', 'Scanners e MTM Charts', 'Comunidade e cursos'],
     badge:    '20% off',
     tier:     'premium',
   },
 ]
+
+// 17/12/2026: o Membro (35 €) deixou de se vender. Os produtos continuam na App Store para quem
+// já os tem, mas o paywall só mostra o Premium.
+const PRODUCTS = TODOS_PRODUTOS.filter((p) => MEMBRO_A_VENDA || p.tier !== 'standard')
 
 interface Props {
   onSuccess?: (result: { userId?: string; plan: string; category: string }) => void

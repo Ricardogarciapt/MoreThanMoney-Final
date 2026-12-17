@@ -92,22 +92,22 @@ export const FUNIS: Readonly<Record<FunilPublicidade, DefinicaoFunil>> = {
     interesse: 'rota_corretora',
     ag: 'AG-SETTER',
     seo: {
-      titulo: 'Conta própria na corretora com o Premium incluído · MoreThanMoney',
+      titulo: 'Conta própria na corretora e acesso MTM Founder · MoreThanMoney',
       descricao:
-        'Abre conta numa corretora regulada pelo nosso link. A conta é tua. Enquanto estiver financiada, o Premium MoreThanMoney fica incluído.',
+        'Abre conta numa corretora regulada pelo nosso link. A conta é tua. Mantendo o saldo mínimo, entras como MTM Founder: acesso a tudo + Mentoria VIP por metade do Premium.',
     },
-    titulo: 'A tua conta, o teu dinheiro, o Premium incluído',
-    subtitulo: 'Abres conta numa corretora regulada que recomendamos. Enquanto estiver financiada, o Premium MoreThanMoney fica incluído.',
+    titulo: 'A tua conta, o teu dinheiro, acesso a tudo como MTM Founder',
+    subtitulo: 'Abres conta numa corretora regulada que recomendamos. Mantendo o saldo mínimo, entras como MTM Founder: tudo + Mentoria VIP por metade do Premium.',
     imagem: { src: '/videos/stories/corretora-pt-capa.jpg', alt: 'Rota Corretora MoreThanMoney' },
     pontos: [
       { titulo: 'A conta é tua', texto: 'Abres em teu nome. Depositas, levantas e decides tu. Nós não tocamos no teu dinheiro.' },
       { titulo: 'Corretora regulada', texto: 'Recomendamos a PU Prime como parceiro (Introducing Broker). Não gerimos carteiras nem executamos por ti.' },
-      { titulo: 'O Premium vem junto', texto: `Com a conta validada e o depósito mínimo de ${MIN_DEPOSIT} USD, o Premium fica aberto enquanto se mantiver.` },
+      { titulo: 'Entras como MTM Founder', texto: `Com a conta validada e o saldo mínimo de ${MIN_DEPOSIT} mantido, tens acesso a tudo + Mentoria VIP por 35 €/mês.` },
     ],
     passos: [
       { titulo: 'Deixas o contacto', texto: 'Só o nome e o WhatsApp. Ou falas connosco já no WhatsApp.' },
       { titulo: 'Ajudamos na abertura', texto: 'Passo a passo, pelo nosso link, e validamos a conta contigo.' },
-      { titulo: 'O Premium abre', texto: 'Formação, scanners e alertas, com a tua conta a decidir o ritmo.' },
+      { titulo: 'O acesso abre', texto: 'Formação, scanners e alertas, com a tua conta a decidir o ritmo.' },
     ],
     formulario: {
       titulo: 'Ajudamos-te a abrir a conta',

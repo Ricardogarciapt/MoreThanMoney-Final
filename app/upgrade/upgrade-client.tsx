@@ -17,7 +17,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { CaixaConsentimentoEmail } from '@/components/consentimento-email-caixa'
 import { CAIXA_PRE_MARCADA } from '@/lib/captacao-consentimento'
-import { FOUNDER_HREF, MEMBRO_A_VENDA, MIN_DEPOSIT, NOME_FOUNDER, OFERTAS_PREMIUM, OFERTAS_VALOR_RESUMO, PRECO_FOUNDER } from '@/lib/escada-precos'
+import { FOUNDER_HREF, MEMBRO_A_VENDA, MIN_DEPOSIT, NOME_FOUNDER, OFERTAS_PREMIUM, OFERTAS_VALOR_RESUMO, PRECO_FOUNDER, PROMO_1O_MES_ATIVA } from '@/lib/escada-precos'
 
 /**
  * A oferta do degrau de cima (Elite), vinda do servidor.
@@ -394,7 +394,7 @@ export default function UpgradeClient({ topo }: { topo: OfertaTopo | null }) {
                       {billing === 'annual' && pricing.total && (
                         <p className="text-xs text-gray-400 mt-0.5">{pricing.total}</p>
                       )}
-                      {isPremiumCard && billing === 'monthly' && (
+                      {isPremiumCard && billing === 'monthly' && PROMO_1O_MES_ATIVA && (
                         <p className="mt-1 inline-block rounded-full bg-[#D2A63C]/15 px-2 py-0.5 text-[11px] font-bold text-[#D2A63C]">
                           {t('upgrade.firstMonthPromo')}
                         </p>
@@ -415,7 +415,7 @@ export default function UpgradeClient({ topo }: { topo: OfertaTopo | null }) {
                   {/* CTA */}
                   {isPremiumCard && billing === 'monthly' && !isActive && !isPremium && user?.member_category !== 'vip' ? (
                     // Duas portas do Premium mensal (lib/stripe-checkout-premium.ts): testar 3 dias
-                    // e depois 65€/mês, ou ativar já com o 1º mês a 35€.
+                    // e depois 65€/mês, ou ativar já a 65€/mês (sem promoção de 1.º mês desde 17/12/2026).
                     <div className="space-y-2">
                       <Button
                         onClick={() => handleCheckout(pricing.planId, true)}

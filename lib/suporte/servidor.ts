@@ -7,7 +7,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { chamarIA, type MensagemIA } from '@/lib/ia/chamar'
 import { blocoFramework, LINK_MTM_FUNDED } from '@/lib/framework-mtm'
-import { NOME_FOUNDER, PRECO_FOUNDER, MIN_DEPOSIT as MIN_DEP_EUR, PRECO_PREMIUM, PRECO_PREMIUM_1O_MES, PRECO_TOPO, NOME_DEGRAU_TOPO } from '@/lib/escada-precos'
+import { NOME_FOUNDER, PRECO_FOUNDER, MIN_DEPOSIT as MIN_DEP_EUR, PRECO_PREMIUM, PRECO_TOPO, NOME_DEGRAU_TOPO } from '@/lib/escada-precos'
 import {
   deveEscalar, NOME_ASSUNTO, pedePessoa, proximoPrazo, respostaSegura, textoEscalada, textoEsperaEquipa,
   textoIaIndisponivel, triar, type Assunto, type Estado,
@@ -141,8 +141,8 @@ QUEM ESTÁ A FALAR: ${quem === 'membro' ? 'um membro com sessão iniciada' : 'um
 ASSUNTO DA TRIAGEM: ${NOME_ASSUNTO[assunto]}.
 
 O QUE SABES
-· Planos: Premium (tudo incluído) ${PRECO_PREMIUM} (1.º mês ${PRECO_PREMIUM_1O_MES}, trial de 3 dias); ${NOME_FOUNDER} ${PRECO_FOUNDER} para quem tem conta numa corretora parceira (PU Prime ou TradeQuo) com ≥ ${MIN_DEP_EUR} € mantidos (acesso a tudo + Mentoria VIP); ${NOME_DEGRAU_TOPO} ${PRECO_TOPO}. O Membro 35 € já não se vende; quem o tem ativo mantém as condições. Ver e mudar plano: ${SITE}/upgrade.
-· Rota Corretora: quem abre e financia conta na PU Prime pelo link MTM tem o Premium desbloqueado enquanto a conta estiver financiada.
+· Planos: Premium (tudo incluído) ${PRECO_PREMIUM} (desde o 1.º mês, trial de 3 dias; já não há 1.º mês a 35 €); ${NOME_FOUNDER} ${PRECO_FOUNDER} para quem tem conta numa corretora parceira (PU Prime ou TradeQuo) com ≥ ${MIN_DEP_EUR} € mantidos (acesso a tudo + Mentoria VIP); ${NOME_DEGRAU_TOPO} ${PRECO_TOPO}. O Membro 35 € já não se vende; quem o tem ativo mantém as condições. Ver e mudar plano: ${SITE}/upgrade.
+· Rota Corretora: quem abre e financia conta numa corretora parceira pelo link MTM passa a ${NOME_FOUNDER} (${PRECO_FOUNDER}, tudo + Mentoria VIP) enquanto mantiver o saldo mínimo. Quem já tinha Premium grátis pela corretora passa a pagar ${PRECO_FOUNDER} a partir de 17/01/2027, com aviso.
 · Sem capital para começar: MTM Funded (${LINK_MTM_FUNDED}), contas SIMULADAS com Patrocínio de Desempenho. Não é prop firm.
 · Acessos: entrar em ${SITE}/login; recuperar palavra-passe em ${SITE}/forgot-password. A app web está em ${SITE}/app-mobile.
 · Falar com alguém ao vivo / onboarding: ${SITE}/agendar.

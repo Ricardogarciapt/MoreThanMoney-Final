@@ -188,7 +188,7 @@ export default function RegisterPage() {
     setIsLoading(true)
 
     // Trial de 3 dias (Stripe): pede o cartão, nada cobrado nos 3 dias (TRIAL_PEDE_CARTAO); no fim
-    // ativa-se o Premium a 65€/mês em /ativar-premium. Quem ativa já paga o 1º mês a 35€.
+    // ativa-se o Premium a 65€/mês em /ativar-premium. Quem ativa já paga 65€/mês desde o 1.º mês (17/12/2026).
     // Um cupão VÁLIDO (ex.: broker MTM-BROKER-*) sobrepõe-se ao trial de 3 dias. Só conta o que
     // a validação aceitou: o preenchimento automático metia o email no campo e desligava o trial.
     let cupao = couponStatus

@@ -16,7 +16,7 @@
  *  · sem promessas de rendimento, com o risco dito, e o aviso de voz gerada por IA.
  */
 import { MIN_DEPOSIT } from '@/lib/broker/deposito-minimo'
-import { MEMBRO_MENSAL_EUR, PREMIUM_MENSAL_EUR } from '@/lib/escada-precos'
+import { FOUNDER_MENSAL_EUR, PREMIUM_MENSAL_EUR } from '@/lib/escada-precos'
 import type { Lingua } from '@/lib/whatsapp/linguas'
 import { linkAgendar } from '@/lib/agenda/link'
 
@@ -103,9 +103,9 @@ export const GUIAO: Record<Lingua, Guiao> = {
     audioDaRota: (rota, n) => {
       switch (rota) {
         case 'educacao':
-          return `${n}, boa escolha. Na formação aprendes a ler o mercado com método e, acima de tudo, a proteger a conta. Tens aulas, comunidade e acompanhamento. Podes começar como Membro, e se quiseres tudo, o Premium. Mando-te já o link para veres por dentro. Qualquer dúvida, responde-me aqui.`
+          return `${n}, boa escolha. Na formação aprendes a ler o mercado com método e, acima de tudo, a proteger a conta. Tens aulas, comunidade e acompanhamento. O Premium dá-te tudo, e se tiveres conta numa corretora parceira, entras como MTM Founder por metade. Mando-te já o link para veres por dentro. Qualquer dúvida, responde-me aqui.`
         case 'corretora':
-          return `${n}, esta é a rota que mais gente escolhe. Abres conta numa corretora regulada que recomendamos, com depósito mínimo de ${MIN_DEPOSIT} dólares, e enquanto a conta estiver ativa tens o Premium incluído. O dinheiro fica sempre em teu nome. Lembra-te que trading tem risco. Mando-te o passo a passo.`
+          return `${n}, esta é a rota que mais gente escolhe. Abres conta numa corretora regulada que recomendamos, com depósito mínimo de ${MIN_DEPOSIT} dólares, e, mantendo lá o saldo mínimo, entras como MTM Founder: tudo incluído + Mentoria VIP por ${eur(FOUNDER_MENSAL_EUR, 'pt')}/mês. O dinheiro fica sempre em teu nome. Lembra-te que trading tem risco. Mando-te o passo a passo.`
         case 'funded':
           return `${n}, o MTM Funded é para provares o teu método sem arriscar capital próprio. São desafios em conta simulada, com regras claras. Quem cumpre pode ganhar um patrocínio de desempenho. Não é uma prop firm, é treino a sério. Mando-te o link para veres como funciona.`
         case 'solucoes':
@@ -117,7 +117,7 @@ export const GUIAO: Record<Lingua, Guiao> = {
     textoDaRota: (rota) => {
       switch (rota) {
         case 'educacao':
-          return `📚 Formação MoreThanMoney\n• Membro: ${eur(MEMBRO_MENSAL_EUR, 'pt')}/mês\n• Premium: ${eur(PREMIUM_MENSAL_EUR, 'pt')}/mês (acesso completo)\nVê por dentro: ${SITE}/f/educacao\n\nJá operaste alguma vez ou começas do zero?`
+          return `📚 Formação MoreThanMoney\n• Premium: ${eur(PREMIUM_MENSAL_EUR, 'pt')}/mês (tudo incluído)\n• MTM Founder: ${eur(FOUNDER_MENSAL_EUR, 'pt')}/mês com conta numa corretora parceira (${MIN_DEPOSIT} € sempre)\nVê por dentro: ${SITE}/f/educacao\n\nJá operaste alguma vez ou começas do zero?`
         case 'corretora':
           return `🏦 Rota Corretora, tudo aqui no WhatsApp:\n1) Abres conta na PU Prime: ${PUPRIME}\n2) Depositas o mínimo de ${MIN_DEPOSIT} $ (o dinheiro fica em teu nome)\n3) Mandas-me aqui o teu UID (só o número) e um print do depósito, e eu valido.\n\nJá tens conta na PU Prime?`
         case 'funded':
@@ -168,9 +168,9 @@ export const GUIAO: Record<Lingua, Guiao> = {
     audioDaRota: (rota, n) => {
       switch (rota) {
         case 'educacao':
-          return `${n}, good choice. In the training you learn to read the market with a method and, above all, to protect your account. You get lessons, a community and support. You can start as a Member, and if you want everything, Premium. I'm sending you the link so you can see it from the inside. Any questions, just reply here.`
+          return `${n}, good choice. In the training you learn to read the market with a method and, above all, to protect your account. You get lessons, a community and support. Premium gives you everything, and with an account at a partner broker you join as an MTM Founder for half. I'm sending you the link so you can see it from the inside. Any questions, just reply here.`
         case 'corretora':
-          return `${n}, this is the route most people choose. You open an account with a regulated broker we recommend, with a minimum deposit of ${MIN_DEPOSIT} dollars, and while the account is active you get Premium included. The money always stays in your name. Remember that trading carries risk. I'm sending you the step by step.`
+          return `${n}, this is the route most people choose. You open an account with a regulated broker we recommend, with a minimum deposit of ${MIN_DEPOSIT} dollars, and keeping the minimum balance there, you join as an MTM Founder: everything included + VIP Mentoring for ${eur(FOUNDER_MENSAL_EUR, 'en')}/month. The money always stays in your name. Remember that trading carries risk. I'm sending you the step by step.`
         case 'funded':
           return `${n}, MTM Funded is for proving your method without risking your own capital. They're challenges on a simulated account, with clear rules. Those who pass can earn a performance sponsorship. It's not a prop firm, it's serious training. I'm sending you the link to see how it works.`
         case 'solucoes':
@@ -182,7 +182,7 @@ export const GUIAO: Record<Lingua, Guiao> = {
     textoDaRota: (rota) => {
       switch (rota) {
         case 'educacao':
-          return `📚 MoreThanMoney training\n• Member: ${eur(MEMBRO_MENSAL_EUR, 'en')}/month\n• Premium: ${eur(PREMIUM_MENSAL_EUR, 'en')}/month (full access)\nSee it inside: ${SITE}/f/educacao\n\nHave you ever traded, or are you starting from zero?`
+          return `📚 MoreThanMoney training\n• Premium: ${eur(PREMIUM_MENSAL_EUR, 'en')}/month (everything included)\n• MTM Founder: ${eur(FOUNDER_MENSAL_EUR, 'en')}/month with an account at a partner broker (${MIN_DEPOSIT} € kept)\nSee it inside: ${SITE}/f/educacao\n\nHave you ever traded, or are you starting from zero?`
         case 'corretora':
           return `🏦 Broker route, all right here:\n1) Open your PU Prime account: ${PUPRIME}\n2) Deposit at least $${MIN_DEPOSIT} (the money stays in your name)\n3) Send me your UID (just the number) and a screenshot of the deposit here, and I validate it.\n\nDo you already have a PU Prime account?`
         case 'funded':
@@ -233,9 +233,9 @@ export const GUIAO: Record<Lingua, Guiao> = {
     audioDaRota: (rota, n) => {
       switch (rota) {
         case 'educacao':
-          return `${n}, bon choix. Dans la formation, tu apprends à lire le marché avec méthode et surtout à protéger ton compte. Tu as des cours, une communauté et un accompagnement. Tu peux commencer comme Membre, et si tu veux tout, le Premium. Je t'envoie le lien pour voir de l'intérieur. Une question, réponds-moi ici.`
+          return `${n}, bon choix. Dans la formation, tu apprends à lire le marché avec méthode et surtout à protéger ton compte. Tu as des cours, une communauté et un accompagnement. Le Premium te donne tout, et avec un compte chez un courtier partenaire tu entres comme MTM Founder à moitié prix. Je t'envoie le lien pour voir de l'intérieur. Une question, réponds-moi ici.`
         case 'corretora':
-          return `${n}, c'est la voie que la plupart des gens choisissent. Tu ouvres un compte chez un courtier régulé que nous recommandons, avec un dépôt minimum de ${MIN_DEPOSIT} dollars, et tant que le compte est actif, le Premium est inclus. L'argent reste toujours à ton nom. N'oublie pas que le trading comporte des risques. Je t'envoie les étapes.`
+          return `${n}, c'est la voie que la plupart des gens choisissent. Tu ouvres un compte chez un courtier régulé que nous recommandons, avec un dépôt minimum de ${MIN_DEPOSIT} dollars, et en gardant le solde minimum, tu entres comme MTM Founder : tout compris + Mentorat VIP pour ${eur(FOUNDER_MENSAL_EUR, 'fr')}/mois. L'argent reste toujours à ton nom. N'oublie pas que le trading comporte des risques. Je t'envoie les étapes.`
         case 'funded':
           return `${n}, MTM Funded sert à prouver ta méthode sans risquer ton propre capital. Ce sont des challenges sur compte simulé, avec des règles claires. Ceux qui réussissent peuvent obtenir un parrainage de performance. Ce n'est pas une prop firm, c'est un vrai entraînement. Je t'envoie le lien pour voir comment ça marche.`
         case 'solucoes':
@@ -247,7 +247,7 @@ export const GUIAO: Record<Lingua, Guiao> = {
     textoDaRota: (rota) => {
       switch (rota) {
         case 'educacao':
-          return `📚 Formation MoreThanMoney\n• Membre : ${eur(MEMBRO_MENSAL_EUR, 'fr')}/mois\n• Premium : ${eur(PREMIUM_MENSAL_EUR, 'fr')}/mois (accès complet)\nVoir de l'intérieur : ${SITE}/f/educacao\n\nTu as déjà tradé ou tu pars de zéro ?`
+          return `📚 Formation MoreThanMoney\n• Premium : ${eur(PREMIUM_MENSAL_EUR, 'fr')}/mois (tout compris)\n• MTM Founder : ${eur(FOUNDER_MENSAL_EUR, 'fr')}/mois avec un compte chez un courtier partenaire (${MIN_DEPOSIT} € maintenus)\nVoir de l'intérieur : ${SITE}/f/educacao\n\nTu as déjà tradé ou tu pars de zéro ?`
         case 'corretora':
           return `🏦 Voie courtier, tout ici :\n1) Ouvre ton compte PU Prime : ${PUPRIME}\n2) Dépose au moins ${MIN_DEPOSIT} $ (l'argent reste à ton nom)\n3) Envoie-moi ici ton UID (juste le numéro) et une capture du dépôt, et je valide.\n\nTu as déjà un compte PU Prime ?`
         case 'funded':
@@ -298,9 +298,9 @@ export const GUIAO: Record<Lingua, Guiao> = {
     audioDaRota: (rota, n) => {
       switch (rota) {
         case 'educacao':
-          return `${n}, gute Wahl. In der Ausbildung lernst du, den Markt mit Methode zu lesen und vor allem dein Konto zu schützen. Du bekommst Lektionen, Community und Begleitung. Du kannst als Mitglied starten, und wenn du alles willst, mit Premium. Ich schicke dir gleich den Link, damit du reinschauen kannst. Bei Fragen antworte einfach hier.`
+          return `${n}, gute Wahl. In der Ausbildung lernst du, den Markt mit Methode zu lesen und vor allem dein Konto zu schützen. Du bekommst Lektionen, Community und Begleitung. Premium gibt dir alles, und mit einem Konto bei einem Partner-Broker steigst du als MTM Founder zum halben Preis ein. Ich schicke dir gleich den Link, damit du reinschauen kannst. Bei Fragen antworte einfach hier.`
         case 'corretora':
-          return `${n}, das ist der Weg, den die meisten wählen. Du eröffnest ein Konto bei einem regulierten Broker, den wir empfehlen, mit einer Mindesteinzahlung von ${MIN_DEPOSIT} Dollar, und solange das Konto aktiv ist, ist Premium inklusive. Das Geld bleibt immer auf deinen Namen. Denk daran, dass Trading Risiken hat. Ich schicke dir die Schritte.`
+          return `${n}, das ist der Weg, den die meisten wählen. Du eröffnest ein Konto bei einem regulierten Broker, den wir empfehlen, mit einer Mindesteinzahlung von ${MIN_DEPOSIT} Dollar, und wenn du das Mindestguthaben hältst, bist du MTM Founder: alles inklusive + VIP-Mentoring für ${eur(FOUNDER_MENSAL_EUR, 'de')}/Monat. Das Geld bleibt immer auf deinen Namen. Denk daran, dass Trading Risiken hat. Ich schicke dir die Schritte.`
         case 'funded':
           return `${n}, MTM Funded ist dafür da, deine Methode zu beweisen, ohne eigenes Kapital zu riskieren. Es sind Challenges auf einem Demokonto mit klaren Regeln. Wer besteht, kann ein Leistungssponsoring bekommen. Es ist keine Prop Firm, sondern echtes Training. Ich schicke dir den Link, wie es funktioniert.`
         case 'solucoes':
@@ -312,7 +312,7 @@ export const GUIAO: Record<Lingua, Guiao> = {
     textoDaRota: (rota) => {
       switch (rota) {
         case 'educacao':
-          return `📚 MoreThanMoney Ausbildung\n• Mitglied: ${eur(MEMBRO_MENSAL_EUR, 'de')}/Monat\n• Premium: ${eur(PREMIUM_MENSAL_EUR, 'de')}/Monat (voller Zugang)\nSchau rein: ${SITE}/f/educacao\n\nHast du schon mal getradet oder fängst du bei null an?`
+          return `📚 MoreThanMoney Ausbildung\n• Premium: ${eur(PREMIUM_MENSAL_EUR, 'de')}/Monat (alles inklusive)\n• MTM Founder: ${eur(FOUNDER_MENSAL_EUR, 'de')}/Monat mit Konto bei einem Partner-Broker (${MIN_DEPOSIT} € dauerhaft)\nSchau rein: ${SITE}/f/educacao\n\nHast du schon mal getradet oder fängst du bei null an?`
         case 'corretora':
           return `🏦 Broker-Weg, alles hier:\n1) Konto bei PU Prime eröffnen: ${PUPRIME}\n2) Mindestens ${MIN_DEPOSIT} $ einzahlen (das Geld bleibt auf deinen Namen)\n3) Schick mir hier deine UID (nur die Nummer) und einen Screenshot der Einzahlung, ich prüfe es.\n\nHast du schon ein PU-Prime-Konto?`
         case 'funded':
@@ -363,9 +363,9 @@ export const GUIAO: Record<Lingua, Guiao> = {
     audioDaRota: (rota, n) => {
       switch (rota) {
         case 'educacao':
-          return `${n}, buena elección. En la formación aprendes a leer el mercado con método y, sobre todo, a proteger tu cuenta. Tienes clases, comunidad y acompañamiento. Puedes empezar como Miembro y, si lo quieres todo, con el Premium. Te mando ya el enlace para que lo veas por dentro. Cualquier duda, respóndeme aquí.`
+          return `${n}, buena elección. En la formación aprendes a leer el mercado con método y, sobre todo, a proteger tu cuenta. Tienes clases, comunidad y acompañamiento. El Premium te da todo y, con cuenta en un bróker asociado, entras como MTM Founder a mitad de precio. Te mando ya el enlace para que lo veas por dentro. Cualquier duda, respóndeme aquí.`
         case 'corretora':
-          return `${n}, esta es la ruta que más gente elige. Abres cuenta en un bróker regulado que recomendamos, con un depósito mínimo de ${MIN_DEPOSIT} dólares, y mientras la cuenta esté activa tienes el Premium incluido. El dinero siempre queda a tu nombre. Recuerda que el trading tiene riesgo. Te mando el paso a paso.`
+          return `${n}, esta es la ruta que más gente elige. Abres cuenta en un bróker regulado que recomendamos, con un depósito mínimo de ${MIN_DEPOSIT} dólares, y manteniendo el saldo mínimo entras como MTM Founder: todo incluido + Mentoría VIP por ${eur(FOUNDER_MENSAL_EUR, 'es')}/mes. El dinero siempre queda a tu nombre. Recuerda que el trading tiene riesgo. Te mando el paso a paso.`
         case 'funded':
           return `${n}, MTM Funded es para demostrar tu método sin arriesgar capital propio. Son desafíos en cuenta simulada, con reglas claras. Quien los supera puede ganar un patrocinio de rendimiento. No es una prop firm, es entrenamiento en serio. Te mando el enlace para que veas cómo funciona.`
         case 'solucoes':
@@ -377,7 +377,7 @@ export const GUIAO: Record<Lingua, Guiao> = {
     textoDaRota: (rota) => {
       switch (rota) {
         case 'educacao':
-          return `📚 Formación MoreThanMoney\n• Miembro: ${eur(MEMBRO_MENSAL_EUR, 'es')}/mes\n• Premium: ${eur(PREMIUM_MENSAL_EUR, 'es')}/mes (acceso completo)\nMíralo por dentro: ${SITE}/f/educacao\n\n¿Ya has operado alguna vez o empiezas de cero?`
+          return `📚 Formación MoreThanMoney\n• Premium: ${eur(PREMIUM_MENSAL_EUR, 'es')}/mes (todo incluido)\n• MTM Founder: ${eur(FOUNDER_MENSAL_EUR, 'es')}/mes con cuenta en un bróker asociado (${MIN_DEPOSIT} € siempre)\nMíralo por dentro: ${SITE}/f/educacao\n\n¿Ya has operado alguna vez o empiezas de cero?`
         case 'corretora':
           return `🏦 Ruta bróker, todo aquí:\n1) Abres tu cuenta en PU Prime: ${PUPRIME}\n2) Depositas al menos ${MIN_DEPOSIT} $ (el dinero queda a tu nombre)\n3) Me mandas aquí tu UID (solo el número) y una captura del depósito, y lo valido.\n\n¿Ya tienes cuenta en PU Prime?`
         case 'funded':

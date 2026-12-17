@@ -1,5 +1,6 @@
 import { getEmailLogoSrc, getSiteUrl } from '@/lib/mail-transport'
 import type { ActivationDecision } from '@/lib/member-activation'
+import { FOUNDER_HREF, FOUNDER_MENSAL_EUR, FOUNDER_PLAN_ID, MIN_DEPOSIT, NOME_FOUNDER, PREMIUM_MENSAL_EUR } from '@/lib/escada-precos'
 
 /**
  * Emails da campanha de ativação de packs.
@@ -23,23 +24,32 @@ export interface PackOption {
   preco: string
   linha: string
   destaque?: boolean
+  /** Página própria em vez do checkout do /upgrade (o Founder). */
+  href?: string
 }
 
+// 17/12/2026: o Membro (35 €) deixou de se vender. Os 35 € são agora o MTM Founder, pela corretora.
 export const PACKS: PackOption[] = [
-  {
-    planId: 'app_member_monthly',
-    nome: 'Membro',
-    preco: '35€/mês',
-    linha: 'App completa, sessões ao vivo, formação e comunidade.',
-  },
   {
     planId: 'premium_monthly',
     nome: 'Premium',
-    preco: '65€/mês',
-    linha: 'Tudo do Membro + sinais Premium, scanners e Tap to Trade.',
+    preco: `${PREMIUM_MENSAL_EUR}€/mês`,
+    linha: 'Tudo incluído: MTM System e MTM Auto, scanners ao vivo, MTM Charts, apps de marca pessoal, marketplace, formação e comunidade.',
     destaque: true,
   },
+  {
+    planId: FOUNDER_PLAN_ID,
+    nome: NOME_FOUNDER,
+    preco: `${FOUNDER_MENSAL_EUR}€/mês`,
+    linha: `Tens conta numa corretora parceira com pelo menos ${MIN_DEPOSIT} € (sempre)? Tens tudo + Mentoria VIP.`,
+    href: FOUNDER_HREF,
+  },
 ]
+
+/** O link de um pack: o Founder tem página própria, os outros vão ao checkout do /upgrade. */
+export function linkDoPack(p: PackOption, email: string): string {
+  return p.href ? new URL(p.href, getSiteUrl()).toString() : checkoutUrl(p.planId, email)
+}
 
 export function checkoutUrl(planId: string, email: string): string {
   const u = new URL('/upgrade', getSiteUrl())
@@ -110,7 +120,7 @@ export function packBlock(email: string): string {
           <span style="float:right;color:#D2A63C;font-size:15px">${p.preco}</span></div>
         <div style="clear:both"></div>
         <p style="margin:6px 0 12px;font-size:13px;line-height:1.55;color:#a9a9b8">${p.linha}</p>
-        <a href="${checkoutUrl(p.planId, email)}" style="display:inline-block;${botao};text-decoration:none;font-weight:700;font-size:14px;padding:10px 20px;border-radius:8px">Escolher ${p.nome}</a>
+        <a href="${linkDoPack(p, email)}" style="display:inline-block;${botao};text-decoration:none;font-weight:700;font-size:14px;padding:10px 20px;border-radius:8px">Escolher ${p.nome}</a>
       </td></tr>
     </table>`
   }).join('')
@@ -157,7 +167,7 @@ O QUE TENS AQUI E NÃO TENS NOUTRO LADO
 E há uma coisa que não negoceio: transparência. Mostramos os resultados como são e tratamos cada membro e cada fundador com o respeito de quem confiou primeiro.
 
 ESCOLHE O TEU PACK:
-${PACKS.map((p) => `• ${p.nome} — ${p.preco}\n  ${p.linha}\n  ${checkoutUrl(p.planId, email)}`).join('\n')}
+${PACKS.map((p) => `• ${p.nome} — ${p.preco}\n  ${p.linha}\n  ${linkDoPack(p, email)}`).join('\n')}
 
 Pagamento seguro por Stripe. Cancelas quando quiseres.
 
@@ -242,7 +252,7 @@ function offEmail(nome: string, email: string): ActivationEmail {
 A tua conta não tem pack ativo nem atividade recente, por isso vai ser desativada.
 
 Se foi engano, ou se queres voltar, escolhe o pack e a conta volta ao estado em que estava:
-${PACKS.map((p) => `• ${p.nome} — ${p.preco}: ${checkoutUrl(p.planId, email)}`).join('\n')}
+${PACKS.map((p) => `• ${p.nome} — ${p.preco}: ${linkDoPack(p, email)}`).join('\n')}
 
 Ricardo Garcia — MoreThanMoney`,
   }

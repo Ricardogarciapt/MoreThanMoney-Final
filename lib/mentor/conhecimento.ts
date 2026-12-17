@@ -11,7 +11,7 @@
  */
 import { AREAS } from "@/lib/pilares"
 import { SCANNERS } from "@/lib/scanners-catalog"
-import { MIN_DEPOSIT, NOME_DEGRAU_TOPO, NOME_FOUNDER, PRECO_FOUNDER, PRECO_PREMIUM, PRECO_PREMIUM_1O_MES, PRECO_TOPO } from "@/lib/escada-precos"
+import { MIN_DEPOSIT, NOME_DEGRAU_TOPO, NOME_FOUNDER, PRECO_FOUNDER, PRECO_PREMIUM, PRECO_TOPO } from "@/lib/escada-precos"
 import { LINK_AGENDAR_ONBOARDING } from "@/lib/agenda/link"
 
 const SITE = "https://www.morethanmoney.pt"
@@ -36,7 +36,7 @@ export function baseConhecimento(): string {
 Começa SEMPRE em demo ou com um valor que não tire o sono, e com o risco por operação definido antes de entrar.
 
 ### Planos (preços em vigor)
-- Premium · ${PRECO_PREMIUM} (1.º mês ${PRECO_PREMIUM_1O_MES}, trial de 3 dias): tudo incluído — MTM System e MTM Auto, Scanner ao Vivo, MTM Charts, apps de marca pessoal/UGC, marketplace, formação e comunidade. (O Membro 35 € já não se vende; quem o tem mantém.)
+- Premium · ${PRECO_PREMIUM} (desde o 1.º mês, trial de 3 dias): tudo incluído — MTM System e MTM Auto, Scanner ao Vivo, MTM Charts, apps de marca pessoal/UGC, marketplace, formação e comunidade. (O Membro 35 € já não se vende; quem o tem mantém.)
 - ${NOME_DEGRAU_TOPO} · ${PRECO_TOPO}: um ano de Premium com estatuto VIP.
 - ${NOME_FOUNDER} · ${PRECO_FOUNDER}: conta numa corretora parceira (PU Prime ou TradeQuo) com ≥ ${MIN_DEPOSIT} € mantidos sempre = acesso a tudo + Mentoria VIP, além do bónus de depósito da corretora.
 - Mudar de plano: ${SITE}/upgrade. Dúvidas de pagamento, faturas ou reembolsos: são sempre com a equipa (suporte no Chat da app).

@@ -74,7 +74,7 @@ export const SEGMENTOS = {
     titulo: 'Rota Corretora: a conta é tua',
     cenas: [
       { imagem: '/videos/stories/corretora-pt-capa.jpg', legenda: 'Conta numa corretora regulada', fala: 'Abres conta numa corretora regulada, pelo nosso link. A conta e o dinheiro ficam sempre em teu nome.' },
-      { imagem: `${APP}/app-feed.jpg`, legenda: 'Premium incluído', fala: 'Enquanto a conta estiver financiada, o Premium da MoreThanMoney fica incluído.' },
+      { imagem: `${APP}/app-feed.jpg`, legenda: 'MTM Founder', fala: 'Mantendo lá o saldo mínimo, entras como MTM Founder: tens acesso a tudo e Mentoria VIP por metade do Premium.' },
       { imagem: `${APP}/app-aulas.jpg`, legenda: 'Passo a passo connosco', fala: 'E a equipa acompanha-te passo a passo: abrir, validar e começar em demo.' },
     ],
     fecho: 'Deixa o contacto e mandamos-te o passo a passo. Decides tu.',

@@ -372,7 +372,7 @@ export const LANDING2_MESSAGES: Partial<Record<Lang, Record<string, string>>> = 
     "l2.packSeeScanners": "Ver scanners",
     "l2.packsGuarantee": "7 dias de garantia nos planos mensais. Sem compromisso de continuidade.",
 
-    "l2.ctaBarTitle": "Começa hoje por 35€/mês",
+    "l2.ctaBarTitle": "Premium 65€/mês, ou 35€ como MTM Founder",
     "l2.ctaBarSub": "Sem fidelização · 7 dias de garantia · cancelas quando quiseres",
     "l2.ctaBarVideo": "Ver o vídeo",
     "l2.ctaBarPacks": "Escolher o meu pack",
@@ -723,7 +723,7 @@ export const LANDING2_MESSAGES: Partial<Record<Lang, Record<string, string>>> = 
     "l2.packSeeScanners": "See scanners",
     "l2.packsGuarantee": "7-day guarantee on monthly plans. No commitment to continue.",
 
-    "l2.ctaBarTitle": "Start today from €35/month",
+    "l2.ctaBarTitle": "Premium €65/month, or €35 as an MTM Founder",
     "l2.ctaBarSub": "No lock-in · 7-day guarantee · cancel whenever you want",
     "l2.ctaBarVideo": "Watch the video",
     "l2.ctaBarPacks": "Choose my pack",

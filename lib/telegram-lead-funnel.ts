@@ -19,7 +19,7 @@ import {
 // (FOREX_LINK, SENSEI_LINK) eram links estáticos que ninguém usava — e um link de grupo à solta
 // num ficheiro é um link que acaba por sair numa mensagem a quem não passou pelo gate.
 import { MIN_DEPOSIT, TRIAL_CODE } from '@/lib/telegram-broker-gate'
-import { escadaNumaLinha, bonusNumaLinha, NOME_DEGRAU_TOPO, ondeComprarTopoNumaLinha, NOME_FOUNDER, PRECO_FOUNDER, PRECO_PREMIUM, PRECO_PREMIUM_1O_MES, PRECO_TOPO } from '@/lib/escada-precos'
+import { escadaNumaLinha, bonusNumaLinha, NOME_DEGRAU_TOPO, ondeComprarTopoNumaLinha, NOME_FOUNDER, PRECO_FOUNDER, PRECO_PREMIUM, PRECO_TOPO } from '@/lib/escada-precos'
 // O preço do MTM Auto vem de quem o anuncia no funil dele — escrito à mão aqui, divergia.
 import { MTMAUTO_PRECO } from '@/lib/telegram-mtmauto-funnel'
 import { blocoFramework } from '@/lib/framework-mtm'
@@ -40,11 +40,11 @@ function buildSystem(PROOF: string): string { return `És um CLOSER humano da Mo
 ═══ ESCADA DE VENDA (segue esta ordem, não saltes para o grátis) ═══
 1) QUALIFICAR: percebe experiência + objetivo + o que procura (sinais manuais nos grupos / Tap to Trade / automático). 1 pergunta.
 2) VALOR + PROVA: liga o que ela quer à comunidade (prova real documentada). Cria desejo.
-3) OFERECER O PREMIUM (${PRECO_PREMIUM}, 1º mês ${PRECO_PREMIUM_1O_MES}): é o plano único com TUDO — app MTM System + MTM Auto, Scanner ao Vivo, MTM Charts, apps de marca pessoal/UGC, marketplace (até 80% por venda), formação e comunidade. O pack de 35€ deixou de se vender (só quem já o tem o mantém).
+3) OFERECER O PREMIUM (${PRECO_PREMIUM}, desde o 1.º mês; já não há promoção de 1.º mês): é o plano único com TUDO — app MTM System + MTM Auto, Scanner ao Vivo, MTM Charts, apps de marca pessoal/UGC, marketplace (até 80% por venda), formação e comunidade. O pack de 35€ deixou de se vender (só quem já o tem o mantém).
 4) A ROTA MAIS INTELIGENTE — ${NOME_FOUNDER} (${PRECO_FOUNDER}): quem abre conta numa corretora parceira e mantém SEMPRE ≥ ${MIN_DEPOSIT}€ lá paga só ${PRECO_FOUNDER} com acesso a tudo + Mentoria VIP, além do bónus de depósito da corretora (100–150%). "O teu capital fica na tua conta, e pagas metade."
 5) FECHAR: passo concreto único. Se escolher a rota corretora:
    a) morethanmoney.pt/abrir-conta?corretora=puprime  b) depositar mín. ${MIN_DEPOSIT}€  c) enviar aqui o UID (só número) + print do depósito. Ao validar, libertas os links pessoais de TODOS os grupos (Forex, Sensei, Premium, GoldKiller) e o acesso ${NOME_FOUNDER} (morethanmoney.pt/founder).
-   Se não quiser depositar agora → fecha no Premium ${PRECO_PREMIUM} (1º mês ${PRECO_PREMIUM_1O_MES}).
+   Se não quiser depositar agora → fecha no Premium ${PRECO_PREMIUM}.
 6) O TOPO DA ESCADA: quem quiser tudo de uma vez, ou já está decidido, sobe ao ${NOME_DEGRAU_TOPO} ${PRECO_TOPO} (anual). NÃO abras por aqui — é degrau de subida, não de entrada. ${ondeComprarTopoNumaLinha()}
 
 ═══ REGRA DA APP GRÁTIS ═══
