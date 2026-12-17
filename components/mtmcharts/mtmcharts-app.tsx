@@ -50,6 +50,7 @@ import PineAtivo from "./pine-ativo"
 import DefinicoesEstudo from "./definicoes-estudo"
 import AvisosAlertas from "./avisos-alertas"
 import SeletorLingua from "./seletor-lingua"
+import { ehAppNativaPorUA } from "@/lib/app-nativa"
 import { useI18n } from "@/components/i18n-provider"
 import { useTradutorGrafico, useTradutorInterface } from "@/lib/mtmcharts/traduzir-estudos"
 import { EVENTO_PREFS_ESTUDOS, lerVisibilidade, visivelNoIntervalo } from "@/lib/mtmcharts/estudos-prefs"
@@ -196,7 +197,8 @@ async function json<T>(r: Response): Promise<T> {
  * passa para o browser antes de o gráfico ler; depois, de 4 em 4 s (e ao sair da página), o que mudou
  * — desenhos, indicadores, disposição, tema, temporalidades — volta para a conta.
  */
-export default function MtmChartsApp(props: { simboloInicial: string; tfInicial: string }) {
+/** emApp: o MTM Charts no lugar do WebTrader dentro das apps (/webtrader e o separador da app-mobile). */
+export default function MtmChartsApp(props: { simboloInicial: string; tfInicial: string; emApp?: boolean }) {
   const { user, isLoading } = useAuth()
   const { lang } = useI18n()
   useTradutorGrafico(lang)
@@ -239,9 +241,12 @@ export default function MtmChartsApp(props: { simboloInicial: string; tfInicial:
   return <ModoForcado.Provider value="pro"><MtmChartsInterno {...props} /></ModoForcado.Provider>
 }
 
-function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: string; tfInicial: string }) {
+function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false }: { simboloInicial: string; tfInicial: string; emApp?: boolean }) {
   const { user, isLoading, logout } = useAuth()
   const eAdminUI = user?.user_type === "admin"
+  // Dentro das cascas nativas há barra de separadores: a seta de voltar só confundia.
+  const [nativa, setNativa] = useState(false)
+  useEffect(() => { setNativa(ehAppNativaPorUA(navigator.userAgent)) }, [])
   const [simbolo, setSimbolo] = useState(simboloInicial)
   const [layout, setLayout] = useState<Layout>("1")
   const [extras, setExtras] = useState<string[]>(EXTRAS_OMISSAO)
@@ -760,13 +765,13 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   </SemNegociar>
   ) : null
   return (
-    <div className="flex h-[100dvh] w-full max-w-[100vw] flex-col overflow-hidden bg-[var(--mc-fundo)] text-[var(--mc-texto)]" style={{ ...VARS_TEMA[tema], colorScheme: tema === "claro" ? "light" : "dark" } as React.CSSProperties}>
+    <div data-webtrader className="flex h-[100dvh] w-full max-w-[100vw] flex-col overflow-hidden bg-[var(--mc-fundo)] text-[var(--mc-texto)]" style={{ ...VARS_TEMA[tema], colorScheme: tema === "claro" ? "light" : "dark", ...(emApp ? { height: "calc(100dvh - env(safe-area-inset-top, 0px) - var(--mtm-fundo-livre, 0px))" } : {}) } as React.CSSProperties}>
       {/* Barra de cima, como a do TradingView: símbolo · indicadores · alerta · vista … consola · painel. */}
       <header className="flex h-11 min-w-0 shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--mc-borda)] px-1.5 [scrollbar-width:none] md:overflow-visible">
         {/* Voltar ao site (16/12, Ricardo). */}
-        <Link href="/" title="Voltar ao site" aria-label="Voltar ao site" className="grid h-8 w-8 shrink-0 place-items-center rounded text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]">
+        {!(emApp && nativa) && <Link href={emApp ? "/app-mobile?tab=scanner" : "/"} title={emApp ? "Voltar à app" : "Voltar ao site"} aria-label={emApp ? "Voltar à app" : "Voltar ao site"} className="grid h-8 w-8 shrink-0 place-items-center rounded text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]">
           <ArrowLeft className="h-4 w-4" />
-        </Link>
+        </Link>}
         <Link href="/mtmcharts" title="MTM Charts" className="hidden h-8 shrink-0 items-center sm:flex gap-1.5 rounded px-1.5 font-bold text-[var(--mc-ouro)] hover:bg-[var(--mc-borda)]">
           <LogoMtmCharts />
         </Link>

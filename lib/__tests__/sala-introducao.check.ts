@@ -121,8 +121,8 @@ eq(
 )
 eq('trading tem as 12 entradas (com o WebTrader)', navbar.find((i) => i.id === 'automacao')?.submenu?.length, 12)
 // O menu de Trading está arrumado pelo que a pessoa vem fazer: quem vem negociar encontra o
-// WebTrader na PRIMEIRA linha, e não depois de ler doze rótulos iguais.
-eq('trading abre no WebTrader', navbar.find((i) => i.id === 'automacao')?.submenu?.[0]?.name, 'WebTrader')
+// gráfico onde negoceia na PRIMEIRA linha. Desde 17/12 é o MTM Charts, que ficou no lugar do WebTrader.
+eq('trading abre no MTM Charts', navbar.find((i) => i.id === 'automacao')?.submenu?.[0]?.name, 'MTM Charts')
 eq('… e a primeira secção é «Negociar»', navbar.find((i) => i.id === 'automacao')?.submenu?.[0]?.seccao, 'Negociar')
 eq(
   'a «Automatização» desceu para as ferramentas, onde pertence',

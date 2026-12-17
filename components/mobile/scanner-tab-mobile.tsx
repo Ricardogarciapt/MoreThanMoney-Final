@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { BarChart3, CandlestickChart } from "lucide-react"
 import ScannerMobile from "@/components/mobile/scanner-mobile"
-import FundedWebtrader from "@/components/funded/funded-webtrader"
+import { ehIosNativo } from "@/lib/app-nativa"
 import { aquecerWebtrader } from "@/components/funded/pre-carga"
 
 /**
@@ -36,8 +36,23 @@ const tvDe = (symbol: string) => {
 export default function ScannerTabMobile({ ativo, sub }: { ativo: boolean; sub: SubScanner }) {
   const router = useRouter()
   const [vista, setVista] = useState<SubScanner>(sub)
-  const [simboloPartilhado, setSimboloPartilhado] = useState<string | undefined>(undefined)
+  const [simboloPartilhado] = useState<string | undefined>(undefined)
   useEffect(() => { setVista(sub) }, [sub])
+
+  // 17/12 (Ricardo): o «Web trader» passou a ser o MTM Charts, que ocupa o ecrã todo em /webtrader
+  // (components/mtmcharts/porta-webtrader.tsx). Daqui salta-se para lá com o símbolo e o «Negociar»
+  // (dir/sl/tp/…); esta entrada do histórico volta a ser o Scanner, para o «voltar» não saltar de novo.
+  // Nas apps iOS o separador «Web trader» é nativo e apanha o ?sub=webtrader sozinho.
+  useEffect(() => {
+    if (!ativo || vista !== "webtrader" || ehIosNativo()) return
+    const atual = new URLSearchParams(window.location.search)
+    const q = new URLSearchParams()
+    for (const k of ["symbol", "dir", "sl", "tp", "entrada", "origem", "ref", "tf"]) { const v = atual.get(k); if (v) q.set(k, v) }
+    if (!q.get("symbol") && simboloPartilhado) q.set("symbol", simboloPartilhado)
+    window.history.replaceState(window.history.state, "", "/app-mobile?tab=scanner")
+    setVista("scanner")
+    router.push(`/webtrader${q.toString() ? `?${q}` : ""}`)
+  }, [ativo, vista, simboloPartilhado, router])
 
   const mudar = (v: SubScanner) => {
     setVista(v)
@@ -67,12 +82,7 @@ export default function ScannerTabMobile({ ativo, sub }: { ativo: boolean; sub: 
       <div className={vista === "scanner" ? "" : "hidden"}>
         <ScannerMobile externalSymbol={simboloPartilhado ? tvDe(simboloPartilhado) : undefined} />
       </div>
-      {/* data-webtrader: na app-mobile, arrastar aqui é negociar — nunca muda de separador. */}
-      {ativo && vista === "webtrader" && (
-        <div data-webtrader className="bg-[#0b0e14]">
-          <FundedWebtrader contexto="embutido" onSimbolo={setSimboloPartilhado} />
-        </div>
-      )}
+      {vista === "webtrader" && <div className="grid min-h-[50dvh] place-items-center text-sm text-gray-400">A abrir o MTM Charts…</div>}
     </div>
   )
 }
