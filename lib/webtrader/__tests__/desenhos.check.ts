@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import {
   CLIQUES, COM_TEXTO, anguloEcra, clonarDesenho, perfilVolume, vwapAncorado, comPontos, criarDesenho, distSegmento, guardarDesenhos, lerDesenhos, moverDesenho, niveisFibo,
   niveisFiboExt, pontosDe, razao, regressaoLinear, simplificarTraco, type FerramentaDesenho,
+  arrastarPega, rotuloNivel, variacao, fmtDuracao, fmtTempoEixo,
 } from '../desenhos'
 
 let n = 0
@@ -107,6 +108,36 @@ caso('VWAP ancorado, perfil de volume e ângulo', () => {
   assert.ok(Math.abs(pf.faixas.reduce((s, f) => s + f.vol, 0) - 110) < 1e-9)
   assert.equal(perfilVolume([]), null)
   assert.equal(Math.round(anguloEcra(0, 10, 10, 0)), 45)
+})
+
+caso('pegas à TradingView: caixa com 8 pegas, posição longa/curta e Shift', () => {
+  const r = { id: 'r', tipo: 'retangulo' as const, a: { t: 10, p: 100 }, b: { t: 20, p: 200 } }
+  const canto = arrastarPega(r, 'c:0:1', { t: 5, p: 250 }) as typeof r
+  assert.deepEqual([canto.a, canto.b], [{ t: 5, p: 100 }, { t: 20, p: 250 }], 'canto mexe tempo de A e preço de B')
+  const lado = arrastarPega(r, 'c:1:-', { t: 30, p: 999 }) as typeof r
+  assert.deepEqual([lado.a, lado.b], [{ t: 10, p: 100 }, { t: 30, p: 200 }], 'meio da aresta só mexe o tempo')
+  const topo = arrastarPega(r, 'c:-:0', { t: 99, p: 50 }) as typeof r
+  assert.deepEqual([topo.a, topo.b], [{ t: 10, p: 50 }, { t: 20, p: 200 }], 'meio de cima só mexe o preço')
+  const L = { id: 'l', tipo: 'longa' as const, a: { t: 10, p: 100 }, b: { t: 10, p: 90 }, c: { t: 30, p: 120 } }
+  assert.deepEqual((arrastarPega(L, 'pos:s', { t: 77, p: 80 }) as typeof L).b, { t: 10, p: 80 }, 'stop só mexe o preço')
+  assert.equal((arrastarPega(L, 'pos:s', { t: 77, p: 110 }) as typeof L).b.p, 100, 'stop não passa a entrada')
+  assert.deepEqual((arrastarPega(L, 'pos:a', { t: 77, p: 150 }) as typeof L).c, { t: 30, p: 150 }, 'alvo só mexe o preço')
+  assert.equal((arrastarPega(L, 'pos:r', { t: 50, p: 1 }) as typeof L).c.t, 50, 'aresta direita só mexe o tempo')
+  assert.equal(arrastarPega(L, 'pos:r', { t: 5, p: 1 }), L, 'aresta direita não passa para trás da entrada')
+  const e = arrastarPega(L, 'pos:e', { t: 12, p: 130 }) as typeof L
+  assert.deepEqual(e.a, { t: 12, p: 120 }, 'entrada presa entre stop e alvo')
+  const C = { id: 'c', tipo: 'curta' as const, a: { t: 10, p: 100 }, b: { t: 10, p: 110 }, c: { t: 30, p: 80 } }
+  assert.equal((arrastarPega(C, 'pos:a', { t: 0, p: 105 }) as typeof C).c.p, 100, 'alvo da curta não sobe acima da entrada')
+  const t = { id: 't', tipo: 'tendencia' as const, a: { t: 1, p: 1 }, b: { t: 2, p: 2 } }
+  assert.deepEqual((arrastarPega(t, 'i:1', { t: 9, p: 9 }) as typeof t).b, { t: 9, p: 9 })
+})
+
+caso('percentagens, ticks e durações como no TV', () => {
+  assert.equal(rotuloNivel(0.618), '0.618'); assert.equal(rotuloNivel(0.618, true), '61.8%'); assert.equal(rotuloNivel(1.272, true), '127.2%')
+  const v = variacao(2000, 1997.87, 0.01)
+  assert.equal(v.ticks, -213); assert.ok(Math.abs(v.pct + 0.1065) < 1e-3)
+  assert.equal(fmtDuracao(45 * 60), '45m'); assert.equal(fmtDuracao(3 * 3600 + 20 * 60), '3h 20m'); assert.equal(fmtDuracao(2 * 86400 + 4 * 3600), '2d 4h')
+  assert.equal(fmtTempoEixo(Date.UTC(2026, 11, 16, 14, 30) / 1000), "Qua 16 Dez '26 14:30")
 })
 
 console.log(`\n${n} casos ok`)

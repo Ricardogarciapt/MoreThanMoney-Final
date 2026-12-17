@@ -7,7 +7,7 @@
  */
 import {
   ANGULOS_GANN, NIVEIS_FIBO_CIRC, NIVEIS_FIBO_FAN, NIVEIS_FIBO_TEMPO_TEND, ROTULOS, SEQ_FIBO_TEMPO,
-  ANCORADOS, anguloEcra, niveisDe, tracoDe, perfilVolume, razao, regressaoLinear, vwapAncorado,
+  ANCORADOS, anguloEcra, niveisDe, rotuloNivel, fmtDuracao, tracoDe, perfilVolume, razao, regressaoLinear, vwapAncorado,
   type Desenho, type FerramentaPontos, type PontoDesenho,
 } from "@/lib/webtrader/desenhos"
 
@@ -28,6 +28,8 @@ export interface Ajudas {
   /** Índice da última vela. */
   ultimo: () => number
   fmt: (p: number) => string
+  /** Tick do símbolo (minMove), para os ticks como no TV. */
+  tick?: number
   etiqueta: (txt: string, x: number, y: number, fundo: string) => void
   cor: string
 }
@@ -442,13 +444,14 @@ export function desenharExtra(d: DesenhoPts, h: Ajudas): boolean {
     if (tipo === "intervalopreco") {
       seg(ctx, l, y1, l + w, y1); seg(ctx, l, y2, l + w, y2); seg(ctx, (x1 + x2) / 2, y1, (x1 + x2) / 2, y2)
       const dif = d.pts[1].p - d.pts[0].p, pct = d.pts[0].p ? (dif / d.pts[0].p) * 100 : 0
-      h.etiqueta(`${dif >= 0 ? "+" : ""}${h.fmt(dif)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`, l, t - 4, "#2962FF")
+      const ticks = h.tick ? Math.round(dif / h.tick) : null
+      h.etiqueta(`${dif >= 0 ? "+" : ""}${h.fmt(dif)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)${ticks != null ? ` ${ticks}` : ""}`, l, t - 4, "#2962FF")
     } else {
       seg(ctx, x1, t, x1, t + hh); seg(ctx, x2, t, x2, t + hh); seg(ctx, x1, (y1 + y2) / 2, x2, (y1 + y2) / 2)
       const ia = h.indice(d.pts[0].t), ib = h.indice(d.pts[1].t)
       const seg2 = Math.abs(d.pts[1].t - d.pts[0].t)
-      const dur = seg2 >= 86400 ? `${(seg2 / 86400).toFixed(1)} d` : seg2 >= 3600 ? `${(seg2 / 3600).toFixed(1)} h` : `${Math.round(seg2 / 60)} min`
-      h.etiqueta(`${ia != null && ib != null ? `${Math.abs(ib - ia)} velas · ` : ""}${dur}`, l, t + hh + 18, "#2962FF")
+      const dur = fmtDuracao(seg2)
+      h.etiqueta(`${ia != null && ib != null ? `${Math.abs(ib - ia)} velas, ` : ""}${dur}`, l, t + hh + 18, "#2962FF")
     }
     return true
   }
@@ -494,7 +497,7 @@ export function desenharExtra(d: DesenhoPts, h: Ajudas): boolean {
       if (n.yy == null) continue
       ctx.strokeStyle = n.cor; ctx.fillStyle = n.cor
       seg(ctx, ini, n.yy, fim, n.yy)
-      const partes = [d.semRotulos ? "" : String(n.v), d.semPrecos ? "" : `(${h.fmt(n.preco)})`].filter(Boolean)
+      const partes = [d.semRotulos ? "" : rotuloNivel(n.v, d.nivPct), d.semPrecos ? "" : `(${h.fmt(n.preco)})`].filter(Boolean)
       if (partes.length) ctx.fillText(partes.join(" "), x0 + 4, n.yy - 3)
     }
     ctx.setLineDash([])
@@ -541,7 +544,7 @@ export function desenharExtra(d: DesenhoPts, h: Ajudas): boolean {
       if (n.v <= 0 || n.v >= 1) continue
       ctx.strokeStyle = alfa(n.cor, 0.8); ctx.fillStyle = n.cor
       seg(ctx, l + w * n.v, t, l + w * n.v, t + hh); seg(ctx, l, t + hh * n.v, l + w, t + hh * n.v)
-      if (!d.semRotulos) { ctx.fillText(String(n.v), l + w * n.v + 2, t - 3); ctx.fillText(String(n.v), l - 28, t + hh * n.v + 3) }
+      if (!d.semRotulos) { ctx.fillText(rotuloNivel(n.v, d.nivPct), l + w * n.v + 2, t - 3); ctx.fillText(rotuloNivel(n.v, d.nivPct), l - 28, t + hh * n.v + 3) }
     }
     ctx.setLineDash([])
     ctx.strokeStyle = alfa(cor, 0.7); seg(ctx, x1, y1, x2, y2); seg(ctx, x1, y2, x2, y1)
