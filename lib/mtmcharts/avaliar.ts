@@ -295,6 +295,9 @@ export interface ResultadoPassagem {
   erros: string[]
 }
 
+/** alerta (e a sua regra) → hora da última vela fechada já avaliada, só neste processo. */
+const JA_AVALIADA = new Map<string, number>()
+
 export async function avaliarAlertas(db: SupabaseClient, opcoes: { userId?: string; origem: string }): Promise<ResultadoPassagem> {
   let q = db.from('mtmcharts_alertas').select('*').eq('ativo', true).limit(2000)
   if (opcoes.userId) q = q.eq('user_id', opcoes.userId)
@@ -351,7 +354,12 @@ export async function avaliarAlertas(db: SupabaseClient, opcoes: { userId?: stri
     }
     if (velas.length < 2) { res.erros.push(`${k}: sem velas`); continue }
 
+    const ultimaFechada = velas[velas.length - 1].t
     for (const a of lista) {
+      // Sem vela nova desde a última avaliação deste alerta neste processo: nada a correr nem a gravar.
+      // Poupa o Pine (a passagem logo a seguir ao fecho fica rápida) e as escritas na base a cada 20 s.
+      const marca = `${a.id}|${a.estrategia ?? ''}|${a.condicao ?? ''}|${a.preco ?? ''}|${a.preco2 ?? ''}`
+      if (JA_AVALIADA.get(marca) === ultimaFechada) continue
       const agora = new Date().toISOString()
       if (a.expira_em && Date.parse(a.expira_em) < Date.now()) {
         await db.from('mtmcharts_alertas').update({ ativo: false, ultima_avaliacao_em: agora, erro: 'expirou' }).eq('id', a.id)
@@ -409,6 +417,7 @@ export async function avaliarAlertas(db: SupabaseClient, opcoes: { userId?: stri
         if (a.uma_vez) patch.ativo = false
       }
       await db.from('mtmcharts_alertas').update(patch).eq('id', a.id)
+      if (!erroAval) { if (JA_AVALIADA.size > 5000) JA_AVALIADA.clear(); JA_AVALIADA.set(marca, ultimaFechada) }
     }
   }
   return res
