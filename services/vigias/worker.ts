@@ -34,7 +34,7 @@ import { avaliarAlertas } from '../../lib/mtmcharts/avaliar'
 import { arrancarVelasProprias, type EstadoVelasProprias } from './velas-proprias'
 import { SERVICO_VIGIAS, TAREFAS_VIGIAS, type EstadoTarefa, type TarefaVigia } from '../../lib/vigias/tarefas'
 
-const VERSAO = 'vigias-012'
+const VERSAO = 'vigias-013'
 let velasProprias: EstadoVelasProprias | null = null
 
 const CORRER: Record<TarefaVigia, () => Promise<unknown>> = {
@@ -70,6 +70,12 @@ const INTERVALO_MIN_MS: Partial<Record<TarefaVigia, number>> = {
   'agente-cripto': 60_000,
   // Velas fechadas de M1 para cima: de 20 em 20 s apanha o fecho sem martelar as fontes de velas.
   'mtmcharts-alertas': 20_000,
+}
+
+/** Tarefas que correm a X ms depois de cada minuto certo (o resto corre desde o arranque). */
+const ALINHAR_AO_MINUTO_MS: Partial<Record<TarefaVigia, number>> = {
+  // 1,5 s: dá tempo ao agregador de fechar o minuto (velas próprias) antes de se ler.
+  'mtmcharts-alertas': 1_500,
 }
 
 function log(...a: unknown[]) {
@@ -125,7 +131,18 @@ function main() {
   for (const nome of tarefas) {
     const ms = Math.max(base, INTERVALO_MIN_MS[nome] ?? 0)
     void passagem(nome)
-    timers.push(setInterval(() => void passagem(nome), ms))
+    const alinhar = ALINHAR_AO_MINUTO_MS[nome]
+    if (alinhar != null) {
+      // Alinhado ao relógio: corre logo a seguir ao fecho de cada minuto (e de 20 em 20 s a partir daí),
+      // em vez de quando calhar desde o arranque — os alertas saem segundos depois do fecho da vela.
+      const espera = (60_000 - (Date.now() % 60_000) + alinhar) % ms
+      timers.push(setTimeout(() => {
+        void passagem(nome)
+        timers.push(setInterval(() => void passagem(nome), ms))
+      }, espera))
+    } else {
+      timers.push(setInterval(() => void passagem(nome), ms))
+    }
   }
   try { velasProprias = arrancarVelasProprias(log) } catch (e) { log('[velas-proprias] não arrancou:', e) }
   void pulso()
