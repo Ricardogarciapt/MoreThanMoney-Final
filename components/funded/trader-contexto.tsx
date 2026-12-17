@@ -189,7 +189,7 @@ export function ProvedorRascunho({ t, ficha, volume, setVolume, children }: { t:
  * gráfico leva as ferramentas do MTM Charts — desenhos, várias estratégias, indicadores, Pine, tema.
  * Fora do MTM Charts não há provedor e o gráfico fica igual ao do WebTrader.
  */
-export type ExtrasGrafico = Partial<Pick<GraficoProps, "desenhos" | "estrategiasTodas" | "indicadores" | "pine" | "onPine" | "tema" | "estrategiasAtivas" | "onEstrategias" | "onChart" | "barraExterna">> & {
+export type ExtrasGrafico = Partial<Pick<GraficoProps, "desenhos" | "estrategiasTodas" | "indicadores" | "pine" | "onPine" | "tema" | "estrategiasAtivas" | "onEstrategias" | "onChart" | "barraExterna" | "pedidoTf">> & {
   /** O símbolo que o MTM Charts escolheu fora (lista de observação): o trader segue-o. */
   simboloPedido?: string
   /**
@@ -223,10 +223,11 @@ export function GraficoConta({ t, ficha, chaveTf, preencher, alturaClasse }: { t
     // No layout do MTM Charts é o próprio layout que segue o símbolo (sabe quando a conta não o tem).
     if (pedido && pedido !== ficha.symbol && !chaveTf && !extras?.layoutCharts) void t.selecionarPorNome(pedido)
   }, [pedido]) // eslint-disable-line react-hooks/exhaustive-deps
-  const { simboloPedido: _s, layoutCharts: _l, chaveTfGrafico, onSimboloPedido, graficoAnalise: _g, ordemSlot: _os, ordemAberta: _oa, onOrdem: _oo, onOrdemDisponivel: _od, ...props } = extras ?? {}
+  const { simboloPedido: _s, layoutCharts: _l, chaveTfGrafico, onSimboloPedido, graficoAnalise: _g, ordemSlot: _os, ordemAberta: _oa, onOrdem: _oo, onOrdemDisponivel: _od, pedidoTf, ...props } = extras ?? {}
   return (
     <FundedGrafico
       {...props}
+      pedidoTf={chaveTf ? undefined : pedidoTf}
       simbolo={ficha} preco={t.vivos[ficha.symbol]} precos={t.mapa} volume={t.volume} ferramenta={t.ferramentaGrafico}
       posicoes={posicoesDoGrafico(t, ficha.symbol)} ordens={ordensDoGrafico(t, ficha.symbol)} podeNegociar={t.podeNegociar}
       preencher={preencher} alturaClasse={alturaClasse} chaveTf={chaveTf ?? chaveTfGrafico} alertas={t.alertasGrafico(ficha.symbol)}
