@@ -1,10 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { BarChart3, CandlestickChart } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { BarChart3, CandlestickChart, Loader2 } from "lucide-react"
+import { useAuth } from "@/contexts/auth-context"
+import FundedWebtrader from "@/components/funded/funded-webtrader"
+import MtmChartsApp from "@/components/mtmcharts/mtmcharts-app"
 import ScannerMobile from "@/components/mobile/scanner-mobile"
-import { ehIosNativo } from "@/lib/app-nativa"
 import { aquecerWebtrader } from "@/components/funded/pre-carga"
 
 /**
@@ -39,20 +41,28 @@ export default function ScannerTabMobile({ ativo, sub }: { ativo: boolean; sub: 
   const [simboloPartilhado] = useState<string | undefined>(undefined)
   useEffect(() => { setVista(sub) }, [sub])
 
-  // 17/12 (Ricardo): o «Web trader» passou a ser o MTM Charts, que ocupa o ecrã todo em /webtrader
-  // (components/mtmcharts/porta-webtrader.tsx). Daqui salta-se para lá com o símbolo e o «Negociar»
-  // (dir/sl/tp/…); esta entrada do histórico volta a ser o Scanner, para o «voltar» não saltar de novo.
-  // Nas apps iOS o separador «Web trader» é nativo e apanha o ?sub=webtrader sozinho.
+  // 17/12 (Ricardo, 22:02): o «Web trader» é o MTM Charts e abre DENTRO deste separador, sem
+  // encaminhar para /webtrader. Quem tem sessão MTM vê o MTM Charts (emApp, altura medida até ao
+  // fundo do ecrã); sem sessão fica o WebTrader de sempre (torneios/investors). O /webtrader
+  // continua a existir para as cascas nativas e os links «Negociar» de fora da app-mobile.
+  const sp = useSearchParams()
+  const { user, isLoading } = useAuth()
+  const caixa = useRef<HTMLDivElement>(null)
+  const [altura, setAltura] = useState("calc(100dvh - 120px)")
+  const mostrarTrader = ativo && vista === "webtrader"
   useEffect(() => {
-    if (!ativo || vista !== "webtrader" || ehIosNativo()) return
-    const atual = new URLSearchParams(window.location.search)
-    const q = new URLSearchParams()
-    for (const k of ["symbol", "dir", "sl", "tp", "entrada", "origem", "ref", "tf"]) { const v = atual.get(k); if (v) q.set(k, v) }
-    if (!q.get("symbol") && simboloPartilhado) q.set("symbol", simboloPartilhado)
-    window.history.replaceState(window.history.state, "", "/app-mobile?tab=scanner")
-    setVista("scanner")
-    router.push(`/webtrader${q.toString() ? `?${q}` : ""}`)
-  }, [ativo, vista, simboloPartilhado, router])
+    if (!mostrarTrader) return
+    const medir = () => {
+      const topo = Math.max(0, Math.round(caixa.current?.getBoundingClientRect().top ?? 120))
+      setAltura(`calc(100dvh - ${topo}px - var(--mtm-fundo-livre, 0px))`)
+    }
+    medir()
+    const t = window.setTimeout(medir, 300)
+    window.addEventListener("resize", medir)
+    return () => { window.clearTimeout(t); window.removeEventListener("resize", medir) }
+  }, [mostrarTrader])
+  const simboloUrl = (sp.get("symbol") ?? simboloPartilhado ?? "").toUpperCase().replace(/^.*:/, "")
+  const simboloInicial = /^[A-Z0-9._#-]{1,24}$/.test(simboloUrl) ? simboloUrl : "XAUUSD"
 
   const mudar = (v: SubScanner) => {
     setVista(v)
@@ -82,7 +92,17 @@ export default function ScannerTabMobile({ ativo, sub }: { ativo: boolean; sub: 
       <div className={vista === "scanner" ? "" : "hidden"}>
         <ScannerMobile externalSymbol={simboloPartilhado ? tvDe(simboloPartilhado) : undefined} />
       </div>
-      {vista === "webtrader" && <div className="grid min-h-[50dvh] place-items-center text-sm text-gray-400">A abrir o MTM Charts…</div>}
+      {mostrarTrader && (
+        <div ref={caixa} className="-mb-24">
+          {isLoading ? (
+            <div className="grid min-h-[50dvh] place-items-center"><Loader2 className="h-6 w-6 animate-spin text-[#D2A63C]" /></div>
+          ) : user && user.is_active !== false ? (
+            <MtmChartsApp emApp altura={altura} simboloInicial={simboloInicial} tfInicial={(sp.get("tf") ?? "M15").toUpperCase()} />
+          ) : (
+            <FundedWebtrader contexto="app" />
+          )}
+        </div>
+      )}
     </div>
   )
 }
