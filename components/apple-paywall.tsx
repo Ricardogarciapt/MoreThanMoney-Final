@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { X, Apple, Shield, Zap, Star, Tag, Loader2, CheckCircle2, Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { MEMBRO_A_VENDA } from '@/lib/escada-precos'
 
 const REF_SPONSOR_KEY = 'mtm_ref_sponsor'
 
@@ -46,9 +45,10 @@ const TODOS_PRODUTOS = [
   },
 ]
 
-// 17/12/2026: o Membro (35 €) deixou de se vender. Os produtos continuam na App Store para quem
-// já os tem, mas o paywall só mostra o Premium.
-const PRODUCTS = TODOS_PRODUTOS.filter((p) => MEMBRO_A_VENDA || p.tier !== 'standard')
+// A App Store tem o seu próprio modelo (Ricardo, 10/12/2026, mantido a 17/12): Membro 35 €/mês com o
+// 1.º mês grátis em Premium (oferta de introdução) e upgrade para o Premium 65 € no mesmo grupo.
+// Por isso o fim do Membro no site (MEMBRO_A_VENDA) NÃO se aplica aqui. Ver lib/apple-iap.ts.
+const PRODUCTS = TODOS_PRODUTOS
 
 interface Props {
   onSuccess?: (result: { userId?: string; plan: string; category: string }) => void
