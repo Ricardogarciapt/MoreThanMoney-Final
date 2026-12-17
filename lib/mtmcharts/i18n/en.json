@@ -1901,5 +1901,12 @@
   "Imagem do gráfico copiada.": "Chart image copied.",
   "Imagem do gráfico gravada.": "Chart image saved.",
   "Este browser não deixa copiar imagens.": "This browser doesn't allow copying images.",
-  "Não deu para fazer a imagem.": "Couldn't create the image."
+  "Não deu para fazer a imagem.": "Couldn't create the image.",
+  "Replay": "Replay",
+  "Mais opções": "More options",
+  "Gráficos no ecrã": "Charts on screen",
+  "Ferramentas de desenho": "Drawing tools",
+  "Abrir ferramentas de desenho": "Open drawing tools",
+  "Recolher ferramentas de desenho": "Collapse drawing tools",
+  "Tema: automático": "Theme: automatic"
 }

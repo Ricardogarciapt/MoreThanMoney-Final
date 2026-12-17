@@ -441,9 +441,9 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo, barr
         {contexto === "app" && <VoltarApp />}
         {contexto === "app" && <img src="/icon-192x192.png" alt="MTM" className="hidden h-6 w-6 shrink-0 rounded sm:block" />}
         {emCharts && todas.length === 0 && (
-          <button type="button" onClick={() => setMostrarEntrada(true)} title="Liga uma conta para negociar no gráfico"
+          <button type="button" onClick={() => setMostrarEntrada(true)} title="Liga uma conta para negociar no gráfico" aria-label="Ligar conta"
             className="flex h-8 shrink-0 items-center gap-1.5 rounded border border-[var(--mc-borda,#2A2E39)] px-2.5 text-[12.5px] font-semibold text-[#D2A63C] hover:border-[#D2A63C]/60">
-            <LogIn className="h-3.5 w-3.5" /> Ligar conta
+            <LogIn className="h-3.5 w-3.5" /><span className="hidden sm:inline">Ligar conta</span>
           </button>
         )}
         {todas.length > 0 && (

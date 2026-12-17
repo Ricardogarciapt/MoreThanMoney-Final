@@ -742,6 +742,17 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
   const [favoritas, setFavoritas] = useState<FerramentaDesenho[]>([])
   // Estrela da barra lateral (como no TV): mostra ou esconde a barra de favoritos.
   const [barraFav, setBarraFav] = useState(true)
+  // No telemóvel a barra de desenhos (≈24 botões) tapava o lado esquerdo do gráfico: fica recolhida num
+  // só botão, abre com um toque e volta a recolher quando se escolhe uma ferramenta (17/12, Ricardo).
+  const [eTlm, setETlm] = useState(false)
+  const [barraTlm, setBarraTlm] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)")
+    const ver = () => setETlm(mq.matches)
+    ver(); mq.addEventListener("change", ver)
+    return () => mq.removeEventListener("change", ver)
+  }, [])
+  useEffect(() => { if (eTlm && (ferramenta || especial)) { setBarraTlm(false); setAberto(null) } }, [eTlm, ferramenta, especial])
   useEffect(() => { try { setBarraFav(localStorage.getItem("mtmcharts_fav_barra") !== "0") } catch { /* ok */ } }, [])
   const alternarBarraFav = () => {
     const v = !barraFav
@@ -1459,7 +1470,21 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
           <button type="button" title="Apagar (Delete)" onClick={() => { mudar(desenhos.filter((d) => d.id !== sel.id)); setSelecionado(null) }} className={`${botao} h-6 w-6 hover:text-[#F23645]`}><Trash2 className="h-3.5 w-3.5" /></button>
         </div>
       )}
-      <div role="toolbar" aria-label="Desenhos" data-desenhos className="absolute left-1 top-10 z-[9] max-h-[calc(100%-5rem)] flex flex-col gap-0.5 overflow-y-auto rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] p-0.5 backdrop-blur [scrollbar-width:none]">
+      {eTlm && !barraTlm && (
+        <button type="button" data-desenhos aria-label="Abrir ferramentas de desenho" title="Ferramentas de desenho" aria-expanded={false}
+          onClick={() => setBarraTlm(true)}
+          className={`absolute left-1 top-10 z-[9] grid h-9 w-9 place-items-center rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)]/90 backdrop-blur ${ferramenta ? "text-[#D2A63C]" : "text-[var(--mc-fraco,#a1a1aa)]"}`}>
+          <Pencil className="h-4 w-4" />
+        </button>
+      )}
+      <div role="toolbar" aria-label="Desenhos" data-desenhos
+        className="absolute left-1 top-10 z-[9] max-h-[calc(100%-5rem)] flex flex-col gap-0.5 overflow-y-auto rounded-lg border border-[var(--mc-borda,rgba(255,255,255,0.1))] bg-[var(--mc-fundo,#131722)] p-0.5 backdrop-blur [scrollbar-width:none]" style={eTlm && !barraTlm ? { display: "none" } : undefined}>
+        {eTlm && (
+          <button type="button" aria-label="Recolher ferramentas de desenho" title="Recolher" onClick={() => { setBarraTlm(false); setAberto(null) }}
+            className="grid h-7 w-full place-items-center rounded text-[var(--mc-fraco,#a1a1aa)] hover:text-[#D2A63C]">
+            <XCircle className="h-4 w-4" />
+          </button>
+        )}
         {/* 1. Cursores */}
         <div className="relative flex">
           <button type="button" title={`Cursor: ${CURSORES.find((c) => c[0] === cursor)![1]}`} aria-label="Cursor" aria-pressed={!ferramenta}
