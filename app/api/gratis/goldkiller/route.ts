@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
         negocio: {
           origem: v.pedido.origem ?? 'freebie:goldkiller',
           etiquetas: ['freebie-goldkiller', 'iman-de-leads', 'scanner-goldkiller', `ebook-${GUIA}`],
-          nota: `GoldKiller ${DIAS_GOLDKILLER_GRATIS} dias grátis (cupão ${cupao.cupao.code}) · TradingView @${tv}. Próximo passo: Premium 3 dias grátis → plano Membro.`,
+          nota: `GoldKiller ${DIAS_GOLDKILLER_GRATIS} dias grátis (cupão ${cupao.cupao.code}) · TradingView @${tv}. Próximo passo: Premium 3 dias grátis → Premium ou MTM Founder.`,
         },
       })
       if (reg.pedidoId && !reg.duplicado) {
@@ -79,8 +79,8 @@ export async function POST(req: NextRequest) {
             payload: { pedidoId: id, tvUsername: tv, email: v.pedido.email, produto: PRODUTO_GOLDKILLER, dias: DIAS_GOLDKILLER_GRATIS },
           }),
           db.from('aios_tasks').insert({
-            title: `Fim do GoldKiller grátis · @${tv} · retirar acesso e oferecer Membro`,
-            details: `Os ${DIAS_GOLDKILLER_GRATIS} dias de ${v.pedido.nome} acabam hoje. Retirar @${tv} do script (se o TradingView não o fizer sozinho) e convidar para o plano Membro (/upgrade?plan=app_member_monthly) ou a compra do GoldKiller.`,
+            title: `Fim do GoldKiller grátis · @${tv} · retirar acesso e oferecer Premium ou MTM Founder`,
+            details: `Os ${DIAS_GOLDKILLER_GRATIS} dias de ${v.pedido.nome} acabam hoje. Retirar @${tv} do script (se o TradingView não o fizer sozinho) e convidar para o Premium (/register?plan=premium), para o MTM Founder (/founder) ou para a compra do GoldKiller.`,
             kind: 'task', status: 'open', priority: 'normal', due_at: new Date(Date.now() + DIAS_GOLDKILLER_GRATIS * 86_400_000).toISOString(),
             chave: `freebie_goldkiller_fim:${id}`, created_by: 'freebie-goldkiller',
             payload: { pedidoId: id, tvUsername: tv, email: v.pedido.email },

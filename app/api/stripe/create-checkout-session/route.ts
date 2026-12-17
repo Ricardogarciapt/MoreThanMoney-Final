@@ -4,7 +4,7 @@ import type Stripe from 'stripe'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { getStripeClient } from '@/lib/stripe-client'
 import { recusaPlanoDescontinuado, resolverPrecoStripe } from '@/lib/stripe-prices'
-import { FOUNDER_HREF, FOUNDER_PLAN_ID, MEMBRO_A_VENDA, MIN_DEPOSIT, NOME_FOUNDER } from '@/lib/escada-precos'
+import { FOUNDER_HREF, FOUNDER_PLAN_ID, MEMBRO_A_VENDA, MIN_DEPOSIT, NOME_FOUNDER, PROMO_1O_MES_ATIVA } from '@/lib/escada-precos'
 import { elegibilidadeFounder, precoFounderStripe } from '@/lib/founder'
 import { buildStripeReturnUrl } from '@/lib/site-url'
 import { isIosAppRequest, IOS_IAP_REQUIRED } from '@/lib/is-native-request'
@@ -179,7 +179,7 @@ export async function POST(request: NextRequest) {
     if (isTrial) {
       Object.assign(sessionParams, paramsTrialSemCartao())
       sessionParams.metadata = { ...sessionParams.metadata, is_trial: '1', periodo_gratis: ORIGEM_TRIAL }
-    } else if (primeiraVezPremium) {
+    } else if (primeiraVezPremium && PROMO_1O_MES_ATIVA) {
       sessionParams.discounts = [{ coupon: CUPAO_INTRO_PREMIUM }]
     }
 

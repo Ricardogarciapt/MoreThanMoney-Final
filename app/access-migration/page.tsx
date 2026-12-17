@@ -1,5 +1,6 @@
 'use client'
 
+import { MEMBRO_A_VENDA } from '@/lib/escada-precos'
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -199,7 +200,7 @@ export default function AccessMigrationPage() {
                 <CreditCard className="w-5 h-5 text-[#D2A63C]" />
                 <div className="text-left">
                   <div className="font-medium">Stripe — cartão / web</div>
-                  <div className="text-xs text-zinc-400">Pack Membro ou Premium</div>
+                  <div className="text-xs text-zinc-400">Premium (ou MTM Founder pela corretora)</div>
                 </div>
               </Button>
               <Button
@@ -230,7 +231,7 @@ export default function AccessMigrationPage() {
                 { id: 'app_member_annual', label: 'Pack Membro — Anual (-20%)', price: '€336/ano' },
                 { id: 'premium_monthly', label: 'Pack Premium — Mensal', price: '€65/mês' },
                 { id: 'premium_annual', label: 'Pack Premium — Anual (-20%)', price: '€624/ano' },
-              ].map((p) => (
+              ].filter((p) => MEMBRO_A_VENDA || !p.id.startsWith('app_member')).map((p) => (
                 <Button
                   key={p.id}
                   variant="outline"

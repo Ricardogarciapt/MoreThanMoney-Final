@@ -130,7 +130,7 @@ const pt: Textos = {
     ),
     itens: (n) => [
       "O cartão fica registado, mas nos 3 dias não é cobrado nada.",
-      `Se continuares, o 1.º mês fica a ${n.premium1oMes} e depois ${n.premiumMensal}.`,
+      `Se continuares, ficas a ${n.premiumMensal}, com tudo incluído.`,
       "Cancelas na tua conta quando quiseres, sem teres de falar com ninguém.",
     ],
     dica: "Usa o mesmo email aqui, na app e na corretora. É por ele que ligamos as três coisas à tua conta.",
@@ -298,7 +298,7 @@ const en: Textos = {
     ),
     itens: (n) => [
       "Your card is registered, but nothing is charged during the 3 days.",
-      `If you stay, the first month is ${n.premium1oMes} and then ${n.premiumMensal.replace("/mês", "/month")}.`,
+      `If you stay, it is ${n.premiumMensal.replace("/mês", "/month")}, everything included.`,
       "Cancel from your account whenever you like, without talking to anyone.",
     ],
     dica: "Use the same email here, in the app and at the broker. That is how we link all three to your account.",
@@ -465,7 +465,7 @@ const fr: Textos = {
     ),
     itens: (n) => [
       "Ta carte est enregistrée, mais rien n'est prélevé pendant les 3 jours.",
-      `Si tu continues, le 1er mois coûte ${n.premium1oMes}, puis ${n.premiumMensal.replace("/mês", "/mois")}.`,
+      `Si tu continues, c'est ${n.premiumMensal.replace("/mês", "/mois")}, tout compris.`,
       "Tu résilies depuis ton compte quand tu veux, sans devoir parler à qui que ce soit.",
     ],
     dica: "Utilise le même e-mail ici, dans l'app et chez le courtier. C'est grâce à lui que nous relions les trois à ton compte.",
@@ -634,7 +634,7 @@ const de: Textos = {
     ),
     itens: (n) => [
       "Deine Karte wird hinterlegt, aber in den 3 Tagen wird nichts abgebucht.",
-      `Wenn du bleibst, kostet der 1. Monat ${n.premium1oMes} und danach ${n.premiumMensal.replace("/mês", "/Monat")}.`,
+      `Wenn du bleibst, kostet es ${n.premiumMensal.replace("/mês", "/Monat")}, alles inklusive.`,
       "Du kündigst jederzeit in deinem Konto, ohne mit jemandem sprechen zu müssen.",
     ],
     dica: "Verwende hier, in der App und beim Broker dieselbe E-Mail. Darüber verbinden wir alle drei mit deinem Konto.",
@@ -802,7 +802,7 @@ const it: Textos = {
     ),
     itens: (n) => [
       "La carta viene registrata, ma nei 3 giorni non viene addebitato nulla.",
-      `Se continui, il 1° mese costa ${n.premium1oMes} e poi ${n.premiumMensal.replace("/mês", "/mese")}.`,
+      `Se continui, costa ${n.premiumMensal.replace("/mês", "/mese")}, tutto incluso.`,
       "Disdici dal tuo account quando vuoi, senza dover parlare con nessuno.",
     ],
     dica: "Usa la stessa email qui, nell'app e presso il broker. È così che colleghiamo tutte e tre le cose al tuo account.",
@@ -969,7 +969,7 @@ const es: Textos = {
     ),
     itens: (n) => [
       "La tarjeta queda registrada, pero durante los 3 días no se cobra nada.",
-      `Si sigues, el 1.er mes cuesta ${n.premium1oMes} y después ${n.premiumMensal.replace("/mês", "/mes")}.`,
+      `Si sigues, cuesta ${n.premiumMensal.replace("/mês", "/mes")}, todo incluido.`,
       "Cancelas desde tu cuenta cuando quieras, sin tener que hablar con nadie.",
     ],
     dica: "Usa el mismo email aquí, en la app y en el bróker. Es con él como unimos las tres cosas a tu cuenta.",

@@ -166,7 +166,7 @@ export const DECISOES_IRREVERSIVEIS: Facto[] = [
   },
   {
     oQue:
-      'A escada comercial é app grátis → Membro → Premium → Fundador anual, com copytrading e MTM ' +
+      'A escada comercial (17/12/2026) é app grátis → Premium (ou MTM Founder pela corretora) → curso → Mentoria, com copytrading e MTM ' +
       'Funded como upside. A regra é NÃO LIDERAR COM GRÁTIS.',
     porque:
       'Quem entra pelo grátis ancora o valor no zero. Os preços vivem em `lib/escada-precos.ts`, ' +

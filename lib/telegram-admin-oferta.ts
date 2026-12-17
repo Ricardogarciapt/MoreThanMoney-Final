@@ -25,7 +25,6 @@ import {
   MIN_DEPOSIT,
   NOME_DEGRAU_TOPO,
   PRECO_PREMIUM,
-  PRECO_PREMIUM_1O_MES,
   PRECO_TOPO,
   TOPO_LINK_PAGAMENTO,
   bonusEmLinhas,
@@ -115,10 +114,10 @@ export function ofertaParaPessoa(e: EstadoDaPessoa): Oferta {
     return {
       ...base,
       degrau: 'premium',
-      titulo: `Premium — ${PRECO_PREMIUM} (1º mês ${PRECO_PREMIUM_1O_MES})`,
+      titulo: `Premium — ${PRECO_PREMIUM}`,
       porque: 'Já tem conta no site e não paga. O Premium é o degrau que lhe abre o que ela já está a ver fechado.',
       mensagem:
-        `👑 <b>Premium · ${esc(PRECO_PREMIUM)}</b> — o 1º mês fica por ${esc(PRECO_PREMIUM_1O_MES)}.\n\n` +
+        `👑 <b>Premium · ${esc(PRECO_PREMIUM)}</b> — tudo incluído, cancelas quando quiseres.\n\n` +
         `Tudo incluído: apps MTM System e MTM Auto, Scanner ao Vivo, MTM Charts, marketplace, aulas e comunidade.\n\n👉 /upgrade`,
     }
   }

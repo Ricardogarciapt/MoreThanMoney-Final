@@ -68,6 +68,11 @@ export const OFERTAS_PREMIUM: { nome: string; valor: string; nota?: string }[] =
 export const OFERTAS_VALOR_RESUMO = '195 €/mês em ferramentas + 437 € em formação'
 /** Oferta de entrada do Premium (ativar já, sem trial): só o 1º mês. Vive no Stripe como INTRO_PREMIUM_35. */
 export const PREMIUM_1O_MES_EUR = 35
+/**
+ * 17/12/2026 (Ricardo, cartão): o Premium é 65 € desde o 1.º mês. A promoção do 1.º mês a 35 € sai,
+ * para os 35 € serem só do MTM Founder. Pôr `true` volta a aplicar o cupão no «ativar já».
+ */
+export const PROMO_1O_MES_ATIVA = false
 /** O degrau de cima, anual. planId `elite_annual` (ver {@link NOME_DEGRAU_TOPO}). */
 export const TOPO_ANUAL_EUR = 597
 /**

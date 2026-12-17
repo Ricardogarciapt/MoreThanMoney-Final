@@ -53,7 +53,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
           origem: v.pedido.origem ?? `ebook:${slug}`,
           etiquetas: [`ebook-${base}`, 'iman-de-leads', ...(freebie ? [freebie.etiqueta] : [])],
           nota: `E-book grátis «${slug}». Respostas: ${Object.entries(r.respostas).map(([k, x]) => `${k}=${x}`).join(', ')}` +
-            (freebie ? ' · Próximo passo: Premium 3 dias grátis → plano Membro.' : ''),
+            (freebie ? ' · Próximo passo: Premium 3 dias grátis → Premium ou MTM Founder.' : ''),
         },
       })
       if (reg.pedidoId) {

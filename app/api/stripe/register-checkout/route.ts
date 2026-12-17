@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { PROMO_1O_MES_ATIVA } from '@/lib/escada-precos'
 import { opinlyTrack } from '@/lib/opinly/track'
 import { getStripeClient } from '@/lib/stripe-client'
 import { recusaPlanoDescontinuado, requireStripePriceId } from '@/lib/stripe-prices'
@@ -134,9 +135,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Ativar já o Premium mensal: 1º mês a 35€, renova a 65€ — também quando o cupão escrito
+    // Ativar já o Premium mensal: desde 17/12/2026 sem promoção (PROMO_1O_MES_ATIVA). Quando ligada: 1º mês a 35€, renova a 65€ — também quando o cupão escrito
     // não deu desconto nenhum (um cupão inválido não pode sair mais caro do que nenhum).
-    if (!isTrial && !isCampanha90d && planId === 'premium_monthly' && !sessionParams.discounts && !sessionParams.subscription_data) {
+    if (PROMO_1O_MES_ATIVA && !isTrial && !isCampanha90d && planId === 'premium_monthly' && !sessionParams.discounts && !sessionParams.subscription_data) {
       sessionParams.discounts = [{ coupon: CUPAO_INTRO_PREMIUM }]
     }
 
