@@ -2469,5 +2469,12 @@
   "Imagem do gráfico copiada.": "Chartbild kopiert.",
   "Imagem do gráfico gravada.": "Chartbild gespeichert.",
   "Este browser não deixa copiar imagens.": "Dieser Browser erlaubt kein Kopieren von Bildern.",
-  "Não deu para fazer a imagem.": "Bild konnte nicht erstellt werden."
+  "Não deu para fazer a imagem.": "Bild konnte nicht erstellt werden.",
+  "Replay": "Replay",
+  "Mais opções": "Weitere Optionen",
+  "Gráficos no ecrã": "Charts auf dem Bildschirm",
+  "Ferramentas de desenho": "Zeichenwerkzeuge",
+  "Abrir ferramentas de desenho": "Zeichenwerkzeuge öffnen",
+  "Recolher ferramentas de desenho": "Zeichenwerkzeuge einklappen",
+  "Tema: automático": "Design: automatisch"
 }

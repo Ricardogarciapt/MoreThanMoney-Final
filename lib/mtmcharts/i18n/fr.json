@@ -2443,5 +2443,12 @@
   "Imagem do gráfico copiada.": "Image du graphique copiée.",
   "Imagem do gráfico gravada.": "Image du graphique enregistrée.",
   "Este browser não deixa copiar imagens.": "Ce navigateur ne permet pas de copier des images.",
-  "Não deu para fazer a imagem.": "Impossible de créer l'image."
+  "Não deu para fazer a imagem.": "Impossible de créer l'image.",
+  "Replay": "Replay",
+  "Mais opções": "Plus d'options",
+  "Gráficos no ecrã": "Graphiques à l'écran",
+  "Ferramentas de desenho": "Outils de dessin",
+  "Abrir ferramentas de desenho": "Ouvrir les outils de dessin",
+  "Recolher ferramentas de desenho": "Replier les outils de dessin",
+  "Tema: automático": "Thème : automatique"
 }
