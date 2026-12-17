@@ -44,7 +44,7 @@ function Cartao({ r, story }: { r: ResultadoTrade; story: boolean }) {
   const cor = ganho ? LIMA : VERMELHO
   const lado = r.direcao === 'sell' ? 'SELL' : 'BUY'
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', background: TINTA, padding: story ? '140px 70px' : '70px', fontFamily: 'sans-serif', justifyContent: story ? 'center' : 'flex-start' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', background: TINTA, padding: story ? '160px 70px 300px' : '70px', fontFamily: 'sans-serif', justifyContent: 'flex-start' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', fontSize: 34, color: LIMA, fontWeight: 700, letterSpacing: 2 }}>CIRCLE HUB</div>
         <div style={{ display: 'flex', fontSize: 26, color: CINZA }}>{`Account ${r.conta ?? ''} · trade history`}</div>
@@ -67,7 +67,15 @@ function Cartao({ r, story }: { r: ResultadoTrade; story: boolean }) {
           {r.percentagem != null ? <div style={{ display: 'flex', fontSize: 40, color: cor }}>{`${r.percentagem >= 0 ? '+' : ''}${r.percentagem}%`}</div> : null}
         </div>
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'auto', paddingTop: 40, fontSize: 24, color: CINZA }}>
+      {story ? (
+        // Convite escrito em grande: a API do Instagram não põe autocolante de link nas stories.
+        // Fica no terço de baixo e acima dos 250 px finais (zona da barra de resposta).
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 'auto', background: LIMA, borderRadius: 32, padding: '34px 30px' }}>
+          <div style={{ display: 'flex', fontSize: 50, fontWeight: 800, color: TINTA }}>Free signals every day</div>
+          <div style={{ display: 'flex', fontSize: 46, fontWeight: 700, color: TINTA, marginTop: 8 }}>Join 👉 t.me/CircleHubSignals</div>
+        </div>
+      ) : null}
+      <div style={{ display: 'flex', flexDirection: 'column', marginTop: story ? 30 : 'auto', paddingTop: story ? 0 : 40, fontSize: 24, color: CINZA }}>
         <div style={{ display: 'flex' }}>Free signal from t.me/CircleHubSignals · circlhub.online/audit</div>
         <div style={{ display: 'flex' }}>Educational content, not financial advice. Past results do not guarantee future results.</div>
       </div>
