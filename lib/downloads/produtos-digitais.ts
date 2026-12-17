@@ -15,7 +15,7 @@ export type FicheiroDigital = { caminho: string; nome: string }
 
 export const DOWNLOADS: Record<string, FicheiroDigital> = {
   dreamstitch: {
-    caminho: 'dreamstitch/DreamStitch-1.0.0-macOS-AppleSilicon.dmg',
-    nome: 'DreamStitch-1.0.0-macOS-AppleSilicon.dmg',
+    caminho: 'dreamstitch/DreamStitch-1.1.0-macOS-AppleSilicon.dmg',
+    nome: 'DreamStitch-1.1.0-macOS-AppleSilicon.dmg',
   },
 }
