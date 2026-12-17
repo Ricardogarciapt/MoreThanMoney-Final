@@ -37,10 +37,18 @@ export interface NegocioGrafico {
   direcao: Direcao
   tipo: "entrada" | "saida"
   lucro?: number | null
+  /** Só nas saídas: o preço de entrada da posição (para o resultado em pontos ou pips). */
+  precoEntrada?: number | null
 }
 
+/** O que a saída mostra no gráfico (Definições › Negociação, 17/12): só a marca, pontos, pips ou saldo. */
+export type ModoHistoricoGrafico = "marcas" | "pontos" | "pips" | "saldo"
+export const MODOS_HISTORICO: Array<[ModoHistoricoGrafico, string]> = [
+  ["marcas", "Só marcar as posições"], ["pontos", "Resultado em pontos"], ["pips", "Resultado em pips"], ["saldo", "Resultado em saldo ($)"],
+]
+
 /** Do histórico para o gráfico — puro, testado em __tests__/negocios-grafico.check.ts. */
-export function marcasDosNegocios(negocios: NegocioGrafico[], tf: string, limite = 100): Array<{
+export function marcasDosNegocios(negocios: NegocioGrafico[], tf: string, limite = 100, opcoes: { modo?: ModoHistoricoGrafico; pip?: number; ponto?: number } = {}): Array<{
   time: number; position: "belowBar" | "aboveBar"; color: string; shape: "arrowUp" | "arrowDown" | "circle"; text: string
 }> {
   return [...negocios]
@@ -52,10 +60,18 @@ export function marcasDosNegocios(negocios: NegocioGrafico[], tf: string, limite
       if (n.tipo === "entrada") {
         return { time: inicioDaVela(n.em, tf), position: compra ? "belowBar" : "aboveBar", color: compra ? "#089981" : "#F23645", shape: compra ? "arrowUp" : "arrowDown", text: compra ? "B" : "S" }
       }
-      const l = n.lucro
+      const modo = opcoes.modo ?? "saldo"
+      // A diferença a favor da posição (buy: saída − entrada; sell: entrada − saída).
+      const dif = n.preco != null && n.precoEntrada != null ? (compra ? n.preco - n.precoEntrada : n.precoEntrada - n.preco) : null
+      const l = modo === "saldo" ? n.lucro ?? null : modo === "marcas" ? n.lucro ?? dif : dif ?? null
+      const sinal = (v: number) => (v >= 0 ? "+" : "")
+      let text = ""
+      if (modo === "saldo") text = l == null ? "×" : `${sinal(l)}${l.toFixed(2)}`
+      else if (modo === "pips" && dif != null && opcoes.pip) { const v = dif / opcoes.pip; text = `${sinal(v)}${v.toFixed(1)} pips` }
+      else if (modo === "pontos" && dif != null && opcoes.ponto) { const v = Math.round(dif / opcoes.ponto); text = `${sinal(v)}${v} pts` }
       return {
         time: inicioDaVela(n.em, tf), position: compra ? "aboveBar" : "belowBar", color: l == null ? "#787B86" : l >= 0 ? "#089981" : "#F23645", shape: "circle",
-        text: l == null ? "×" : `${l >= 0 ? "+" : ""}${l.toFixed(2)}`,
+        text,
       }
     })
 }

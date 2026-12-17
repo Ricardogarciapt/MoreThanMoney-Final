@@ -56,6 +56,10 @@ export interface DefinicoesGrafico {
   margemBaixo: number
   // ── Negociação ──
   posicoesOrdens: boolean
+  /** Negociações já feitas (entradas/saídas) no gráfico. Ocultas por omissão (17/12, Ricardo). */
+  historicoNegociacao: boolean
+  /** O que cada saída mostra: só a marca, pontos, pips ou saldo. */
+  historicoModo: "marcas" | "pontos" | "pips" | "saldo"
   // ── Alertas ──
   linhasAlertas: boolean
   soAlertasAtivos: boolean
@@ -71,7 +75,7 @@ export const DEFINICOES_OMISSAO: DefinicoesGrafico = {
   legenda: true, legendaVariacao: true, botoesCompraVenda: true,
   fechoAnterior: false, maxMinVisiveis: false, formatoHoras: "24", diaDaSemana: true,
   fundo2: "", corGrelha: "", corMira: "", estiloMira: 3, corTexto: "", tamanhoTexto: 12, margemTopo: 10, margemBaixo: 8,
-  posicoesOrdens: true,
+  posicoesOrdens: true, historicoNegociacao: false, historicoModo: "marcas",
   linhasAlertas: true, soAlertasAtivos: true,
 }
 

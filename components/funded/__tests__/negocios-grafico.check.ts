@@ -34,4 +34,14 @@ caso('histórico simulado: entrada em aberta_em, saída em fechada_em com o pnl'
   assert.deepEqual(negociosSimulados(null), [])
 })
 
+caso('modos das saídas: só marca, pontos, pips e saldo', () => {
+  const ng = [{ id: 'b', em: T, preco: 2010.5, precoEntrada: 2000, direcao: 'buy' as const, tipo: 'saida' as const, lucro: 10 },
+    { id: 's', em: T + 60, preco: 2003, precoEntrada: 2000, direcao: 'sell' as const, tipo: 'saida' as const, lucro: -3 }]
+  const txt = (modo: 'marcas' | 'pontos' | 'pips' | 'saldo') => marcasDosNegocios(ng, 'M1', 100, { modo, pip: 0.1, ponto: 0.01 }).map((x) => x.text)
+  assert.deepEqual(txt('marcas'), ['', ''])
+  assert.deepEqual(txt('pontos'), ['+1050 pts', '-300 pts'])
+  assert.deepEqual(txt('pips'), ['+105.0 pips', '-30.0 pips'])
+  assert.deepEqual(txt('saldo'), ['+10.00', '-3.00'])
+})
+
 console.log(`\n${n} casos ok`)

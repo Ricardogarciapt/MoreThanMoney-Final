@@ -320,6 +320,7 @@ export function adaptadorMt5(accountId: string, opcoes: { podeNegociar: boolean 
           direcao: /SELL/i.test(String(x.type)) ? 'sell' as const : 'buy' as const, volume: numOuNull(x.volume), preco: numOuNull(x.price),
           lucro: x.profit == null ? null : Number(((x.profit ?? 0) + (x.commission ?? 0) + (x.swap ?? 0)).toFixed(2)),
           em: isoDe(x.time), estado: /OUT/i.test(String(x.entryType ?? '')) ? 'fechado' : 'aberto',
+          posicao: x.positionId == null ? null : String(x.positionId),
         }))
     },
 

@@ -425,12 +425,17 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
     },
     // Regras de prop firm, diário e alertas não existem nesta conta: nada a desenhar no gráfico.
     // As negociações do histórico (quando o painel o pediu): cada uma é uma entrada ou uma saída.
-    negocios: (historico?.linhas ?? []).flatMap((n) => {
+    negocios: (historico?.linhas ?? []).flatMap((n, _i, todas) => {
       const em = n.em ? Math.floor(new Date(n.em).getTime() / 1000) : NaN
       if (!n.direcao || !Number.isFinite(em)) return []
       const saida = n.estado === "fechado"
-      return [{ id: n.id, symbol: n.symbol, em, preco: n.preco, direcao: n.direcao, tipo: saida ? "saida" as const : "entrada" as const, lucro: saida ? n.lucro : null }]
+      // No MT5 a saída de um buy é um deal SELL: o gráfico quer o lado da POSIÇÃO.
+      const direcao = saida && plataforma === "mt5" ? (n.direcao === "buy" ? "sell" as const : "buy" as const) : n.direcao
+      // O preço de entrada da posição (para o resultado em pontos/pips no gráfico).
+      const precoEntrada = saida && n.posicao ? todas.find((x) => x.posicao === n.posicao && x.estado !== "fechado")?.preco ?? null : null
+      return [{ id: n.id, symbol: n.symbol, em, preco: n.preco, direcao, tipo: saida ? "saida" as const : "entrada" as const, lucro: saida ? n.lucro : null, precoEntrada }]
     }),
+    historico: { dias: historico?.dias ?? null, linhas: historico?.linhas ?? null, ler: lerHistorico },
     alertasGrafico: () => [],
     avisos: (
       <>

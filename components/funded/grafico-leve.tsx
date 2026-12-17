@@ -1039,8 +1039,11 @@ export default function GraficoLeve(props: GraficoProps & {
   useEffect(() => {
     const m = negociosRef.current
     if (!m || !pronto || estadoVelas === "a_carregar") return
-    try { m.setMarkers(marcasDosNegocios(props.negocios ?? [], tf)) } catch { /* tempo fora das velas carregadas */ }
-  }, [props.negocios, pronto, estadoVelas, tf])
+    // No MTM Charts (defs lidas) obedece às Definições › Negociação: oculto por omissão; modo das saídas.
+    const lista = defs && !defs.historicoNegociacao ? [] : (props.negocios ?? [])
+    const opcoes = { modo: defs?.historicoModo ?? "saldo" as const, pip: simbolo.pip_size, ponto: Math.pow(10, -simbolo.digits) }
+    try { m.setMarkers(marcasDosNegocios(lista, tf, 100, opcoes)) } catch { /* tempo fora das velas carregadas */ }
+  }, [props.negocios, pronto, estadoVelas, tf, defs?.historicoNegociacao, defs?.historicoModo, simbolo.pip_size, simbolo.digits])
 
   // O tipo de gráfico: velas = a própria série; os outros = série por cima e velas transparentes.
   const tipoPedido = props.tipoGrafico ?? "velas"

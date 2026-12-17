@@ -1806,5 +1806,18 @@
   "Temporalidade não disponível": "Interval not available",
   "Segundos": "Seconds",
   "Painel lateral (escondido fica só a barra de ícones)": "Side panel (hidden leaves only the icon bar)",
-  "Ainda não tens favoritos: abre um grupo de ferramentas e toca na estrela ao lado de cada uma.": "No favourites yet: open a tool group and tap the star next to each tool."
+  "Ainda não tens favoritos: abre um grupo de ferramentas e toca na estrela ao lado de cada uma.": "No favourites yet: open a tool group and tap the star next to each tool.",
+  "Só fechadas": "Closed only",
+  "Atualizar": "Refresh",
+  "Ler de novo à corretora": "Reload from the broker",
+  "Vol.": "Vol.",
+  "Sem negociações neste período.": "No trades in this period.",
+  "A ler à corretora…": "Reading from the broker…",
+  "Histórico de negociação": "Trading history",
+  "Mostrar o histórico no gráfico": "Show history on the chart",
+  "Nas saídas, mostrar": "On exits, show",
+  "Só marcar as posições": "Mark positions only",
+  "Resultado em pontos": "Result in points",
+  "Resultado em pips": "Result in pips",
+  "Resultado em saldo ($)": "Result in balance ($)"
 }

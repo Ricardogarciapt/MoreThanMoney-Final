@@ -16,6 +16,7 @@ import ModalTravas from "./modal-travas"
 import { textoDaFolga } from "@/lib/travas-por-tipo-de-conta"
 import type { useAlertas } from "./funded-alertas"
 import type { useDiario } from "./funded-diario"
+import type { NegocioWT } from "@/lib/webtrader/corretoras/tipos"
 
 /**
  * O CONTRATO DO TRADER — o que os dois layouts (SIMPLE e PRO) precisam de saber de uma conta.
@@ -101,6 +102,11 @@ export interface TraderBase {
   }
   /** Negociações já feitas (entradas e saídas), para o gráfico as desenhar — vazio se não houver. */
   negocios: Array<NegocioGrafico & { symbol: string }>
+  /**
+   * O histórico da corretora, lido a pedido (só contas reais: o histórico é caro e a corretora
+   * limita leituras). Sem isto, quem não abre o painel do WebTrader nunca vê as fechadas.
+   */
+  historico?: { dias: number | null; linhas: NegocioWT[] | null; ler: (dias: number) => Promise<void> }
   /** Linhas de alerta no gráfico — vazio nas contas que não têm alertas. */
   alertasGrafico: (symbol: string) => AlertaGrafico[]
   /** Faixas de aviso por baixo da barra (só leitura, conta travada, conta REAL, sem preço…). */
@@ -151,7 +157,7 @@ export const negociosSimulados = (historico: unknown): TraderBase["negocios"] =>
     const aberta = seg(h.aberta_em)
     if (Number.isFinite(aberta)) out.push({ ...base, id: `${h.id}:e`, em: aberta, preco: num(h.preco_entrada), tipo: "entrada" })
     const fechada = seg(h.fechada_em)
-    if (Number.isFinite(fechada)) out.push({ ...base, id: `${h.id}:s`, em: fechada, preco: num(h.preco_fecho), tipo: "saida", lucro: num(h.pnl) })
+    if (Number.isFinite(fechada)) out.push({ ...base, id: `${h.id}:s`, em: fechada, preco: num(h.preco_fecho), tipo: "saida", lucro: num(h.pnl), precoEntrada: num(h.preco_entrada) })
     return out
   })
 }

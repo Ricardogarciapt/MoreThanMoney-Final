@@ -2374,5 +2374,18 @@
   "Temporalidade não disponível": "Zeitintervall nicht verfügbar",
   "Segundos": "Sekunden",
   "Painel lateral (escondido fica só a barra de ícones)": "Seitenleiste (ausgeblendet bleibt nur die Symbolleiste)",
-  "Ainda não tens favoritos: abre um grupo de ferramentas e toca na estrela ao lado de cada uma.": "Noch keine Favoriten: Öffne eine Werkzeuggruppe und tippe auf den Stern neben jedem Werkzeug."
+  "Ainda não tens favoritos: abre um grupo de ferramentas e toca na estrela ao lado de cada uma.": "Noch keine Favoriten: Öffne eine Werkzeuggruppe und tippe auf den Stern neben jedem Werkzeug.",
+  "Só fechadas": "Nur geschlossene",
+  "Atualizar": "Aktualisieren",
+  "Ler de novo à corretora": "Erneut vom Broker laden",
+  "Vol.": "Vol.",
+  "Sem negociações neste período.": "Keine Trades in diesem Zeitraum.",
+  "A ler à corretora…": "Lade vom Broker…",
+  "Histórico de negociação": "Handelshistorie",
+  "Mostrar o histórico no gráfico": "Historie im Chart anzeigen",
+  "Nas saídas, mostrar": "Bei Ausstiegen anzeigen",
+  "Só marcar as posições": "Nur Positionen markieren",
+  "Resultado em pontos": "Ergebnis in Punkten",
+  "Resultado em pips": "Ergebnis in Pips",
+  "Resultado em saldo ($)": "Ergebnis in Saldo ($)"
 }
