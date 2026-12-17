@@ -79,7 +79,8 @@ export async function espelharNoFacebook(post: Post, legenda: string, tokenIg: s
     if (m) alvo = { pagina: mt.MENTORAS[m].pagina, nome: mt.MENTORAS[m].nome }
   }
   if (!alvo || !tokenIg) return null
-  if (post.media_type === "STORIES" && !eCopyTrading2027(post.created_by)) return null
+  // As stories das trades grátis do Circle Hub também vão à Página (17/12, Ricardo).
+  if (post.media_type === "STORIES" && !eCopyTrading2027(post.created_by) && post.created_by !== "circlehub-stories") return null
   const urls = (post.media_urls || []).filter(Boolean)
   if (!urls.length) return null
   if (post.media_type === "REELS" ? !eVideo(urls[0]) : !urls.some((u) => !eVideo(u))) return null
