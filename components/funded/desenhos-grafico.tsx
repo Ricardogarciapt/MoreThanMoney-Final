@@ -9,6 +9,7 @@ import {
   Slash, Smile, Sparkles, Spline, Square, Sticker, StickyNote, Table, Tag, Trash2, Triangle, TriangleRight, TrendingDown, TrendingUp, Type,
   Undo2, Unlock, Waves, Workflow, XCircle, ZoomIn, ZoomOut, Star, GripVertical, Settings,
 } from "lucide-react"
+import { EVENTO_ATALHO, FERRAMENTA_DO_ATALHO, copiarDesenho, desenhoCopiado, eAcaoDesenho, eGraficoAtivo, marcarSelecaoDesenho, type PedidoAtalho } from "@/lib/mtmcharts/atalhos"
 import {
   ANCORADOS, CLIQUES, COM_TEXTO, clonarDesenho, comPontos, criarDesenho, distSegmento, guardarDesenhos, lerDesenhos, moverDesenho,
   niveisDe, pontosDe, precoNaLinha, riscoRetorno, simplificarTraco, tracoDe, contasPosicao, LINHAS_TV,
@@ -930,6 +931,43 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
     window.addEventListener("keydown", tecla)
     return () => window.removeEventListener("keydown", tecla)
   }, [acabar, mudar, pontos, guardar])
+
+  // ── ATALHOS DO TRADINGVIEW (só no gráfico ativo do MTM Charts; mapa em lib/mtmcharts/atalhos.ts) ──
+  useEffect(() => { marcarSelecaoDesenho(chart, selecionado != null); return () => marcarSelecaoDesenho(chart, false) }, [chart, selecionado])
+  useEffect(() => {
+    const f = (e: Event) => {
+      const acao = (e as CustomEvent<PedidoAtalho>).detail?.acao
+      if (!acao || !eAcaoDesenho(acao) || !eGraficoAtivo(chart)) return
+      const { selecionado: sel, desenhos: ds } = estado.current
+      const d = sel ? ds.find((x) => x.id === sel) : null
+      const ferr = FERRAMENTA_DO_ATALHO[acao] as FerramentaDesenho | undefined
+      if (ferr) { setFerramenta(ferr); setPontos([]); setSelecionado(null); setEspecial(null); setAberto(null); return }
+      if (acao === "ocultar_desenhos") { setVisiveis((v) => !v); return }
+      if (acao === "copiar_desenho") { if (d) copiarDesenho(d); return }
+      if (acao === "colar_desenho") {
+        const c = desenhoCopiado<Desenho>()
+        if (!c) return
+        const novo = clonarDesenho(c)
+        mudar([...ds, novo]); setSelecionado(novo.id); return
+      }
+      if (!d || d.bloq || ANCORADOS.has(d.tipo as FerramentaDesenho)) return
+      // Setas: uma vela para os lados, 4 píxeis de preço para cima/baixo.
+      let dt = 0, dp = 0
+      if (acao === "mover_esq" || acao === "mover_dir") {
+        let passo = 60
+        try { const dados = serie?.data?.() ?? []; const n = dados.length; if (n >= 2) passo = Math.max(1, Number(dados[n - 1].time) - Number(dados[n - 2].time)) } catch { /* ok */ }
+        dt = acao === "mover_dir" ? passo : -passo
+      } else {
+        const h = painel().h || 400
+        const a = serie?.coordinateToPrice(h / 2), b = serie?.coordinateToPrice(h / 2 + 4)
+        if (a == null || b == null) return
+        dp = acao === "mover_cima" ? a - b : b - a
+      }
+      mudar(ds.map((x) => (x.id === d.id ? moverDesenho(x, dt, dp) : x)))
+    }
+    window.addEventListener(EVENTO_ATALHO, f)
+    return () => window.removeEventListener(EVENTO_ATALHO, f)
+  }, [chart, serie, mudar]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Tempo e preço de um ponto do ecrã (tempo para lá da última vela; íman fraco ≤ 40 px, forte sempre). */
   const pontoEm = useCallback((x: number, y: number, modoIma: "nao" | "fraco" | "forte"): PontoDesenho | null => {

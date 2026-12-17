@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { ArrowLeft, Receipt, Table2, AlarmClock, Camera, Maximize2, Redo2, Rewind, Undo2, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
+import { ArrowLeft, Keyboard, Receipt, Table2, AlarmClock, Camera, Maximize2, Redo2, Rewind, Undo2, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { RascunhoProvider } from "@/components/funded/rascunho-ordem"
@@ -18,7 +18,10 @@ import { buscarRecentes, preBuscar } from "@/components/funded/armazem-velas"
 import { ExtrasGraficoContexto } from "@/components/funded/trader-contexto"
 import CartaoSinal, { digitosDe } from "./cartao-sinal"
 import DefinicoesDialogo from "./definicoes-dialogo"
-import MenuPartilha from "./partilha"
+import MenuPartilha, { capturarGrafico } from "./partilha"
+import { AjudaAtalhos, DisposicoesGravadas, PesquisaRapida } from "./atalhos-dialogos"
+import { acaoDaTecla, definirGraficoAtivo, desenhoCopiado, eAcaoDesenho, eAcaoGrafico, haDesenhoSelecionadoNoAtivo, EVENTO_ATALHO, type Acao, type PedidoAtalho } from "@/lib/mtmcharts/atalhos"
+import { CHAVE_DISPOSICAO_ATUAL, CHAVE_DISPOSICOES, aplicarDisposicao, apagarDisposicao, fotografarDisposicao, gravarDisposicao, lerDisposicoes, type Disposicao } from "@/lib/mtmcharts/disposicoes"
 import { guardarDesenhos, lerDesenhos, type Desenho } from "@/lib/webtrader/desenhos"
 import { pedirNegociar, traderNoGrafico, EVENTO_ESCOLHER_CONTA, type PedidoNegociar } from "@/lib/mtmcharts/eventos"
 import { emitir, EVENTO_ALERTA_EM, EVENTO_ORDEM_EM, EVENTO_ABRIR_DEFINICOES, EVENTO_REMOVER_INDICADORES, EVENTO_ALERTAS_MUDARAM, EVENTO_REPLAY, type PedidoAlerta, type PedidoOrdem } from "@/lib/mtmcharts/eventos"
@@ -551,13 +554,138 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
     return () => { vivo = false }
   }, [simbolo])
 
-  // Atalhos como no TradingView: «/» abre os indicadores; Alt+A cria um alerta.
+  // ── ATALHOS DE TECLADO DO TRADINGVIEW (17/12, pedido do Ricardo: «todos, o Espaço e os outros») ──
+  // Um só ouvinte traduz a tecla (lib/mtmcharts/atalhos.ts). As ações da app tratam-se aqui; as do
+  // gráfico e dos desenhos vão por EVENTO_ATALHO e só o gráfico ativo as aplica.
+  const [ajudaAtalhos, setAjudaAtalhos] = useState(false)
+  const [pesquisaRapida, setPesquisaRapida] = useState(false)
+  const [dialogoDisposicoes, setDialogoDisposicoes] = useState<null | "carregar" | "gravar">(null)
+  const [disposicoes, setDisposicoes] = useState<Disposicao[]>([])
+  const [disposicaoAtual, setDisposicaoAtual] = useState<string | null>(null)
+  const [maximizada, setMaximizada] = useState(false)
+  const [avisoAtalho, setAvisoAtalho] = useState<string | null>(null)
+  useEffect(() => {
+    try { setDisposicoes(lerDisposicoes(localStorage.getItem(CHAVE_DISPOSICOES))); setDisposicaoAtual(localStorage.getItem(CHAVE_DISPOSICAO_ATUAL)) } catch { /* ok */ }
+  }, [])
+  useEffect(() => { if (!avisoAtalho) return; const t = setTimeout(() => setAvisoAtalho(null), 2600); return () => clearTimeout(t) }, [avisoAtalho])
+  useEffect(() => { if (nCelulas < 2) setMaximizada(false) }, [nCelulas])
+  // O gráfico ativo (contorno dourado) é o que recebe os atalhos do gráfico e dos desenhos.
+  useEffect(() => { definirGraficoAtivo(graficos.current[celAtiva]?.chart ?? graficos.current[0]?.chart ?? null) }, [celAtiva, versaoGraficos])
+  useEffect(() => () => definirGraficoAtivo(null), [])
+  const gravarDisposicoes = (l: Disposicao[]) => { setDisposicoes(l); try { localStorage.setItem(CHAVE_DISPOSICOES, JSON.stringify(l)) } catch { /* cheio */ } }
+  const gravarDisposicaoComo = (nome: string) => {
+    const d: Disposicao = { nome, em: new Date().toISOString(), simbolo, dados: fotografarDisposicao(localStorage) }
+    gravarDisposicoes(gravarDisposicao(disposicoes, d))
+    setDisposicaoAtual(nome); try { localStorage.setItem(CHAVE_DISPOSICAO_ATUAL, nome) } catch { /* ok */ }
+    setDialogoDisposicoes(null); setAvisoAtalho(`Disposição «${nome}» gravada.`)
+  }
+  const carregarDisposicao = async (d: Disposicao) => {
+    setDialogoDisposicoes(null); setAvisoAtalho(`A abrir «${d.nome}»…`)
+    aplicarDisposicao(localStorage, d)
+    // A conta manda ao abrir a página: grava-se já lá, senão o estado antigo voltava por cima.
+    try { await fetch("/api/mtmcharts/estado", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dados: fotografar(localStorage) }) }) } catch { /* sem rede: fica no browser */ }
+    const u = new URL(window.location.href); u.searchParams.set("symbol", d.simbolo)
+    window.location.href = u.toString()
+  }
+  const imagemDoGrafico = async (copiar: boolean) => {
+    const a = document.getElementById("mtmcharts-area")
+    if (!a) return
+    try {
+      let tf = tfInicial
+      try { const v = JSON.parse(localStorage.getItem("mtmfunded_tfmtmcharts") ?? "null"); if (typeof v === "string") tf = v } catch { /* ok */ }
+      const c = await capturarGrafico(a, `${simboloAtivo} · ${tf}`)
+      const b = await new Promise<Blob>((ok, falha) => c.toBlob((x) => (x ? ok(x) : falha(new Error("Sem imagem"))), "image/png"))
+      if (copiar) {
+        if (!("ClipboardItem" in window)) throw new Error("Este browser não deixa copiar imagens.")
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": b })])
+        setAvisoAtalho("Imagem do gráfico copiada.")
+      } else {
+        const url = URL.createObjectURL(b)
+        const el = document.createElement("a")
+        el.href = url; el.download = `${simboloAtivo}_${tf}_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.png`
+        document.body.appendChild(el); el.click(); el.remove()
+        setTimeout(() => URL.revokeObjectURL(url), 10_000)
+        setAvisoAtalho("Imagem do gráfico gravada.")
+      }
+    } catch (e) { setAvisoAtalho(e instanceof Error ? e.message : "Não deu para fazer a imagem.") }
+  }
+  const executarAtalho = (acao: Acao) => {
+    if (eAcaoGrafico(acao) || eAcaoDesenho(acao)) { emitir<PedidoAtalho>(EVENTO_ATALHO, { acao }); return }
+    const precoAtivo = precos[simboloAtivo]
+    switch (acao) {
+      case "pesquisa_rapida": setPesquisaRapida(true); return
+      case "indicadores": setDialogoIndicadores(true); return
+      case "carregar_layout": setDialogoDisposicoes("carregar"); return
+      case "gravar_layout":
+        if (disposicaoAtual && disposicoes.some((d) => d.nome === disposicaoAtual)) gravarDisposicaoComo(disposicaoAtual)
+        else setDialogoDisposicoes("gravar")
+        return
+      case "alerta": abrirSep("alertas"); setPedidoAlerta({ preco: precoAtivo?.bid ?? 0, n: Date.now() }); return
+      case "janela_dados": if (painelAberto && !recolhido && sep === "dados") recolher(true); else abrirSep("dados"); return
+      case "lista_juntar": {
+        const l = listaAtiva(listas)
+        if (simbolosDe(l).includes(simboloAtivo)) { setAvisoAtalho(`${simboloAtivo} já está na lista «${l.nome}».`); return }
+        gravarListas(juntar(listas, [simboloAtivo])); setAvisoAtalho(`${simboloAtivo} juntado à lista «${l.nome}».`); return
+      }
+      case "lista_escolher": abrirSep("lista"); return
+      case "lista_trocar": {
+        if (listas.listas.length < 2) { setAvisoAtalho("Só há uma lista de observação."); return }
+        const i = listas.listas.findIndex((x) => x.id === listas.ativa)
+        const prox = listas.listas[(i + 1) % listas.listas.length]
+        gravarListas(escolherLista(listas, prox.id)); abrirSep("lista"); setAvisoAtalho(`Lista «${prox.nome}».`); return
+      }
+      case "lista_seguinte": case "lista_anterior": {
+        const s = vizinho(listaAtiva(listas), simboloAtivo, acao === "lista_seguinte" ? 1 : -1)
+        if (s) escolherSimbolo(s)
+        return
+      }
+      case "grafico_seguinte": case "grafico_anterior":
+        if (nCelulas > 1) setAtiva((celAtiva + (acao === "grafico_seguinte" ? 1 : nCelulas - 1)) % nCelulas)
+        return
+      case "maximizar": if (nCelulas > 1) setMaximizada((v) => !v); return
+      case "ecra_inteiro":
+        try {
+          if (document.fullscreenElement) void document.exitFullscreen()
+          else void document.documentElement.requestFullscreen?.()
+        } catch { /* sem ecrã inteiro (iPhone) */ }
+        return
+      case "partilhar_link": setPartilhaAberta(true); return
+      case "imagem_gravar": void imagemDoGrafico(false); return
+      case "imagem_copiar": void imagemDoGrafico(true); return
+      case "painel_ordem":
+        if (!traderNoGrafico()) { emitir(EVENTO_ESCOLHER_CONTA); setAvisoAtalho("Escolhe uma conta para negociar."); return }
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "F9", code: "F9" }))
+        return
+      case "dom": setAvisoAtalho("A profundidade de mercado (DOM) ainda não existe no MTM Charts: as corretoras ligadas não a enviam."); return
+      case "comprar_mercado": case "vender_mercado": case "comprar_limite": case "vender_limite": {
+        const direcao = acao.startsWith("comprar") ? "buy" as const : "sell" as const
+        const limite = acao.endsWith("limite")
+        const entrada = limite && precoAtivo ? (direcao === "buy" ? precoAtivo.bid : precoAtivo.ask) : null
+        pedirNegociar({ simbolo: simboloAtivo, direcao, entrada, origem: "manual" })
+        if (!traderNoGrafico()) { emitir(EVENTO_ESCOLHER_CONTA); setAvisoAtalho("Escolhe uma conta: a ordem fica preparada para confirmares.") }
+        return
+      }
+      case "sessoes": setAvisoAtalho("Os nossos mercados têm uma só sessão (sem pré e pós-abertura), por isso não há sessões para trocar."); return
+      case "ajuda": setAjudaAtalhos((v) => !v); return
+    }
+  }
+  const executarRef = useRef(executarAtalho)
+  executarRef.current = executarAtalho
+  const contextoAtalhos = useRef({ variosGraficos: false, listaAberta: false, consola: false })
+  contextoAtalhos.current = { variosGraficos: nCelulas > 1, listaAberta: painelAberto && !recolhido && sep === "lista", consola: consolaAberta }
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat && !/^Arrow/.test(e.code)) return
       const alvo = e.target as HTMLElement | null
-      if (alvo && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable)) return
-      if (e.key === "/") { e.preventDefault(); setDialogoIndicadores(true) }
-      else if (e.altKey && e.key.toLowerCase() === "a") { e.preventDefault(); abrirSep("alertas") }
+      if (alvo?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true'], .cm-editor, .monaco-editor")) return
+      // Com uma janela aberta (pesquisa, definições, esta ajuda…), os atalhos do gráfico calam-se.
+      if (document.querySelector("[role='dialog'][aria-modal='true']")) return
+      const acao = acaoDaTecla(e, { ...contextoAtalhos.current, desenhoSelecionado: haDesenhoSelecionadoNoAtivo(), desenhoCopiado: desenhoCopiado() != null })
+      if (!acao) return
+      // Com a consola aberta, Ctrl+S grava o script (é a consola que o trata).
+      if (acao === "gravar_layout" && contextoAtalhos.current.consola) return
+      e.preventDefault()
+      executarRef.current(acao)
     }
     window.addEventListener("keydown", f)
     return () => window.removeEventListener("keydown", f)
@@ -656,6 +784,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         <span className="mx-0.5 hidden h-5 w-px bg-[var(--mc-borda)] sm:block" />
         <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true }))} className={`${botaoBarra} hidden sm:flex`} title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><Undo2 className="h-4 w-4" /></button>
         <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true }))} className={`${botaoBarra} hidden sm:flex`} title="Refazer (Ctrl+Y)" aria-label="Refazer"><Redo2 className="h-4 w-4" /></button>
+        <button type="button" onClick={() => setAjudaAtalhos(true)} className={`${botaoBarra} hidden sm:flex`} title="Atalhos de teclado (?)" aria-label="Atalhos de teclado"><Keyboard className="h-4 w-4" /></button>
         <button type="button" onClick={() => setPartilhaAberta(true)} className={botaoBarra} title="Captura e partilha (imagem, link curto, comunidade)">
           <Camera className="h-4 w-4" /><span className="hidden lg:inline">Partilhar</span>
         </button>
@@ -726,9 +855,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               </div>
             )}
             {(
-              <div style={estiloGrelha(disp.linhas)}
+              <div style={estiloGrelha(maximizada && nCelulas > 1 ? [LETRAS[celAtiva]] : disp.linhas)}
                 className={`grid h-full gap-px bg-[var(--mc-borda)] md:[grid-template-areas:var(--mc-areas)] md:[grid-template-columns:var(--mc-cols)] md:[grid-template-rows:var(--mc-rows)] ${nCelulas > 1 ? "snap-y snap-mandatory auto-rows-[minmax(52dvh,1fr)] grid-cols-1 overflow-y-auto md:snap-none md:overflow-hidden" : "grid-cols-1 grid-rows-1"}`}>
-              <div style={{ ["--mc-area" as string]: "c0" }} className={`relative min-h-0 min-w-0 snap-start bg-[var(--mc-fundo)] md:[grid-area:var(--mc-area)] ${nCelulas > 1 && celAtiva === 0 ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(0)}>
+              <div style={{ ["--mc-area" as string]: "c0" }} className={`relative min-h-0 min-w-0 snap-start bg-[var(--mc-fundo)] md:[grid-area:var(--mc-area)] ${maximizada && celAtiva !== 0 ? "hidden" : ""} ${nCelulas > 1 && celAtiva === 0 && !maximizada ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(0)}>
             {ficha ? (
               <>
               <LegendaEstudos itens={itensLegenda}
@@ -778,7 +907,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
             )}
               </div>
               {extras.slice(0, nCelulas - 1).map((s, k) => (
-                <div key={k} style={{ ["--mc-area" as string]: `c${k + 1}` }} className={`relative min-h-0 min-w-0 snap-start bg-[var(--mc-fundo)] md:[grid-area:var(--mc-area)] ${celAtiva === k + 1 ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(k + 1)}>
+                <div key={k} style={{ ["--mc-area" as string]: `c${k + 1}` }} className={`relative min-h-0 min-w-0 snap-start bg-[var(--mc-fundo)] md:[grid-area:var(--mc-area)] ${maximizada && celAtiva !== k + 1 ? "hidden" : ""} ${celAtiva === k + 1 && !maximizada ? "outline outline-1 -outline-offset-1 outline-[#D2A63C]/70" : ""}`} onPointerDownCapture={() => setAtiva(k + 1)}>
                   <CelulaGrafico indice={k + 1} simbolo={s} precos={precos} mapa={mapa} indicadores={indVisiveis} estrategias={estVisiveis} tema={tema}
                     onChart={registos[k + 1]} onMudarSimbolo={(x) => { setAtiva(k + 1); setExtras((e) => { const n = [...e]; n[k] = x.toUpperCase(); try { localStorage.setItem(CHAVE_EXTRAS, JSON.stringify(n)) } catch { /* ok */ } return n }) }} />
                 </div>
@@ -878,6 +1007,16 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
       )}
       {defEstudo && <DefinicoesEstudo item={defEstudo} onFechar={() => setDefEstudo(null)} />}
       <AvisosAlertas onAbrir={escolherSimbolo} />
+      {ajudaAtalhos && <AjudaAtalhos onFechar={() => setAjudaAtalhos(false)} />}
+      {pesquisaRapida && <PesquisaRapida onFechar={() => setPesquisaRapida(false)} onAcao={(a) => executarRef.current(a)} onSimbolo={escolherSimbolo} />}
+      {dialogoDisposicoes && (
+        <DisposicoesGravadas modo={dialogoDisposicoes} lista={disposicoes} atual={disposicaoAtual} onFechar={() => setDialogoDisposicoes(null)}
+          onGravar={gravarDisposicaoComo} onCarregar={(d) => void carregarDisposicao(d)}
+          onApagar={(n) => { gravarDisposicoes(apagarDisposicao(disposicoes, n)); if (n === disposicaoAtual) { setDisposicaoAtual(null); try { localStorage.removeItem(CHAVE_DISPOSICAO_ATUAL) } catch { /* ok */ } } }} />
+      )}
+      {avisoAtalho && (
+        <div role="status" className="pointer-events-none fixed bottom-14 left-1/2 z-[990] max-w-[92vw] -translate-x-1/2 rounded-md border border-[#D2A63C]/40 bg-[var(--mc-painel)] px-3 py-1.5 text-xs text-[var(--mc-ouro)] shadow-lg">{avisoAtalho}</div>
+      )}
       {dialogoIndicadores && (
         <DialogoIndicadores
           ativos={indicadores} onMudar={gravarIndicadores}
@@ -999,9 +1138,11 @@ function PesquisaSimbolo({ atual, onEscolher, naLista, onJuntar }: { atual: stri
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       const alvo = e.target as HTMLElement
-      if (aberto || alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return
-      // Como no TradingView: começar a escrever letras no gráfico abre a pesquisa com essa letra.
-      if (/^[a-zA-Z0-9]$/.test(e.key)) { setQ(e.key.toUpperCase()); setAberto(true) }
+      if (aberto || alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.tagName === "SELECT" || alvo.isContentEditable || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.defaultPrevented) return
+      if (document.querySelector("[role='dialog'][aria-modal='true']")) return
+      // Como no TradingView: começar a escrever LETRAS abre a pesquisa com essa letra (os números são
+      // da temporalidade; Shift+letra são atalhos, como Shift+F e Shift+B).
+      if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); setQ(e.key.toUpperCase()); setAberto(true) }
     }
     window.addEventListener("keydown", f)
     return () => window.removeEventListener("keydown", f)
