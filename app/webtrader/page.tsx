@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 import { Loader2 } from "lucide-react"
-import FundedWebtrader from "@/components/funded/funded-webtrader"
+import PortaWebtrader from "@/components/mtmcharts/porta-webtrader"
 import { scriptPreCarga } from "@/lib/webtrader/pre-carga-inline"
 
 /**
@@ -13,6 +13,8 @@ import { scriptPreCarga } from "@/lib/webtrader/pre-carga-inline"
  *
  * Os links «Negociar» de fora da app-mobile (scanner-access, /alertas-mtm) chegam aqui com
  * ?symbol=&dir=&sl=&tp=&origem=.
+ *
+ * 17/12: com sessão MTM abre o MTM Charts no lugar do WebTrader (components/mtmcharts/porta-webtrader.tsx).
  *
  * O WebTrader v2 ocupa o ecrã todo: a barra (marca, conta, SIMPLE|PRO) é do próprio componente.
  *
@@ -30,7 +32,7 @@ export default function WebtraderPage() {
     >
       <script dangerouslySetInnerHTML={{ __html: PRE_CARGA }} />
       <Suspense fallback={<div className="grid place-items-center p-10"><Loader2 className="h-6 w-6 animate-spin text-[#2962FF]" /></div>}>
-        <FundedWebtrader contexto="app" />
+        <PortaWebtrader />
       </Suspense>
     </main>
   )
