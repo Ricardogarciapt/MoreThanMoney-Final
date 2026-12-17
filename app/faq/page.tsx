@@ -253,7 +253,7 @@ Em preparação, com a academia criada e à espera de educador: Imobiliário (em
                     Posso mudar de plano?
                   </AccordionTrigger>
                   <AccordionContent className="px-5 pb-5 pt-2 text-gray-300 text-sm leading-relaxed">
-                    Sim. Podes fazer upgrade para o Pack Premium ou downgrade para o Pack Membro a qualquer momento.
+                    Sim. Podes passar para o Premium (65 €/mês) ou, se tiveres conta numa corretora parceira com pelo menos 350 €, para o MTM Founder (35 €/mês), a qualquer momento.
                     Entra em contacto com o suporte para te ajudarmos com a transição.
                   </AccordionContent>
                 </AccordionItem>

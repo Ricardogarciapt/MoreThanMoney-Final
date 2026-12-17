@@ -289,7 +289,7 @@ export function whatsappFunnel(nome: string, email: string): { passo: number; qu
     {
       passo: 2,
       quando: 'dia 2 — se respondeu ou abriu',
-      texto: `${nome}, sem rodeios: a tua conta está sem pack ativo. O Premium são 65€/mês e dá-te os sinais, os scanners e o Tap to Trade — que é o que a maioria usa mesmo. Queres que te deixe o link ou preferes começar pelo Membro a 35€?`,
+      texto: `${nome}, sem rodeios: a tua conta está sem pack ativo. O Premium são 65€/mês e dá-te os sinais, os scanners e o Tap to Trade — que é o que a maioria usa mesmo. Queres que te deixe o link? Se tiveres conta numa corretora parceira com pelo menos 350 €, como MTM Founder ficas com tudo por 35€.`,
     },
     {
       passo: 3,
