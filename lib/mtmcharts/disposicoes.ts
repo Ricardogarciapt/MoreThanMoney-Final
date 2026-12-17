@@ -20,7 +20,7 @@ const MAX_TOTAL = 180_000
 const FORA = new Set([
   CHAVE_DISPOSICOES, CHAVE_DISPOSICAO_ATUAL, 'mtmcharts_listas', 'mtmcharts_lista', 'mtmcharts_alertas', 'mtmcharts_alerta',
   'mtmcharts_disparos', 'mtmcharts_estado', 'mtmcharts_notificar', 'mtmcharts_pesquisas', 'mtmcharts_inputs_alerta',
-  'mtmcharts_modelos', 'mtmcharts_modelos_definicoes', 'mtmcharts_tema', 'mtmcharts_tamanhos',
+  'mtmcharts_modelos', 'mtmcharts_modelos_definicoes', 'mtmcharts_tema', 'mtmcharts_tamanhos', 'mtmcharts_ordem_painel',
 ])
 
 /** Esta chave faz parte de uma disposição? */

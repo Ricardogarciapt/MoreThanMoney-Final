@@ -45,7 +45,9 @@ import Comparar from "./comparar"
 import JanelaDados from "./janela-dados"
 import LegendaEstudos, { type ItemLegenda } from "./legenda-estudos"
 import { NOME_TV } from "@/lib/mtmcharts/pine-casa"
-import { PainelCalculadora, PainelDca, PainelPlano, PainelTerminal } from "@/components/mtmcharts/paineis-ferramentas"
+import { PainelCalculadora, PainelPlano, PainelTerminal } from "@/components/mtmcharts/paineis-ferramentas"
+import { PainelDca } from "@/components/mtmcharts/painel-dca"
+import { CalendarioTv, ScreenerTv } from "@/components/mtmcharts/widgets-tv"
 import { ESTUDOS_WEBTRADER } from "@/lib/scanners/estudos"
 import PineAtivo from "./pine-ativo"
 import DefinicoesEstudo from "./definicoes-estudo"
@@ -83,7 +85,7 @@ const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell; soA
   { k: "alertas", rotulo: "Alertas", Icone: AlarmClock },
   { k: "mtmalerts", rotulo: "MTM Alerts", Icone: Radio },
   { k: "disparos", rotulo: "Registo de disparos", Icone: BellRing },
-  { k: "dados", rotulo: "Janela de dados", Icone: Table2 },
+  { k: "dados", rotulo: "Janela de dados · calendário · screener", Icone: Table2 },
   // Mostra as rotas do webhook da casa e o JSON que lhes chega: só para admins.
   { k: "estrategias", rotulo: "Estratégias e webhooks", Icone: Zap, soAdmin: true },
   // 17/12 (Ricardo): por baixo do relâmpago, as ferramentas que viviam noutras páginas.
@@ -97,6 +99,7 @@ const CHAVE_PINE = "mtmcharts_pine"
 const CHAVE_TEMA = "mtmcharts_tema"
 const CHAVE_LAYOUT = "mtmcharts_layout"
 const CHAVE_EXTRAS = "mtmcharts_extras"
+const CHAVE_ORDEM_PAINEL = "mtmcharts_ordem_painel"
 // v2 (16/12, Ricardo): cada gráfico do layout rola e tem o seu ativo; sincronizar é opção, não omissão.
 const CHAVE_SINC = "mtmcharts_sinc_v2"
 
@@ -338,6 +341,31 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false }: { simbol
   const [slotConta, setSlotConta] = useState<HTMLElement | null>(null)
   const [slotOrdem, setSlotOrdem] = useState<HTMLElement | null>(null)
   const [ordemDisponivel, setOrdemDisponivel] = useState(false)
+  // 17/12 (Ricardo): cada pessoa organiza os ícones da barra lateral arrastando-os. A ordem vai na
+  // chave sincronizada da conta; separadores novos que ainda não estão na ordem ficam no sítio de origem.
+  const [ordemSeps, setOrdemSeps] = useState<Separador[]>([])
+  const [subDados, setSubDados] = useState<"dados" | "calendario" | "screener">("dados")
+  const arrastado = useRef<Separador | null>(null)
+  const [alvoArrasto, setAlvoArrasto] = useState<Separador | null>(null)
+  useEffect(() => {
+    try { const v = JSON.parse(localStorage.getItem(CHAVE_ORDEM_PAINEL) || "null"); if (Array.isArray(v)) setOrdemSeps(v.filter((x): x is Separador => SEPARADORES.some((s) => s.k === x))) } catch { /* ok */ }
+  }, [])
+  const seps = useMemo(() => {
+    const vis = SEPARADORES.filter((x) => (!x.soAdmin || eAdminUI) && (!x.soConta || ordemDisponivel))
+    if (!ordemSeps.length) return vis
+    const pos = (k: Separador) => { const i = ordemSeps.indexOf(k); return i < 0 ? SEPARADORES.findIndex((s) => s.k === k) - 0.5 : i }
+    return [...vis].sort((a, b) => pos(a.k) - pos(b.k))
+  }, [ordemSeps, eAdminUI, ordemDisponivel])
+  const moverSep = (de: Separador, para: Separador) => {
+    if (de === para) return
+    const todos = (() => { const base = SEPARADORES.map((s) => s.k); const pos = (k: Separador) => { const i = ordemSeps.indexOf(k); return i < 0 ? base.indexOf(k) - 0.5 : i }; return [...base].sort((a, b) => pos(a) - pos(b)) })()
+    const sem = todos.filter((k) => k !== de)
+    const i = sem.indexOf(para)
+    const depois = todos.indexOf(de) < todos.indexOf(para)
+    sem.splice(depois ? i + 1 : i, 0, de)
+    setOrdemSeps(sem)
+    try { localStorage.setItem(CHAVE_ORDEM_PAINEL, JSON.stringify(sem)) } catch { /* ok */ }
+  }
   // Painel lateral e consola com tamanho à escolha (arrastar a aresta), guardado na conta.
   const [larguraPainel, setLarguraPainel] = useState(340)
   // Recolhido: fica só a barra de ícones (como no TradingView); clicar no ícone ativo recolhe/abre.
@@ -951,7 +979,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false }: { simbol
               <ExtrasGraficoContexto.Provider value={{
                 desenhos: true, estrategiasTodas: true, indicadores: indVisiveis, pine: pineVisivel, onPine: setEstadoPine, tema,
                 estrategiasAtivas: estVisiveis, onEstrategias: aoMudarEstrategias, simboloPedido: simbolo,
-                layoutCharts: true, chaveTfGrafico: "mtmcharts", barraExterna: slotBarra, onChart: registos[0],
+                layoutCharts: true, chaveTfGrafico: "mtmcharts", barraExterna: slotBarra, onChart: registos[0], pedidoTf,
                 onSimboloPedido: (s) => setSimbolo(s.toUpperCase()), graficoAnalise: graficoAnalise,
                 ordemSlot: slotOrdem, ordemAberta: painelAberto && !recolhido && sep === "ordem",
                 onOrdem: (v) => { if (v) abrirSep("ordem"); else if (sep === "ordem") recolher(true) },
@@ -1010,9 +1038,15 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false }: { simbol
             </div>
             {/* Barra de ícones à direita, como a do TradingView. */}
             <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--mc-borda)] p-1 md:w-12 md:flex-col md:border-b-0 md:border-l">
-              {SEPARADORES.filter((x) => (!x.soAdmin || eAdminUI) && (!x.soConta || ordemDisponivel)).map(({ k, rotulo, Icone }) => (
-                <button key={k} type="button" onClick={() => { if (sep === k && !recolhido) recolher(true); else abrirSep(k) }} title={rotulo} aria-label={rotulo}
-                  className={`flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs md:h-10 md:w-10 md:justify-center md:px-0 ${sep === k && !recolhido ? "bg-[var(--mc-borda)] text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
+              {seps.map(({ k, rotulo, Icone }) => (
+                <button key={k} type="button" onClick={() => { if (sep === k && !recolhido) recolher(true); else abrirSep(k) }} title={`${rotulo} · arrasta para mudar a ordem`} aria-label={rotulo}
+                  draggable
+                  onDragStart={(e) => { arrastado.current = k; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", k) }}
+                  onDragOver={(e) => { if (!arrastado.current) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (alvoArrasto !== k) setAlvoArrasto(k) }}
+                  onDragLeave={() => setAlvoArrasto((a) => (a === k ? null : a))}
+                  onDrop={(e) => { e.preventDefault(); const de = arrastado.current; arrastado.current = null; setAlvoArrasto(null); if (de) moverSep(de, k) }}
+                  onDragEnd={() => { arrastado.current = null; setAlvoArrasto(null) }}
+                  className={`flex shrink-0 cursor-grab items-center gap-1.5 rounded px-2 py-1.5 text-xs active:cursor-grabbing md:h-10 md:w-10 md:justify-center md:px-0 ${alvoArrasto === k ? "ring-1 ring-[var(--mc-ouro)]" : ""} ${sep === k && !recolhido ? "bg-[var(--mc-borda)] text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
                   <Icone className="h-[18px] w-[18px]" /><span className={sep === k && !recolhido ? "md:hidden" : "hidden"}>{rotulo}</span>
                 </button>
               ))}
@@ -1036,7 +1070,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false }: { simbol
                 const dx = t.clientX - i.x, dy = t.clientY - i.y
                 if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return
                 if ((e.target as HTMLElement).closest("input, textarea, select, [data-sem-deslize]")) return
-                const lista = SEPARADORES.filter((x) => (!x.soAdmin || eAdminUI) && (!x.soConta || ordemDisponivel)).map((x) => x.k)
+                const lista = seps.map((x) => x.k)
                 const i0 = lista.indexOf(sep)
                 const prox = lista[(i0 + (dx < 0 ? 1 : -1) + lista.length) % lista.length]
                 if (prox) setSep(prox)
@@ -1046,7 +1080,20 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false }: { simbol
               {sep === "alertas" && <PainelAlertas simbolo={simboloAtivo} tfInicial={tfAtual ?? tfInicial} preco={precos[simboloAtivo]?.bid ?? null} onAbrir={escolherSimbolo} pedido={pedidoAlerta} />}
               {sep === "mtmalerts" && <PainelMtmAlerts onAbrir={escolherSimbolo} onTapToTrade={tapToTrade} />}
               {sep === "disparos" && <PainelDisparos />}
-              {sep === "dados" && <JanelaDados obterGrafico={() => graficos.current[celAtiva] ?? graficos.current[0]} versao={versaoGraficos + celAtiva * 1000} digitos={ficha?.digits ?? 5} />}
+              {sep === "dados" && (
+                <div className="space-y-2">
+                  {/* 17/12 (Ricardo): a janela de dados ganha o calendário económico e o screener de ações. */}
+                  <div className="flex gap-1 border-b border-[var(--mc-borda)] pb-1.5 text-[11px]" data-sem-deslize>
+                    {([["dados", "Dados"], ["calendario", "Calendário"], ["screener", "Screener de ações"]] as const).map(([v, r]) => (
+                      <button key={v} type="button" onClick={() => setSubDados(v)}
+                        className={`rounded px-2 py-1 ${subDados === v ? "bg-[var(--mc-borda)] font-semibold text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"}`}>{r}</button>
+                    ))}
+                  </div>
+                  {subDados === "dados" && <JanelaDados obterGrafico={() => graficos.current[celAtiva] ?? graficos.current[0]} versao={versaoGraficos + celAtiva * 1000} digitos={ficha?.digits ?? 5} />}
+                  {subDados === "calendario" && <CalendarioTv tema={tema} />}
+                  {subDados === "screener" && <ScreenerTv tema={tema} />}
+                </div>
+              )}
               {sep === "estrategias" && eAdminUI && <PainelEstrategias simbolo={simbolo} onTapToTrade={tapToTrade} />}
               {sep === "terminal" && <PainelTerminal simbolo={simbolo} onAbrir={escolherSimbolo} onMomentumH4={momentumH4} />}
               {sep === "calculadora" && <PainelCalculadora simbolo={simboloAtivo} ficha={ficha} preco={precos[simboloAtivo]?.bid ?? null} obterFicha={fichaDe} />}

@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import {
-  Activity, AlertTriangle, BrainCircuit, Calculator, ClipboardList, Download, ExternalLink, Gauge, Loader2, PiggyBank,
+  Activity, AlertTriangle, BrainCircuit, Calculator, ClipboardList, Download, Gauge, Loader2,
   RefreshCw, Save, Target, TrendingDown, TrendingUp, Minus, Waves,
 } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
@@ -496,69 +496,3 @@ function Linha({ r, v, cor }: { r: string; v: string; cor?: string }) {
 
 // ─── Portfólios DCA ─────────────────────────────────────────────────────────
 
-interface ContaDca {
-  chave: string; nome: string; contribuido: number; valor: number; resultadoPct: number; desde: string; dca: string; nota: string
-  posicoes?: Array<{ symbol: string; unidades: number; investido: number; preco: number | null; valor: number | null; peso: number | null }>
-  caixa?: number; valorEm?: string | null
-}
-
-/** Símbolo do MTM Charts para um ativo da carteira (cripto: BTCUSDT → BTCUSD). */
-const simboloGrafico = (s: string) => s.toUpperCase().replace(/USDT$/, "USD")
-
-export function PainelDca({ onAbrir }: { onAbrir: (s: string) => void }) {
-  const [contas, setContas] = useState<ContaDca[] | null>(null)
-  const [medo, setMedo] = useState<{ v: number; c: string } | null>(null)
-  const [aberta, setAberta] = useState<string | null>(null)
-  useEffect(() => {
-    fetch("/api/portfolio/curva").then((r) => r.json()).then((j) => setContas(j?.contas ?? [])).catch(() => setContas([]))
-    fetch("/api/portfolio/fear-greed").then((r) => r.json()).then((j) => { if (j?.success && Number.isFinite(j.value)) setMedo({ v: j.value, c: j.classification ?? "Neutral" }) }).catch(() => {})
-  }, [])
-  const usd = (v: number | null | undefined) => (v == null ? "—" : `$${v.toLocaleString("pt-PT", { maximumFractionDigits: 0 })}`)
-  const PT: Record<string, string> = { "Extreme Fear": "Pânico", Fear: "Medo", Neutral: "Neutro", Greed: "Otimismo", "Extreme Greed": "Euforia" }
-  return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between">
-        <Cabecalho Icone={PiggyBank}>Portfólios DCA</Cabecalho>
-        <Link href="/portfolios" target="_blank" className="flex items-center gap-1 text-[11px] text-[var(--mc-ouro)] hover:underline">Página completa<ExternalLink className="h-3 w-3" /></Link>
-      </div>
-      <p className="text-[11px] text-[var(--mc-fraco)]">Duas contas reais com reforço semanal às sextas. Toca num ativo para o abrir no gráfico.</p>
-      {medo && (
-        <div className={caixa}>
-          <div className="flex justify-between text-[11px]"><span className="text-[var(--mc-fraco)]">Medo e ganância (cripto)</span><span className="font-semibold">{medo.v} · {PT[medo.c] ?? medo.c}</span></div>
-          <Barra v={medo.v} />
-        </div>
-      )}
-      {!contas && <Loader2 className="h-4 w-4 animate-spin text-[var(--mc-fraco)]" />}
-      {contas && !contas.length && <p className="text-[11px] text-[var(--mc-fraco)]">Os dados das contas não responderam agora.</p>}
-      {contas?.map((c) => (
-        <div key={c.chave} className={caixa}>
-          <button type="button" onClick={() => setAberta(aberta === c.chave ? null : c.chave)} className="w-full text-left">
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs font-semibold text-[var(--mc-forte)]">{c.nome}</span>
-              <span className={`font-mono text-sm font-bold ${c.resultadoPct >= 0 ? "text-green-500" : "text-red-500"}`}>{c.resultadoPct >= 0 ? "+" : ""}{c.resultadoPct.toFixed(2)}%</span>
-            </div>
-            <div className="mt-0.5 flex justify-between text-[10px] text-[var(--mc-fraco)]"><span>Investido {usd(c.contribuido)}</span><span>Valor {usd(c.valor)}</span></div>
-            <p className="text-[10px] text-[var(--mc-fraco)]">Desde {c.desde} · {c.dca}</p>
-          </button>
-          {aberta === c.chave && !!c.posicoes?.length && (
-            <div className="mt-1.5 space-y-0.5 border-t border-[var(--mc-borda)] pt-1.5">
-              {[...c.posicoes].sort((a, b) => (b.valor ?? 0) - (a.valor ?? 0)).map((p) => {
-                const pct = p.valor != null && p.investido > 0 ? ((p.valor - p.investido) / p.investido) * 100 : null
-                return (
-                  <button key={p.symbol} type="button" onClick={() => onAbrir(simboloGrafico(p.symbol))} className="flex w-full items-center justify-between rounded px-1 py-0.5 text-[11px] hover:bg-[var(--mc-hover)]">
-                    <span className="font-medium">{p.symbol.replace(/USDT$/, "")}<span className="ml-1 text-[10px] text-[var(--mc-fraco)]">{p.peso != null ? `${p.peso.toFixed(1)}%` : ""}</span></span>
-                    <span className="font-mono">{usd(p.valor)} <span className={pct == null ? "" : pct >= 0 ? "text-green-500" : "text-red-500"}>{pct == null ? "" : `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`}</span></span>
-                  </button>
-                )
-              })}
-              {c.caixa != null && c.caixa > 0 && <p className="px-1 text-[10px] text-[var(--mc-fraco)]">Caixa {usd(c.caixa)}</p>}
-            </div>
-          )}
-          {aberta !== c.chave && <p className="mt-1 text-[10px] text-[var(--mc-ouro)]">Ver ativos</p>}
-        </div>
-      ))}
-      <p className="text-[10px] text-[var(--mc-fraco)]">Resultados passados não garantem resultados futuros.</p>
-      <Aviso />
-    </div>
-  )
-}
