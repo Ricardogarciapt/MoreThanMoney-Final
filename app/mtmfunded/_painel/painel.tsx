@@ -1068,7 +1068,7 @@ function Classificacao({ linhas }: { linhas: LinhaTabela[] }) {
 
 function Terminal({ scanners }: { scanners: string[] | null }) {
   return (
-    <Caixa titulo="Terminal MTM">
+    <Caixa titulo="MTM Charts">
       <p className="text-sm text-zinc-400">
         Gráficos e scanners da MTM.{' '}
         {scanners
@@ -1076,8 +1076,8 @@ function Terminal({ scanners }: { scanners: string[] | null }) {
           : 'Tens acesso a todos os scanners.'}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href="/mtm-terminal" className="rounded-lg bg-[#4B8BFF] px-5 py-2.5 text-sm font-semibold">
-          Abrir Terminal
+        <Link href="/mtmcharts" className="rounded-lg bg-[#4B8BFF] px-5 py-2.5 text-sm font-semibold">
+          Abrir MTM Charts
         </Link>
         <Link href="/scanner-access" className="rounded-lg border border-zinc-700 px-5 py-2.5 text-sm text-zinc-300">
           Scanners

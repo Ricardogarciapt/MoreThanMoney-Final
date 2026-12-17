@@ -122,7 +122,7 @@ const PILARES: Array<{ id: Pilar; nome: string; def: string; mais: Array<{ l: st
     id: "markets", nome: "MTM Markets", def: "l2.pil1D",
     mais: [
       { l: "Sinais e Tap to Trade", h: "#executar" }, { l: "MTM Copy", h: "#executar" },
-      { l: "Quatro scanners", h: "/scanner" }, { l: "Terminal com IA", h: "/mtm-terminal" },
+      { l: "Quatro scanners", h: "/scanner" }, { l: "MTM Charts", h: "/mtmcharts" },
       { l: "Portefólios e DCA", h: "/portfolios" }, { l: "Alertas MTM", h: "/alertas-mtm" },
       { l: "MTM Auto", h: "/mtmauto" }, { l: "MTM Funded", h: "/mtmfunded" },
       { l: "Certificação", h: "/avaliacoes" },
