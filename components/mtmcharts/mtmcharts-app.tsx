@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { ArrowLeft, Keyboard, Receipt, Table2, AlarmClock, Camera, Maximize2, Redo2, Rewind, Undo2, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, MoreHorizontal, Play, Plus, Radio, Search, Star, Trash2, X, Zap } from "lucide-react"
+import { ArrowLeft, Keyboard, Receipt, Table2, AlarmClock, Camera, Maximize2, Redo2, Rewind, Undo2, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, MoreHorizontal, Play, Plus, Radio, Search, Star, Trash2, X, Zap, BrainCircuit, Calculator, ClipboardList, PiggyBank } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { RascunhoProvider } from "@/components/funded/rascunho-ordem"
@@ -45,6 +45,7 @@ import Comparar from "./comparar"
 import JanelaDados from "./janela-dados"
 import LegendaEstudos, { type ItemLegenda } from "./legenda-estudos"
 import { NOME_TV } from "@/lib/mtmcharts/pine-casa"
+import { PainelCalculadora, PainelDca, PainelPlano, PainelTerminal } from "@/components/mtmcharts/paineis-ferramentas"
 import { ESTUDOS_WEBTRADER } from "@/lib/scanners/estudos"
 import PineAtivo from "./pine-ativo"
 import DefinicoesEstudo from "./definicoes-estudo"
@@ -73,7 +74,7 @@ const ConsolaScripts = dynamic(() => import("./consola"), { ssr: false, loading:
  *   · Lista — símbolos favoritos com preço ao vivo.
  */
 
-type Separador = "mtmalerts" | "alertas" | "disparos" | "estrategias" | "lista" | "dados" | "ordem"
+type Separador = "mtmalerts" | "alertas" | "disparos" | "estrategias" | "lista" | "dados" | "ordem" | "terminal" | "calculadora" | "plano" | "dca"
 
 const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell; soAdmin?: boolean; soConta?: boolean }> = [
   // O ticket de ordem (F9) vive aqui desde 16/12 (Ricardo); só aparece com uma conta para negociar.
@@ -85,6 +86,11 @@ const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell; soA
   { k: "dados", rotulo: "Janela de dados", Icone: Table2 },
   // Mostra as rotas do webhook da casa e o JSON que lhes chega: só para admins.
   { k: "estrategias", rotulo: "Estratégias e webhooks", Icone: Zap, soAdmin: true },
+  // 17/12 (Ricardo): por baixo do relâmpago, as ferramentas que viviam noutras páginas.
+  { k: "terminal", rotulo: "Terminal MTM", Icone: BrainCircuit },
+  { k: "calculadora", rotulo: "Calculadora de risco", Icone: Calculator },
+  { k: "plano", rotulo: "Plano de trading", Icone: ClipboardList },
+  { k: "dca", rotulo: "Portfólios DCA", Icone: PiggyBank },
 ]
 const CHAVE_INDICADORES = "mtmcharts_indicadores"
 const CHAVE_PINE = "mtmcharts_pine"
@@ -483,6 +489,14 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false }: { simbol
     }),
     ...(pine ? [{ id: "pine", tipo: "pine" as const, nome: pine.nome, cor: "#D2A63C", oculto: ocultos.includes("pine") }] : []),
   ], [estrategias, indicadores, pine, ocultos])
+  // Terminal MTM (17/12, Ricardo): a leitura faz-se com o Momentum by MTM em H4 no gráfico principal.
+  const [pedidoTf, setPedidoTf] = useState<{ tf: string; n: number } | null>(null)
+  const momentumH4 = useCallback(() => {
+    setAtiva(0)
+    setEstrategias((l) => ((l ?? []).includes("Momentum") ? l : [...(l ?? []), "Momentum"]))
+    setOcultos((l) => (l.includes("est:Momentum") ? l.filter((x) => x !== "est:Momentum") : l))
+    setPedidoTf({ tf: "H4", n: Date.now() })
+  }, [])
   const aoMudarEstrategias = useCallback((l: string[] | undefined) => setEstrategias((prev) => {
     if (!l) return l
     const escondidas = (prev ?? []).filter((x) => !l.includes(x) && ocultos.includes(`est:${x}`))
@@ -761,6 +775,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false }: { simbol
     onMudarSimbolo={(s) => setSimbolo(s.toUpperCase())}
     onChart={registos[0]}
     barraExterna={slotBarra}
+    pedidoTf={pedidoTf}
   />
   </SemNegociar>
   ) : null
@@ -1033,6 +1048,10 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false }: { simbol
               {sep === "disparos" && <PainelDisparos />}
               {sep === "dados" && <JanelaDados obterGrafico={() => graficos.current[celAtiva] ?? graficos.current[0]} versao={versaoGraficos + celAtiva * 1000} digitos={ficha?.digits ?? 5} />}
               {sep === "estrategias" && eAdminUI && <PainelEstrategias simbolo={simbolo} onTapToTrade={tapToTrade} />}
+              {sep === "terminal" && <PainelTerminal simbolo={simbolo} onAbrir={escolherSimbolo} onMomentumH4={momentumH4} />}
+              {sep === "calculadora" && <PainelCalculadora simbolo={simboloAtivo} ficha={ficha} preco={precos[simboloAtivo]?.bid ?? null} obterFicha={fichaDe} />}
+              {sep === "plano" && <PainelPlano simbolo={simboloAtivo} />}
+              {sep === "dca" && <PainelDca onAbrir={escolherSimbolo} />}
             </div>
           </aside>
         )}
