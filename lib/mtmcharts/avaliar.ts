@@ -225,6 +225,15 @@ function mintickDe(velas: Vela[]): number {
   return Math.pow(10, -Math.min(d, 6))
 }
 
+/** O código chama alert() (fora de comentários e de textos)? Decide se os alertcondition() contam. */
+export function usaAlert(codigo: string): boolean {
+  const limpo = codigo
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/gm, '')
+    .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '""')
+  return /(^|[^\w.])alert\s*\(/.test(limpo)
+}
+
 /**
  * «Qualquer chamada alert()»: corre o Pine original nas velas fechadas e devolve um disparo por cada
  * alert()/alertcondition da ÚLTIMA vela fechada, com a mensagem tal e qual (é o corpo do webhook do TV).
@@ -237,7 +246,10 @@ export function decidirCasa(a: AlertaLinha, velas: Vela[], tfSeg: number, codigo
   const r = correrPine(codigo, { velas, ticker: a.simbolo, mintick: mintickDe(velas), tfSeg, inputs, ultimaAberta: false, maxIteracoes: 2_000_000 })
   if (eFalha(r)) return { disparos: [], ultimoSinalT: ultimoVisto, erro: 'o Pine falhou nestas velas' }
   const ultimoBar = velas.length - 1
-  const daVela = r.alertas.filter((x) => x.bar === ultimoBar)
+  // No TradingView, «Any alert() function call» só dispara as chamadas alert(): os alertcondition()
+  // ficam para alertas manuais. Se o script tem alert(), os alertcondition() não contam (17/12: cada
+  // sinal saía a dobrar, o JSON e o «MTMScanner BUY» do alertcondition). Sem alert() nenhum, ficam eles.
+  const daVela = r.alertas.filter((x) => x.bar === ultimoBar && (x.tipo === 'alert' || !usaAlert(codigo)))
   const disparos: Disparo[] = daVela.map((x, i) => {
     const texto = x.mensagem || x.titulo || `${nomeCasa(chave)} ${a.simbolo}`
     let corpo: Record<string, unknown>

@@ -3,7 +3,7 @@
  *   node_modules/.bin/tsx lib/mtmcharts/__tests__/avaliar.check.ts
  */
 import assert from 'node:assert/strict'
-import { condicaoPreco, cruzouPreco, decidir, soFechadas, type AlertaLinha } from '../avaliar'
+import { condicaoPreco, cruzouPreco, decidir, soFechadas, usaAlert, type AlertaLinha } from '../avaliar'
 import { ESTRATEGIAS_CHARTS, preencherMensagem, tfTradingView } from '../estrategias'
 import type { Vela } from '@/lib/estudos/comum/velas'
 
@@ -66,3 +66,9 @@ for (const e of ESTRATEGIAS_CHARTS) {
   }
 }
 console.log('mtmcharts avaliar: ok')
+
+// «Any alert() function call»: os alertcondition() só contam quando o script não tem alert() (17/12)
+assert.equal(usaAlert('if x\n    alert(f_json("buy"), alert.freq_once_per_bar_close)\nalertcondition(x, "A", "B")'), true)
+assert.equal(usaAlert('alertcondition(x, "A", "B")\n// alert() comentado\ny = input.string("Any alert() function call")'), false)
+assert.equal(usaAlert('ok = true // alert(x)'), false)
+console.log('usaAlert: ok')
