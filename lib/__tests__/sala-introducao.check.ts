@@ -79,9 +79,9 @@ eq('vazio recusado', tipoDe('   '), 'erro')
 // ── 3. O TEXTO DO BOTÃO usa a linguagem do destino ─────────────────────────
 eq('scanner ao vivo', textoBotao('scanner-ao-vivo'), 'Aprende a usar o nosso scanner ao vivo')
 eq('portefólios', textoBotao('portfolios'), 'Aprende a usar os portefólios')
-eq('terminal', textoBotao('mtm-terminal'), 'Aprende a usar o Terminal MTM')
+eq('alertas', textoBotao('alertas-mtm'), 'Aprende a usar os alertas MTM')
 eq('rótulo do admin ganha', textoBotao('portfolios', 'os portefólios novos'), 'Aprende a usar os portefólios novos')
-eq('rótulo em branco não ganha', textoBotao('mtm-terminal', '   '), 'Aprende a usar o Terminal MTM')
+eq('rótulo em branco não ganha', textoBotao('alertas-mtm', '   '), 'Aprende a usar os alertas MTM')
 eq(
   'destino sem `comoUsar` cai no rótulo',
   textoAprendeAUsar({ id: 'x', href: '/x', rotuloPt: 'Coisa', grupo: 'topo' }),
@@ -92,16 +92,16 @@ eq(
 const ids = DESTINOS_NAVEGACAO.map((d) => d.id)
 eq('ids únicos', new Set(ids).size, ids.length)
 eq('nenhum destino externo recebe vídeo', destinosComVideoIntro().some((d) => d.externo), false)
-eq('o registo conhece o terminal', destinoPorId('mtm-terminal')?.href, '/mtm-terminal')
+eq('o registo conhece o MTM Charts', destinoPorId('mtmcharts')?.href, '/mtmcharts')
 eq('id inventado não existe', destinoPorId('nao-existe'), null)
 
 // O caminho → destino: é isto que faz o botão aparecer na página certa.
 eq('caminho exato', destinoPorCaminho('/portfolios')?.id, 'portfolios')
 eq('subcaminho pertence ao destino', destinoPorCaminho('/live-sessions/abc-123')?.id, 'live-sessions')
-eq('barra final é indiferente', destinoPorCaminho('/mtm-terminal/')?.id, 'mtm-terminal')
+eq('barra final é indiferente', destinoPorCaminho('/mtmcharts/')?.id, 'mtmcharts')
 eq('query é indiferente', destinoPorCaminho('/scanner?tab=x')?.id, 'scanners')
-// O caso que um `startsWith` ingénuo estraga: /mtm não pode reclamar /mtm-terminal.
-eq('/mtm não rouba /mtm-terminal', destinoPorCaminho('/mtm-terminal')?.id, 'mtm-terminal')
+// O caso que um `startsWith` ingénuo estraga: /mtm não pode reclamar /mtmcharts.
+eq('/mtm não rouba /mtmcharts', destinoPorCaminho('/mtmcharts')?.id, 'mtmcharts')
 eq('/mtm não rouba /mtmauto', destinoPorCaminho('/mtmauto')?.id, 'mtmauto')
 eq('/mtm não rouba /mtmfunded', destinoPorCaminho('/mtmfunded')?.id, 'mtmfunded')
 eq('caminho desconhecido não inventa destino', destinoPorCaminho('/pagina-que-nao-existe'), null)

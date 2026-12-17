@@ -100,7 +100,6 @@ export const DESTINOS_NAVEGACAO: DestinoNavegacao[] = [
   // 17/12 (Ricardo): o MTM Charts ocupa o lugar do WebTrader (o /webtrader abre o Charts a quem tem sessão MTM).
   { id: 'mtmcharts', href: '/mtmcharts', rotuloPt: 'MTM Charts', grupo: 'trading', seccaoPt: 'Negociar', comoUsar: 'o MTM Charts (gráficos e negociação)' },
   { id: 'mtmauto', href: '/mtmauto', rotuloPt: 'MTM Auto', grupo: 'trading', seccaoPt: 'Negociar', comoUsar: 'o MTM Auto' },
-  { id: 'mtm-terminal', href: '/mtm-terminal', chave: 'navfooter.subMtmTerminal', rotuloPt: 'Terminal MTM', grupo: 'trading', seccaoPt: 'Negociar', comoUsar: 'o Terminal MTM' },
 
   { id: 'alertas-mtm', href: '/alertas-mtm', chave: 'navfooter.subMtmAlerts', rotuloPt: 'Alertas MTM', grupo: 'trading', seccaoPt: 'Sinais e análise', comoUsar: 'os alertas MTM' },
   { id: 'scanner-ao-vivo', href: '/scanner-access', chave: 'navfooter.subLiveScanner', rotuloPt: 'Scanner ao Vivo', grupo: 'trading', seccaoPt: 'Sinais e análise', comoUsar: 'o nosso scanner ao vivo' },
@@ -278,7 +277,7 @@ export function destinoPorId(id: string): DestinoNavegacao | null {
  * Que destino é este caminho.
  *
  * O caminho mais específico ganha: `/live-sessions/abc` é a sala, mas o destino é `/live-sessions`;
- * `/mtm` não pode roubar `/mtm-terminal`, daí a comparação por segmento inteiro.
+ * `/mtm` não pode roubar `/mtmcharts`, daí a comparação por segmento inteiro.
  */
 export function destinoPorCaminho(caminho: string | null | undefined): DestinoNavegacao | null {
   const limpo = (caminho || '').split('?')[0].replace(/\/+$/, '') || '/'

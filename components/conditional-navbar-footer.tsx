@@ -72,7 +72,7 @@ export default function ConditionalNavbarFooter({ children }: { children: React.
    */
   const semApoio = [
     "/app-mobile", "/webtrader", "/mtmcharts", "/charts-primeverse", "/admin", "/dashboard-gestao", "/estudio",
-    "/mtmfunded", "/avaliacoes", "/mobile", "/apresentacao", "/tradingfloor", "/mtm-terminal", "/live", "/solucoes",
+    "/mtmfunded", "/avaliacoes", "/mobile", "/apresentacao", "/tradingfloor", "/live", "/solucoes",
   ].some(isExactOrChildPath) || naSolucoes
   const comApoio = APOIO_NO_SITE && !isNativeApp && !semApoio
   // No backoffice o balão fica no canto e o microfone de voz empilha-se por cima dele.
