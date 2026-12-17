@@ -716,10 +716,10 @@ export default function NewLandingPage() {
     <div className="head r"><p className="ch">{t("l2.ch9")}</p><h2>{t("l2.packsTitle")}</h2>
       <p>{t("l2.packsSub")}</p></div>
     <div className="packs">
-      <div className="pk r d1"><div className="nm">{t("l2.packMember")}</div><div className="pr">35€</div><div className="pe">{t("l2.packMemberPer")}</div>
-        <p className="ln2">{t("l2.packMemberLine")}</p>
-        <ul><li>{t("l2.beat2Tool")}</li><li>{t("l2.packMember2")}</li><li>{t("l2.packMember3")}</li><li>{t("l2.comm4T")}</li></ul>
-        <a className="btn g" href="/register?plan=app_member">{t("l2.packStart")}</a></div>
+      <div className="pk r d1"><div className="nm">{t("l2.packFounder")}</div><div className="pr">35€</div><div className="pe">{t("l2.packFounderPer")}</div>
+        <p className="ln2">{t("l2.packFounderLine")}</p>
+        <ul><li>{t("l2.packFounder2")}</li><li>{t("l2.packFounder3")}</li></ul>
+        <a className="btn g" href="/founder">{t("l2.packFounderStart")}</a></div>
       <div className="pk star r d2"><span className="fl">{t("l2.packPremiumFlag")}</span><div className="nm">{t("l2.packPremium")}</div>
         <div className="pr">65€</div><div className="pe">{t("l2.packPremiumPer")}</div>
         <p className="ln2">{t("l2.packPremiumLine")}</p>

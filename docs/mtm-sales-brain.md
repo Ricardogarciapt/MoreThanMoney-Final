@@ -164,11 +164,11 @@ discussão de preço. `escadaNumaLinha()` já sai por esta ordem, e
 1. **Topo:** conteúdo IG/DM → keyword (ex.: "APP", "PREMIUM", "SISTEMA") → DM automática.
 2. **Qualificar primeiro:** experiência, dor principal, disponibilidade → tag
    `MTM_lead_qualificado`. Uma pergunta de cada vez.
-3. **Apresentar a escada paga:** Membro → Premium → `NOME_DEGRAU_TOPO`, por esta ordem, com o bónus
-   PU Prime numa linha à parte.
+3. **Apresentar a escada paga** (desde 17/12/2026): Premium 65 € (tudo incluído) → `NOME_DEGRAU_TOPO`.
+   O Membro 35 € já não se vende; quem o tem ativo mantém.
 4. **Fechar** no degrau que couber ao lead.
-5. **Só então** as rotas sem mensalidade: app grátis para experimentar, e a rota PU Prime para quem
-   prefere financiar conta a pagar mensalidade.
+5. **MTM Founder 35 €/mês:** quem abre conta numa corretora parceira (PU Prime ou TradeQuo) e mantém
+   sempre ≥ 350 € lá tem tudo + Mentoria VIP, além do bónus da corretora. Já não há «Premium grátis».
 6. **Reter/mudar pack:** member-area → "Subscrição" (portal Stripe / App Store).
 
 ---

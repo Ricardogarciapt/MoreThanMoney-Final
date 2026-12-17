@@ -205,20 +205,22 @@ Em preparação, com a academia criada e à espera de educador: Imobiliário (em
                     Quais são os planos disponíveis?
                   </AccordionTrigger>
                   <AccordionContent className="px-5 pb-5 pt-2 text-gray-300 text-sm leading-relaxed">
-                    <p className="mb-3">Tens dois planos principais:</p>
+                    <p className="mb-3">A partir de janeiro há um plano com tudo e uma forma de o pagar a metade:</p>
                     <ul className="space-y-3">
                       <li>
-                        <strong className="text-[#D2A63C]">Pack Membro — 35€/mês (ou 28€/mês no plano anual)</strong>
-                        <br />Inclui a app MTM System (iOS e Android), ferramentas de trading exclusivas,
-                        Live Sessions MTM e suporte por email.
+                        <strong className="text-[#D2A63C]">Premium — 65€/mês</strong>
+                        <br />Tudo incluído: app MTM System e MTM Auto, apps de marca pessoal e UGC, todos os
+                        scanners no Scanner ao Vivo, MTM Charts, marketplace (até 80% de cada venda), formação
+                        de liderança IB, a comunidade e os cursos MTM, Live Sessions e suporte prioritário.
                       </li>
                       <li>
-                        <strong className="text-[#D2A63C]">Pack Premium — 65€/mês (ou 52€/mês no plano anual)</strong>
-                        <br />Inclui tudo do Pack Membro, mais acesso completo ao site MTM, comunidade Skool,
-                        ferramentas avançadas, Live Sessions Premium, cursos de Forex, Criptomoedas,
-                        Marketing Digital e AI, e suporte prioritário.
+                        <strong className="text-[#D2A63C]">MTM Founder — 35€/mês</strong>
+                        <br />Para quem tem conta numa corretora parceira (PU Prime ou TradeQuo) com pelo menos
+                        350€ mantidos sempre: acesso a tudo, mais Mentoria VIP, além do bónus de depósito da
+                        corretora. <a href="/founder" className="text-[#D2A63C] underline">Ver como funciona</a>.
                       </li>
                     </ul>
+                    <p className="mt-3 text-gray-400">O Pack Membro (35€) deixou de se vender. Quem tem um pack mensal ou anual ativo mantém as suas condições e upgrades.</p>
                   </AccordionContent>
                 </AccordionItem>
 

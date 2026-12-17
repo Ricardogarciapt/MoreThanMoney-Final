@@ -28,7 +28,7 @@ import { createHmac } from 'crypto'
 import { KIND_ENVIO } from '@/lib/envios-aprovacao'
 import { linkAssinado } from '@/lib/agentes/codigos'
 import { AGENTE_DO_PASSO } from '@/lib/vendas/escada-followup'
-import { PRECO_MEMBRO } from '@/lib/escada-precos'
+import { NOME_FOUNDER, PRECO_FOUNDER, PRECO_PREMIUM } from '@/lib/escada-precos'
 import { MIN_DEPOSIT } from '@/lib/broker/deposito-minimo'
 import { porta } from '@/lib/escada-caminhos'
 
@@ -73,7 +73,7 @@ export function emailDoToque(
   variante: VarianteSeguimento = 'padrao',
 ): { assunto: string; texto: string } {
   const ola = primeiroNome ? `Olá ${primeiroNome},` : 'Olá,'
-  const membro = linkAssinado('/register?plano=membro', AGENTE_DO_PASSO.membro)
+  const membro = linkAssinado('/register?plan=premium', AGENTE_DO_PASSO.membro)
   const corretora = linkAssinado('/abrir-conta', AGENTE_DO_PASSO.corretora)
   // Degraus de entrada (pagamento único) para quem recusa a mensalidade — lib/escada-caminhos.ts.
   const ler = porta('entrada_ler')
@@ -100,7 +100,7 @@ export function emailDoToque(
         texto:
           `${ola}\n\nUma ferramenta marca o mapa; quem decide és tu. É por isso que os membros da MoreThanMoney têm mais do que ` +
           `o scanner: sessões ao vivo, as academias, a comunidade e cada sinal mostrado do início ao fim em pips.\n\n` +
-          `No pack Membro (${PRECO_MEMBRO}) o GoldKiller continua ativo quando os teus 30 dias acabarem. Cancelas quando quiseres.\n\n` +
+          `No Premium (${PRECO_PREMIUM}) o GoldKiller e todos os scanners continuam ativos quando os teus 30 dias acabarem. Cancelas quando quiseres.\n\n` +
           `Conhece aqui: ${membro}` + rodape,
       }
     }
@@ -108,8 +108,8 @@ export function emailDoToque(
       assunto: 'O teu GoldKiller grátis está a acabar',
       texto:
         `${ola}\n\nFaltam poucos dias para o teu acesso de 30 dias ao GoldKiller terminar. Se quiseres mantê-lo, ` +
-        `o pack Membro (${PRECO_MEMBRO}) inclui-o, com a formação e a comunidade: ${membro}\n\n` +
-        `Se preferires a rota da corretora, com a conta validada o Premium fica incluído: ${corretora}\n\n` +
+        `o Premium (${PRECO_PREMIUM}) inclui-o, com todos os scanners, a formação e a comunidade: ${membro}\n\n` +
+        `Se preferires a rota da corretora, com a conta validada pagas só ${PRECO_FOUNDER} como ${NOME_FOUNDER}: ${corretora}\n\n` +
         `Se ainda não é altura de uma mensalidade: ${desafio.titulo}. ${desafio.texto} ${SITE}${desafio.href}\n\n` +
         `Não te volto a escrever sobre isto. Qualquer dúvida, é só responder.` + rodape,
     }
@@ -118,24 +118,24 @@ export function emailDoToque(
     return {
       assunto: 'O próximo passo na MoreThanMoney',
       texto:
-        `${ola}\n\nObrigado pelo interesse na MoreThanMoney. O caminho mais simples para começar é entrar como Membro (${PRECO_MEMBRO}): ` +
+        `${ola}\n\nObrigado pelo interesse na MoreThanMoney. O caminho mais simples para começar é o Premium (${PRECO_PREMIUM}), com tudo incluído: ` +
         `formação, sessões ao vivo e a comunidade, com cada sinal mostrado do início ao fim em pips e percentagem.\n\n` +
         `Entras aqui: ${membro}\n\nSe tiveres dúvidas, responde a este email.` + rodape,
     }
   }
   if (toque === 2) {
     return {
-      assunto: 'Premium incluído com a tua conta na corretora',
+      assunto: 'Tudo por 35 € com a tua conta na corretora',
       texto:
-        `${ola}\n\nHá outro caminho: abrir a tua conta na PU Prime (corretora regulada) e depositar a partir de $${MIN_DEPOSIT}. ` +
-        `Com a conta validada, o Premium e os grupos de sinais ficam incluídos enquanto a conta estiver financiada. ` +
+        `${ola}\n\nHá outro caminho: abrir a tua conta na PU Prime (corretora regulada) e depositar a partir de ${MIN_DEPOSIT} €. ` +
+        `Com a conta validada e o saldo mantido, tens acesso a tudo como ${NOME_FOUNDER} por ${PRECO_FOUNDER}, mais Mentoria VIP. ` +
         `O dinheiro fica sempre na tua conta, em teu nome.\n\nAbres aqui: ${corretora}` + rodape,
     }
   }
   return {
     assunto: 'Fico por aqui',
     texto:
-      `${ola}\n\nNão te volto a escrever sobre isto. Se um dia quiseres avançar, o pack Membro está em ${membro} ` +
+      `${ola}\n\nNão te volto a escrever sobre isto. Se um dia quiseres avançar, o Premium está em ${membro} ` +
       `e a rota da corretora em ${corretora}.\n\nSe ainda não é altura de uma mensalidade, há um primeiro passo de pagamento único: ` +
       `${ler.titulo} (${SITE}${ler.href}), ou ${desafio.titulo} (${SITE}${desafio.href}).\n\nQualquer dúvida, é só responder.` + rodape,
   }
@@ -276,7 +276,7 @@ export async function rascunharEmails(db: Db, max: number): Promise<number> {
         email,
         assunto: m.assunto,
         texto: m.texto,
-        link: `${SITE}/register?plano=membro`,
+        link: `${SITE}/register?plan=premium`,
         origem: 'vendas_negocios',
         referencia: n.id,
         negocio_id: n.id,

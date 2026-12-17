@@ -17,6 +17,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { CaixaConsentimentoEmail } from '@/components/consentimento-email-caixa'
 import { CAIXA_PRE_MARCADA } from '@/lib/captacao-consentimento'
+import { FOUNDER_HREF, MEMBRO_A_VENDA, MIN_DEPOSIT, NOME_FOUNDER, OFERTAS_PREMIUM, OFERTAS_VALOR_RESUMO, PRECO_FOUNDER } from '@/lib/escada-precos'
 
 /**
  * A oferta do degrau de cima (Elite), vinda do servidor.
@@ -101,17 +102,9 @@ const PLANS: Record<'app_member' | 'premium', Plano> = {
     colorBorder: 'rgba(124,58,237,0.35)',
     monthly: { price: 65, label: '65€/mês', planId: 'premium_monthly' },
     annual:  { price: 52, label: '52€/mês', total: '624€/ano', planId: 'premium_annual' },
-    features: [
-      'upgrade.premiumFeat1',
-      'upgrade.premiumFeat2',
-      'upgrade.premiumFeat3',
-      'upgrade.premiumFeat4',
-      'upgrade.premiumFeat5',
-      'upgrade.premiumFeat6',
-      'upgrade.premiumFeat7',
-      'upgrade.premiumFeat8',
-      'upgrade.premiumFeat9',
-    ],
+    // 17/12/2026: o Premium passou a ser o plano único com tudo incluído (anúncio do Ricardo).
+    // A lista e os valores de referência vêm de OFERTAS_PREMIUM (lib/escada-precos.ts).
+    features: [...OFERTAS_PREMIUM.map((o) => `${o.nome} · ${o.valor}`), 'upgrade.premiumFeat9'],
     highlight: true,
   },
 }
@@ -219,7 +212,13 @@ export default function UpgradeClient({ topo }: { topo: OfertaTopo | null }) {
   const label = (s: string) => (s.startsWith('upgrade.') ? t(s) : s)
 
   // A grelha mostra o Elite só quando ele é comprável — ver `app/upgrade/page.tsx`.
-  const planos: Plano[] = [...Object.values(PLANS), ...(topo ? [cardTopo(topo)] : [])]
+  // 17/12/2026: o pack Membro saiu da venda. Só aparece a quem já o tem (mantém as condições).
+  const mostrarMembro = MEMBRO_A_VENDA || (!!user && user.subscription_plan === 'app_member')
+  const planos: Plano[] = [
+    ...(mostrarMembro ? [PLANS.app_member] : []),
+    PLANS.premium,
+    ...(topo ? [cardTopo(topo)] : []),
+  ]
 
   /**
    * Abre o checkout Stripe do plano pedido.
@@ -325,6 +324,25 @@ export default function UpgradeClient({ topo }: { topo: OfertaTopo | null }) {
         {/* Cards de plano */}
         {/* A caixa de email (opcional, desmarcada — 06/10 F4). Antes dos packs: vale para o que se escolher. */}
         <CaixaConsentimentoEmail marcada={consentimentoEmail} onMudar={setConsentimentoEmail} className="mx-auto mb-6 max-w-xl" />
+
+        {/* MTM Founder (17/12/2026): a rota corretora. Não tem checkout aqui: a página própria
+            confirma primeiro a conta na corretora parceira e só depois abre o pagamento. */}
+        <Link
+          href={FOUNDER_HREF}
+          className="mx-auto mb-6 block max-w-3xl rounded-2xl border-2 p-5 transition hover:scale-[1.01]"
+          style={{ borderColor: '#D2A63C', background: 'linear-gradient(160deg, rgba(210,166,60,0.16), rgba(10,9,7,0.6))' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#E9C46A]">{NOME_FOUNDER} · rota corretora</p>
+              <p className="mt-1 text-sm text-white/80">
+                Tens conta numa corretora parceira com pelo menos {MIN_DEPOSIT} € lá, sempre? Pagas {PRECO_FOUNDER} com acesso a tudo + Mentoria VIP.
+              </p>
+            </div>
+            <span className="rounded-full bg-[#D2A63C] px-4 py-2 text-sm font-bold text-black">Ver se tenho direito →</span>
+          </div>
+        </Link>
+        <p className="mx-auto -mt-2 mb-6 max-w-3xl text-center text-xs text-white/50">Valor de referência do que o Premium junta: {OFERTAS_VALOR_RESUMO}.</p>
 
         <div className={`grid gap-5 mb-10 mx-auto ${planos.length > 2 ? 'md:grid-cols-3 max-w-5xl' : 'md:grid-cols-2 max-w-3xl'}`}>
           {planos.map((plan) => {

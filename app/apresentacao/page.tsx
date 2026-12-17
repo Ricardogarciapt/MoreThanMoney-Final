@@ -1,4 +1,4 @@
-import { MEMBRO_MENSAL_EUR, PREMIUM_1O_MES_EUR, PREMIUM_MENSAL_EUR } from "@/lib/escada-precos"
+import { FOUNDER_MENSAL_EUR, PREMIUM_1O_MES_EUR, PREMIUM_MENSAL_EUR } from "@/lib/escada-precos"
 import { TRIAL_DAYS } from "@/lib/trial-access"
 import ApresentacaoVsl from "@/components/apresentacao/apresentacao-vsl"
 
@@ -19,7 +19,7 @@ export default function ApresentacaoPage() {
         trialDias: TRIAL_DAYS,
         premium1oMes: PREMIUM_1O_MES_EUR,
         premiumMes: PREMIUM_MENSAL_EUR,
-        membroMes: MEMBRO_MENSAL_EUR,
+        membroMes: FOUNDER_MENSAL_EUR,
       }}
     />
   )

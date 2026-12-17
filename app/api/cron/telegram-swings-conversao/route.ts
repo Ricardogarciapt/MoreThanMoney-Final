@@ -46,9 +46,9 @@ function posts(bot: string): { texto: string; botoes: { text: string; url: strin
     },
     {
       texto:
-        `🏦 <b>Sem mensalidade?</b> Também dá.\n\n` +
-        `Abre conta na corretora parceira com o nosso link, deposita ≥ ${MIN_DEPOSIT}$ e valida no bot. ` +
-        `Ficas com a educação gratuita, os nossos produtos e parceiros educativos, e entras nos grupos de sinais. ` +
+        `🏦 <b>Tudo por 35 €/mês?</b> Também dá: MTM Founder.\n\n` +
+        `Abre conta na corretora parceira com o nosso link, deposita e mantém ≥ ${MIN_DEPOSIT} € e valida no bot. ` +
+        `Pagas só 35 €/mês com acesso a tudo + Mentoria VIP, além do bónus da corretora, e entras nos grupos de sinais. ` +
         `O dinheiro fica sempre na TUA conta.\n\n${DISCLAIMER}`,
       botoes: [[{ text: "✅ Validar a minha conta", url: `https://t.me/${bot}?start=broker` }]],
     },

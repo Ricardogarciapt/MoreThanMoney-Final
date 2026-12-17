@@ -44,7 +44,6 @@
 import {
   escadaNumaLinha,
   ondeComprarTopoNumaLinha,
-  PRECO_MEMBRO,
   PRECO_PREMIUM,
   NOME_DEGRAU_TOPO,
   MIN_DEPOSIT,
@@ -358,9 +357,9 @@ export const DESCRICAO_DO_PASSO: Record<PassoDeQualificacao, string> = {
     'mais do que um sim arrancado à força.',
   fecho:
     `FECHO. Já sabes o que ela quer, onde está e quando quer começar. Propõe UM passo concreto e ` +
-    `só um: o Membro (${PRECO_MEMBRO}) para entrar, o Premium (${PRECO_PREMIUM}) para o acesso ` +
-    `completo, a rota da PU Prime (${MIN_DEPOSIT}$) para quem prefere deixar o capital na própria ` +
-    `conta, ou o ${NOME_DEGRAU_TOPO} para quem já decidiu subir. Um passo, um link.`,
+    `só um: o Premium (${PRECO_PREMIUM}) com tudo incluído, o MTM Founder (35 €/mês) para quem ` +
+    `abre conta numa corretora parceira e mantém ${MIN_DEPOSIT} € lá (acesso a tudo + Mentoria VIP), ` +
+    ` ou o ${NOME_DEGRAU_TOPO} para quem já decidiu subir. Um passo, um link.`,
   encerrar:
     'ENCERRAR. A pessoa mostrou desinteresse. Agradeces, deixas a porta aberta numa frase, e ' +
     'ACABOU. Não repetes a oferta, não perguntas porquê, não mandas nada mais.',

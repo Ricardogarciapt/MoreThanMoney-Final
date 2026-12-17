@@ -24,7 +24,6 @@
 import {
   MIN_DEPOSIT,
   NOME_DEGRAU_TOPO,
-  PRECO_MEMBRO,
   PRECO_PREMIUM,
   PRECO_PREMIUM_1O_MES,
   PRECO_TOPO,
@@ -103,11 +102,11 @@ export function ofertaParaPessoa(e: EstadoDaPessoa): Oferta {
       ...base,
       degrau: 'corretora',
       titulo: 'Fechar pela corretora — é o passo mais curto',
-      porque: `O UID já bate certo com a lista. Falta confirmar o depósito de ${MIN_DEPOSIT}$ e o acesso abre — sem cobrar mensalidade nenhuma.`,
+      porque: `O UID já bate certo com a lista. Falta confirmar o depósito de ${MIN_DEPOSIT} € e fica como MTM Founder (35 €/mês, acesso a tudo).`,
       mensagem:
         `🏦 Estás a um passo.\n\n` +
-        `Assim que confirmar o depósito de <b>${MIN_DEPOSIT}$</b> na tua conta, liberto os grupos de sinais ` +
-        `e o Premium da app — sem mensalidade, enquanto mantiveres a conta financiada.\n\n` +
+        `Assim que confirmar o depósito de <b>${MIN_DEPOSIT} €</b> na tua conta, liberto os grupos de sinais ` +
+        `e o acesso MTM Founder: tudo incluído + Mentoria VIP por 35 €/mês, enquanto mantiveres esse saldo.\n\n` +
         `Manda-me o print do depósito e trato do resto. 📸`,
     }
   }
@@ -120,15 +119,15 @@ export function ofertaParaPessoa(e: EstadoDaPessoa): Oferta {
       porque: 'Já tem conta no site e não paga. O Premium é o degrau que lhe abre o que ela já está a ver fechado.',
       mensagem:
         `👑 <b>Premium · ${esc(PRECO_PREMIUM)}</b> — o 1º mês fica por ${esc(PRECO_PREMIUM_1O_MES)}.\n\n` +
-        `Scanner, Trading Alerts, Tap to Trade, salas Premium e aulas.\n\n👉 /upgrade`,
+        `Tudo incluído: apps MTM System e MTM Auto, Scanner ao Vivo, MTM Charts, marketplace, aulas e comunidade.\n\n👉 /upgrade`,
     }
   }
 
   return {
     ...base,
     degrau: 'membro',
-    titulo: `Membro — ${PRECO_MEMBRO}`,
-    porque: 'Ainda não tem conta nem pagou nada. Membro é a porta de entrada; não se lidera com o grátis nem com o topo.',
+    titulo: `Premium — ${PRECO_PREMIUM} (ou MTM Founder 35 € pela corretora)`,
+    porque: 'Ainda não tem conta nem pagou nada. O Membro já não se vende: a entrada é o Premium, ou o MTM Founder pela corretora.',
     mensagem: `${escadaEmLinhas()}\n\n${bonusEmLinhas()}`,
   }
 }

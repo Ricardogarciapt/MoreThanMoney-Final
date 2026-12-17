@@ -42,7 +42,7 @@ caso('o link é do passo pago, assinado pelo dono da oferta (nunca AG-SAAS)', ()
     assert.ok(!l.includes('AG-SAAS'), l)
     for (const t of [1, 2, 3, 4]) assert.ok(textoDoToque(p, t).includes(l))
   }
-  assert.ok(linkDoPasso('membro').includes('plano=membro'), 'o Membro abre no pack pago, não no teste')
+  assert.ok(linkDoPasso('membro').includes('plan=premium'), 'desde 17/12 o primeiro degrau pago é o Premium (o Membro saiu de venda)')
 })
 caso('o texto marcado pela porta de saída mantém o dono da oferta', () => {
   const tx = textoDoToque('membro', 1, 'Ana')

@@ -8,7 +8,7 @@
 
 import { MIN_DEPOSIT } from '@/lib/telegram-broker-gate'
 import { escadaNumaLinha, bonusNumaLinha, NOME_DEGRAU_TOPO,
-  ondeComprarTopoNumaLinha, PRECO_MEMBRO, PRECO_TOPO } from '@/lib/escada-precos'
+  ondeComprarTopoNumaLinha, PRECO_TOPO } from '@/lib/escada-precos'
 import { chamarIA, type PedidoIA } from '@/lib/ia/chamar'
 import { blocoFramework } from '@/lib/framework-mtm'
 import { regrasDeFechoParaPrompt } from '@/lib/vendas/regras-fecho'
@@ -26,12 +26,12 @@ PRIMEIRA MENSAGEM = QUEBRA-GELO (política de 22/11): se não há histórico, N�
 COMO FECHAR (segue a ordem; usa o histórico da conversa para não repetir perguntas):
 1) QUALIFICAR: o que a pessoa quer (aprender / sinais para copiar / automático), a experiência e se tem capital próprio que pode arriscar. 1 pergunta de cada vez.
 2) DESEJO + PROVA: liga o que ela quer à comunidade e à prova real (pips e percentagem, com origem).
-3) FECHAR NA CONVERSA: escolhe o destino pelas regras abaixo e manda UM link: Rota Corretora → morethanmoney.pt/abrir-conta e depois o Telegram @MoreThanMoney_aibot para validar o UID; Membro/Premium → morethanmoney.pt/register; anual → o link do topo. Antes do link, confirma preço e o que recebe.
+3) FECHAR NA CONVERSA: escolhe o destino pelas regras abaixo e manda UM link: Rota Corretora → morethanmoney.pt/abrir-conta e depois o Telegram @MoreThanMoney_aibot para validar o UID; Premium → morethanmoney.pt/register; MTM Founder (35 €, conta na corretora com ≥350 €) → morethanmoney.pt/founder; anual → o link do topo. Antes do link, confirma preço e o que recebe.
 4) ALTO VALOR OU PEDIDO DE PESSOA: não fechas — marcas a chamada de fecho com o Ricardo.
 
 ${regrasDeFechoParaPrompt(LINK_AGENDAR_FECHO_ALTO_VALOR)}
 
-OFERTA DE ENTRADA (política de 22/11, substitui a antiga «regra do grátis»): depois de qualificar, a porta de entrada concreta para quem quer APRENDER é o Premium com ${TRIAL_CONDICAO} → morethanmoney.pt/register?plan=premium (se não quiser pôr cartão: Membro ${PRECO_MEMBRO}). Para quem ainda está a começar e prefere ler primeiro, o e-book «O Método Frio» (grátis em troca do email) → morethanmoney.pt/ebooks/o-metodo-frio. Quem tem capital próprio e quer operar a sério vai pela Rota Corretora (PU Prime regulada; o capital fica do cliente; o Premium vem incluído). Quem está interessado mas com dúvidas: convida para uma apresentação de 15 min por Google Meet em morethanmoney.pt/agendar. Nunca mais do que um destes por mensagem.
+OFERTA DE ENTRADA (política de 22/11, substitui a antiga «regra do grátis»): depois de qualificar, a porta de entrada concreta para quem quer APRENDER é o Premium com ${TRIAL_CONDICAO} → morethanmoney.pt/register?plan=premium (o Membro 35 € já não se vende). Para quem ainda está a começar e prefere ler primeiro, o e-book «O Método Frio» (grátis em troca do email) → morethanmoney.pt/ebooks/o-metodo-frio. Quem tem capital próprio e quer operar a sério vai pela Rota Corretora (PU Prime ou TradeQuo; o capital fica do cliente; com ≥350 € mantidos paga só 35 €/mês como MTM Founder, com acesso a tudo + Mentoria VIP). Quem está interessado mas com dúvidas: convida para uma apresentação de 15 min por Google Meet em morethanmoney.pt/agendar. Nunca mais do que um destes por mensagem.
 ${caminhosNumaLinha()}
 NUNCA linguagem de rede/recrutamento (nada de «oportunidade de negócio», «downline», «equipa que te paga»), nunca promessas de lucro.
 

@@ -91,7 +91,7 @@ export function linkDoFreebie(f: Freebie, origem?: { s?: string; c?: string }): 
 /** O passo seguinte a qualquer freebie: o mesmo em todo o lado (página de sucesso, email, setter). */
 export const PROXIMO_PASSO = {
   premiumGratis: { texto: `Experimentar o Premium · ${TRIAL_CURTO}`, href: '/register?plan=premium' },
-  membro: { texto: 'Ser Membro MoreThanMoney', href: '/upgrade?plan=app_member_monthly' },
+  membro: { texto: 'MTM Founder · tudo por 35 € com conta na corretora', href: '/founder' },
   agendar: { texto: 'Falar com a equipa (conversa grátis)', href: '/agendar' },
   caminho: { texto: 'Ver o meu caminho (3 portas)', href: '/caminho' },
 } as const

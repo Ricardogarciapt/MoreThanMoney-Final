@@ -27,7 +27,45 @@ function eur(valor: number): string {
 // ───────────────────────── os degraus, por ordem de subida ─────────────────────────
 
 export const MEMBRO_MENSAL_EUR = 35
+/**
+ * O pack Membro SAIU DA VENDA (anúncio do Ricardo à comunidade, 17/12/2026; efeito em janeiro).
+ * Quem já tem o pack mensal ou anual ativo mantém as condições e os upgrades: o preço continua a
+ * existir no Stripe e na Apple para as renovações, só deixa de se oferecer a quem entra.
+ * Fica tudo no Premium de 65 €/mês; a rota barata passa a ser o {@link NOME_FOUNDER}.
+ */
+export const MEMBRO_A_VENDA = false
 export const PREMIUM_MENSAL_EUR = 65
+
+/**
+ * MTM FOUNDER (17/12/2026): 35 €/mês com acesso a tudo o que o Premium tem, mais Mentoria VIP,
+ * para quem tem conta numa corretora parceira (PU Prime ou TradeQuo, aberta pelo nosso link) com
+ * pelo menos {@link MIN_DEPOSIT} € lá dentro, SEMPRE. Substitui o «Premium grátis enquanto
+ * financiado» da rota corretora. Os acessos continuam a ser os do Premium (plano `mtm_founder_monthly`
+ * → `premium` em `normalizeSubscriptionPlan`); a Mentoria VIP é acompanhamento, não um gate.
+ *
+ * Não confundir com o cupão MTMFOUNDER nem com o Elite anual ({@link NOME_DEGRAU_TOPO}).
+ */
+export const FOUNDER_MENSAL_EUR = 35
+export const NOME_FOUNDER = 'MTM Founder'
+export const FOUNDER_PLAN_ID = 'mtm_founder_monthly'
+export const FOUNDER_HREF = '/founder'
+/** Corretoras parceiras da rota corretora / Founder, em pé de igualdade (decisão de 3/12). */
+export const CORRETORAS_PARCEIRAS = ['PU Prime', 'TradeQuo'] as const
+
+/**
+ * Valor de referência de cada oferta incluída no Premium, nas palavras do Ricardo (17/12/2026).
+ * São preços de tabela das peças em separado, não resultados: servem para mostrar o que o plano junta.
+ */
+export const OFERTAS_PREMIUM: { nome: string; valor: string; nota?: string }[] = [
+  { nome: 'App MTM System + MTM Auto', valor: '35 € + 25 €/mês', nota: 'aulas, cursos, mentor IA e a conta da corretora ligada' },
+  { nome: 'MTM Charts', valor: '85 €/mês', nota: 'gráficos profissionais, ligas qualquer conta e negoceias direto' },
+  { nome: 'Todos os scanners no Scanner ao Vivo', valor: '35 €/mês' },
+  { nome: 'Apps de Marca Pessoal e UGC', valor: '15 €/mês' },
+  { nome: 'Marketplace', valor: 'até 80 % da venda', nota: 'recomendas produtos e recebes a comissão' },
+  { nome: 'Treino de Liderança IB', valor: '127 €' },
+  { nome: 'Comunidade e cursos MTM', valor: '310 €' },
+]
+export const OFERTAS_VALOR_RESUMO = '195 €/mês em ferramentas + 437 € em formação'
 /** Oferta de entrada do Premium (ativar já, sem trial): só o 1º mês. Vive no Stripe como INTRO_PREMIUM_35. */
 export const PREMIUM_1O_MES_EUR = 35
 /** O degrau de cima, anual. planId `elite_annual` (ver {@link NOME_DEGRAU_TOPO}). */
@@ -55,8 +93,9 @@ export const BOOTCAMP_HREF = '/marketplace/bootcamp-morethanmoney'
 export const MENTORIA_PRIVADA_EUR = 2000
 export const MENTORIA_HREF = '/mentoria'
 
-/** O bónus que a PU Prime dá sobre o depósito, em percentagem. */
+/** O bónus que a corretora dá sobre o depósito, em percentagem (mínimo e máximo, 17/12/2026). */
 export const BONUS_DEPOSITO_PCT = 100
+export const BONUS_DEPOSITO_MAX_PCT = 150
 
 /**
  * O NOME do degrau de cima, como o cliente o lê.
@@ -77,6 +116,7 @@ export const PRECO_MEMBRO = `${eur(MEMBRO_MENSAL_EUR)}/mês`
 export const PRECO_PREMIUM = `${eur(PREMIUM_MENSAL_EUR)}/mês`
 export const PRECO_PREMIUM_1O_MES = eur(PREMIUM_1O_MES_EUR)
 export const PRECO_TOPO = `${eur(TOPO_ANUAL_EUR)}/ano`
+export const PRECO_FOUNDER = `${eur(FOUNDER_MENSAL_EUR)}/mês`
 export const PRECO_BOOTCAMP = eur(BOOTCAMP_PRECO_EUR)
 export const PRECO_MENTORIA = '2.000€'
 
@@ -95,7 +135,7 @@ export const PRECO_MENTORIA = '2.000€'
  *    metade das pessoas que têm direito; escrever «para toda a gente» promete a quem não tem.
  */
 export const BONUS_PUPRIME_PCT = BONUS_DEPOSITO_PCT
-export const BONUS_PUPRIME_TITULO = `Bónus PU Prime — ${BONUS_PUPRIME_PCT}% sobre o teu depósito`
+export const BONUS_PUPRIME_TITULO = `Bónus da corretora — ${BONUS_PUPRIME_PCT}% a ${BONUS_DEPOSITO_MAX_PCT}% sobre o teu depósito`
 
 /**
  * O plano do degrau de cima no Stripe. O preço EXISTE e está ligado: produto LIVE
@@ -133,12 +173,13 @@ export const TOPO_LINK_PAGAMENTO: string | null = '/upgrade'
  */
 export function escadaNumaLinha(): string {
   return (
-    `ESCADA (ordem do Ricardo, 23/11): grátis → Premium ${PRECO_PREMIUM} (1º mês ${PRECO_PREMIUM_1O_MES}; scanners, alertas e comunidade privada) → ` +
-    `Bootcamp de Trading completo ${PRECO_BOOTCAMP} (compra única; o Bootcamp NÃO está incluído no Premium) → ` +
+    `ESCADA (anúncio do Ricardo, 17/12; o pack Membro de ${PRECO_MEMBRO} JÁ NÃO SE VENDE, quem o tem ativo mantém): grátis → ` +
+    `Premium ${PRECO_PREMIUM} com TUDO incluído (${OFERTAS_PREMIUM.map((o) => o.nome).join(', ')}; valor de referência ${OFERTAS_VALOR_RESUMO}) → ` +
+    `Bootcamp de Trading completo ${PRECO_BOOTCAMP} (compra única; NÃO está incluído no Premium) → ` +
     `Mentoria Privada MTM ${PRECO_MENTORIA} (high-ticket, fecha-a o Ricardo numa chamada) · ` +
-    `alternativas: Membro ${PRECO_MEMBRO} (versão leve do Premium) · ${NOME_DEGRAU_TOPO} ${PRECO_TOPO} (o Premium pago ao ano) · ` +
-    `${entradaNumaLinha()} · ` +
-    `rota PU Prime ${MIN_DEPOSIT}$ = Premium + grupos grátis enquanto financiado`
+    `ROTA CORRETORA = ${NOME_FOUNDER} ${PRECO_FOUNDER}: conta numa corretora parceira (${CORRETORAS_PARCEIRAS.join(' ou ')}) com pelo menos ${MIN_DEPOSIT} € lá, SEMPRE → acesso a tudo + Mentoria VIP, ` +
+    `mais o bónus de depósito de ${BONUS_DEPOSITO_PCT}% a ${BONUS_DEPOSITO_MAX_PCT}% da corretora · ` +
+    `alternativas: ${NOME_DEGRAU_TOPO} ${PRECO_TOPO} (o Premium pago ao ano) · ${entradaNumaLinha()}`
   )
 }
 
@@ -157,10 +198,8 @@ export function entradaNumaLinha(): string {
 /** A regra do bónus numa linha, para os prompts dos closers (IA). */
 export function bonusNumaLinha(): string {
   return (
-    `${BONUS_PUPRIME_TITULO}: ACUMULA com tudo o resto (não substitui nada) e tem dois caminhos, ` +
-    `e SÓ estes dois — ser ${NOME_DEGRAU_TOPO}, ou ser cliente directo na PU Prime (conta aberta ` +
-    `pelo nosso link) com depósito mínimo de ${MIN_DEPOSIT}$. Fora destes dois casos não há bónus: ` +
-    `não digas «só para quem é ${NOME_DEGRAU_TOPO}» nem «para toda a gente».`
+    `${BONUS_PUPRIME_TITULO}: dá-o a corretora parceira (${CORRETORAS_PARCEIRAS.join(' ou ')}) a quem abre conta pelo nosso link e deposita pelo menos ${MIN_DEPOSIT} €; ` +
+    `acumula com tudo o resto. Com esse saldo mantido, a pessoa pode ser ${NOME_FOUNDER} (${PRECO_FOUNDER}). Não prometas percentagem exata: varia entre ${BONUS_DEPOSITO_PCT}% e ${BONUS_DEPOSITO_MAX_PCT}% e as condições são da corretora.`
   )
 }
 
@@ -171,10 +210,11 @@ export function bonusNumaLinha(): string {
  */
 export function escadaEmLinhas(): string {
   return (
-    `👑 <b>Premium · ${PRECO_PREMIUM}</b> (1º mês ${PRECO_PREMIUM_1O_MES}) — Scanners, Trading Alerts, Tap to Trade, salas Premium e a comunidade privada.\n` +
+    `👑 <b>Premium · ${PRECO_PREMIUM}</b> — tudo incluído: app MTM System + MTM Auto, MTM Charts, todos os scanners ao vivo, apps de Marca Pessoal e UGC, marketplace (até 80% da venda), Treino de Liderança IB e a comunidade com os cursos.\n` +
+    `🏆 <b>${NOME_FOUNDER} · ${PRECO_FOUNDER}</b> — acesso a tudo + Mentoria VIP, se tens conta numa corretora parceira (${CORRETORAS_PARCEIRAS.join(' ou ')}) com pelo menos ${MIN_DEPOSIT} € lá, sempre.\n` +
     `🎓 <b>Bootcamp de Trading · ${PRECO_BOOTCAMP}</b> — o curso completo, compra única (não está incluído no Premium).\n` +
     `🤝 <b>Mentoria Privada MTM · ${PRECO_MENTORIA}</b> — o Método MTM com acompanhamento pessoal do Ricardo. Fecha-se numa chamada.\n` +
-    `🥉 <b>Membro · ${PRECO_MEMBRO}</b> — a versão leve do Premium. 🏆 <b>${NOME_DEGRAU_TOPO} · ${PRECO_TOPO}</b> — o Premium pago ao ano, com estatuto VIP.\n` +
+    `🏅 <b>${NOME_DEGRAU_TOPO} · ${PRECO_TOPO}</b> — o Premium pago ao ano, com estatuto VIP.\n` +
     `🎟️ <b>Primeiro passo de pagamento único</b> (para quem ainda não quer mensalidade): «O Método Frio» + 7 dias de acompanhamento · ${eur(ENTRADA_LER_EUR)}, ou o Desafio MTM Funded Launch 10K em conta simulada · ${eur(ENTRADA_PRATICAR_EUR)}.`
   )
 }
@@ -188,9 +228,8 @@ export function escadaEmLinhas(): string {
  */
 export function bonusEmLinhas(): string {
   return (
-    `🎁 <b>${BONUS_PUPRIME_TITULO}</b> — acumula com o resto. É para dois casos, e só estes: seres ` +
-    `<b>${NOME_DEGRAU_TOPO}</b>, ou seres cliente directo na PU Prime (conta aberta pelo nosso ` +
-    `link) com <b>depósito mínimo de ${MIN_DEPOSIT}$</b>.`
+    `🎁 <b>${BONUS_PUPRIME_TITULO}</b> — dá-o a corretora parceira a quem abre conta pelo nosso link com ` +
+    `<b>depósito mínimo de ${MIN_DEPOSIT} €</b>. Acumula com o resto (condições da corretora).`
   )
 }
 

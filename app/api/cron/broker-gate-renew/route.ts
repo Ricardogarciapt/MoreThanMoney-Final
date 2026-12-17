@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import { isCronAuthorized } from "@/lib/cron-auth"
 
 import { aplicarSkoolRotaCorretora } from "@/lib/rota-corretora-skool"
+import { estadoFounderPago, founderJaCobra } from "@/lib/founder"
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
@@ -81,6 +82,11 @@ export async function GET(request: NextRequest) {
 
   const now = new Date()
   const in31 = new Date(now.getTime() + 31 * 864e5).toISOString()
+  // MTM Founder (17/12/2026): depois da data de corte, a rota corretora deixa de renovar o Premium
+  // sem custo. Quem paga o Founder (ou outro pack) pelo Stripe nunca é tocado aqui.
+  const jaCobra = founderJaCobra(await estadoFounderPago(supabase), now)
+  let founderPorAtivar = 0
+  const porAtivar: string[] = []
   let renewed = 0
   let revoked = 0
   let pendingRedeem = 0
@@ -105,9 +111,18 @@ export async function GET(request: NextRequest) {
     const bal = bc ? Number(bc.balance_usd ?? 0) : null
     const fresh = bc?.updated_at ? now.getTime() - new Date(bc.updated_at).getTime() < FRESH_DAYS * 864e5 : false
 
-    if (bal === null || bal >= MIN_DEPOSIT) {
+    const pagaPorLoja =
+      prof.subscription_status === "active" && !!prof.subscription_platform && prof.subscription_platform !== "manual"
+
+    if ((bal === null || bal >= MIN_DEPOSIT) && !pagaPorLoja && jaCobra) {
+      // Passou a data de corte do MTM Founder e ainda não o ativou: o Premium sem custo acaba no fim
+      // do período em curso (não se renova), e fica na lista para o Ricardo falar com cada um.
+      founderPorAtivar++
+      porAtivar.push(`${prof.email ?? l.chat_id} (UID ${l.broker_uid})`)
+    } else if (bal === null || bal >= MIN_DEPOSIT) {
       // RENOVA (ativo, ou sem dados frescos → grace)
-      await supabase
+      // Quem já paga pelo Stripe ou pela loja (ex.: MTM Founder) não é reescrito para «manual».
+      if (!pagaPorLoja) await supabase
         .from("profiles")
         .update({
           member_category: "premium",
@@ -178,6 +193,13 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  if (porAtivar.length) {
+    await notifyAdmin(
+      supabase,
+      `🏆 <b>MTM Founder por ativar (${porAtivar.length})</b>\n\nRota corretora com saldo OK mas sem subscrição Founder: o Premium sem custo já não se renova.\n\n${porAtivar.slice(0, 40).join("\n")}`,
+    )
+  }
+
   if (risky.length) {
     await notifyAdmin(
       supabase,
@@ -186,5 +208,5 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  return NextResponse.json({ ok: true, renewed, premiumGranted, revoked, pendingRedeem, total: (leads ?? []).length })
+  return NextResponse.json({ ok: true, renewed, premiumGranted, revoked, pendingRedeem, founderPorAtivar, jaCobra, total: (leads ?? []).length })
 }

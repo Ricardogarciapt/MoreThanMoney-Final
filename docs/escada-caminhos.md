@@ -68,3 +68,10 @@ Ordem do dono: **grátis → Premium 65 €/mês (com a comunidade privada) → 
 - Membro 35 €, Elite 597 €/ano e os degraus de 5/10 € ficam como alternativas, sem mudar preços. Os de 5/10 € são só do site: na comunidade (Skool) salta-se do grátis para o Premium (Ricardo, 23/11).
 - /mentoria: página do high-ticket, sem checkout; a chamada é `/agendar?t=fecho-alto-valor` e quem
   fecha é o Ricardo (`regras-fecho.ts`, tipo `mentoria`). O Bootcamp fecha-o o agente com o link do marketplace.
+
+
+## 17/12/2026 — Membro sai de venda, MTM Founder entra
+
+- Premium 65 €/mês passa a ser o plano único com tudo; o Membro 35 € deixa de se vender (quem o tem mantém).
+- Rota corretora = **MTM Founder 35 €/mês** (conta numa corretora parceira com ≥ 350 € mantidos, acesso a tudo + Mentoria VIP). Página `/founder`, preço em `lib/escada-precos.ts`, elegibilidade em `lib/founder.ts`.
+- Na escada, a alternativa ao Premium passa a ser a porta `corretora` (Founder).

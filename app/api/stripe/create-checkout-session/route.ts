@@ -4,6 +4,8 @@ import type Stripe from 'stripe'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { getStripeClient } from '@/lib/stripe-client'
 import { recusaPlanoDescontinuado, resolverPrecoStripe } from '@/lib/stripe-prices'
+import { FOUNDER_HREF, FOUNDER_PLAN_ID, MEMBRO_A_VENDA, MIN_DEPOSIT, NOME_FOUNDER } from '@/lib/escada-precos'
+import { elegibilidadeFounder, precoFounderStripe } from '@/lib/founder'
 import { buildStripeReturnUrl } from '@/lib/site-url'
 import { isIosAppRequest, IOS_IAP_REQUIRED } from '@/lib/is-native-request'
 import { COOKIE_ATRIBUICAO, normalizar as normalizarAgente } from '@/lib/agentes/atribuicao'
@@ -64,8 +66,32 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(descontinuado, { status: 410 })
     }
 
+    // 17/12/2026: o pack Membro saiu da venda. Quem o tem ativo renova pelo Stripe sem passar aqui;
+    // uma compra NOVA vai para o Premium (ou para o MTM Founder, se tiver conta na corretora).
+    if (!MEMBRO_A_VENDA && typeof planId === 'string' && planId.startsWith('app_member')) {
+      return NextResponse.json({
+        error: `O pack Membro deixou de estar à venda. Agora há um só plano: Premium com tudo incluído. Se tens conta numa corretora parceira, vê o ${NOME_FOUNDER} em ${FOUNDER_HREF}.`,
+        code: 'membro_fora_de_venda',
+        redirect: '/upgrade',
+      }, { status: 410 })
+    }
+
     const stripe = getStripeClient()
-    const priceId = await resolverPrecoStripe(stripe, planId)
+
+    // MTM Founder: só para quem tem a conta da corretora validada e o saldo mínimo.
+    if (planId === FOUNDER_PLAN_ID) {
+      const eleg = await elegibilidadeFounder(supabaseAdmin, user.id)
+      if (!eleg.ok) {
+        return NextResponse.json({
+          error: eleg.motivo === 'saldo_abaixo'
+            ? `O ${NOME_FOUNDER} pede pelo menos ${MIN_DEPOSIT} € na tua conta da corretora parceira.`
+            : `O ${NOME_FOUNDER} é para quem tem conta validada numa corretora parceira. Abre ou valida a tua em ${FOUNDER_HREF}.`,
+          code: 'founder_sem_direito',
+          motivo: eleg.motivo,
+        }, { status: 403 })
+      }
+    }
+    const priceId = planId === FOUNDER_PLAN_ID ? await precoFounderStripe(stripe) : await resolverPrecoStripe(stripe, planId)
 
     const isLifetime = SCANNER_LIFETIME_PLANS.has(planId) || planId.includes('lifetime') || planId.includes('semestral')
     const mode: 'subscription' | 'payment' = isLifetime ? 'payment' : 'subscription'

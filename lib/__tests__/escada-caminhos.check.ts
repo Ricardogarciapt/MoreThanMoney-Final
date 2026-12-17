@@ -30,7 +30,7 @@ for (const p of PERFIS) {
 }
 assert.equal(passoSeguinte(null)?.chave, 'iman_aprender')
 assert.equal(passoSeguinte('aprender', { recebeuIman: true })?.chave, 'premium')
-assert.equal(porta('premium').alternativa, 'membro')
+assert.equal(porta('premium').alternativa, 'corretora')
 assert.equal(porta('membro').alternativa, 'entrada_ler')
 assert.equal(porta('corretora').alternativa, 'entrada_praticar')
 assert.equal(passoSeguinte('ferramentas', { recebeuIman: true })?.chave, 'premium')
