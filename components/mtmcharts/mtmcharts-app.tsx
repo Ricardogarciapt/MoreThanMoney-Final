@@ -207,7 +207,7 @@ async function json<T>(r: Response): Promise<T> {
  * — desenhos, indicadores, disposição, tema, temporalidades — volta para a conta.
  */
 /** emApp: o MTM Charts no lugar do WebTrader dentro das apps (/webtrader e o separador da app-mobile). */
-export default function MtmChartsApp(props: { simboloInicial: string; tfInicial: string; emApp?: boolean }) {
+export default function MtmChartsApp(props: { simboloInicial: string; tfInicial: string; emApp?: boolean; altura?: string }) {
   const { user, isLoading } = useAuth()
   const { lang } = useI18n()
   useTradutorGrafico(lang)
@@ -250,7 +250,7 @@ export default function MtmChartsApp(props: { simboloInicial: string; tfInicial:
   return <ModoForcado.Provider value="pro"><MtmChartsInterno {...props} /></ModoForcado.Provider>
 }
 
-function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false }: { simboloInicial: string; tfInicial: string; emApp?: boolean }) {
+function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura }: { simboloInicial: string; tfInicial: string; emApp?: boolean; altura?: string }) {
   const { user, isLoading, logout } = useAuth()
   const eAdminUI = user?.user_type === "admin"
   // Dentro das cascas nativas há barra de separadores: a seta de voltar só confundia.
@@ -808,11 +808,11 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false }: { simbol
   </SemNegociar>
   ) : null
   return (
-    <div data-webtrader className="flex h-[100dvh] w-full max-w-[100vw] flex-col overflow-hidden bg-[var(--mc-fundo)] text-[var(--mc-texto)]" style={{ ...VARS_TEMA[tema], colorScheme: tema === "claro" ? "light" : "dark", ...(emApp ? { height: "calc(100dvh - env(safe-area-inset-top, 0px) - var(--mtm-fundo-livre, 0px))" } : {}) } as React.CSSProperties}>
+    <div data-webtrader className="flex h-[100dvh] w-full max-w-[100vw] flex-col overflow-hidden bg-[var(--mc-fundo)] text-[var(--mc-texto)]" style={{ ...VARS_TEMA[tema], colorScheme: tema === "claro" ? "light" : "dark", ...(altura ? { height: altura } : emApp ? { height: "calc(100dvh - env(safe-area-inset-top, 0px) - var(--mtm-fundo-livre, 0px))" } : {}) } as React.CSSProperties}>
       {/* Barra de cima, como a do TradingView: símbolo · indicadores · alerta · vista … consola · painel. */}
       <header className="flex h-11 min-w-0 shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--mc-borda)] px-1.5 [scrollbar-width:none] md:overflow-visible">
         {/* Voltar ao site (16/12, Ricardo). */}
-        {!(emApp && nativa) && <Link href={emApp ? "/app-mobile?tab=scanner" : "/"} title={emApp ? "Voltar à app" : "Voltar ao site"} aria-label={emApp ? "Voltar à app" : "Voltar ao site"} className="grid h-8 w-8 shrink-0 place-items-center rounded text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]">
+        {!(emApp && nativa) && !altura && <Link href={emApp ? "/app-mobile?tab=scanner" : "/"} title={emApp ? "Voltar à app" : "Voltar ao site"} aria-label={emApp ? "Voltar à app" : "Voltar ao site"} className="grid h-8 w-8 shrink-0 place-items-center rounded text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]">
           <ArrowLeft className="h-4 w-4" />
         </Link>}
         <Link href="/mtmcharts" title="MTM Charts" className="hidden h-8 shrink-0 items-center sm:flex gap-1.5 rounded px-1.5 font-bold text-[var(--mc-ouro)] hover:bg-[var(--mc-borda)]">
