@@ -503,6 +503,7 @@ export function legendaCircleHub(gancho: string, resumo: string[]): string {
     ...resumo.map((r) => `▪️ ${r}`),
     '',
     'Save this post for your next session and share it with a trader who needs it.',
+    'Comment SIGNALS and we send you the free trades of the day 📩',
     'Follow @circlehub.online · free guide in the link in bio.',
     '',
     `⚠️ ${DISCLAIMER_EN}`,

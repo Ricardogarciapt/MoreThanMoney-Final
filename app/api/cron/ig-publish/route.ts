@@ -29,6 +29,7 @@ import {
 } from "@/lib/instagram/publish"
 import { espelharNoFacebook, publicarNumaPagina } from "@/lib/facebook/espelho"
 import { FB_CIRCLEHUB } from "@/lib/carrossel-diario/motor"
+import { agendarStoriesCircleHub } from "@/lib/circlehub/stories-trades"
 import { CHAVE_AUTO_PUBLICAR, lerAutoPublicar } from "@/lib/agentes/social-agente"
 import { lerInterruptor } from "@/lib/carrossel-diario/interruptor"
 import { lerInterruptorReels, type EstadoReelsRicardo } from "@/lib/reels-ricardo/interruptor"
@@ -64,6 +65,14 @@ export async function GET(request: NextRequest) {
     .eq("status", "publishing")
     .lt("updated_at", new Date(Date.now() - 15 * 60_000).toISOString())
     .lt("attempts", MAX_ATTEMPTS)
+
+  // Trades grátis do Circle Hub fechadas em lucro → story no @circlehub.online / Página (17/12).
+  try {
+    const st = await agendarStoriesCircleHub()
+    if (st.agendadas) console.log("[ig-publish] stories Circle Hub agendadas:", st.agendadas)
+  } catch (e) {
+    console.error("[ig-publish] stories Circle Hub:", e instanceof Error ? e.message : e)
+  }
 
   // Se o cron das 07:00 do carrossel diário falhar, a fila do dia fica vazia: agenda-o aqui.
   try {
@@ -165,7 +174,7 @@ export async function GET(request: NextRequest) {
         try {
           const token = await ch.tokenCircleHub()
           if (!token) throw new Error("sem token da Página Circle Hub")
-          const fb = await publicarNumaPagina({ pagina: ch.PAGINA_CIRCLEHUB, nome: "Circle Hub" }, row, String(row.caption ?? "").replace(/free guide in the link in bio\.?/i, "free guide: https://circlhub.online/en/guia/"), token)
+          const fb = await publicarNumaPagina({ pagina: ch.PAGINA_CIRCLEHUB, nome: "Circle Hub" }, row, String(row.caption ?? "").replace(/free guide in the link in bio\.?/i, "free guide: https://circlhub.online/en/guia/").replace(/Comment SIGNALS and we send you the free trades of the day/i, "Free trades of the day: https://t.me/CircleHubSignals"), token)
           if (!fb.ok) throw new Error(fb.erro)
           await supabase
             .from("social_scheduled_posts")
