@@ -56,6 +56,8 @@ const PRICE_ENV_KEYS: Record<string, string> = {
    * se faz um por pessoa.
    */
   founder_premium_scanners: 'STRIPE_PRICE_FOUNDER_PREMIUM_SCANNERS',
+  /** MTM Founder (17/12/2026): 35 €/mês via corretora. Preço por lookup_key, criado por lib/founder.ts. */
+  mtm_founder_monthly: 'STRIPE_PRICE_MTM_FOUNDER_MONTHLY',
 }
 
 /**
@@ -129,6 +131,8 @@ export function normalizeSubscriptionPlan(planId: string): string {
   if (planId.startsWith('elite')) return 'premium'
   // O pack de fundador é Premium com outro preço — o acesso é o mesmo.
   if (planId.startsWith('founder')) return 'premium'
+  // MTM Founder (17/12/2026): acesso a tudo o que o Premium tem, a 35 € via corretora.
+  if (planId.startsWith('mtm_founder')) return 'premium'
   if (planId.startsWith('premium')) return 'premium'
   if (planId.startsWith('app_member')) return 'app_member'
   return planId
@@ -140,5 +144,6 @@ export function memberCategoryForPlan(planId: string): string {
   // O pack de fundador dá Premium, não VIP: o VIP é o degrau do Elite anual, e inflacioná-lo aqui
   // dava a estas pessoas perks que ninguém lhes prometeu.
   if (planId.startsWith('founder')) return 'premium'
+  if (planId.startsWith('mtm_founder')) return 'premium'
   return planId.startsWith('premium') ? 'premium' : 'standard'
 }

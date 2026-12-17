@@ -14,7 +14,7 @@
  *
  * Regra: um guião novo importa daqui. Não escreve o caminho à mão.
  */
-import { BOOTCAMP_HREF, ENTRADA_LER_EUR, ENTRADA_PRATICAR_EUR, MENTORIA_HREF, SLUG_ENTRADA_PRATICAR, MIN_DEPOSIT, NOME_DEGRAU_TOPO, PRECO_BOOTCAMP, PRECO_MEMBRO, PRECO_MENTORIA, PRECO_PREMIUM, PRECO_PREMIUM_1O_MES, PRECO_TOPO } from '@/lib/escada-precos'
+import { BOOTCAMP_HREF, ENTRADA_LER_EUR, ENTRADA_PRATICAR_EUR, MENTORIA_HREF, SLUG_ENTRADA_PRATICAR, MIN_DEPOSIT, NOME_DEGRAU_TOPO, PRECO_BOOTCAMP, PRECO_MEMBRO, PRECO_MENTORIA, PRECO_PREMIUM, PRECO_PREMIUM_1O_MES, PRECO_TOPO, NOME_FOUNDER, PRECO_FOUNDER, FOUNDER_HREF } from '@/lib/escada-precos'
 import { DIAS_TRIAL_PREMIUM, TRIAL_PEDE_CARTAO } from '@/lib/stripe-checkout-premium'
 
 // ───────────────────────── o trial, dito com verdade ─────────────────────────
@@ -107,16 +107,16 @@ const PORTAS = {
   premium: {
     chave: 'premium',
     titulo: `Premium · ${PRECO_PREMIUM}`,
-    texto: `Scanners, Trading Alerts, Tap to Trade, salas Premium e a comunidade privada. ${TRIAL_CURTO}, ou o 1.º mês a ${PRECO_PREMIUM_1O_MES}.`,
+    texto: `Tudo incluído: MTM System e MTM Auto, Scanner ao Vivo, MTM Charts, apps de marca pessoal, marketplace e a comunidade privada. ${TRIAL_CURTO}, ou o 1.º mês a ${PRECO_PREMIUM_1O_MES}.`,
     href: '/register?plan=premium',
     tipo: 'pago',
-    alternativa: 'membro',
+    alternativa: 'corretora',
   },
   corretora: {
     chave: 'corretora',
-    titulo: 'Rota Corretora (PU Prime)',
-    texto: `Abres conta em teu nome e depositas no mínimo ${MIN_DEPOSIT} $. Enquanto estiver financiada, o Premium e o MTM Auto ficam incluídos.`,
-    href: '/abrir-conta',
+    titulo: `${NOME_FOUNDER} · ${PRECO_FOUNDER} (rota corretora)`,
+    texto: `Abres conta em teu nome numa corretora parceira e manténs sempre ${MIN_DEPOSIT} € lá. Pagas só ${PRECO_FOUNDER}, com acesso a tudo e Mentoria VIP, além do bónus de depósito da corretora.`,
+    href: FOUNDER_HREF,
     tipo: 'corretora',
     alternativa: 'entrada_praticar',
   },

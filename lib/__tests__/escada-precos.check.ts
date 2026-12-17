@@ -27,6 +27,10 @@ import {
   bonusNumaLinha,
   escadaEmLinhas,
   escadaNumaLinha,
+  MEMBRO_A_VENDA,
+  NOME_FOUNDER,
+  PRECO_FOUNDER,
+  BONUS_DEPOSITO_MAX_PCT,
 } from '@/lib/escada-precos'
 import { MENSAGENS, substituir, valoresPadrao } from '@/lib/mensagens-funil'
 
@@ -57,18 +61,21 @@ assert.ok(
   'o link do degrau de cima é uma página nossa, ou não existe',
 )
 
-// ── A regra do bónus: acumula, e tem exactamente dois caminhos ───────────────────────────────
-//
-// Escrito só com o degrau de cima, esconde os clientes directos que também têm direito; escrito
-// sem os dois caminhos, promete a toda a gente. As duas leituras erradas custam a mesma coisa:
-// uma pessoa a ouvir o que não lhe pertence.
+// ── O bónus (17/12/2026): dá-o a corretora parceira, varia entre o mínimo e o máximo ─────────
 for (const texto of [bonusEmLinhas(), bonusNumaLinha()]) {
-  assert.ok(texto.includes(`${BONUS_PUPRIME_PCT}%`), 'a percentagem do bónus tem de estar no texto')
+  assert.ok(texto.includes(`${BONUS_PUPRIME_PCT}%`) && texto.includes(`${BONUS_DEPOSITO_MAX_PCT}%`), 'o intervalo do bónus tem de estar no texto')
   assert.ok(/acumula/i.test(texto), 'o bónus ACUMULA — se o texto não o disser, lê-se como substituição')
-  assert.ok(texto.includes(NOME_DEGRAU_TOPO), '1.º caminho: o pack anual')
-  assert.ok(/cliente directo/i.test(texto), '2.º caminho: cliente directo na PU Prime')
-  assert.ok(texto.includes(`${MIN_DEPOSIT}$`), 'o mínimo do 2.º caminho vem do MIN_DEPOSIT, não escrito à mão')
+  assert.ok(/corretora/i.test(texto), 'quem dá o bónus é a corretora, não a MTM')
+  assert.ok(texto.includes(`${MIN_DEPOSIT} €`), 'o mínimo vem do MIN_DEPOSIT, não escrito à mão')
 }
+
+// ── O pack Membro saiu da venda; a rota corretora é o MTM Founder ─────────────────────────────
+assert.equal(MEMBRO_A_VENDA, false)
+for (const texto of [escadaEmLinhas(), escadaNumaLinha()]) {
+  assert.ok(texto.includes(NOME_FOUNDER) && texto.includes(PRECO_FOUNDER), 'o Founder tem de aparecer na escada')
+  assert.ok(texto.includes(`${MIN_DEPOSIT} €`), 'a condição do Founder vem do MIN_DEPOSIT')
+}
+assert.ok(!escadaEmLinhas().includes(`Membro · ${PRECO_MEMBRO}`), 'o Membro já não se oferece na escada do bot')
 
 // ── A mensagem do /premium ───────────────────────────────────────────────────────────────────
 const escada = MENSAGENS.find((m) => m.chave === 'escada_precos')
@@ -82,19 +89,16 @@ assert.ok(
 )
 
 const saida = substituir(escada.padrao, valoresPadrao())
-assert.ok(saida.includes(PRECO_MEMBRO) && saida.includes(PRECO_PREMIUM) && saida.includes(PRECO_TOPO))
+assert.ok(saida.includes(PRECO_PREMIUM) && saida.includes(PRECO_TOPO) && saida.includes(PRECO_FOUNDER))
 assert.ok(saida.includes(`${BONUS_PUPRIME_PCT}%`))
 assert.ok(!saida.includes('{{'), 'nenhuma variável pode ficar por substituir no texto que sai')
 
 // Não se lidera com o grátis: a rota sem mensalidade e o teste da app vêm DEPOIS dos degraus
 // pagos. O dia em que alguém trocar a ordem, isto falha antes de o lead a ler.
+assert.ok(!/sem mensalidade:/i.test(saida), 'a rota sem mensalidade acabou a 17/12 (passou a MTM Founder)')
 assert.ok(
-  saida.indexOf(PRECO_MEMBRO) < saida.indexOf('sem mensalidade'),
-  'o Membro tem de vir antes da rota sem mensalidade',
-)
-assert.ok(
-  saida.indexOf(PRECO_TOPO) < saida.indexOf('sem mensalidade'),
-  'o degrau de cima é o topo da escada paga, não vem depois do grátis',
+  saida.indexOf(PRECO_PREMIUM) < saida.indexOf('/app'),
+  'os degraus pagos vêm antes do teste grátis da app',
 )
 
 // ── O guião de vendas não pode voltar a guardar números ──────────────────────────────────────

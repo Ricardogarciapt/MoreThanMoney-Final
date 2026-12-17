@@ -185,14 +185,14 @@ const pt: Textos = {
       {
         titulo: "Faz o primeiro depósito",
         texto: (n) =>
-          `A partir de ${n.depositoMinimoUsd} $ ficas com o bónus de ${n.bonusPct}% da PU Prime e com direito ao Premium sem mensalidade, enquanto mantiveres esse saldo. Deposita só dinheiro de que não precisas.`,
+          `A partir de ${n.depositoMinimoUsd} $ ficas com o bónus de ${n.bonusPct}% da PU Prime e passas a MTM Founder: acesso a tudo + Mentoria VIP por 35 €/mês, enquanto mantiveres esse saldo. Deposita só dinheiro de que não precisas.`,
       },
       {
         titulo: "Guarda o número da conta na MTM",
         texto: () => (
           <>
             Na app, em <b>«Abrir conta»</b>, colas o teu UID (o número da conta PU Prime). Depois envia o mesmo UID
-            ao nosso bot no Telegram: é lá que se valida o depósito e se ativa o Premium sem mensalidade.
+            ao nosso bot no Telegram: é lá que se valida o depósito e se ativa o acesso MTM Founder.
           </>
         ),
       },
@@ -206,7 +206,7 @@ const pt: Textos = {
     ],
     ctaAbrir: "Abrir conta na PU Prime",
     ctaAbrirTradeQuo: "Abrir conta na TradeQuo",
-    escolha: "Podes abrir conta em qualquer uma das duas corretoras parceiras. Os passos acima seguem a PU Prime; na TradeQuo são parecidos. Por agora, o Premium sem mensalidade só se valida com conta PU Prime. A MoreThanMoney recebe uma comissão de referência das duas, sem custo extra para ti.",
+    escolha: "Podes abrir conta em qualquer uma das duas corretoras parceiras. Os passos acima seguem a PU Prime; na TradeQuo são parecidos. O MTM Founder (35 €/mês, acesso a tudo) vale nas duas, com pelo menos 350 € mantidos na conta. A MoreThanMoney recebe uma comissão de referência das duas, sem custo extra para ti.",
     ctaUid: "Guardar o meu UID",
     ctaTelegram: "Validar no Telegram",
   },
@@ -351,15 +351,15 @@ const en: Textos = {
       {
         titulo: "Make your first deposit",
         texto: (n) =>
-          `From $${n.depositoMinimoUsd} you get PU Prime's ${n.bonusPct}% bonus and Premium with no monthly fee, as long as you keep that balance. Only deposit money you don't need.`,
+          `From $${n.depositoMinimoUsd} you get PU Prime's ${n.bonusPct}% bonus and become an MTM Founder: full access + VIP Mentoring for €35/month, as long as you keep that balance. Only deposit money you don't need.`,
       },
       {
         titulo: "Save your account number at MTM",
         texto: () => (
           <>
             In the app, under <b>«Abrir conta»</b> (open account), paste your UID (your PU Prime account number).
-            Then send the same UID to our Telegram bot: that's where the deposit is checked and Premium with no
-            monthly fee is switched on.
+            Then send the same UID to our Telegram bot: that's where the deposit is checked and your MTM Founder
+            access is switched on.
           </>
         ),
       },
@@ -373,7 +373,7 @@ const en: Textos = {
     ],
     ctaAbrir: "Open a PU Prime account",
     ctaAbrirTradeQuo: "Open a TradeQuo account",
-    escolha: "You can open an account with either of our two partner brokers. The steps above follow PU Prime; TradeQuo's are similar. For now, Premium with no monthly fee can only be validated with a PU Prime account. MoreThanMoney receives a referral commission from both, at no extra cost to you.",
+    escolha: "You can open an account with either of our two partner brokers. The steps above follow PU Prime; TradeQuo's are similar. MTM Founder (€35/month, full access) works with both, as long as you keep at least €350 in the account. MoreThanMoney receives a referral commission from both, at no extra cost to you.",
     ctaUid: "Save my UID",
     ctaTelegram: "Verify on Telegram",
   },

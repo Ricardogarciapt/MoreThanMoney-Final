@@ -40,7 +40,7 @@ import { AG } from '@/lib/agentes/codigos'
 import { prepararMensagem } from '@/lib/agentes/mensagem-saida'
 export { MIN_DEPOSIT, APP_REGISTER_LINK, APP_ANDROID_LINK, TRIAL_CODE, PUPRIME_LINK }
 /** Os preços dos degraus vivem em `lib/escada-precos.ts` — aqui só se leem. */
-import { escadaEmLinhas, bonusEmLinhas, NOME_DEGRAU_TOPO } from '@/lib/escada-precos'
+import { escadaEmLinhas, bonusEmLinhas, NOME_DEGRAU_TOPO, NOME_FOUNDER, PRECO_FOUNDER } from '@/lib/escada-precos'
 
 export const MENSAGENS: DefinicaoMensagem[] = [
   {
@@ -96,7 +96,7 @@ export const MENSAGENS: DefinicaoMensagem[] = [
     chave: 'escada_precos',
     titulo: 'A escada de preços (packs)',
     quando: 'Resposta a /premium no bot, e sempre que alguém pergunta quanto custa.',
-    variaveis: ['{{degraus}}', '{{bonusPuPrime}}', '{{nomeTopo}}', '{{depositoMinimo}}', '{{linkCorretora}}'],
+    variaveis: ['{{degraus}}', '{{bonusPuPrime}}', '{{nomeTopo}}', '{{depositoMinimo}}', '{{linkCorretora}}', '{{nomeFounder}}', '{{precoFounder}}'],
     /*
      * Os degraus e o bónus entram por variável, não escritos aqui.
      *
@@ -111,7 +111,10 @@ export const MENSAGENS: DefinicaoMensagem[] = [
     padrao:
       `👑 <b>MoreThanMoney — como se entra</b>\n\n` +
       `{{degraus}}\n\n` +
-      `💎 <b>Ou sem mensalidade:</b> conta na PU Prime com ≥ {{depositoMinimo}}$ e o Premium + todos os grupos ficam sem custo enquanto mantiveres o saldo. O dinheiro fica na TUA conta.\n\n` +
+      // 17/12/2026: a rota sem mensalidade acabou. Quem tem conta numa corretora parceira paga o
+      // MTM Founder ({{precoFounder}}) em vez do Premium — já vem nos {{degraus}}; aqui só se lembra
+      // onde fica o dinheiro.
+      `🏦 <b>Rota corretora:</b> conta numa corretora parceira com ≥ {{depositoMinimo}} € sempre lá → <b>{{nomeFounder}} · {{precoFounder}}</b>, com acesso a tudo + Mentoria VIP. O dinheiro fica na TUA conta.\n\n` +
       `{{bonusPuPrime}}\n\n` +
       `▶️ <a href='https://www.morethanmoney.pt/upgrade'>Subscrever</a>\n` +
       `🏦 <a href='{{linkCorretora}}'>Abrir conta na corretora</a> — depois escreve /acesso\n` +
@@ -134,6 +137,8 @@ export function valoresPadrao(): Record<string, string> {
     degraus: escadaEmLinhas(),
     bonusPuPrime: bonusEmLinhas(),
     nomeTopo: NOME_DEGRAU_TOPO,
+    nomeFounder: NOME_FOUNDER,
+    precoFounder: PRECO_FOUNDER,
     nome: '',
   }
 }

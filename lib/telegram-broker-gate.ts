@@ -378,15 +378,28 @@ export async function grantBrokerAccess(supabase: Supa, chatId: string): Promise
     /* o acesso não pode ficar preso ao CRM */
   }
   const { LINK_AGENDAR_ONBOARDING } = await import('@/lib/agenda/link')
+  // MTM Founder (17/12/2026): com o interruptor ligado, o cupão vale os primeiros 30 dias e a
+  // seguir a rota corretora passa a 35 €/mês. Diz-se já, para ninguém ser apanhado de surpresa.
+  let notaFounder = ''
+  try {
+    const { estadoFounderPago } = await import('@/lib/founder')
+    const { NOME_FOUNDER, PRECO_FOUNDER } = await import('@/lib/escada-precos')
+    if ((await estadoFounderPago(supabase)).ativo) {
+      notaFounder = `🏆 Os primeiros 30 dias são por nossa conta. Depois ficas como <b>${NOME_FOUNDER}</b> por ${PRECO_FOUNDER}, com acesso a tudo + Mentoria VIP: https://www.morethanmoney.pt/founder\n\n`
+    }
+  } catch {
+    /* o acesso não pode ficar preso a isto */
+  }
 
   if (ehWhatsApp(chatId)) {
     await send(
       chatId,
       `🎉 <b>Conta validada, acesso libertado!</b>\n\n` +
         (coupon ? `📲 O teu cupão Premium para a app: <code>${coupon}</code>\nCria conta e usa-o aqui: https://www.morethanmoney.pt/register\n\n` : '') +
+        notaFounder +
         `📅 Marca já a tua chamada de onboarding (30 min, ajudo-te a pôr tudo a funcionar): ${LINK_AGENDAR_ONBOARDING}\n\n` +
         `📡 Os grupos de sinais estão no Telegram: abre https://t.me/MoreThanMoney_aibot e envia o teu UID${uid ? ` (${uid})` : ''}, reconheço-te logo.\n\n` +
-        `Mantém o saldo ≥ $${MIN_DEPOSIT} na PU Prime para continuares com acesso.`,
+        `Mantém o saldo ≥ ${MIN_DEPOSIT} € na tua corretora para continuares com acesso.`,
     )
     return
   }
@@ -410,8 +423,9 @@ export async function grantBrokerAccess(supabase: Supa, chatId: string): Promise
         ? `📲 O teu cupão Premium para a app: <code>${coupon}</code>\n` +
           `Descarrega a app, cria conta e usa o cupão para ativar + fazer onboarding: https://www.morethanmoney.pt/register\n\n`
         : '') +
+      notaFounder +
       `📅 Marca a tua chamada de onboarding (30 min): ${LINK_AGENDAR_ONBOARDING}\n\n` +
-      `Mantém o saldo ≥ $${MIN_DEPOSIT} na PU Prime para continuares com acesso. Bons trades! 🚀`,
+      `Mantém o saldo ≥ ${MIN_DEPOSIT} € na tua corretora para continuares com acesso. Bons trades! 🚀`,
   )
 
   /*

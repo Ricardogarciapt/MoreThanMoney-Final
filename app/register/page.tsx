@@ -15,6 +15,7 @@ import LanguagePicker from '@/components/language-picker'
 import { COUNTRIES, langForCountry } from '@/lib/countries'
 import { CaixaConsentimentoEmail } from '@/components/consentimento-email-caixa'
 import { CAIXA_PRE_MARCADA } from '@/lib/captacao-consentimento'
+import { FOUNDER_HREF, MEMBRO_A_VENDA, MIN_DEPOSIT, NOME_FOUNDER, OFERTAS_PREMIUM, PRECO_FOUNDER } from '@/lib/escada-precos'
 
 type PlanId = 'app_member_monthly' | 'app_member_annual' | 'premium_monthly' | 'premium_annual'
 type BillingCycle = 'monthly' | 'annual'
@@ -30,8 +31,8 @@ const PLANS = {
   },
   premium: {
     name: 'Pack Premium',
-    description: 'App + Site MTM · Skool · Ferramentas avançadas · Live Premium · Cursos',
-    features: ['Tudo do Pack Membro', 'Acesso completo ao site MTM', 'Comunidade Skool MTM', 'Ferramentas avançadas', 'Live Sessions Premium', 'Cursos de Forex, Criptomoedas, Marketing Digital e AI', 'Suporte prioritário'],
+    description: 'Plano único com tudo incluído (17/12/2026)',
+    features: OFERTAS_PREMIUM.map((o) => `${o.nome} · ${o.valor}`),
     color: '#7C3AED',
     monthly: { price: 65, label: '65€/mês', id: 'premium_monthly' as PlanId },
     annual:  { price: 52, label: '52€/mês · 624€/ano', id: 'premium_annual' as PlanId },
@@ -42,7 +43,7 @@ export default function RegisterPage() {
   const t = useT()
   const { lang: uiLang, setLang } = useI18n()
   const [mode, setMode] = useState<'trial' | 'paid'>('trial')
-  const [selectedPlan, setSelectedPlan] = useState<'app_member' | 'premium'>('app_member')
+  const [selectedPlan, setSelectedPlan] = useState<'app_member' | 'premium'>(MEMBRO_A_VENDA ? 'app_member' : 'premium')
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly')
   const [formData, setFormData] = useState({
     full_name: '',
@@ -77,7 +78,7 @@ export default function RegisterPage() {
   useEffect(() => {
     if (planoPedido === 'membro') {
       setMode('paid')
-      setSelectedPlan('app_member')
+      setSelectedPlan(MEMBRO_A_VENDA ? 'app_member' : 'premium')
     }
   }, [planoPedido])
 
@@ -439,8 +440,12 @@ export default function RegisterPage() {
         </div>
 
         {/* Plan Cards */}
-        <div className="grid md:grid-cols-2 gap-4">
-          {(['app_member', 'premium'] as const).map((planKey) => {
+        {/* 17/12/2026: o pack Membro saiu da venda; o Founder é a rota corretora (página própria). */}
+        <a href={FOUNDER_HREF} className="mb-3 block rounded-xl border border-[#D2A63C] bg-[#D2A63C]/10 p-3 text-sm text-white/90">
+          🏆 <b>{NOME_FOUNDER} · {PRECO_FOUNDER}</b>: conta numa corretora parceira com pelo menos {MIN_DEPOSIT} € lá, sempre → acesso a tudo + Mentoria VIP. <span className="text-[#E9C46A] underline">Ver se tenho direito</span>
+        </a>
+        <div className={`grid gap-4 ${MEMBRO_A_VENDA ? 'md:grid-cols-2' : ''}`}>
+          {((MEMBRO_A_VENDA ? ['app_member', 'premium'] : ['premium']) as ('app_member' | 'premium')[]).map((planKey) => {
             const plan = PLANS[planKey]
             const pricing = billingCycle === 'annual' ? plan.annual : plan.monthly
             const isSelected = selectedPlan === planKey

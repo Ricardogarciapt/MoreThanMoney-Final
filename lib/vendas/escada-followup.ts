@@ -15,7 +15,7 @@
  * passo principal.
  */
 import { AG, linkAssinado } from '@/lib/agentes/codigos'
-import { MIN_DEPOSIT, PRECO_MEMBRO } from '@/lib/escada-precos'
+import { MIN_DEPOSIT, NOME_FOUNDER, PRECO_FOUNDER, PRECO_PREMIUM } from '@/lib/escada-precos'
 import { porta } from '@/lib/escada-caminhos'
 const SITE_FU = 'https://www.morethanmoney.pt'
 
@@ -45,7 +45,7 @@ export const AGENTE_DO_PASSO: Readonly<Record<PassoPago, string>> = Object.freez
 /** O link do passo, já assinado. `/register?plano=membro` abre directamente o pack pago. */
 export function linkDoPasso(passo: PassoPago): string {
   return passo === 'membro'
-    ? linkAssinado('/register?plano=membro', AGENTE_DO_PASSO.membro)
+    ? linkAssinado('/register?plan=premium', AGENTE_DO_PASSO.membro)
     : linkAssinado('/abrir-conta', AGENTE_DO_PASSO.corretora)
 }
 
@@ -62,18 +62,18 @@ export function textoDoToque(passo: PassoPago, toque: number, primeiroNome?: str
   const desafio = porta('entrada_praticar')
   if (passo === 'membro') {
     if (toque <= 1) {
-      return `Ei ${primeiroNome || ''} 👋 fiquei a pensar na tua mensagem. O próximo passo é entrar como Membro (${PRECO_MEMBRO}): formação, sessões ao vivo e a comunidade, com cada sinal mostrado do início ao fim em pips e percentagem. Entras aqui 👉 ${link}`.replace('Ei  👋', 'Ei 👋')
+      return `Ei ${primeiroNome || ''} 👋 fiquei a pensar na tua mensagem. O próximo passo é entrar no Premium (${PRECO_PREMIUM}), que agora tem tudo: apps, scanners, MTM Charts, formação, sessões ao vivo e a comunidade, com cada sinal mostrado do início ao fim em pips e percentagem. Entras aqui 👉 ${link}`.replace('Ei  👋', 'Ei 👋')
     }
     if (toque === 2) {
-      return `${ola}quem entra como Membro começa logo pelas sessões desta semana. São ${PRECO_MEMBRO} e cancelas quando quiseres. Queres que te guie no registo? 👉 ${link}`
+      return `${ola}quem entra no Premium começa logo pelas sessões desta semana. São ${PRECO_PREMIUM} e cancelas quando quiseres. Se tiveres conta numa corretora parceira com ${MIN_DEPOSIT} €, pagas só ${PRECO_FOUNDER} como ${NOME_FOUNDER}. Queres que te guie no registo? 👉 ${link}`
     }
     if (toque === 3) {
       return `${ola}uma pergunta só: o que te está a travar — o preço, o tempo, ou não saberes se é para ti? Diz-me e eu respondo-te com franqueza. Se já estiveres decidido, é aqui 👉 ${link}`
     }
-    return `${ola}não te volto a chatear com isto 🙏 Se quiseres avançar, o pack Membro está aqui: ${link}. Se ainda não for altura de mensalidade, há um primeiro passo de pagamento único: ${ler.titulo} 👉 ${SITE_FU}${ler.href}. Fico por aqui para qualquer dúvida.`
+    return `${ola}não te volto a chatear com isto 🙏 Se quiseres avançar, o Premium está aqui: ${link}. Se ainda não for altura de mensalidade, há um primeiro passo de pagamento único: ${ler.titulo} 👉 ${SITE_FU}${ler.href}. Fico por aqui para qualquer dúvida.`
   }
   if (toque <= 1) {
-    return `${ola}o passo seguinte é abrir a tua conta na PU Prime e depositar a partir de $${MIN_DEPOSIT} — com a conta validada, o Premium e os grupos de sinais ficam incluídos. Abres aqui 👉 ${link}`
+    return `${ola}o passo seguinte é abrir a tua conta na PU Prime e depositar a partir de ${MIN_DEPOSIT} € — com a conta validada e esse saldo mantido, tens acesso a tudo como ${NOME_FOUNDER} (${PRECO_FOUNDER}), além do bónus da corretora. Abres aqui 👉 ${link}`
   }
   if (toque === 3) {
     return `${ola}uma dúvida comum: o depósito fica na TUA conta, em teu nome, numa corretora regulada — a MTM não toca no teu dinheiro. Só deves depositar o que podes arriscar, porque trading tem risco. Se tiveres dúvidas, pergunta-me aqui. Abres em 👉 ${link}`

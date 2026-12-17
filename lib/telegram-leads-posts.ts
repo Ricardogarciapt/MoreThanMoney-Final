@@ -131,9 +131,9 @@ export function postsPossiveis(d: DadosPosts, dia: number): PostLeads[] {
   lista.push({
     tipo: 'corretora',
     texto:
-      `🏦 <b>Sem mensalidade?</b> Também dá.\n\n` +
-      `Abre conta na corretora parceira com o nosso link, deposita ≥ ${MIN_DEPOSIT}$ e valida no bot. ` +
-      `Ficas com a app Premium e os grupos de sinais enquanto mantiveres o saldo. O dinheiro fica sempre na TUA conta.\n\n${DISCLAIMER}`,
+      `🏦 <b>Tudo por 35 €/mês?</b> Também dá: MTM Founder.\n\n` +
+      `Abre conta na corretora parceira com o nosso link, deposita e mantém ≥ ${MIN_DEPOSIT} € e valida no bot. ` +
+      `Pagas só 35 €/mês com acesso a tudo + Mentoria VIP e os grupos de sinais, enquanto mantiveres o saldo. O dinheiro fica sempre na TUA conta.\n\n${DISCLAIMER}`,
     botoes: [[{ text: '✅ Quero este caminho', url: `https://t.me/${d.bot}?start=broker` }], [dm], [seg]],
   })
 
