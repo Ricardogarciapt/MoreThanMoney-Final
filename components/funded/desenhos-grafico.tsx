@@ -12,6 +12,7 @@ import {
 import {
   ANCORADOS, CLIQUES, COM_TEXTO, clonarDesenho, comPontos, criarDesenho, distSegmento, guardarDesenhos, lerDesenhos, moverDesenho,
   niveisDe, pontosDe, precoNaLinha, riscoRetorno, simplificarTraco, tracoDe, contasPosicao, LINHAS_TV,
+  arrastarPega, CAIXA8, rotuloNivel, variacao, fmtDuracao, fmtTempoEixo,
   type Desenho, type FerramentaDesenho, type PontoDesenho,
 } from "@/lib/webtrader/desenhos"
 import { desenharExtra } from "./desenhos-extra"
@@ -49,7 +50,27 @@ function xDoTempo(chart: any, t: number): number | null {
 }
 
 /** Pegas e caixas de seleção de cada desenho, em píxeis (calculadas no último draw). */
-interface Geo { pts: Array<[number, number]>; caixa: boolean; linhaH?: number; linhaV?: number; desdeX?: number }
+interface Pega { x: number; y: number; chave: string; cur: string }
+interface Geo { pts: Array<[number, number]>; caixa: boolean; linhaH?: number; linhaV?: number; desdeX?: number; pegas?: Pega[] }
+
+/** As pegas do TV em píxeis: 8 nas caixas, 4 na posição longa/curta, uma por ponto no resto. */
+function pegasDe(d: Desenho, pts: Array<[number, number]>, pos?: { x1: number; x2: number; ye: number; ys: number; ya: number }): Pega[] {
+  if (pos) return [
+    { x: pos.x1, y: pos.ye, chave: "pos:e", cur: "move" }, { x: pos.x1, y: pos.ys, chave: "pos:s", cur: "ns-resize" },
+    { x: pos.x1, y: pos.ya, chave: "pos:a", cur: "ns-resize" }, { x: pos.x2, y: pos.ye, chave: "pos:r", cur: "ew-resize" },
+  ]
+  if (CAIXA8.has(d.tipo) && pts.length === 2) {
+    const [[xa, ya], [xb, yb]] = pts, mx = (xa + xb) / 2, my = (ya + yb) / 2
+    const diag = (xp: number, yp: number) => ((xp - mx) * (yp - my) > 0 ? "nwse-resize" : "nesw-resize")
+    return [
+      { x: xa, y: ya, chave: "c:0:0", cur: diag(xa, ya) }, { x: xb, y: yb, chave: "c:1:1", cur: diag(xb, yb) },
+      { x: xa, y: yb, chave: "c:0:1", cur: diag(xa, yb) }, { x: xb, y: ya, chave: "c:1:0", cur: diag(xb, ya) },
+      { x: xa, y: my, chave: "c:0:-", cur: "ew-resize" }, { x: xb, y: my, chave: "c:1:-", cur: "ew-resize" },
+      { x: mx, y: ya, chave: "c:-:0", cur: "ns-resize" }, { x: mx, y: yb, chave: "c:-:1", cur: "ns-resize" },
+    ]
+  }
+  return pts.map(([x, y], k) => ({ x, y, chave: `i:${k}`, cur: "pointer" }))
+}
 /** Desenhos que se apanham pela área (não só pelas linhas). */
 const CAIXA = new Set(["retangulo", "regua", "longa", "curta", "fibo", "fiboext", "intervalopreco", "intervalodatas", "ganncaixa", "elipse", "xabcd", "cypher", "ombros", "triangulopad", "triangulo", "nota",
   "gannquadrado", "perfilvolume", "padraobarras", "topoplano", "fundoplano", "canaldisjunto", "retrodado", "setor", "fibocunha", "notapreco", "balao", "infolinha"])
@@ -116,6 +137,61 @@ class PrimitivaDesenhos {
     return i == null ? xDoTempo(this.chart, t) : ts.logicalToCoordinate(i)
   }
   updateAllViews() { /* as coordenadas calculam-se no draw */ }
+  /** O tick do símbolo (minMove da escala), para os ticks das réguas e da posição, como no TV. */
+  tick(): number {
+    try { const m = Number(this.serie?.options?.()?.priceFormat?.minMove); if (m > 0) return m } catch { /* ok */ }
+    return 0.01
+  }
+  /** O desenho a que se mostram as etiquetas nos eixos: o que se está a desenhar, senão o selecionado. */
+  private emFoco(): Desenho | null {
+    if (this.provisorio) return this.provisorio
+    return this.selecionado ? this.desenhos.find((d) => d.id === this.selecionado) ?? null : null
+  }
+  private eixos(): { precos: number[]; tempos: number[] } {
+    const d = this.emFoco()
+    if (!d || ANCORADOS.has(d.tipo)) return { precos: [], tempos: [] }
+    if (d.tipo === "horizontal") return { precos: [d.p], tempos: [] }
+    if (d.tipo === "vertical") return { precos: [], tempos: [d.t] }
+    if (d.tipo === "longa" || d.tipo === "curta") return { precos: [d.a.p, d.b.p, d.c.p], tempos: [d.a.t, d.c.t] }
+    const ps = pontosDe(d)
+    if (d.tipo === "raioh" || d.tipo === "etiquetapreco") return { precos: [ps[0].p], tempos: [ps[0].t] }
+    return { precos: [...new Set(ps.map((q) => q.p))], tempos: [...new Set(ps.map((q) => q.t))] }
+  }
+  /** Etiquetas no eixo dos preços e no do tempo (o TV marca os pontos do desenho selecionado). */
+  priceAxisViews() {
+    if (!this.serie || !this.visiveis) return []
+    const fmtP = (p: number) => { try { return this.serie.priceFormatter().format(p) } catch { return String(p) } }
+    return this.eixos().precos.map((p) => ({
+      coordinate: () => this.serie?.priceToCoordinate(p) ?? -100,
+      text: () => fmtP(p), textColor: () => "#131722", backColor: () => "#D2A63C", visible: () => true, tickVisible: () => true,
+    }))
+  }
+  timeAxisViews() {
+    if (!this.serie || !this.visiveis) return []
+    return this.eixos().tempos.map((t) => ({
+      coordinate: () => this.xDe(t) ?? -100,
+      text: () => fmtTempoEixo(t), textColor: () => "#131722", backColor: () => "#D2A63C", visible: () => true, tickVisible: () => true,
+    }))
+  }
+  /** A faixa entre os pontos, sombreada nos dois eixos (como o TV). */
+  priceAxisPaneViews() {
+    const ps = this.eixos().precos
+    if (ps.length < 2 || !this.serie) return []
+    return [{ zOrder: () => "bottom" as const, renderer: () => ({ draw: (alvo: any) => alvo.useMediaCoordinateSpace(({ context: ctx, mediaSize }: any) => {
+      const ys = ps.map((p) => this.serie?.priceToCoordinate(p)).filter((v: any): v is number => v != null)
+      if (ys.length < 2) return
+      ctx.fillStyle = "rgba(210,166,60,0.18)"; ctx.fillRect(0, Math.min(...ys), mediaSize.width, Math.max(...ys) - Math.min(...ys))
+    }) }) }]
+  }
+  timeAxisPaneViews() {
+    const ts = this.eixos().tempos
+    if (ts.length < 2) return []
+    return [{ zOrder: () => "bottom" as const, renderer: () => ({ draw: (alvo: any) => alvo.useMediaCoordinateSpace(({ context: ctx, mediaSize }: any) => {
+      const xs = ts.map((t) => this.xDe(t)).filter((v): v is number => v != null)
+      if (xs.length < 2) return
+      ctx.fillStyle = "rgba(210,166,60,0.18)"; ctx.fillRect(Math.min(...xs), 0, Math.max(...xs) - Math.min(...xs), mediaSize.height)
+    }) }) }]
+  }
   paneViews() {
     return [{
       zOrder: () => "top" as const,
@@ -142,6 +218,7 @@ class PrimitivaDesenhos {
               velas: (i1: number, i2: number) => this.cacheDados.slice(Math.max(0, i1), i2 + 1).filter((v: any) => v.high != null),
               ultimo: () => this.cacheDados.length - 1,
               fmt: (p: number) => fmt(p),
+              tick: this.tick(),
               etiqueta: (txt: string, xx: number, yy: number, fundo: string) => etiqueta(txt, xx, yy, fundo),
             }
             const fmt = (p: number) => { const a = Math.abs(p); return p.toFixed(a >= 1000 ? 2 : a >= 10 ? 3 : 5) }
@@ -149,6 +226,26 @@ class PrimitivaDesenhos {
               const w = ctx.measureText(txt).width + 8
               ctx.fillStyle = fundo; ctx.fillRect(xx, yy - 13, w, 16)
               ctx.fillStyle = "#FFFFFF"; ctx.fillText(txt, xx + 4, yy - 1)
+            }
+            // Caixa de texto centrada (várias linhas), como as etiquetas da régua e da posição no TV.
+            const caixaCentro = (linhas: string[], cx: number, yRef: number, acima: boolean, fundo: string) => {
+              ctx.save(); ctx.setLineDash([]); ctx.font = "12px ui-sans-serif, system-ui"
+              const lh = 16, w = Math.max(...linhas.map((q) => ctx.measureText(q).width)) + 16, hh = linhas.length * lh + 6
+              const bx = Math.min(Math.max(2, cx - w / 2), W - w - 2)
+              const by = acima ? yRef - hh - 6 : yRef + 6
+              ctx.fillStyle = fundo
+              ctx.beginPath(); (ctx as any).roundRect ? (ctx as any).roundRect(bx, by, w, hh, 4) : ctx.rect(bx, by, w, hh); ctx.fill()
+              ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "top"
+              linhas.forEach((q, i) => ctx.fillText(q, bx + w / 2, by + 4 + i * lh))
+              ctx.restore()
+            }
+            const tick = this.tick()
+            const sinal = (v: number, txt: string) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${txt.replace(/^-/, "")}`
+            const setaPonta = (ax: number, ay: number, bx: number, by: number) => {
+              const ang = Math.atan2(by - ay, bx - ax), k = 7
+              ctx.beginPath(); ctx.moveTo(bx, by)
+              ctx.lineTo(bx - k * Math.cos(ang - 0.5), by - k * Math.sin(ang - 0.5)); ctx.moveTo(bx, by)
+              ctx.lineTo(bx - k * Math.cos(ang + 0.5), by - k * Math.sin(ang + 0.5)); ctx.stroke()
             }
             // Linha de (x1,y1) a (x2,y2), prolongada para a direita (raio) ou para os dois lados (alargada).
             const linha = (x1: number, y1: number, x2: number, y2: number, ext: "nao" | "esq" | "dir" | "ambos") => {
@@ -254,7 +351,13 @@ class PrimitivaDesenhos {
                   if (d.tipo === "horizontal" || d.tipo === "raioh" || d.tipo === "cruz") g.linhaH = ps[0][1] as number
                   if (d.tipo === "raioh") g.desdeX = ps[0][0] as number
                   if (d.tipo === "vertical" || d.tipo === "cruz") g.linhaV = ps[0][0] as number
-                  if (d.tipo === "longa" || d.tipo === "curta") { const [p0] = g.pts; if (Math.abs(g.pts[2][0] - p0[0]) <= 20) g.pts = [...g.pts, [p0[0] + 120, p0[1]]] }
+                  if (d.tipo === "longa" || d.tipo === "curta") {
+                    // Caixote: da entrada até ao tempo do alvo (mínimo 120 px); pegas na aresta esquerda e à direita da entrada.
+                    const [[x1, ye], [, ys], [x2r, ya]] = g.pts
+                    const x2 = Math.abs(x2r - x1) > 20 ? x2r : x1 + 120
+                    g.pts = [[x1, ye], [x2, ys], [x2, ya], [x1, ya]]
+                    g.pegas = pegasDe(d, g.pts, { x1, x2, ye, ys, ya })
+                  } else g.pegas = pegasDe(d, g.pts)
                   this.geo.set(d.id, g)
                 }
               }
@@ -320,22 +423,36 @@ class PrimitivaDesenhos {
                   if (n.yy == null) continue
                   ctx.strokeStyle = n.cor; ctx.fillStyle = n.cor
                   ctx.beginPath(); ctx.moveTo(ini, n.yy); ctx.lineTo(fim, n.yy); ctx.stroke()
-                  const partes = [d.semRotulos ? "" : String(n.v), d.semPrecos ? "" : `(${fmt(n.preco).replace(/0+$/, "").replace(/\.$/, "")})`].filter(Boolean)
+                  const partes = [d.semRotulos ? "" : rotuloNivel(n.v, d.nivPct), d.semPrecos ? "" : `(${fmt(n.preco).replace(/0+$/, "").replace(/\.$/, "")})`].filter(Boolean)
                   if (partes.length) ctx.fillText(partes.join(" "), (ext === "esq" || ext === "ambos" ? Math.max(4, xe) : xe) + 4, n.yy - 3)
                 }
               } else if (d.tipo === "regua") {
-                // Régua (TradingView «Price range» + «Date range»): diferença de preço, % e velas.
+                // Régua (TV «Date and price range»/medir): setas de preço e de tempo e a etiqueta
+                // «diferença (%) ticks» / «N velas, duração» / volume, centrada por baixo (ou por cima).
                 const x1 = x(d.a.t), x2 = x(d.b.t), y1 = y(d.a.p), y2 = y(d.b.p)
                 if (x1 == null || x2 == null || y1 == null || y2 == null) continue
                 const sobe = d.b.p >= d.a.p
-                ctx.fillStyle = sobe ? "rgba(41,98,255,0.15)" : "rgba(242,54,69,0.15)"
+                const corR = d.cor && d.cor !== COR ? d.cor : sobe ? "#2962FF" : "#F23645"
+                ctx.globalAlpha = d.opac ?? 0.15; ctx.fillStyle = d.fundo ?? corR
                 ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1))
-                ctx.strokeStyle = sobe ? "#2962FF" : "#F23645"
-                ctx.beginPath(); ctx.moveTo((x1 + x2) / 2, y1); ctx.lineTo((x1 + x2) / 2, y2); ctx.stroke()
-                const dif = d.b.p - d.a.p, pct = d.a.p ? (dif / d.a.p) * 100 : 0
+                ctx.globalAlpha = 1; ctx.strokeStyle = corR; ctx.setLineDash([])
+                const mx = (x1 + x2) / 2, my = (y1 + y2) / 2
+                ctx.beginPath(); ctx.moveTo(mx, y1); ctx.lineTo(mx, y2); ctx.moveTo(x1, my); ctx.lineTo(x2, my); ctx.stroke()
+                if (Math.abs(y2 - y1) > 8) setaPonta(mx, y1, mx, y2)
+                if (Math.abs(x2 - x1) > 8) setaPonta(x1, my, x2, my)
+                const v = variacao(d.a.p, d.b.p, tick)
                 const velas = this.velasEntre?.(d.a.t, d.b.t) ?? null
-                const txt = `${dif >= 0 ? "+" : ""}${fmt(dif)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)${velas != null ? ` · ${velas} velas` : ""}`
-                etiqueta(txt, Math.min(x1, x2), sobe ? Math.min(y1, y2) - 4 : Math.max(y1, y2) + 18, sobe ? "#2962FF" : "#F23645")
+                const dirT = d.b.t >= d.a.t ? 1 : -1
+                const linhasR = [
+                  `${sinal(v.dif, fmt(v.dif))} (${sinal(v.pct, v.pct.toFixed(2))}%) ${sinal(v.ticks, String(v.ticks))}`,
+                  `${velas != null ? `${dirT * velas} velas, ` : ""}${dirT < 0 ? "−" : ""}${fmtDuracao(d.b.t - d.a.t)}`,
+                ]
+                const i1 = this.indice(Math.min(d.a.t, d.b.t)), i2 = this.indice(Math.max(d.a.t, d.b.t))
+                if (i1 != null && i2 != null) {
+                  const vol = this.cacheDados.slice(Math.max(0, Math.round(i1)), Math.round(i2) + 1).reduce((acc: number, c: any) => acc + (Number(c.volume) || 0), 0)
+                  if (vol > 0) linhasR.push(`Vol ${vol >= 1e9 ? `${(vol / 1e9).toFixed(2)}B` : vol >= 1e6 ? `${(vol / 1e6).toFixed(2)}M` : vol >= 1e3 ? `${(vol / 1e3).toFixed(2)}K` : vol.toFixed(0)}`)
+                }
+                caixaCentro(linhasR, mx, sobe ? Math.min(y1, y2) : Math.max(y1, y2), sobe, corR)
               } else if (d.tipo === "longa" || d.tipo === "curta") {
                 // Posição longa/curta à TradingView: conta, risco (% ou valor), quantidade, P&L no alvo e
                 // no stop, R:R, cores de lucro/perda e modo compacto (definições → «Entradas»).
@@ -350,18 +467,24 @@ class PrimitivaDesenhos {
                 ctx.globalAlpha = 1
                 ctx.strokeStyle = "#787B86"; ctx.beginPath(); ctx.moveTo(l, ye); ctx.lineTo(l + w, ye); ctx.stroke()
                 const k = contasPosicao(d, d.a.p, d.b.p, d.c.p)
-                const pct = (v: number) => (d.a.p ? `${((Math.abs(v - d.a.p) / d.a.p) * 100).toFixed(2)}%` : "")
                 const din = (v: number) => v.toLocaleString("pt-PT", { maximumFractionDigits: 2 })
-                const txtAlvo = d.compacto ? `${fmt(d.c.p)}` : `Alvo ${fmt(d.c.p)} (${fmt(Math.abs(d.c.p - d.a.p))} · ${pct(d.c.p)}) · +${din(k.ganho)}`
-                const txtStop = d.compacto ? `${fmt(d.b.p)}` : `Stop ${fmt(d.b.p)} (${fmt(Math.abs(d.b.p - d.a.p))} · ${pct(d.b.p)}) · −${din(k.emRisco)}`
-                etiqueta(txtAlvo, l, d.tipo === "longa" ? Math.min(ya, ye) - 4 : Math.max(ya, ye) + 18, d.corLucro ?? "#089981")
-                etiqueta(txtStop, l, d.tipo === "longa" ? Math.max(ys, ye) + 18 : Math.min(ys, ye) - 4, d.corPerda ?? "#F23645")
-                const rotulo = d.compacto
-                  ? `R:R ${k.rr == null ? "—" : k.rr.toFixed(2)}`
-                  : `${d.tipo === "longa" ? "Longa" : "Curta"} · Qtd ${k.qtd >= 100 ? Math.round(k.qtd) : k.qtd.toFixed(k.qtd >= 1 ? 2 : 4)} · R:R ${k.rr == null ? "—" : k.rr.toFixed(2)}`
-                const lr = ctx.measureText(rotulo).width + 12
-                // À direita do caixote; se não couber antes da escala de preços, por dentro, à esquerda.
-                etiqueta(rotulo, l + w + lr < W ? l + w + 4 : l + 4, ye + 5, "#434651")
+                // Etiquetas como no TV: «Alvo: distância (%) ticks, Valor» por cima do lucro, «Stop: …» por
+                // baixo da perda e, no meio, o P&L em aberto, a quantidade e o rácio risco/retorno.
+                const va = variacao(d.a.p, d.c.p, tick), vs = variacao(d.a.p, d.b.p, tick)
+                const abs = (n: number) => fmt(Math.abs(n))
+                const txtAlvo = d.compacto ? `${abs(va.dif)} (${Math.abs(va.pct).toFixed(2)}%)` : `Alvo: ${abs(va.dif)} (${Math.abs(va.pct).toFixed(2)}%) ${Math.abs(va.ticks)}, Valor: ${din(k.ganho)}`
+                const txtStop = d.compacto ? `${abs(vs.dif)} (${Math.abs(vs.pct).toFixed(2)}%)` : `Stop: ${abs(vs.dif)} (${Math.abs(vs.pct).toFixed(2)}%) ${Math.abs(vs.ticks)}, Valor: ${din(k.emRisco)}`
+                const cx = l + w / 2, longa = d.tipo === "longa"
+                const topoA = longa ? Math.min(ya, ye) : Math.max(ya, ye), baseS = longa ? Math.max(ys, ye) : Math.min(ys, ye)
+                caixaCentro([txtAlvo], cx, topoA, longa, d.corLucro ?? "#089981")
+                caixaCentro([txtStop], cx, baseS, !longa, d.corPerda ?? "#F23645")
+                const fechos = this.cacheDados
+                const ult = fechos.length ? Number(fechos[fechos.length - 1].close ?? fechos[fechos.length - 1].value) : NaN
+                const aberto = Number.isFinite(ult) && fechos.length && Number(fechos[fechos.length - 1].time) >= d.a.t ? (ult - d.a.p) * k.qtd * (longa ? 1 : -1) : 0
+                const qtdTxt = k.qtd >= 100 ? String(Math.round(k.qtd)) : k.qtd.toFixed(k.qtd >= 1 ? 2 : 4)
+                const rrTxt = k.rr == null ? "—" : k.rr.toFixed(2)
+                if (d.compacto) caixaCentro([`R:R ${rrTxt}`], cx, ye - 11, false, "#434651")
+                else if (this.selecionado === d.id || d === this.provisorio) caixaCentro([`P&L em aberto: ${din(aberto)}, Qtd: ${qtdTxt}`, `Rácio risco/retorno: ${rrTxt}`], cx, ye - 22, false, "#434651")
               } else if (d.tipo === "texto") {
                 const xx = x(d.a.t), yy = y(d.a.p)
                 if (xx == null || yy == null) continue
@@ -383,8 +506,8 @@ class PrimitivaDesenhos {
             const g = this.selecionado ? this.geo.get(this.selecionado) : null
             if (g) {
               ctx.lineWidth = 1.5
-              for (const [a, b] of g.pts) {
-                ctx.beginPath(); ctx.arc(a, b, 4.5, 0, Math.PI * 2)
+              for (const q of g.pegas ?? g.pts.map(([a, b]) => ({ x: a, y: b }))) {
+                ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, Math.PI * 2)
                 ctx.fillStyle = "#131722"; ctx.fill(); ctx.strokeStyle = "#D2A63C"; ctx.stroke()
               }
             }
@@ -548,11 +671,15 @@ function FiboIcone({ className }: { className?: string }) {
 }
 
 /** Que desenho (e que pega) está debaixo do rato; o de cima ganha. */
-function acertar(geo: Map<string, Geo>, ordem: string[], selecionado: string | null, px: number, py: number): { id: string; pega: number | null } | null {
+function acertar(geo: Map<string, Geo>, ordem: string[], selecionado: string | null, px: number, py: number): { id: string; pega: string | null; cur?: string } | null {
   if (selecionado) {
     const g = geo.get(selecionado)
-    const k = g?.pts.findIndex(([a, b]) => Math.hypot(a - px, b - py) <= 7) ?? -1
-    if (g && k >= 0 && g.linhaH == null && g.linhaV == null) return { id: selecionado, pega: k }
+    if (g && g.linhaH == null && g.linhaV == null) {
+      // A pega mais perto (≤ 8 px), para as dos cantos e das arestas não se roubarem umas às outras.
+      let melhor: Pega | null = null, dm = 8
+      for (const q of g.pegas ?? []) { const dd = Math.hypot(q.x - px, q.y - py); if (dd <= dm) { dm = dd; melhor = q } }
+      if (melhor) return { id: selecionado, pega: melhor.chave, cur: melhor.cur }
+    }
   }
   for (let i = ordem.length - 1; i >= 0; i--) {
     const g = geo.get(ordem[i]); if (!g) continue
@@ -569,6 +696,16 @@ function acertar(geo: Map<string, Geo>, ordem: string[], selecionado: string | n
     }
   }
   return null
+}
+
+/** Os canvas do gráfico têm cursor próprio; uma regra por atributo sobrepõe-se (mão, mover, redimensionar). */
+function garantirEstiloCursor() {
+  if (typeof document === "undefined" || document.getElementById("mtm-cursor-desenho")) return
+  const st = document.createElement("style")
+  st.id = "mtm-cursor-desenho"
+  st.textContent = ["pointer", "move", "ns-resize", "ew-resize", "nwse-resize", "nesw-resize"]
+    .map((c) => `[data-cursor-desenho="${c}"], [data-cursor-desenho="${c}"] canvas { cursor: ${c} !important; }`).join("\n")
+  document.head.appendChild(st)
 }
 
 let instancias = 0
@@ -819,6 +956,21 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
     return { t: Number(t), p: preco }
   }, [chart, serie])
 
+  /** Ponto do ecrã preso a múltiplos de 45° a partir de `outro` (Shift, como no TV). */
+  const restringir45 = useCallback((outro: PontoDesenho, px: number, py: number): PontoDesenho | null => {
+    const ox = prim.current?.xDe(outro.t), oy = serie?.priceToCoordinate(outro.p)
+    if (ox == null || oy == null) return null
+    const dx = px - ox, dy = py - oy
+    const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4)
+    const c = Math.cos(ang), sn = Math.sin(ang)
+    const len = dx * c + dy * sn
+    const q = pontoEm(ox + len * c, oy + len * sn, "nao")
+    if (!q) return null
+    if (Math.abs(sn) < 1e-9) return { t: q.t, p: outro.p }
+    if (Math.abs(c) < 1e-9) return { t: outro.t, p: q.p }
+    return q
+  }, [serie, pontoEm])
+
   const local = (e: { clientX: number; clientY: number; currentTarget: EventTarget | null }) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
     return [e.clientX - r.left, e.clientY - r.top] as const
@@ -829,7 +981,8 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
     e.preventDefault(); e.stopPropagation()
     const [lx, ly] = local(e)
     ultimoXY.current = [lx, ly]
-    const pt = pontoEm(lx, ly, especial ? "nao" : ima); if (!pt) return
+    let pt = pontoEm(lx, ly, especial || e.shiftKey ? "nao" : ima); if (!pt) return
+    if (e.shiftKey && LINHAS_TV.has(ferramenta) && pontos.length === 1) pt = restringir45(pontos[0], lx, ly) ?? pt
     if (ferramenta === "pincel" || ferramenta === "marcador") {
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
       traco.current = [{ ...pt, x: lx, y: ly }]
@@ -848,7 +1001,10 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
       setPontos(simplificarTraco(traco.current).map(({ t, p }) => ({ t, p })))
       return
     }
-    if (pontos.length) setRato(pontoEm(lx, ly, especial ? "nao" : ima))
+    if (pontos.length) {
+      const q = pontoEm(lx, ly, especial || e.shiftKey ? "nao" : ima)
+      setRato(q && e.shiftKey && ferramenta && LINHAS_TV.has(ferramenta) && pontos.length === 1 ? restringir45(pontos[0], lx, ly) ?? q : q)
+    }
   }
   const largar = () => {
     if (!traco.current) return
@@ -862,7 +1018,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
   useEffect(() => {
     const el: HTMLElement | null = chart?.chartElement?.() ?? null
     if (!el || !serie) return
-    let arrasto: { id: string; pega: number | null; x0: number; y0: number; orig: Desenho; ini: PontoDesenho | null; mexeu: boolean } | null = null
+    let arrasto: { id: string; pega: string | null; x0: number; y0: number; orig: Desenho; ini: PontoDesenho | null; mexeu: boolean; clonar: boolean; copia?: boolean } | null = null
     let engolir = false
     let ultimoToque = { id: "", t: 0 }
     const parar = (e: Event) => { if (engolir) { e.stopPropagation(); e.preventDefault() } }
@@ -887,7 +1043,8 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
       ultimoToque = { id: hit.id, t: agora }
       setSelecionado(hit.id)
       if (!orig || s.bloqueado || orig.bloq) return
-      arrasto = { id: hit.id, pega: hit.pega, x0: px, y0: py, orig, ini: pontoEm(px, py, "nao"), mexeu: false }
+      // Ctrl/⌘/Alt a arrastar o corpo deixa o original e leva uma cópia (como no TV).
+      arrasto = { id: hit.id, pega: hit.pega, x0: px, y0: py, orig, ini: pontoEm(px, py, "nao"), mexeu: false, clonar: hit.pega == null && (e.ctrlKey || e.metaKey || e.altKey) }
       window.addEventListener("pointermove", mover)
       window.addEventListener("pointerup", soltar, { once: true })
     }
@@ -896,6 +1053,13 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
       const r = el.getBoundingClientRect()
       const px = e.clientX - r.left, py = e.clientY - r.top
       if (!arrasto.mexeu && Math.hypot(px - arrasto.x0, py - arrasto.y0) < 3) return
+      if (!arrasto.mexeu && arrasto.clonar) {
+        const copia = clonarDesenho(arrasto.orig)
+        historico.current = [...historico.current.slice(-49), estado.current.desenhos]
+        estado.current.desenhos = [...estado.current.desenhos, copia]
+        arrasto.orig = copia; arrasto.id = copia.id; arrasto.clonar = false; arrasto.copia = true
+        setSelecionado(copia.id)
+      }
       arrasto.mexeu = true
       let novo: Desenho
       if (ANCORADOS.has(arrasto.orig.tipo)) {
@@ -903,12 +1067,14 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
         const [q] = pontosDe(arrasto.orig)
         novo = comPontos(arrasto.orig, [{ t: q.t + (px - arrasto.x0) / w, p: q.p + (py - arrasto.y0) / h }])
       } else {
-        const agora = pontoEm(px, py, arrasto.pega != null ? ima : "nao")
+        let agora = pontoEm(px, py, arrasto.pega != null && !e.shiftKey ? ima : "nao")
         if (!agora || !arrasto.ini) return
         if (arrasto.pega != null) {
-          const pts = pontosDe(arrasto.orig).slice()
-          pts[arrasto.pega] = agora
-          novo = comPontos(arrasto.orig, pts)
+          // Shift numa ponta de linha: ângulos de 45° (horizontal, vertical, diagonal), como no TV.
+          const k = arrasto.pega.startsWith("i:") ? Number(arrasto.pega.slice(2)) : -1
+          const ps0 = pontosDe(arrasto.orig)
+          if (e.shiftKey && LINHAS_TV.has(arrasto.orig.tipo) && ps0.length === 2 && (k === 0 || k === 1)) agora = restringir45(ps0[1 - k], px, py) ?? agora
+          novo = arrastarPega(arrasto.orig, arrasto.pega, agora)
         } else {
           // Mover tudo: em velas (índice lógico) para não escorregar nos fins de semana.
           const i0 = prim.current.indice(arrasto.ini.t), i1 = prim.current.indice(agora.t)
@@ -931,7 +1097,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
       window.removeEventListener("pointermove", mover)
       engolir = false
       if (arrasto?.mexeu) {
-        historico.current = [...historico.current.slice(-49), estado.current.desenhos.map((d) => (d.id === arrasto!.id ? arrasto!.orig : d))]
+        if (!arrasto.copia) historico.current = [...historico.current.slice(-49), estado.current.desenhos.map((d) => (d.id === arrasto!.id ? arrasto!.orig : d))]
         guardar(estado.current.desenhos)
       }
       arrasto = null
@@ -948,6 +1114,20 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
       setMenuDesenho(null)
       setMenuCtx({ x: px, y: py, id: hit.id, preco: pontoEm(px, py, "nao")?.p ?? null, sub: null })
     }
+    // Cursor à TV: mão sobre um desenho, setas de redimensionar sobre as pegas.
+    const pairar = (e: PointerEvent) => {
+      const s = estado.current
+      let cur = ""
+      if (arrasto) cur = arrasto.pega ? (el.dataset.cursorDesenho ?? "") : "move"
+      else if (!s.ferramenta && s.visiveis && prim.current && s.cursor !== "borracha") {
+        const r = el.getBoundingClientRect()
+        const hit = acertar(prim.current.geo, s.desenhos.map((d) => d.id), s.selecionado, e.clientX - r.left, e.clientY - r.top)
+        cur = hit ? (hit.pega ? hit.cur ?? "pointer" : "pointer") : ""
+      }
+      if ((el.dataset.cursorDesenho ?? "") !== cur) { if (cur) el.dataset.cursorDesenho = cur; else delete el.dataset.cursorDesenho }
+    }
+    garantirEstiloCursor()
+    el.addEventListener("pointermove", pairar)
     const op = { capture: true } as const
     el.addEventListener("contextmenu", contexto)
     el.addEventListener("pointerdown", baixo, op)
@@ -955,6 +1135,7 @@ export default function DesenhosGrafico({ chart, serie, symbol, tf = "", onOcult
     el.addEventListener("touchstart", parar, op)
     el.addEventListener("mousemove", parar, op)
     return () => {
+      el.removeEventListener("pointermove", pairar); delete el.dataset.cursorDesenho
       el.removeEventListener("contextmenu", contexto)
       el.removeEventListener("pointerdown", baixo, op)
       el.removeEventListener("mousedown", parar, op)

@@ -58,6 +58,8 @@ export interface EstiloDesenho {
   inv?: boolean
   semPrecos?: boolean
   semRotulos?: boolean
+  /** Níveis em percentagem (61.8%) em vez de valores (0.618), como a opção «Levels» do TV. */
+  nivPct?: boolean
   corTexto?: string
   tamTexto?: number
   negrito?: boolean
@@ -304,6 +306,76 @@ export function comPontos(d: Desenho, pts: PontoDesenho[]): Desenho {
   if (d.tipo === 'texto') return { ...d, a: pts[0] }
   if ('c' in d) return { ...d, a: pts[0], b: pts[1], c: pts[2] }
   return { ...d, a: pts[0], b: pts[1] } as Desenho
+}
+
+/**
+ * Pegas à TradingView (17/12, pedido do Ricardo: «o arrastar, as percentagens, os valores, os
+ * dimensionamentos»). Cada pega tem uma chave que diz o que mexe:
+ *  - `i:k`     o ponto k inteiro (tempo e preço);
+ *  - `c:T:P`   caixas (retângulo, régua…): o tempo do ponto T e o preço do ponto P (`-` = não mexe),
+ *              o que dá os 4 cantos e os 4 meios das arestas do TV;
+ *  - `pos:e|s|a|r` posição longa/curta: entrada, stop, alvo (só o preço) e aresta direita (só o tempo).
+ */
+export const CAIXA8 = new Set<string>(['retangulo', 'regua', 'elipse', 'ganncaixa', 'intervalopreco', 'intervalodatas'])
+
+/** Limita v a [a, b] (por qualquer ordem). */
+const prender = (v: number, a: number, b: number) => Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b))
+
+/** O desenho depois de arrastar a pega `chave` até ao ponto q. */
+export function arrastarPega(d: Desenho, chave: string, q: PontoDesenho): Desenho {
+  if ((d.tipo === 'longa' || d.tipo === 'curta') && chave.startsWith('pos:')) {
+    const longa = d.tipo === 'longa'
+    const k = chave.slice(4)
+    if (k === 'e') {
+      // A entrada fica sempre entre o stop e o alvo (como no TV); a aresta direita não passa para trás.
+      const p = prender(q.p, d.b.p, d.c.p)
+      return { ...d, a: { t: d.c.t > d.a.t && q.t >= d.c.t ? d.a.t : q.t, p } }
+    }
+    if (k === 's') return { ...d, b: { t: d.b.t, p: longa ? Math.min(q.p, d.a.p) : Math.max(q.p, d.a.p) } }
+    if (k === 'a') return { ...d, c: { t: d.c.t, p: longa ? Math.max(q.p, d.a.p) : Math.min(q.p, d.a.p) } }
+    if (k === 'r') return q.t > d.a.t ? { ...d, c: { t: q.t, p: d.c.p } } : d
+    return d
+  }
+  const pts = pontosDe(d).slice()
+  if (chave.startsWith('c:')) {
+    const [, T, P] = chave.split(':')
+    const it = T === '-' ? -1 : Number(T), ip = P === '-' ? -1 : Number(P)
+    if (pts[it]) pts[it] = { ...pts[it], t: q.t }
+    if (pts[ip]) pts[ip] = { ...pts[ip], p: q.p }
+    return comPontos(d, pts)
+  }
+  const k = Number(chave.startsWith('i:') ? chave.slice(2) : chave)
+  if (!Number.isInteger(k) || !pts[k]) return d
+  pts[k] = q
+  return comPontos(d, pts)
+}
+
+/** Rótulo de um nível de Fibonacci/Gann: 0.618 ou 61.8% (opção «Níveis em percentagem»). */
+export function rotuloNivel(v: number, pct?: boolean): string {
+  return pct ? `${Number((v * 100).toFixed(2))}%` : String(v)
+}
+
+/** Duração como no TV: «45m», «3h 20m», «2d 4h». */
+export function fmtDuracao(seg: number): string {
+  const s = Math.abs(seg)
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.round((s % 3600) / 60)
+  return d ? `${d}d${h ? ` ${h}h` : ''}` : h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m`
+}
+
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+/** Data da etiqueta no eixo do tempo (como o TV: «Ter 16 Dez '26 14:30»), na hora do eixo (UTC das velas). */
+export function fmtTempoEixo(t: number, comHora = true): string {
+  const x = new Date(t * 1000)
+  const p2 = (n: number) => String(n).padStart(2, '0')
+  const data = `${DIAS[x.getUTCDay()]} ${x.getUTCDate()} ${MESES[x.getUTCMonth()]} '${String(x.getUTCFullYear()).slice(2)}`
+  return comHora ? `${data} ${p2(x.getUTCHours())}:${p2(x.getUTCMinutes())}` : data
+}
+
+/** Variação entre dois preços como no TV: diferença, % e ticks («−2.13 (−0.08%) −213»). */
+export function variacao(de: number, para: number, tick: number) {
+  const dif = para - de
+  return { dif, pct: de ? (dif / de) * 100 : 0, ticks: tick > 0 ? Math.round(dif / tick) : 0 }
 }
 
 /** Desloca o desenho inteiro (arrastar). */

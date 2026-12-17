@@ -179,6 +179,7 @@ export default function DefinicoesDesenho({ d, nome, coordenadas = true, onMudar
             </div>
             <div className="mt-2 border-t border-[var(--mc-borda,rgba(255,255,255,0.12))] pt-1">
               <Caixa on={!d.semRotulos} onTroca={(v) => onMudar({ semRotulos: !v })} texto="Mostrar os valores dos níveis" />
+              {!d.semRotulos && <Caixa on={!!d.nivPct} onTroca={(v) => onMudar({ nivPct: v || undefined })} texto="Níveis em percentagem (61,8 %)" />}
               {d.tipo !== "ganncaixa" && <Caixa on={!d.semPrecos} onTroca={(v) => onMudar({ semPrecos: !v })} texto="Mostrar os preços" />}
             </div>
           </>)}
@@ -249,7 +250,7 @@ export default function DefinicoesDesenho({ d, nome, coordenadas = true, onMudar
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-[var(--mc-borda,rgba(255,255,255,0.12))] px-4 py-2.5 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={() => onMudar({ est: undefined, tr: undefined, w: undefined, cor: undefined, fundo: undefined, opac: undefined, ext: undefined, niveis: undefined, inv: undefined, semPrecos: undefined, semRotulos: undefined, corTexto: undefined, tamTexto: undefined, negrito: undefined, italico: undefined, alH: undefined, alV: undefined, fundoTexto: undefined, bordaTexto: undefined, pIni: undefined, pFim: undefined, meio: undefined, estat: undefined, estatSempre: undefined, corLucro: undefined, corPerda: undefined, compacto: undefined })}
+          <button type="button" onClick={() => onMudar({ est: undefined, tr: undefined, w: undefined, cor: undefined, fundo: undefined, opac: undefined, ext: undefined, niveis: undefined, inv: undefined, semPrecos: undefined, semRotulos: undefined, nivPct: undefined, corTexto: undefined, tamTexto: undefined, negrito: undefined, italico: undefined, alH: undefined, alV: undefined, fundoTexto: undefined, bordaTexto: undefined, pIni: undefined, pFim: undefined, meio: undefined, estat: undefined, estatSempre: undefined, corLucro: undefined, corPerda: undefined, compacto: undefined })}
             className="flex items-center gap-1 rounded px-2 py-1.5 text-[12.5px] text-[var(--mc-fraco,#a1a1aa)] hover:text-[var(--mc-forte,#fff)]"><RotateCcw className="h-3.5 w-3.5" />Repor</button>
           <button type="button" onClick={onFechar} className="rounded-md bg-[#D2A63C] px-4 py-1.5 text-[13px] font-semibold text-black">Ok</button>
         </div>
