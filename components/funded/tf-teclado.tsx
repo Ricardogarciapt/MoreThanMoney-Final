@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react"
 import { type Tf, TIMEFRAMES, TVC } from "./grafico-tipos"
+import { EVENTO_ATALHO, type PedidoAtalho } from "@/lib/mtmcharts/atalhos"
 
 /**
  * MUDAR A TEMPORALIDADE PELO TECLADO (16/12, pedido do Ricardo), como no TradingView: com o gráfico
  * à vista, escrever um número abre a caixa «Temporalidade»; Enter aplica, Esc cancela.
- *   5 → 5m · 30s → 30 s · 1h / 4H → horas · D / 1d → diário · W → semanal · 1M (maiúsculo) → mensal
+ *   5 → 5m · «,» abre a caixa vazia
+ *   · 30s → 30 s · 1h / 4H → horas · D / 1d → diário · W → semanal · 1M (maiúsculo) → mensal
  * Só entram as temporalidades que o gráfico tem; outra dá aviso em vez de mudar.
  */
 export function tfDoTexto(texto: string): Tf | null {
@@ -34,11 +36,15 @@ export default function TfTeclado({ setTf }: { setTf: (t: Tf) => void }) {
       if (texto != null || e.ctrlKey || e.metaKey || e.altKey || !/^[0-9]$/.test(e.key)) return
       const alvo = e.target as HTMLElement | null
       if (alvo?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='dialog']")) return
+      if (document.querySelector("[role='dialog'][aria-modal='true']")) return
       e.preventDefault()
       setTexto(e.key)
     }
+    // «,» (como no TradingView) abre a caixa vazia: vem do mapa de atalhos do MTM Charts.
+    const atalho = (e: Event) => { if ((e as CustomEvent<PedidoAtalho>).detail?.acao === "temporalidade" && texto == null) setTexto("") }
     window.addEventListener("keydown", tecla)
-    return () => window.removeEventListener("keydown", tecla)
+    window.addEventListener(EVENTO_ATALHO, atalho)
+    return () => { window.removeEventListener("keydown", tecla); window.removeEventListener(EVENTO_ATALHO, atalho) }
   }, [texto])
   useEffect(() => { if (texto != null) caixa.current?.focus() }, [texto != null]) // eslint-disable-line react-hooks/exhaustive-deps
   if (texto == null) return null
@@ -55,8 +61,8 @@ export default function TfTeclado({ setTf }: { setTf: (t: Tf) => void }) {
           if (e.key === "Enter") { e.preventDefault(); if (tf) { setTfRef.current(tf); setTexto(null) } }
         }}
         className="w-full rounded border bg-transparent px-2 py-1.5 font-mono text-[15px] outline-none focus:border-[#D2A63C]" style={{ borderColor: TVC.borda }} />
-      <p className="mt-1.5 text-[11px]" style={{ color: tf ? TVC.textoFraco : "#F23645" }}>
-        {tf ? `Enter para mudar para ${rotulo}` : "Temporalidade não disponível"}
+      <p className="mt-1.5 text-[11px]" style={{ color: tf || texto.trim() === "" ? TVC.textoFraco : "#F23645" }}>
+        {tf ? `Enter para mudar para ${rotulo}` : texto.trim() === "" ? "Escreve a temporalidade (ex.: 5, 1h, D)" : "Temporalidade não disponível"}
       </p>
     </div>
   )

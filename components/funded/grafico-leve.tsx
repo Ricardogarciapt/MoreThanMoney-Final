@@ -89,6 +89,7 @@ import type { ResultadoPine } from "@/lib/pine"
 import { GraficoSemTempo } from "./grafico-sem-tempo"
 import { EVENTO_DEFINICOES, lerDefinicoes, gravarDefinicoes, formatarTempo, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
 import { EVENTO_PREFS_ESTUDOS, guardarDefsCasa, lerInputsCasa } from "@/lib/mtmcharts/estudos-prefs"
+import { EVENTO_ATALHO, eAcaoGrafico, eGraficoAtivo, type PedidoAtalho } from "@/lib/mtmcharts/atalhos"
 import { emitir, EVENTO_ALERTA_EM, EVENTO_ORDEM_EM, EVENTO_ABRIR_DEFINICOES, EVENTO_REMOVER_INDICADORES, EVENTO_ARVORE, EVENTO_ALERTAS_MUDARAM, EVENTO_LINHA_H, EVENTO_REPLAY, type PedidoAlerta, type PedidoOrdem, type PedidoLinhaH } from "@/lib/mtmcharts/eventos"
 import { eSemTempo } from "@/lib/webtrader/sem-tempo"
 
@@ -848,7 +849,7 @@ export default function GraficoLeve(props: GraficoProps & {
     if (!replay) return
     const f = (e: KeyboardEvent) => {
       if (e.key === "Escape") { if (replayRef.current) sairReplay(); else setReplay(null) }
-      else if (e.key === "ArrowRight" && e.shiftKey && replayRef.current) { e.preventDefault(); replayPasso() }
+      else if (e.key === "ArrowRight" && e.shiftKey && replayRef.current && !e.defaultPrevented) { e.preventDefault(); replayPasso() }
     }
     window.addEventListener("keydown", f)
     return () => window.removeEventListener("keydown", f)
@@ -1419,7 +1420,7 @@ export default function GraficoLeve(props: GraficoProps & {
   }, [props.desenhos])
   const escalaRef = useRef<Escala>(escala)
   escalaRef.current = escala
-  const mudarEscala = (e: Escala) => { setEscala(e); try { localStorage.setItem("mtmcharts_escala", JSON.stringify(e)) } catch { /* ok */ } }
+  const mudarEscala = (e: Escala) => { escalaRef.current = e; setEscala(e); try { localStorage.setItem("mtmcharts_escala", JSON.stringify(e)) } catch { /* ok */ } }
   const [versaoSeries, setVersaoSeries] = useState(0)
   const ultimaEscalaRef = useRef<{ e: Escala; g: unknown } | null>(null)
   useEffect(() => {
@@ -1974,6 +1975,68 @@ export default function GraficoLeve(props: GraficoProps & {
       graficoRef.current?.timeScale().scrollToRealTime()
     } catch { /* ok */ }
   }
+
+  // ── ATALHOS DO TRADINGVIEW no gráfico ativo (mapa em lib/mtmcharts/atalhos.ts) ──
+  const [irData, setIrData] = useState<{ texto: string; erro?: string } | null>(null)
+  const irParaData = (texto: string) => {
+    const t = Math.floor(new Date(texto).getTime() / 1000)
+    const vs = velasRef.current
+    const ts = graficoRef.current?.timeScale()
+    if (!Number.isFinite(t) || !ts || !vs.length) { setIrData({ texto, erro: "Data inválida." }); return }
+    if (t < vs[0].t) { setIrData({ texto, erro: "Antes do histórico carregado: anda para trás no gráfico para carregar mais velas." }); return }
+    let i = vs.findIndex((v) => v.t >= t)
+    if (i < 0) i = vs.length - 1
+    const r = ts.getVisibleLogicalRange()
+    const largura = r ? Math.max(20, r.to - r.from) : 100
+    try { ts.setVisibleLogicalRange({ from: i - largura / 2, to: i + largura / 2 }) } catch { /* ok */ }
+    try { graficoRef.current?.setCrosshairPosition?.(vs[i].c, vs[i].t, serieRef.current) } catch { /* ok */ }
+    setIrData(null)
+  }
+  const tratarAtalho = useRef<(a: PedidoAtalho["acao"]) => void>(() => {})
+  tratarAtalho.current = (acao) => {
+    const g = graficoRef.current
+    if (!g) return
+    const ts = g.timeScale()
+    const andar = (n: number) => { const r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange({ from: r.from + n, to: r.to + n }) }
+    const largura = () => { const r = ts.getVisibleLogicalRange(); return r ? Math.max(10, r.to - r.from) : 100 }
+    const zoom = (f: number) => {
+      const r = ts.getVisibleLogicalRange()
+      if (!r) return
+      const w = Math.max(5, Math.min(5000, (r.to - r.from) * f))
+      ts.setVisibleLogicalRange({ from: r.to - w, to: r.to })
+    }
+    switch (acao) {
+      case "repor_vista": reporVista(); return
+      case "escala_inv": mudarEscala({ ...escalaRef.current, inv: !escalaRef.current.inv }); return
+      case "escala_log": mudarEscala({ ...escalaRef.current, modo: escalaRef.current.modo === 1 ? 0 : 1 }); return
+      case "escala_pct": mudarEscala({ ...escalaRef.current, modo: escalaRef.current.modo === 2 ? 0 : 2 }); return
+      case "ir_para_data": {
+        const r = ts.getVisibleRange()
+        const d = new Date(((r?.to as number) ?? Date.now() / 1000) * 1000)
+        const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+        setIrData({ texto: local }); return
+      }
+      case "barra_esq": andar(-1); return
+      case "barra_dir": andar(1); return
+      case "mais_esq": andar(-Math.max(5, Math.round(largura() / 4))); return
+      case "mais_dir": andar(Math.max(5, Math.round(largura() / 4))); return
+      case "primeira": { const w = largura(); ts.setVisibleLogicalRange({ from: -2, to: w - 2 }); return }
+      case "ultima": ts.scrollToRealTime(); return
+      case "zoom_mais": zoom(0.8); return
+      case "zoom_menos": zoom(1.25); return
+      case "replay_play": if (replayRef.current) setReplay((x) => (x && x.modo === "ativo" ? { ...x, aTocar: !x.aTocar } : x)); return
+      case "replay_passo": if (replayRef.current) replayPasso(); return
+    }
+  }
+  useEffect(() => {
+    const f = (e: Event) => {
+      const acao = (e as CustomEvent<PedidoAtalho>).detail?.acao
+      if (!acao || !eAcaoGrafico(acao) || !eGraficoAtivo(graficoRef.current)) return
+      try { tratarAtalho.current(acao) } catch { /* gráfico a mudar */ }
+    }
+    window.addEventListener(EVENTO_ATALHO, f)
+    return () => window.removeEventListener(EVENTO_ATALHO, f)
+  }, [])
   useEffect(() => {
     if (!menuG) return
     const fechar = (ev: Event) => { if (!(ev.target as HTMLElement | null)?.closest?.("[data-menu-grafico]")) setMenuG(null) }
@@ -2164,6 +2227,20 @@ export default function GraficoLeve(props: GraficoProps & {
           <div className="pointer-events-none absolute inset-0 grid place-items-center"><Loader2 className="h-5 w-5 animate-spin" style={{ color: TV.azul }} /></div>
         )}
         {erroLib && <div className="absolute inset-0 grid place-items-center text-[12px] text-rose-300">{erroLib}</div>}
+        {irData && (
+          <div role="dialog" aria-modal="true" aria-label="Ir para a data" className="pointer-events-auto absolute left-1/2 top-1/4 z-[60] w-72 -translate-x-1/2 rounded-md p-3 shadow-2xl" style={{ background: TVC.painel, color: TVC.texto, border: `1px solid ${TVC.borda}` }}>
+            <p className="mb-1.5 text-[11px]" style={{ color: TVC.textoFraco }}>Ir para</p>
+            <form onSubmit={(e) => { e.preventDefault(); irParaData(irData.texto) }} className="flex gap-1.5">
+              <input type="datetime-local" autoFocus value={irData.texto} aria-label="Data e hora"
+                onChange={(e) => setIrData({ texto: e.target.value })}
+                onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); setIrData(null) } }}
+                className="h-8 min-w-0 flex-1 rounded border bg-transparent px-2 text-[13px] outline-none focus:border-[#D2A63C]" style={{ borderColor: TVC.borda, colorScheme: "dark light" }} />
+              <button type="submit" className="h-8 rounded bg-[#D2A63C] px-3 text-[12.5px] font-semibold text-black">Ir</button>
+              <button type="button" onClick={() => setIrData(null)} className="h-8 rounded px-2 text-[12.5px]" style={{ color: TVC.textoFraco }}>✕</button>
+            </form>
+            {irData.erro && <p className="mt-1.5 text-[11px] text-[#F23645]">{irData.erro}</p>}
+          </div>
+        )}
         {replay?.modo === "escolher" && (
           <div className="absolute inset-0 z-[25] cursor-crosshair" onPointerDown={escolherInicioReplay} onContextMenu={(e) => e.preventDefault()}>
             <div className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded px-3 py-1 text-[11.5px]" style={{ background: TVC.painel, color: TVC.texto, border: "1px solid #2962FF" }}>
