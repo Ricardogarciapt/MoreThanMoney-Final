@@ -81,7 +81,7 @@ export function PainelDca({ onAbrir }: { onAbrir: (s: string) => void }) {
 
 /** A curva do RESULTADO em % (valor contra o contribuído), sem dinheiro à vista. */
 function CurvaResultado({ curva }: { curva: PontoCurva[] }) {
-  const pts = curva.filter((p) => p.contribuido > 0).map((p) => ({ d: p.data, r: (p.valor / p.contribuido - 1) * 100 }))
+  const pts = curva.filter((p) => p.contribuido > 0 && p.valor > 0).map((p) => ({ d: p.data, r: (p.valor / p.contribuido - 1) * 100 }))
   if (pts.length < 2) return null
   const W = 260, H = 56
   const min = Math.min(0, ...pts.map((p) => p.r)), max = Math.max(0, ...pts.map((p) => p.r))
