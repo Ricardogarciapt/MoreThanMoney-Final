@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { ArrowLeft, Keyboard, Receipt, Table2, AlarmClock, Camera, Maximize2, Redo2, Rewind, Undo2, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, Play, Plus, Radio, Search, Star, Trash2, X, Zap, BrainCircuit, Calculator, ClipboardList, PiggyBank } from "lucide-react"
+import { ArrowLeft, Keyboard, Receipt, Table2, AlarmClock, Camera, Maximize2, Redo2, Rewind, Undo2, Settings, ArrowDownAZ, ChevronDown, Copy, Download, Pencil, Upload, Bell, Link2, Monitor, Rows2, Moon, Sun, BellRing, ChevronRight, Code2, LineChart, ListChecks, Loader2, PanelRight, MoreHorizontal, Play, Plus, Radio, Search, Star, Trash2, X, Zap, BrainCircuit, Calculator, ClipboardList, PiggyBank } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import FundedGrafico from "@/components/funded/funded-grafico"
 import { RascunhoProvider } from "@/components/funded/rascunho-ordem"
@@ -257,6 +257,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
   const disp = disposicaoDe(layout)
   const nCelulas = disp.n
   const [menuLayout, setMenuLayout] = useState(false)
+  // Telemóvel: o que não cabe na barra de cima vai para o menu «⋯» (17/12, Ricardo).
+  const [menuMais, setMenuMais] = useState(false)
   const celAtiva = ativa < nCelulas ? ativa : 0
   const simboloAtivo = celAtiva === 0 ? simbolo : extras[celAtiva - 1] ?? simbolo
   const escolherSimbolo = useCallback((s: string) => {
@@ -341,8 +343,11 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
       o[k] = v; localStorage.setItem("mtmcharts_tamanhos", JSON.stringify(o))
     } catch { /* ok */ }
   }
-  const recolher = (v: boolean) => { setRecolhido(v); gravarTamanho("recolhido", v) }
-  const abrirSep = (k: Separador) => { setPainelAberto(true); setRecolhido(false); gravarTamanho("recolhido", false); setSep(k) }
+  // No telemóvel o painel lembra-se à parte (chave recolhidoTlm) e começa RECOLHIDO, para o gráfico
+  // ocupar o ecrã como no WebTrader; no computador fica como estava (17/12, Ricardo).
+  const chaveRecolhido = () => (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? "recolhidoTlm" : "recolhido")
+  const recolher = (v: boolean) => { setRecolhido(v); gravarTamanho(chaveRecolhido(), v) }
+  const abrirSep = (k: Separador) => { setPainelAberto(true); setRecolhido(false); gravarTamanho(chaveRecolhido(), false); setSep(k) }
   const [alturaConsola, setAlturaConsola] = useState(320)
   // Telemóvel: o painel é uma folha de baixo que se arrasta pela pega (altura) e se desliza para os
   // lados (muda de separador), como os painéis da app do TradingView.
@@ -369,7 +374,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
       const v = JSON.parse(localStorage.getItem("mtmcharts_tamanhos") || "null")
       if (v && Number.isFinite(v.painel)) setLarguraPainel(Math.min(720, Math.max(260, v.painel)))
       if (v && Number.isFinite(v.consola)) setAlturaConsola(Math.min(900, Math.max(160, v.consola)))
-      if (v && typeof v.recolhido === "boolean") setRecolhido(v.recolhido)
+      const r = v?.[chaveRecolhido()]
+      if (typeof r === "boolean") setRecolhido(r)
+      else if (chaveRecolhido() === "recolhidoTlm") setRecolhido(true)
     } catch { /* ok */ }
   }, [])
   const arrastarAresta = (eixo: "x" | "y") => (e: React.PointerEvent<HTMLDivElement>) => {
@@ -775,7 +782,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         <Link href="/" title="Voltar ao site" aria-label="Voltar ao site" className="grid h-8 w-8 shrink-0 place-items-center rounded text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]">
           <ArrowLeft className="h-4 w-4" />
         </Link>
-        <Link href="/mtmcharts" title="MTM Charts" className="flex h-8 items-center gap-1.5 rounded px-1.5 font-bold text-[var(--mc-ouro)] hover:bg-[var(--mc-borda)]">
+        <Link href="/mtmcharts" title="MTM Charts" className="hidden h-8 shrink-0 items-center sm:flex gap-1.5 rounded px-1.5 font-bold text-[var(--mc-ouro)] hover:bg-[var(--mc-borda)]">
           <LogoMtmCharts />
         </Link>
         <span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
@@ -785,26 +792,26 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
         </span>
         <span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
         <div ref={setSlotBarra} className="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]" /><span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
-        {<Comparar obterGrafico={() => graficos.current[0]} versao={versaoGraficos} simboloPrincipal={simbolo} sugestoes={lista} botaoClasse={botaoBarra} />}
+        <span className="hidden md:contents"><Comparar obterGrafico={() => graficos.current[0]} versao={versaoGraficos} simboloPrincipal={simbolo} sugestoes={lista} botaoClasse={botaoBarra} /></span>
         <button type="button" onClick={() => setDialogoIndicadores(true)} className={botaoBarra} title="Indicadores e estratégias (/)">
           <span className="font-serif italic">ƒx</span><span className="hidden sm:inline">Indicadores</span>
           {(indicadores.length > 0 || (estrategias?.length ?? 0) > 0) && <span className="rounded bg-[#D2A63C]/20 px-1 text-[10px] text-[var(--mc-ouro)]">{indicadores.length + (estrategias?.length ?? 0)}</span>}
         </button>
-        <button type="button" onClick={() => { abrirSep("alertas") }} className={botaoBarra} title="Criar alerta (Alt+A)">
+        <button type="button" onClick={() => { abrirSep("alertas") }} className={`${botaoBarra} hidden md:flex`} title="Criar alerta (Alt+A)">
           <AlarmClock className="h-4 w-4" /><span className="hidden sm:inline">Alerta</span>
         </button>
-        <button type="button" onClick={() => emitir(EVENTO_REPLAY)} className={botaoBarra} title="Replay de velas (Bar Replay)">
+        <button type="button" onClick={() => emitir(EVENTO_REPLAY)} className={`${botaoBarra} hidden md:flex`} title="Replay de velas (Bar Replay)">
           <Rewind className="h-4 w-4" /><span className="hidden lg:inline">Replay</span>
         </button>
-        <span className="mx-0.5 hidden h-5 w-px bg-[var(--mc-borda)] sm:block" />
-        <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true }))} className={`${botaoBarra} hidden sm:flex`} title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><Undo2 className="h-4 w-4" /></button>
-        <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true }))} className={`${botaoBarra} hidden sm:flex`} title="Refazer (Ctrl+Y)" aria-label="Refazer"><Redo2 className="h-4 w-4" /></button>
-        <button type="button" onClick={() => setAjudaAtalhos(true)} className={`${botaoBarra} hidden sm:flex`} title="Atalhos de teclado (?)" aria-label="Atalhos de teclado"><Keyboard className="h-4 w-4" /></button>
-        <button type="button" onClick={() => setPartilhaAberta(true)} className={botaoBarra} title="Captura e partilha (imagem, link curto, comunidade)">
+        <span className="mx-0.5 hidden h-5 w-px bg-[var(--mc-borda)] md:block" />
+        <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true }))} className={`${botaoBarra} hidden md:flex`} title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><Undo2 className="h-4 w-4" /></button>
+        <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true }))} className={`${botaoBarra} hidden md:flex`} title="Refazer (Ctrl+Y)" aria-label="Refazer"><Redo2 className="h-4 w-4" /></button>
+        <button type="button" onClick={() => setAjudaAtalhos(true)} className={`${botaoBarra} hidden md:flex`} title="Atalhos de teclado (?)" aria-label="Atalhos de teclado"><Keyboard className="h-4 w-4" /></button>
+        <button type="button" onClick={() => setPartilhaAberta(true)} className={`${botaoBarra} hidden md:flex`} title="Captura e partilha (imagem, link curto, comunidade)">
           <Camera className="h-4 w-4" /><span className="hidden lg:inline">Partilhar</span>
         </button>
         <div className="ml-auto flex items-center gap-1">
-          <div className="flex items-center rounded border border-[var(--mc-borda)] p-0.5" role="group" aria-label="Disposição dos gráficos">
+          <div className="hidden items-center rounded border border-[var(--mc-borda)] p-0.5 md:flex" role="group" aria-label="Disposição dos gráficos">
             <div className="relative">
               <button type="button" onClick={() => setMenuLayout((v) => !v)} aria-expanded={menuLayout} title="Disposição dos gráficos"
                 className="grid h-7 w-8 place-items-center rounded text-[var(--mc-ouro)] hover:bg-[var(--mc-borda)]">
@@ -845,16 +852,49 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               </>
             )}
           </div>
-          <button type="button" onClick={() => { try { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen() } catch { /* ok */ } }} className={`${botaoBarra} hidden sm:flex`} title="Ecrã inteiro" aria-label="Ecrã inteiro">
+          <button type="button" onClick={() => { try { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen() } catch { /* ok */ } }} className={`${botaoBarra} hidden md:flex`} title="Ecrã inteiro" aria-label="Ecrã inteiro">
             <Maximize2 className="h-4 w-4" />
           </button>
-          <SeletorLingua />
-          <button type="button" onClick={mudarTema} className={botaoBarra} title={ROTULO_TEMA[prefTema]} aria-label={ROTULO_TEMA[prefTema]}>
+          <SeletorLingua className="hidden md:block" />
+          <button type="button" onClick={mudarTema} className={`${botaoBarra} hidden md:flex`} title={ROTULO_TEMA[prefTema]} aria-label={ROTULO_TEMA[prefTema]}>
             <IconeTema className="h-4 w-4" />
           </button>
           {/* A conta onde se negoceia (16/12): o seletor do WebTrader vem para aqui, como a corretora no TradingView. */}
           <div ref={setSlotConta} className="flex shrink-0 items-center" />
-          <button type="button" onClick={() => { setPainelAberto(true); recolher(!recolhido) }} aria-pressed={!recolhido} className={`${botaoBarra} ${!recolhido ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Painel lateral (escondido fica só a barra de ícones)">
+          <div className="relative md:hidden">
+            <button type="button" onClick={() => setMenuMais((v) => !v)} aria-expanded={menuMais} className={botaoBarra} title="Mais opções" aria-label="Mais opções">
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+            {menuMais && (
+              <>
+                <div className="fixed inset-0 z-[940]" onClick={() => setMenuMais(false)} />
+                <div className="fixed inset-x-2 top-12 z-[950] max-h-[75dvh] overflow-y-auto rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-painel)] p-2 shadow-2xl">
+                  <div className="grid grid-cols-2 gap-1">
+                    <button type="button" onClick={() => { setMenuMais(false); abrirSep("alertas") }} className={botaoBarra}><AlarmClock className="h-4 w-4" />Criar alerta</button>
+                    <button type="button" onClick={() => { setMenuMais(false); emitir(EVENTO_REPLAY) }} className={botaoBarra}><Rewind className="h-4 w-4" />Replay</button>
+                    <button type="button" onClick={() => { setMenuMais(false); setPartilhaAberta(true) }} className={botaoBarra}><Camera className="h-4 w-4" />Partilhar</button>
+                    <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true }))} className={botaoBarra}><Undo2 className="h-4 w-4" />Desfazer</button>
+                    <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true }))} className={botaoBarra}><Redo2 className="h-4 w-4" />Refazer</button>
+                    <button type="button" onClick={mudarTema} className={botaoBarra}><IconeTema className="h-4 w-4" />{ROTULO_TEMA[prefTema].replace(/ \(.*\)$/, "")}</button>
+                    <button type="button" onClick={() => { setMenuMais(false); try { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen() } catch { /* ok */ } }} className={botaoBarra}><Maximize2 className="h-4 w-4" />Ecrã inteiro</button>
+                  </div>
+                  <p className="px-2 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)]">Gráficos no ecrã</p>
+                  <div className="flex flex-wrap gap-1 px-1">
+                    {Object.keys(DISPOSICOES).map((n) => {
+                      const k = chaveLayout(Number(n), 0)
+                      const on = disposicaoDe(layout).n === Number(n)
+                      return (
+                        <button key={k} type="button" onClick={() => { mudarLayout(k); setMenuMais(false) }} title={`${n} gráfico${n === "1" ? "" : "s"}`}
+                          className={`grid h-8 w-9 place-items-center rounded text-xs ${on ? "bg-[var(--mc-forte)] text-[var(--mc-fundo)]" : "text-[var(--mc-texto)] hover:bg-[var(--mc-hover)]"}`}>{n}</button>
+                      )
+                    })}
+                  </div>
+                  <div className="mt-2 border-t border-[var(--mc-borda)] pt-2"><SeletorLingua /></div>
+                </div>
+              </>
+            )}
+          </div>
+          <button type="button" onClick={() => { setPainelAberto(true); recolher(!recolhido) }} aria-pressed={!recolhido} className={`${botaoBarra} hidden md:flex ${!recolhido ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : ""}`} title="Painel lateral (escondido fica só a barra de ícones)">
             <PanelRight className="h-4 w-4" />
           </button>
         </div>
@@ -968,18 +1008,18 @@ function MtmChartsInterno({ simboloInicial, tfInicial }: { simboloInicial: strin
               {SEPARADORES.filter((x) => (!x.soAdmin || eAdminUI) && (!x.soConta || ordemDisponivel)).map(({ k, rotulo, Icone }) => (
                 <button key={k} type="button" onClick={() => { if (sep === k && !recolhido) recolher(true); else abrirSep(k) }} title={rotulo} aria-label={rotulo}
                   className={`flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs md:h-10 md:w-10 md:justify-center md:px-0 ${sep === k && !recolhido ? "bg-[var(--mc-borda)] text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
-                  <Icone className="h-[18px] w-[18px]" /><span className="md:hidden">{rotulo}</span>
+                  <Icone className="h-[18px] w-[18px]" /><span className={sep === k && !recolhido ? "md:hidden" : "hidden"}>{rotulo}</span>
                 </button>
               ))}
               {/* Consola Pine e Definições (16/12, Ricardo): na barra da direita, por baixo do relâmpago. */}
               <span className="mx-1 w-px shrink-0 self-stretch bg-[var(--mc-borda)] md:mx-auto md:my-1 md:h-px md:w-6" aria-hidden />
               <button type="button" onClick={() => setConsolaAberta((v) => !v)} aria-pressed={consolaAberta} title="Consola de scripts Pine" aria-label="Consola de scripts Pine"
                 className={`flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs md:h-10 md:w-10 md:justify-center md:px-0 ${consolaAberta ? "bg-[var(--mc-borda)] text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
-                <Code2 className="h-[18px] w-[18px]" /><span className="md:hidden">Consola Pine</span>
+                <Code2 className="h-[18px] w-[18px]" /><span className="sr-only">Consola Pine</span>
               </button>
               <button type="button" onClick={() => setDefsAbertas("grafico")} title="Definições do gráfico e da conta" aria-label="Definições"
                 className="flex shrink-0 items-center gap-1.5 rounded px-2 py-1.5 text-xs text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)] md:h-10 md:w-10 md:justify-center md:px-0">
-                <Settings className="h-[18px] w-[18px]" /><span className="md:hidden">Definições</span>
+                <Settings className="h-[18px] w-[18px]" /><span className="sr-only">Definições</span>
               </button>
             </nav>
             <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 ${recolhido ? "hidden" : ""}`}
