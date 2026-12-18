@@ -36,6 +36,7 @@ import { URL_VELAS, deColunas } from "@/lib/webtrader/velas"
 import { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco } from "@/lib/mtmcharts/condicoes"
 import { ESTRATEGIAS_CHARTS, tfTradingView, type SinalComum } from "@/lib/mtmcharts/estrategias"
 import { OPCOES_CASA, PREFIXO_CASA, chaveCasa, nomeCasa, webhookDaCasa } from "@/lib/mtmcharts/alerta-casa"
+import { WEBHOOKS_MTM, webhookMtmGravado } from "@/lib/mtmcharts/webhooks-mtm"
 import { CANAIS_OMISSAO, CHAVE_NOTIFICAR, ROTULO_CANAL, canaisDoAlerta, lerMapaCanais, type Canais } from "@/lib/mtmcharts/notificar"
 import { INDICADORES, eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
 import { CONDICOES_INDICADOR, codificarRegra, descreverRegra, lerRegra, type CondicaoIndicador } from "@/lib/mtmcharts/alerta-indicador"
@@ -1459,7 +1460,7 @@ function PainelAlertas({ simbolo, tfInicial, preco, onAbrir, pedido }: { simbolo
           </div>
           <div className="mt-1 text-[11px] text-[var(--mc-fraco)]" translate="no">
             {a.simbolo} · {a.tf} · {a.tipo === "estrategia" ? (chaveCasa(a.estrategia) ? `${nomeCasa(chaveCasa(a.estrategia)!)} · qualquer alert()` : lerRegra(a.estrategia) ? descreverRegra(lerRegra(a.estrategia)!) : ESTRATEGIAS_CHARTS.find((e) => e.chave === a.estrategia)?.rotulo) : `${ROTULO_CONDICAO[a.condicao as CondicaoPreco] ?? a.condicao} ${a.preco}${a.preco2 != null ? ` · ${a.preco2}` : ""}`}
-            {" → "}{(() => { const c = canaisDoAlerta(lerMapaCanais(typeof window !== "undefined" ? localStorage.getItem(CHAVE_NOTIFICAR) : null), a.id); return (Object.keys(c) as Array<keyof Canais>).filter((k) => c[k]).map((k) => ({ app: "app", push: "push", popup: "pop-up", som: "som", email: "email" })[k]).join(" · ") || "sem aviso" })()}{a.destino === "mtm" ? " + webhook MTM" : a.destino === "url" ? " + webhook" : ""}
+            {" → "}{(() => { const c = canaisDoAlerta(lerMapaCanais(typeof window !== "undefined" ? localStorage.getItem(CHAVE_NOTIFICAR) : null), a.id); return (Object.keys(c) as Array<keyof Canais>).filter((k) => c[k]).map((k) => ({ app: "app", push: "push", popup: "pop-up", som: "som", email: "email" })[k]).join(" · ") || "sem aviso" })()}{a.destino === "mtm" ? ` + webhook MTM${webhookMtmGravado(a.webhook_url) ? ` (${WEBHOOKS_MTM.find((w) => w.valor === webhookMtmGravado(a.webhook_url))?.rotulo})` : ""}` : a.destino === "url" ? " + webhook" : ""}
           </div>
           <div className="mt-0.5 text-[10px] text-[var(--mc-fraco)]">Último disparo {quando(a.ultimo_disparo_em)} · avaliado {quando(a.ultima_avaliacao_em)}</div>
         </div>
@@ -1489,6 +1490,7 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial, i
   const [nivel, setNivel] = useState(preco != null ? String(preco) : "")
   const [destino, setDestino] = useState<"app" | "url" | "mtm">("app")
   const [url, setUrl] = useState("")
+  const [webhookEst, setWebhookEst] = useState("")
   const [mensagem, setMensagem] = useState("")
   const [umaVez, setUmaVez] = useState(false)
   const [nivel2, setNivel2] = useState("")
@@ -1497,7 +1499,8 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial, i
   const [erro, setErro] = useState<string | null>(null)
   const [aGravar, setAGravar] = useState(false)
   const est = ESTRATEGIAS_CHARTS.find((e) => e.chave === estrategia)
-  const temWebhookMtm = tipo === "estrategia" && (modoEst === "alert" ? Boolean(webhookDaCasa(estudoCasa)) : Boolean(est?.webhook))
+  const webhookOmissao = tipo === "estrategia" ? (modoEst === "alert" ? webhookDaCasa(estudoCasa) : est?.webhook ?? null) : null
+  const webhookFinal = webhookEst || webhookOmissao
   const dois = CONDICOES_COM_DOIS.has(condicao as CondicaoPreco)
   const pct = condicao === "sobe_pct" || condicao === "desce_pct"
 
@@ -1508,7 +1511,7 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial, i
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ simbolo, tf, tipo: tipo === "indicador" ? "estrategia" : tipo,
           estrategia: tipo === "indicador" ? codificarRegra({ indicador, serie: serieInd, condicao: condInd, alvo: alvoTipo === "valor" ? Number(alvoValor) : alvoTipo === "close" ? "@close" : `@${alvoTipo}` }) : modoEst === "alert" ? `${PREFIXO_CASA}${estudoCasa}` : estrategia,
-          condicao, preco: Number(nivel), preco2: dois ? Number(nivel2) : undefined, expira_em: expira ? new Date(expira).toISOString() : undefined, nome: nome || undefined, destino, webhook_url: url, mensagem, uma_vez: umaVez, notificar: canais }),
+          condicao, preco: Number(nivel), preco2: dois ? Number(nivel2) : undefined, expira_em: expira ? new Date(expira).toISOString() : undefined, nome: nome || undefined, destino, webhook_url: url, webhook_estrategia: destino === "mtm" && webhookEst ? webhookEst : undefined, mensagem, uma_vez: umaVez, notificar: canais }),
       }))
       const id = (r as { alerta?: { id?: string } })?.alerta?.id
       if (id) {
@@ -1637,15 +1640,25 @@ function FormAlerta({ simbolo, tfInicial, preco, admin, onCriado, tipoInicial, i
           <select value={destino} onChange={(e) => setDestino(e.target.value as typeof destino)} className={campo}>
             <option value="app">Sem webhook</option>
             <option value="url">Webhook (URL https)</option>
-            {admin && temWebhookMtm && <option value="mtm">Webhook MTM (sinais da casa)</option>}
+            {admin && <option value="mtm">Webhook MTM (sinais da casa)</option>}
           </select>
         </label>
       </div>
       {destino === "url" && <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" className={campo} />}
       {destino === "mtm" && (
-        <p className="text-[10px] leading-snug text-amber-300">
-          Vai para /api/webhooks/tradingview?strategy={tipo === "estrategia" && modoEst === "alert" ? webhookDaCasa(estudoCasa) : est?.webhook} com o JSON igual ao do Pine. Fica em sombra até o interruptor MTMCHARTS_WEBHOOK_MTM_ATIVO estar ligado.
-        </p>
+        <>
+          <label className="block text-[10px] text-[var(--mc-fraco)]">Estratégia do webhook (para onde vai o sinal: chat, Telegram, relays e cópias)
+            <select value={webhookEst} onChange={(e) => setWebhookEst(e.target.value)} className={campo}>
+              <option value="">{webhookOmissao ? `A da estratégia (${WEBHOOKS_MTM.find((w) => w.valor === webhookOmissao)?.rotulo ?? webhookOmissao})` : "Escolhe…"}</option>
+              {WEBHOOKS_MTM.map((w) => <option key={w.valor} value={w.valor}>{w.rotulo}</option>)}
+            </select>
+          </label>
+          <p className="text-[10px] leading-snug text-amber-300">
+            {webhookFinal
+              ? <>Vai para /api/webhooks/tradingview?strategy={webhookFinal} com a mensagem do alert() (ou a tua, abaixo). Só sai a sério com o interruptor MTMCHARTS_WEBHOOK_MTM_ATIVO ligado.</>
+              : <>Escolhe a estratégia do webhook: este alerta ainda não tem uma por omissão.</>}
+          </p>
+        </>
       )}
       {destino !== "app" && (
         <label className="block text-[10px] text-[var(--mc-fraco)]">Mensagem (vazio = a mensagem do alert() do Pine, igual ao TradingView; aceita {"{{ticker}} {{close}} {{interval}} {{time}}"})

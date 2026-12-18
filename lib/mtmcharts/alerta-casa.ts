@@ -18,6 +18,13 @@ export const PINE_DA_ESTRATEGIA: Record<string, string> = {
 
 const WEBHOOK_SO_PINE: Record<string, string> = { AurumFlow: 'aurum' }
 
+/**
+ * Pine cujo alert() já sai no formato do webhook, mesmo quando o motor TS não sai. O Sensei manda o
+ * JSON do «MTM Sensei X» (state ENTRY/SL/BE…), que o webhook lê com ?strategy=sensei — igual ao
+ * alerta que estava no TradingView (PEPPERSTONE:XAUUSD 15m, «Any alert() function call»).
+ */
+const WEBHOOK_DO_PINE: Record<string, string> = { Sensei: 'sensei' }
+
 export const eAlertaCasa = (s: string | null | undefined) => Boolean(s?.startsWith(PREFIXO_CASA))
 export function chaveCasa(s: string | null | undefined): string | null {
   if (!eAlertaCasa(s)) return null
@@ -27,6 +34,7 @@ export function chaveCasa(s: string | null | undefined): string | null {
 
 /** ?strategy= do webhook MTM para este Pine (null = o webhook ainda não o conhece). */
 export function webhookDaCasa(chave: string): string | null {
+  if (WEBHOOK_DO_PINE[chave]) return WEBHOOK_DO_PINE[chave]
   const est = Object.entries(PINE_DA_ESTRATEGIA).find(([, p]) => p === chave)?.[0]
   if (est) return ESTRATEGIAS_CHARTS.find((e) => e.chave === est)?.webhook ?? null
   // Sem motor TS próprio, mas com webhook no pipeline (o mesmo ?strategy= dos alertas do TradingView).
