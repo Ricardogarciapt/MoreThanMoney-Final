@@ -38,6 +38,22 @@ function partes(ms: number, tz?: unknown) {
   }
 }
 
+/** Fuso da bolsa (syminfo.timezone): é o de omissão do time(sessão), hour(), timestamp()… no TradingView. */
+function fusoBolsa(ex: { opts: { fuso?: string; ticker?: string } }): string {
+  return ex.opts.fuso || fusoDoSimbolo(ex.opts.ticker ?? "")
+}
+
+/**
+ * O fuso que o TradingView dá ao símbolo: cripto corre em UTC; forex, metais e índices (OANDA, FX,
+ * PEPPERSTONE, BLACKBULL, FOREXCOM…) em America/New_York. Ex.: a sessão «0800-2100» do Trendshot é
+ * 08–21 h de Nova Iorque, não de Londres (18/12: a sombra disparava às 08:05 UTC e falhava as 23:20).
+ */
+export function fusoDoSimbolo(ticker: string): string {
+  const t = String(ticker).toUpperCase().replace(/^.*:/, "").replace(/\.P$/, "")
+  if (/(USDT|USDC|BUSD|PERP)$/.test(t) || /^(BTC|ETH|SOL|XRP|JUP|BNB|ADA|DOGE|LTC|AVAX|DOT|LINK|TRX|SUI|PEPE)/.test(t)) return "Etc/UTC"
+  return "America/New_York"
+}
+
 function deslocamentoZona(ms: number, tz: unknown): number {
   const p = partes(ms, tz)
   return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s) - Math.floor(ms / 1000) * 1000
@@ -327,10 +343,10 @@ const STR: Record<string, Builtin> = {
   "str.match": { params: ["source", "regex"], f: (a) => { try { return S(a.source).match(new RegExp(S(a.regex)))?.[0] ?? "" } catch { return "" } } },
   "str.format_time": {
     params: ["time", "format", "timezone"],
-    f: (a) => {
+    f: (a, ex) => {
       const ms = N(a.time)
       if (Number.isNaN(ms)) return ""
-      const p = partes(ms, a.timezone)
+      const p = partes(ms, a.timezone ?? fusoBolsa(ex))
       const z = (n: number, l = 2) => String(n).padStart(l, "0")
       return S(a.format, "yyyy-MM-dd'T'HH:mm:ssZ").replace(/yyyy|yy|MM|dd|HH|mm|ss|'T'|Z/g, (m) => ({ yyyy: z(p.y, 4), yy: z(p.y % 100), MM: z(p.mo), dd: z(p.d), HH: z(p.h), mm: z(p.mi), ss: z(p.s), "'T'": "T", Z: "+0000" } as Record<string, string>)[m] ?? m)
     },
@@ -427,10 +443,10 @@ function tempoDe(ex: Exec, a: Args, fecho: boolean): number {
   const v = ex.velas[ex.bar]
   const seg = tfSegundos(a.timeframe, ex.opts.tfSeg)
   const ini = inicioPeriodo(v.t, seg)
-  if (a.session !== undefined && !naSessao(v.t * 1000, a.session, a.timezone)) return NaN
+  if (a.session !== undefined && !naSessao(v.t * 1000, a.session, a.timezone ?? fusoBolsa(ex))) return NaN
   return (fecho ? ini + seg : ini) * 1000
 }
-const parteTempo = (campo: "y" | "mo" | "d" | "h" | "mi" | "s" | "wd"): Builtin => ({ params: ["time", "timezone"], f: (a) => { const ms = N(a.time); return Number.isNaN(ms) ? NaN : partes(ms, a.timezone)[campo] } })
+const parteTempo = (campo: "y" | "mo" | "d" | "h" | "mi" | "s" | "wd"): Builtin => ({ params: ["time", "timezone"], f: (a, ex) => { const ms = N(a.time); return Number.isNaN(ms) ? NaN : partes(ms, a.timezone ?? fusoBolsa(ex))[campo] } })
 
 const TEMPO: Record<string, Builtin> = {
   time: { params: ["timeframe", "session", "timezone", "bars_back"], f: (a, ex) => tempoDe(ex, a, false) },
@@ -442,14 +458,14 @@ const TEMPO: Record<string, Builtin> = {
   hour: parteTempo("h"),
   minute: parteTempo("mi"),
   second: parteTempo("s"),
-  weekofyear: { params: ["time", "timezone"], f: (a) => { const p = partes(N(a.time), a.timezone); const d = Date.UTC(p.y, p.mo - 1, p.d); const ini = Date.UTC(p.y, 0, 1); return Math.ceil(((d - ini) / 86400000 + new Date(ini).getUTCDay() + 1) / 7) } },
+  weekofyear: { params: ["time", "timezone"], f: (a, ex) => { const p = partes(N(a.time), a.timezone ?? fusoBolsa(ex)); const d = Date.UTC(p.y, p.mo - 1, p.d); const ini = Date.UTC(p.y, 0, 1); return Math.ceil(((d - ini) / 86400000 + new Date(ini).getUTCDay() + 1) / 7) } },
   timestamp: {
     params: (pos) => (typeof pos[0] === "string" ? (pos.length === 1 ? ["dateString"] : ["timezone", "year", "month", "day", "hour", "minute", "second"]) : ["year", "month", "day", "hour", "minute", "second"]),
-    f: (a) => {
+    f: (a, ex) => {
       if (a.dateString !== undefined) { const t = Date.parse(S(a.dateString)); return Number.isNaN(t) ? NaN : t }
       const utc = Date.UTC(N(a.year), N(a.month) - 1, N(a.day), N(def(a.hour, 0)), N(def(a.minute, 0)), N(def(a.second, 0)))
-      if (a.timezone === undefined) return utc
-      return utc - deslocamentoZona(utc, a.timezone)
+      const zona = a.timezone ?? fusoBolsa(ex)
+      return utc - deslocamentoZona(utc, zona)
     },
   },
   "timeframe.in_seconds": { params: ["timeframe"], f: (a, ex) => tfSegundos(a.timeframe, ex.opts.tfSeg) },
@@ -569,13 +585,13 @@ export function variavelBuiltin(nome: string, ex: Exec, n: number): unknown {
     case "time_close": return v ? (v.t + ex.opts.tfSeg) * 1000 : NaN
     case "time_tradingday": return v ? Math.floor(v.t / 86400) * 86400000 : NaN
     case "timenow": return Date.now()
-    case "year": return v ? partes(v.t * 1000).y : NaN
-    case "month": return v ? partes(v.t * 1000).mo : NaN
-    case "dayofmonth": return v ? partes(v.t * 1000).d : NaN
-    case "dayofweek": return v ? partes(v.t * 1000).wd : NaN
-    case "hour": return v ? partes(v.t * 1000).h : NaN
-    case "minute": return v ? partes(v.t * 1000).mi : NaN
-    case "second": return v ? partes(v.t * 1000).s : NaN
+    case "year": return v ? partes(v.t * 1000, fusoBolsa(ex)).y : NaN
+    case "month": return v ? partes(v.t * 1000, fusoBolsa(ex)).mo : NaN
+    case "dayofmonth": return v ? partes(v.t * 1000, fusoBolsa(ex)).d : NaN
+    case "dayofweek": return v ? partes(v.t * 1000, fusoBolsa(ex)).wd : NaN
+    case "hour": return v ? partes(v.t * 1000, fusoBolsa(ex)).h : NaN
+    case "minute": return v ? partes(v.t * 1000, fusoBolsa(ex)).mi : NaN
+    case "second": return v ? partes(v.t * 1000, fusoBolsa(ex)).s : NaN
     case "weekofyear": return v ? (BUILTINS.weekofyear.f({ time: v.t * 1000 }, ex, "", null as unknown as Expr) as number) : NaN
   }
   return undefined
@@ -617,7 +633,7 @@ export function constante(caminho: string, ex: Exec, n: number): unknown {
         case "prefix": return "MTM"
         case "mintick": return ex.mintick
         case "pointvalue": return 1
-        case "timezone": return "Etc/UTC"
+        case "timezone": return fusoBolsa(ex)
         case "session": return "24x7"
         case "currency": return /USD$/.test(t) ? "USD" : /EUR$/.test(t) ? "EUR" : /JPY$/.test(t) ? "JPY" : /GBP$/.test(t) ? "GBP" : "USD"
         case "basecurrency": return t.length >= 6 ? t.slice(0, 3) : t

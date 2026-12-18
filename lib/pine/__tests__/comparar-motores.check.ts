@@ -63,7 +63,7 @@ for (const [semente, preco, vol] of [[7, 2400, 2.5], [99, 1.085, 0.0004], [2026,
   const mintick = preco < 10 ? 0.00001 : 0.01
   for (const c of casos) {
     if (so && !c.nome.toLowerCase().includes(so.toLowerCase())) continue
-    const r = correrPine(readFileSync(`docs/pine/${c.pine}`, "utf8"), { velas, ticker: "XAUUSD", mintick, tfSeg: 900 })
+    const r = correrPine(readFileSync(`docs/pine/${c.pine}`, "utf8"), { velas, ticker: "XAUUSD", mintick, tfSeg: 900, fuso: "Etc/UTC" }) // os motores TS contam em UTC
     if (eFalha(r)) { falhas++; console.log(`ERR ${c.nome}: ${r.erro}`); continue }
     const d0 = c.desde?.(velas) ?? 0
     // o TS deixa de fora a última vela (pode estar aberta); compara-se até à penúltima

@@ -30,6 +30,9 @@ export interface OpcoesPine {
   inputs?: Record<string, unknown>
   /** Velas de outra temporalidade para request.security; por omissão agregam-se as da base. */
   velasDe?: (tf: string, tfSeg: number) => VelaP[] | null
+  /** Fuso da bolsa (syminfo.timezone), como no TradingView: forex, metais e índices em America/New_York,
+   *  cripto em Etc/UTC. É o de omissão de time(tf, sessão), hour(), timestamp()… Omissão: Etc/UTC. */
+  fuso?: string
   /** Máximo de iterações em ciclos (protecção contra ciclos infinitos). */
   maxIteracoes?: number
   /** A última vela ainda está aberta (barstate.isrealtime / isconfirmed). */
