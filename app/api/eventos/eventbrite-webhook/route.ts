@@ -39,6 +39,7 @@ export async function POST(req: NextRequest) {
         valor_bruto: r.valor_bruto,
         moeda: r.moeda,
         cupao: r.cupao,
+        afiliado: r.afiliado,
         estado,
         origem: 'eventbrite',
         criado_em: o.created,

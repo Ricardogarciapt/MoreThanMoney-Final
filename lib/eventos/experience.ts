@@ -107,3 +107,21 @@ export function precoAtual(b: Bilhete, agora = new Date()): number {
 export function euros(v: number): string {
   return v.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
 }
+
+/**
+ * Código de afiliado do Eventbrite para uma compra do Premium (sessão Stripe). Vai no link do email
+ * dos bónus (`?discount=FounderMTM&aff=<código>`) e volta no campo `affiliate` da encomenda, para o
+ * /admin/eventos saber quem comprou o Premium e já resgatou o bilhete, mesmo com outro email.
+ */
+export function codigoAfiliadoPremium(sessaoStripe: string): string {
+  const limpo = sessaoStripe.replace(/^cs_(live|test)_/, '').replace(/[^a-zA-Z0-9]/g, '')
+  return `fmtm${limpo.slice(-10).toLowerCase()}`
+}
+
+/** Link do bilhete VIP com o cupão FounderMTM, rastreável por compra do Premium. */
+export function linkBilheteFounder(sessaoStripe: string): string {
+  const u = new URL(EVENTBRITE_URL)
+  u.searchParams.set('discount', CUPAO_FOUNDER)
+  u.searchParams.set('aff', codigoAfiliadoPremium(sessaoStripe))
+  return u.toString()
+}
