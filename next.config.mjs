@@ -94,6 +94,35 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // Vídeos do Skool que estavam no git (1,6 GB) passaram a viver só no YouTube, não listados
+      // (18/12/2026): o repositório estava a pôr os deploys da Vercel a clonar devagar. Links antigos
+      // aos .mp4 caem no vídeo do YouTube.
+      { source: '/skool/videos/fast-start/v1-introducao-mt5.mp4', destination: 'https://www.youtube.com/watch?v=02GAEhoNYD4', permanent: false },
+      { source: '/skool/videos/fast-start/v2-tipos-de-ordem-pips.mp4', destination: 'https://www.youtube.com/watch?v=sg0t-p_d9ZY', permanent: false },
+      { source: '/skool/videos/fast-start/v3-risco-recompensa-lotes.mp4', destination: 'https://www.youtube.com/watch?v=tkoJAxWpwhg', permanent: false },
+      { source: '/skool/videos/fast-start/v4-preparacao-bootcamp.mp4', destination: 'https://www.youtube.com/watch?v=fTLMgCihyuU', permanent: false },
+      { source: '/skool/videos/fast-start/en/en-v1-intro-mt5.mp4', destination: 'https://www.youtube.com/watch?v=OPVqH487w-k', permanent: false },
+      { source: '/skool/videos/fast-start/en/en-v2-order-types-pips.mp4', destination: 'https://www.youtube.com/watch?v=ZaNuEVHeaqw', permanent: false },
+      { source: '/skool/videos/fast-start/en/en-v3-risk-reward-lots.mp4', destination: 'https://www.youtube.com/watch?v=Tz39br3YMW8', permanent: false },
+      { source: '/skool/videos/fast-start/en/en-v4-bootcamp-prep.mp4', destination: 'https://www.youtube.com/watch?v=Af4NthFWsxY', permanent: false },
+      { source: '/skool/videos/inicio-rapido-antes-de-comecar-pt-final.mp4', destination: 'https://www.youtube.com/watch?v=LEiiKM3U-ng', permanent: false },
+      { source: '/skool/videos/inicio-rapido-antes-de-comecar-en-final.mp4', destination: 'https://www.youtube.com/watch?v=ecXAoc_Gtfk', permanent: false },
+      { source: '/skool/videos/fast-start/es/es-v1-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=nn0cW7fN0L0', permanent: false },
+      { source: '/skool/videos/fast-start/es/es-v2-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=Isvrg-B3QRY', permanent: false },
+      { source: '/skool/videos/fast-start/es/es-v3-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=F_dsDtHG2G4', permanent: false },
+      { source: '/skool/videos/fast-start/es/es-v4-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=NLylDnk8xZI', permanent: false },
+      { source: '/skool/videos/fast-start/fr/fr-v1-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=Nds89ViqMTg', permanent: false },
+      { source: '/skool/videos/fast-start/fr/fr-v2-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=AFR-DwIrKBo', permanent: false },
+      { source: '/skool/videos/fast-start/fr/fr-v3-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=L1S1vnyUbII', permanent: false },
+      { source: '/skool/videos/fast-start/fr/fr-v4-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=mVxQKcfd3gw', permanent: false },
+      { source: '/skool/videos/fast-start/de/de-v1-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=YsFo1DznMgg', permanent: false },
+      { source: '/skool/videos/fast-start/de/de-v2-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=E6E1wSfHHyk', permanent: false },
+      { source: '/skool/videos/fast-start/de/de-v3-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=mWvlzKI0_K4', permanent: false },
+      { source: '/skool/videos/fast-start/de/de-v4-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=cKKcglGJe3w', permanent: false },
+      { source: '/skool/videos/fast-start/it/it-v1-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=gRB9zPjZz6U', permanent: false },
+      { source: '/skool/videos/fast-start/it/it-v2-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=jM3l1pydfC8', permanent: false },
+      { source: '/skool/videos/fast-start/it/it-v3-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=aFCMpjZnd58', permanent: false },
+      { source: '/skool/videos/fast-start/it/it-v4-fast-start-mt5.mp4', destination: 'https://www.youtube.com/watch?v=paWj4ca6ho4', permanent: false },
       // A página do Ricardo saiu de /marca/ricardogarciapt para /ricardogarcia (pedido do dono 20/11/2026);
       // o kit de marca deixou de existir. Links antigos caem na página nova.
       { source: '/marca/ricardogarciapt', destination: '/ricardogarcia', permanent: true },
