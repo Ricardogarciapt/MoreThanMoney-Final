@@ -213,10 +213,11 @@ export default function EventosClient() {
 
       {/* ─── HERO ─────────────────────────────────────────────────────── */}
       <section className="grao relative flex min-h-[100svh] items-end overflow-hidden pb-16 pt-28 md:items-center md:pb-0">
-        <div className="absolute inset-0" style={{ transform: `translateY(${scrollY * 0.25}px) scale(${1.08 + scrollY * 0.0002})` }}>
-          <Image src="/eventos/ricardo-palco.jpg" alt="Ricardo Garcia em palco" fill priority sizes="100vw" className="object-cover object-[70%_20%] md:object-[80%_25%]" />
+        {/* No telemóvel a foto enche o ecrã; no largo fica na metade direita, para o título não tapar a cara. */}
+        <div className="absolute inset-0 md:left-[42%]" style={{ transform: `translateY(${scrollY * 0.25}px) scale(${1.08 + scrollY * 0.0002})` }}>
+          <Image src="/eventos/ricardo-palco.jpg" alt="Ricardo Garcia em palco" fill priority sizes="(min-width:768px) 58vw, 100vw" className="object-cover object-[60%_15%] md:object-[50%_18%]" />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B] via-[#0A0A0B]/70 to-[#0A0A0B]/20 md:bg-gradient-to-r md:from-[#0A0A0B] md:via-[#0A0A0B]/80 md:to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B] via-[#0A0A0B]/70 to-[#0A0A0B]/20 md:bg-gradient-to-r md:from-[#0A0A0B] md:from-40% md:via-[#0A0A0B]/60 md:via-55% md:to-transparent" />
         <div className="pointer-events-none absolute -left-20 top-0 h-[120%] w-[40%] origin-top bg-gradient-to-b from-[#E9C46A]/30 to-transparent blur-3xl" style={{ animation: 'feixe 7s ease-in-out infinite' }} />
         {/* barras de cinema */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-6 bg-black md:h-10" />
@@ -226,7 +227,7 @@ export default function EventosClient() {
           <p data-rev className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#D2A63C]/40 bg-black/40 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.25em] text-[#E9C46A] backdrop-blur">
             <span className="h-2 w-2 rounded-full bg-[#D2A63C]" style={{ animation: 'pulso 2s infinite' }} /> Edição #01 · 27.02.2027
           </p>
-          <h1 data-rev="2" className="font-anton text-[15vw] leading-[0.88] md:text-[8.5vw]">
+          <h1 data-rev="2" className="font-anton text-[15vw] leading-[0.88] md:text-[7vw]">
             MORETHANMONEY
             <br />
             <span className="ouro-brilho">EXPERIENCE</span>
