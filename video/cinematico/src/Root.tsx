@@ -11,6 +11,7 @@ import { Video as PlanosCgi, DURACAO as DURACAO_PLANOS } from './projetos/planos
 import { Video as FastStartV1 } from './projetos/fast-start-forex/Video'
 import { TOTAL as TOTAL_FAST_V1 } from './projetos/fast-start-forex/cenas'
 import { Video as EventoExperience } from './projetos/evento-experience/Video'
+import { Peca as EventoPeca, PECAS as PECAS_EVENTO, duracaoPeca } from './projetos/evento-experience/Pecas'
 import { TOTAL as TOTAL_EVENTO } from './projetos/evento-experience/tempo'
 
 // Cada projecto (guião + cenas) regista aqui a sua composição. O motor (src/motor) e a marca são comuns.
@@ -28,5 +29,8 @@ export const Root: React.FC = () => (
     <Composition id="EventoExperience" component={EventoExperience} durationInFrames={TOTAL_EVENTO} fps={FPS} {...formatoPedido('youtube')} />
     <Composition id="EventoExperienceFeed" component={EventoExperience} durationInFrames={TOTAL_EVENTO} fps={FPS} width={1080} height={1350} />
     <Composition id="EventoExperienceReel" component={EventoExperience} durationInFrames={TOTAL_EVENTO} fps={FPS} width={1080} height={1920} />
+    {Object.keys(PECAS_EVENTO).map((p) => (
+      <Composition key={p} id={`EventoPeca-${p}`} component={EventoPeca} defaultProps={{ peca: p }} durationInFrames={duracaoPeca(p)} fps={FPS} width={1080} height={1920} />
+    ))}
   </>
 )
