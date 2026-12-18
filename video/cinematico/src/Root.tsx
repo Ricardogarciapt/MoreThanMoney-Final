@@ -24,7 +24,7 @@ export const Root: React.FC = () => (
     <Composition id="LandingRicardo" component={LandingRicardo} durationInFrames={TOTAL_LANDING_RICARDO} fps={FPS} {...formatoPedido('youtube')} />
     <Composition id="AnuncioReel" component={AnuncioReel} durationInFrames={300} fps={FPS} width={1080} height={1920}
       calculateMetadata={({ props }) => ({ durationInFrames: Math.round(duracaoAnuncio(String((props as { anuncio?: string }).anuncio || 'cor'), props as never) * FPS) })} />
-    <Composition id="DemoApps" component={DemoApps} durationInFrames={Math.round(duracaoParte(String((getInputProps() as { parte?: string }).parte || 'p1')) * FPS)} fps={FPS} {...formatoPedido('reel')} />
+    <Composition id="DemoApps" component={DemoApps} durationInFrames={Math.round(duracaoParte(String((getInputProps() as { parte?: string }).parte || 'p1'), (getInputProps() as { lingua?: string }).lingua) * FPS)} fps={FPS} {...formatoPedido('reel')} />
     <Composition id="PlanosCgi" component={PlanosCgi} durationInFrames={DURACAO_PLANOS * FPS} fps={FPS} {...formatoPedido('youtube')} />
   </>
 )

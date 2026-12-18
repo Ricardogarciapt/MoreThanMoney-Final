@@ -10,12 +10,15 @@ import { clamp, ease, fontTexto, fontTitulo, rng, Pelicula } from '../../motor/u
 import { OURO, OURO_CLARO, LOGO } from '../../motor/marca'
 import ROTEIRO from './roteiro.json'
 
-type Seg = { tipo: 'cgi' | 'video'; dur: number; texto: string; chip?: string; titulo?: string; etiqueta?: string; extra?: string }
+type Seg = { tipo: 'cgi' | 'video'; dur: number; texto: string; fala?: string; chip?: string; titulo?: string; etiqueta?: string; extra?: string }
 type Parte = { segs: Seg[] }
+type Lingua = { p1: Parte; p2: Parte; aviso: string }
+const LINGUAS = ROTEIRO as unknown as Record<string, Lingua>
+const lin = (l?: string) => LINGUAS[l && LINGUAS[l] ? l : 'pt']
 const FONTES = `@font-face{font-family:'Anton';src:url('${staticFile('fontes/Anton.ttf')}') format('truetype');}`
 export const INICIO = 0.3
 export const CAUDA = 1.4
-export const duracaoParte = (p: string) => INICIO + (ROTEIRO as Record<string, Parte>)[p].segs.reduce((a, s) => a + s.dur, 0) + CAUDA
+export const duracaoParte = (p: string, l?: string) => INICIO + (lin(l) as unknown as Record<string, Parte>)[p].segs.reduce((a, s) => a + s.dur, 0) + CAUDA
 
 const ouroTxt: React.CSSProperties = { backgroundImage: `linear-gradient(180deg, ${OURO_CLARO}, ${OURO})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }
 
@@ -72,7 +75,7 @@ const CenaCgi: React.FC<{ s: Seg; u: number }> = ({ s, u }) => {
         <div style={{ textAlign: 'center' }}>
           {pal.map((p, i) => {
             const k = spring({ frame: f - 6 - i * 3, fps, config: { damping: 13, stiffness: 150 } })
-            const dourado = /^[A-ZÀ-Ú€0-9]/.test(p) && /€|TUDO|METADE|PRÓPRIA|MTM|PREMIUM|FOUNDER/.test(p)
+            const dourado = /^[A-ZÀ-Ú€0-9]/.test(p) && /€|TUDO|METADE|PRÓPRIA|TOUT|MOITIÉ|PROPRE|EVERYTHING|HALF|OWN|MTM|PREMIUM|FOUNDER/.test(p)
             return <span key={i} style={{ display: 'inline-block', marginRight: '0.22em', fontFamily: fontTitulo, fontSize: Math.min(150, 1500 / Math.max(...pal.map((w) => w.length), 1)) * u, lineHeight: 1.02, color: '#fff', textTransform: 'uppercase', opacity: k, transform: `translateY(${(1 - k) * 60}px) rotateX(${(1 - k) * 70}deg)`, filter: `blur(${(1 - k) * 10}px)`, textShadow: '0 10px 50px rgba(0,0,0,.7)', ...(dourado ? ouroTxt : {}) }}>{p}</span>
           })}
         </div>
@@ -109,8 +112,9 @@ const Legenda: React.FC<{ texto: string; dur: number; u: number }> = ({ texto, d
   const f = useCurrentFrame(); const t = f / 30
   const pal = texto.split(' '); const falar = Math.max(0.5, dur - 0.35)
   const blocos: string[][] = []; for (let i = 0; i < pal.length; i += 5) blocos.push(pal.slice(i, i + 5))
-  const porPal = falar / pal.length
-  const idx = Math.min(pal.length - 1, Math.floor(t / porPal))
+  const pesos = pal.map((p) => p.replace(/[^\p{L}\p{N}]/gu, '').length + 2); const totalPeso = pesos.reduce((a, b) => a + b, 0)
+  let acc = 0; let idx = pal.length - 1
+  for (let i = 0; i < pal.length; i++) { acc += (pesos[i] / totalPeso) * falar; if (t < acc) { idx = i; break } }
   const b = Math.floor(idx / 5)
   if (t > falar + 0.25) return null
   return (
@@ -129,8 +133,9 @@ export const Video: React.FC = () => {
   const { width, height } = useVideoConfig()
   const u = Math.min(width, height) / 1080
   const f = useCurrentFrame()
-  const parte = String((getInputProps() as { parte?: string }).parte || 'p1')
-  const segs = (ROTEIRO as Record<string, Parte>)[parte].segs
+  const props = getInputProps() as { parte?: string; lingua?: string }
+  const parte = String(props.parte || 'p1'); const L = lin(props.lingua)
+  const segs = (L as unknown as Record<string, Parte>)[parte].segs
   let t = INICIO
   const blocos = segs.map((s, i) => { const de = t; t += s.dur; return { s, de, i } })
   return (
@@ -151,7 +156,7 @@ export const Video: React.FC = () => {
       ))}
       {LOGO && <Img src={staticFile(LOGO)} style={{ position: 'absolute', top: 50 * u, left: '50%', transform: 'translateX(-50%)', height: 130 * u, opacity: interpolate(f, [0, 15], [0, 1], clamp) }} />}
       <div style={{ position: 'absolute', left: 40 * u, right: 40 * u, bottom: 40 * u, textAlign: 'center', fontFamily: fontTexto, fontSize: 19 * u, color: 'rgba(255,255,255,.6)' }}>
-        Conteúdo educativo, não é consultoria financeira. Trading envolve risco de perda de capital. Ecrãs reais da app; resultados passados não garantem resultados futuros.
+        {L.aviso}
       </div>
       <Pelicula />
     </AbsoluteFill>

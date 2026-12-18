@@ -1,88 +1,272 @@
 {
- "p1": {
-  "segs": [
-   {
-    "tipo": "cgi",
-    "etiqueta": "Premium · tudo num só sítio",
-    "titulo": "O que é esse TUDO?",
-    "dur": 5.104,
-    "texto": "Disse-te que o Premium junta tudo num só sítio. Então deixa-me mostrar-te o que é esse tudo."
-   },
-   {
-    "tipo": "video",
-    "chip": "FEED MTM SYSTEM",
-    "dur": 5.888,
-    "texto": "Abres a MTM System e o feed já está vivo: ideias, resultados e a comunidade, no teu telemóvel."
-   },
-   {
-    "tipo": "video",
-    "chip": "CHATS DE SINAIS",
-    "dur": 6.045,
-    "texto": "Nos chats, cada estratégia tem o seu canal. A ideia chega com entrada, stop e alvos. E és tu que decides."
-   },
-   {
-    "tipo": "video",
-    "chip": "SCANNER AO VIVO",
-    "dur": 4.634,
-    "texto": "No separador Trading tens o scanner ao vivo, a ler o mercado enquanto fazes a tua vida."
-   },
-   {
-    "tipo": "video",
-    "chip": "MTM AUTO",
-    "dur": 5.888,
-    "texto": "E se não tens tempo para estar ao ecrã, o MTM Auto copia as estratégias para a tua conta, com a tua gestão de risco."
-   },
-   {
-    "tipo": "cgi",
-    "etiqueta": "Parte 2 · MTM Charts + Scanners",
-    "titulo": "Isto é só METADE.",
-    "dur": 5.052,
-    "texto": "Isto é só metade. Na próxima parte, mostro-te o MTM Charts e os nossos scanners."
-   }
-  ]
+ "pt": {
+  "p1": {
+   "segs": [
+    {
+     "tipo": "cgi",
+     "dur": 4.875,
+     "texto": "Disse-te que o Premium junta tudo num só sítio. Então deixa-me mostrar-te o que é esse tudo.",
+     "etiqueta": "Premium · tudo num só sítio",
+     "titulo": "O que é esse TUDO?"
+    },
+    {
+     "tipo": "video",
+     "dur": 5.423,
+     "texto": "Abres a MTM System e o feed já está vivo: aulas, ideias e a comunidade, no teu telemóvel.",
+     "chip": "FEED MTM SYSTEM"
+    },
+    {
+     "tipo": "video",
+     "dur": 7.269,
+     "texto": "Nos chats, cada estratégia tem o seu canal. E nos alertas, a ideia chega com entrada, stop e alvos. Tu é que decides.",
+     "chip": "CHATS E ALERTAS"
+    },
+    {
+     "tipo": "video",
+     "dur": 4.563,
+     "texto": "No separador Trading tens o scanner ao vivo, a ler o mercado enquanto fazes a tua vida.",
+     "chip": "SCANNER AO VIVO"
+    },
+    {
+     "tipo": "video",
+     "dur": 6.331,
+     "texto": "Sem tempo para estar ao ecrã? O MTM Auto copia as estratégias para a tua conta, com a tua gestão de risco.",
+     "chip": "MTM AUTO"
+    },
+    {
+     "tipo": "cgi",
+     "dur": 4.788,
+     "texto": "Isto é só metade. Na próxima parte, mostro-te o MTM Charts e os nossos scanners.",
+     "etiqueta": "Parte 2 · MTM Charts + Scanners",
+     "titulo": "Isto é só METADE."
+    }
+   ]
+  },
+  "p2": {
+   "segs": [
+    {
+     "tipo": "cgi",
+     "dur": 6.447,
+     "texto": "Lembras-te de pagar uma plataforma de gráficos todos os meses só para teres alertas? Nós construímos a nossa própria plataforma.",
+     "etiqueta": "Sem pagar plataformas de gráficos",
+     "titulo": "A nossa PRÓPRIA plataforma."
+    },
+    {
+     "tipo": "video",
+     "dur": 5.407,
+     "texto": "Isto é o MTM Charts. Gráficos ao vivo e ferramentas de desenho, no computador e no telemóvel.",
+     "chip": "MTM CHARTS"
+    },
+    {
+     "tipo": "video",
+     "dur": 5.084,
+     "texto": "Os nossos indicadores correm lá dentro, desenham os sinais no gráfico e os alertas chegam-te à app.",
+     "chip": "ALERTAS NA APP"
+    },
+    {
+     "tipo": "video",
+     "dur": 6.582,
+     "texto": "Depois, os scanners MTM. Cada um com a sua estratégia e regras claras, para saberes porque entras e onde sais.",
+     "chip": "SCANNERS MTM"
+    },
+    {
+     "tipo": "cgi",
+     "dur": 4.73,
+     "texto": "Tudo isto está no Premium. Ou no MTM Founder, pela rota da corretora parceira.",
+     "etiqueta": "Premium 65 €/mês · Founder 35 €/mês",
+     "titulo": "Tudo no PREMIUM."
+    },
+    {
+     "tipo": "cgi",
+     "dur": 2.469,
+     "texto": "Vê tudo em morethanmoney.pt.",
+     "etiqueta": "Vê tudo em",
+     "titulo": "morethanmoney.pt",
+     "extra": "Fala comigo no WhatsApp →",
+     "fala": "Vê tudo em morethanmoney ponto pê tê."
+    }
+   ]
+  },
+  "aviso": "Conteúdo educativo, não é consultoria financeira. Trading envolve risco de perda de capital. Ecrãs reais da app; resultados passados não garantem resultados futuros."
  },
- "p2": {
-  "segs": [
-   {
-    "tipo": "cgi",
-    "etiqueta": "Sem pagar plataformas de gráficos",
-    "titulo": "A nossa PRÓPRIA plataforma.",
-    "dur": 5.94,
-    "texto": "Lembras-te de pagar o TradingView todos os meses só para teres alertas? Nós construímos a nossa própria plataforma."
-   },
-   {
-    "tipo": "video",
-    "chip": "MTM CHARTS",
-    "dur": 6.959,
-    "texto": "Isto é o MTM Charts. Gráficos ao vivo, desenhos e vários gráficos lado a lado, no computador ou no telemóvel."
-   },
-   {
-    "tipo": "video",
-    "chip": "ALERTAS NA APP",
-    "dur": 5.287,
-    "texto": "Os nossos indicadores correm lá dentro, desenham os sinais no gráfico e os alertas chegam-te à app."
-   },
-   {
-    "tipo": "video",
-    "chip": "SCANNERS MTM",
-    "dur": 6.541,
-    "texto": "E depois, os scanners MTM. Cada um com a sua estratégia e regras claras, para saberes porque entras e onde sais."
-   },
-   {
-    "tipo": "cgi",
-    "etiqueta": "Premium 65 €/mês · Founder 35 €/mês",
-    "titulo": "Tudo no PREMIUM.",
-    "dur": 4.634,
-    "texto": "Tudo isto está no Premium. Ou no MTM Founder, pela rota da corretora parceira."
-   },
-   {
-    "tipo": "cgi",
-    "etiqueta": "Vê tudo em",
-    "titulo": "morethanmoney.pt",
-    "extra": "Fala comigo no WhatsApp →",
-    "dur": 2.649,
-    "texto": "Vê tudo em morethanmoney.pt."
-   }
-  ]
+ "fr": {
+  "p1": {
+   "segs": [
+    {
+     "tipo": "cgi",
+     "dur": 4.655,
+     "texto": "Je t'ai dit que le Premium réunit tout au même endroit. Alors laisse-moi te montrer ce que veut dire ce tout.",
+     "etiqueta": "Premium · tout au même endroit",
+     "titulo": "C'est quoi ce TOUT ?"
+    },
+    {
+     "tipo": "video",
+     "dur": 6.118,
+     "texto": "Tu ouvres MTM System et le fil est déjà vivant : des cours, des idées et la communauté, sur ton téléphone.",
+     "chip": "FEED MTM SYSTEM"
+    },
+    {
+     "tipo": "video",
+     "dur": 7.6,
+     "texto": "Dans les chats, chaque stratégie a son canal. Et dans les alertes, l'idée arrive avec entrée, stop et objectifs. C'est toi qui décides.",
+     "chip": "CHATS ET ALERTES"
+    },
+    {
+     "tipo": "video",
+     "dur": 4.591,
+     "texto": "Dans l'onglet Trading, tu as le scanner en direct, qui lit le marché pendant que tu vis ta vie.",
+     "chip": "SCANNER EN DIRECT"
+    },
+    {
+     "tipo": "video",
+     "dur": 6.151,
+     "texto": "Pas le temps de rester devant l'écran ? MTM Auto copie les stratégies sur ton compte, avec ta propre gestion du risque.",
+     "chip": "MTM AUTO"
+    },
+    {
+     "tipo": "cgi",
+     "dur": 4.976,
+     "texto": "Et ce n'est que la moitié. Dans la prochaine partie, je te montre MTM Charts et nos scanners.",
+     "etiqueta": "Partie 2 · MTM Charts + Scanners",
+     "titulo": "Ce n'est que la MOITIÉ."
+    }
+   ]
+  },
+  "p2": {
+   "segs": [
+    {
+     "tipo": "cgi",
+     "dur": 6.585,
+     "texto": "Tu te souviens de payer une plateforme de graphiques chaque mois, juste pour avoir des alertes ? Nous avons construit notre propre plateforme.",
+     "etiqueta": "Sans payer de plateforme de graphiques",
+     "titulo": "Notre PROPRE plateforme."
+    },
+    {
+     "tipo": "video",
+     "dur": 6.149,
+     "texto": "Voici MTM Charts. Des graphiques en direct et des outils de dessin, sur ordinateur et sur téléphone.",
+     "chip": "MTM CHARTS"
+    },
+    {
+     "tipo": "video",
+     "dur": 5.39,
+     "texto": "Nos indicateurs tournent à l'intérieur, dessinent les signaux sur le graphique, et les alertes arrivent dans l'app.",
+     "chip": "ALERTES DANS L'APP"
+    },
+    {
+     "tipo": "video",
+     "dur": 6.213,
+     "texto": "Et puis, les scanners MTM. Chacun avec sa stratégie et des règles claires, pour savoir pourquoi tu entres et où tu sors.",
+     "chip": "SCANNERS MTM"
+    },
+    {
+     "tipo": "cgi",
+     "dur": 4.35,
+     "texto": "Tout ça est inclus dans le Premium. Ou dans MTM Founder, via le courtier partenaire.",
+     "etiqueta": "Premium 65 €/mois · Founder 35 €/mois",
+     "titulo": "Tout dans le PREMIUM."
+    },
+    {
+     "tipo": "cgi",
+     "dur": 2.581,
+     "texto": "Découvre tout sur morethanmoney.pt.",
+     "etiqueta": "Découvre tout sur",
+     "titulo": "morethanmoney.pt",
+     "extra": "Écris-moi sur WhatsApp →",
+     "fala": "Découvre tout sur morethanmoney point p t."
+    }
+   ]
+  },
+  "aviso": "Contenu éducatif, pas un conseil financier. Le trading comporte un risque de perte en capital. Écrans réels de l'app ; les résultats passés ne garantissent pas les résultats futurs."
+ },
+ "en": {
+  "p1": {
+   "segs": [
+    {
+     "tipo": "cgi",
+     "dur": 4.835,
+     "texto": "I told you Premium brings everything together in one place. So let me show you what that everything is.",
+     "etiqueta": "Premium · everything in one place",
+     "titulo": "What's in EVERYTHING?"
+    },
+    {
+     "tipo": "video",
+     "dur": 6.359,
+     "texto": "You open MTM System and the feed is already alive: lessons, ideas and the community, right on your phone.",
+     "chip": "MTM SYSTEM FEED"
+    },
+    {
+     "tipo": "video",
+     "dur": 7.474,
+     "texto": "In the chats, every strategy has its own channel. And in alerts, the idea arrives with entry, stop and targets. You decide.",
+     "chip": "CHATS AND ALERTS"
+    },
+    {
+     "tipo": "video",
+     "dur": 4.022,
+     "texto": "In the Trading tab you've got the live scanner, reading the market while you live your life.",
+     "chip": "LIVE SCANNER"
+    },
+    {
+     "tipo": "video",
+     "dur": 6.34,
+     "texto": "No time to sit at the screen? MTM Auto copies the strategies to your account, with your own risk management.",
+     "chip": "MTM AUTO"
+    },
+    {
+     "tipo": "cgi",
+     "dur": 4.707,
+     "texto": "And that's only half. In the next part, I'll show you MTM Charts and our scanners.",
+     "etiqueta": "Part 2 · MTM Charts + Scanners",
+     "titulo": "That's only HALF."
+    }
+   ]
+  },
+  "p2": {
+   "segs": [
+    {
+     "tipo": "cgi",
+     "dur": 5.856,
+     "texto": "Remember paying for a charting platform every month just to get alerts? We built our own platform.",
+     "etiqueta": "No more paying for charting platforms",
+     "titulo": "Our OWN platform."
+    },
+    {
+     "tipo": "video",
+     "dur": 5.738,
+     "texto": "This is MTM Charts. Live charts and drawing tools, on your computer and on your phone.",
+     "chip": "MTM CHARTS"
+    },
+    {
+     "tipo": "video",
+     "dur": 4.757,
+     "texto": "Our indicators run inside it, draw the signals on the chart, and the alerts land in the app.",
+     "chip": "IN-APP ALERTS"
+    },
+    {
+     "tipo": "video",
+     "dur": 6.518,
+     "texto": "Then there are the MTM scanners. Each one with its own strategy and clear rules, so you know why you enter and where you exit.",
+     "chip": "MTM SCANNERS"
+    },
+    {
+     "tipo": "cgi",
+     "dur": 4.387,
+     "texto": "All of this is in Premium. Or in MTM Founder, through the partner broker route.",
+     "etiqueta": "Premium €65/month · Founder €35/month",
+     "titulo": "All in PREMIUM."
+    },
+    {
+     "tipo": "cgi",
+     "dur": 2.798,
+     "texto": "See it all at morethanmoney.pt.",
+     "etiqueta": "See it all at",
+     "titulo": "morethanmoney.pt",
+     "extra": "Message me on WhatsApp →",
+     "fala": "See it all at morethanmoney dot p t."
+    }
+   ]
+  },
+  "aviso": "Educational content, not financial advice. Trading involves a risk of capital loss. Real app screens; past results do not guarantee future results."
  }
 }

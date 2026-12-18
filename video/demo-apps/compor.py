@@ -48,8 +48,8 @@ def ecra_em(e, t):
     out[topo:topo + meio_h] = longo[topo + off: topo + off + meio_h]
     return out
 
-def ecra_composto(t):
-    es = plano['ecras']; X = 0.22 if es[min(len(es)-1, 1)].get('entrada') != 'deslizar' else 0.38  # transição cruzada (s)
+def ecra_composto(t, es=None):
+    es = es or plano['ecras']; X = 0.22 if es[min(len(es)-1, 1)].get('entrada') != 'deslizar' else 0.38  # transição cruzada (s)
     atual = next((e for e in es if e['de'] <= t < e['ate']), es[-1] if t >= es[-1]['ate'] else es[0])
     img = ecra_em(atual, t)
     i = es.index(atual)
@@ -61,6 +61,7 @@ def ecra_composto(t):
             if prox.shape[0] < h: prox = cv2.copyMakeBorder(prox, 0, h - prox.shape[0], 0, 0, cv2.BORDER_CONSTANT)
             dx = int(w * k); out = np.zeros_like(img); out[:, :w - dx] = img[:, dx:]; out[:, w - dx:] = prox[:, :dx]
             return out
+        if prox.shape != img.shape: prox = cv2.resize(prox, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_AREA)
         img = cv2.addWeighted(img, 1 - k, prox, k, 0)
     return img
 
@@ -74,11 +75,13 @@ def mascara_verde(f):
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     return m
 
-def quad_do_verde(m):
+def quad_do_verde(m, ordem=0):
     cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    if not cs: return None
-    c = max(cs, key=cv2.contourArea)
-    if cv2.contourArea(c) < m.size * 0.01: return None
+    cs = sorted([c for c in cs if cv2.contourArea(c) >= m.size * 0.004], key=cv2.contourArea, reverse=True)
+    if len(cs) <= ordem: return None
+    if ordem > 0 or len(cs) > 1:  # com 2 ecrãs, ordem 0 = o maior; mas mantém a mesma identidade pela posição
+        pass
+    c = cs[ordem]
     hull = cv2.convexHull(c).reshape(-1, 2).astype(np.float32)
     # cantos = pontos extremos do hull nas 4 diagonais do rectângulo mínimo (robusto a cantos redondos e perspectiva)
     (cx, cy), (rw, rh), ang = cv2.minAreaRect(hull)
@@ -96,7 +99,7 @@ def enquadrar(f):
         sw = W / fw * z; g = cv2.resize(f, (int(fw * sw), int(fh * sw)), interpolation=cv2.INTER_LANCZOS4)
         fb0 = f.copy(); fb0[mascara_verde(f) > 0] = (12, 12, 14); fundo = cv2.GaussianBlur(cv2.resize(fb0, (int(fw * H / fh), H)), (0, 0), 25)
         xo = (fundo.shape[1] - W) // 2; fundo = (fundo[:, xo:xo + W] * 0.55).astype(np.uint8)
-        x0 = max(0, (g.shape[1] - W) // 2); g = g[:, x0:x0 + W]; y0 = (H - g.shape[0]) // 2
+        x0 = int(min(max(0, g.shape[1] * plano.get('centro_x', 0.5) - W / 2), max(0, g.shape[1] - W))); g = g[:, x0:x0 + W]; y0 = (H - g.shape[0]) // 2
         fundo[y0:y0 + g.shape[0], :g.shape[1]] = g
         return fundo
     if plano.get('centro', 'auto') == 'auto':
@@ -123,62 +126,76 @@ def main():
         ultimo[0] = f
         if plano.get('espelhar'): f = cv2.flip(f, 1)
         return enquadrar(f)
-    # 1.ª passagem: quadriláteros por fotograma; os que o dedo deforma (área fora da mediana) são interpolados
-    qs = [quad_do_verde(mascara_verde(ler(k))) for k in range(n)]
-    areas = np.array([cv2.contourArea(q) if q is not None else 0 for q in qs])
-    for k in range(n):
-        viz = areas[max(0, k - 20):k + 21]; med = np.median(viz[viz > 0]) if (viz > 0).any() else 0
-        if qs[k] is not None and (areas[k] < med * 0.97 or areas[k] > med * 1.06): qs[k] = None
-    bons = [k for k in range(n) if qs[k] is not None]
-    if not bons: raise SystemExit('sem ecrã verde')
-    Q = np.array([qs[min(bons, key=lambda b: abs(b - k))] if qs[k] is None else qs[k] for k in range(n)], np.float32)
-    for k in range(n):  # interpolar buracos entre os bons vizinhos
-        if qs[k] is None:
-            a_ = max([b for b in bons if b < k], default=None); b_ = min([b for b in bons if b > k], default=None)
-            if a_ is not None and b_ is not None: Q[k] = qs[a_] + (qs[b_] - qs[a_]) * (k - a_) / (b_ - a_)
-    Qs = Q.copy()
-    for k in range(n): Qs[k] = Q[max(0, k - 2):k + 3].mean(0)
-    cen = Qs.mean(1, keepdims=True); Qs = cen + (Qs - cen) * plano.get('expandir', 1.06)
+    telas = [{'ordem': 0, 'ecras': plano['ecras'], 'expandir': plano.get('expandir', 1.06)}] + \
+            [dict(t, ecras=t['ecras']) for t in plano.get('outras_telas', [])]
+    frames = [ler(k) for k in range(n)]
+    for tela in telas:
+        # 1.ª passagem: quadriláteros por fotograma; os que o dedo deforma (área fora da mediana) são interpolados
+        qs = [quad_do_verde(mascara_verde(frames[k]), tela['ordem']) for k in range(n)]
+        areas = np.array([cv2.contourArea(q) if q is not None else 0 for q in qs])
+        for k in range(n):
+            viz = areas[max(0, k - 20):k + 21]; med = np.median(viz[viz > 0]) if (viz > 0).any() else 0
+            if qs[k] is not None and (areas[k] < med * 0.97 or areas[k] > med * 1.06): qs[k] = None
+        bons = [k for k in range(n) if qs[k] is not None]
+        if not bons: raise SystemExit('sem ecrã verde')
+        Q = np.array([qs[min(bons, key=lambda b: abs(b - k))] if qs[k] is None else qs[k] for k in range(n)], np.float32)
+        for k in range(n):
+            if qs[k] is None:
+                a_ = max([b for b in bons if b < k], default=None); b_ = min([b for b in bons if b > k], default=None)
+                if a_ is not None and b_ is not None: Q[k] = qs[a_] + (qs[b_] - qs[a_]) * (k - a_) / (b_ - a_)
+        Qs = Q.copy()
+        for k in range(n): Qs[k] = Q[max(0, k - 2):k + 3].mean(0)
+        cen = Qs.mean(1, keepdims=True); tela['Q'] = cen + (Qs - cen) * tela.get('expandir', 1.06)
+    rng = np.random.default_rng(7)
     for k in range(n):
         t = k / FPS
-        f = ler(k)
-        q_suave = Qs[k]
-        m = mascara_verde(f)
-        tl, tr, br, bl = q_suave
-        qw = (np.linalg.norm(tr - tl) + np.linalg.norm(br - bl)) / 2; qh = (np.linalg.norm(bl - tl) + np.linalg.norm(br - tr)) / 2
-        img = ecra_composto(t)
-        ih, iw = img.shape[:2]; alvo = qw / qh
-        if iw / ih > alvo:  # recortar lados
-            nw = int(ih * alvo); xo = (iw - nw) // 2; img = img[:, xo:xo + nw]
-        else:               # recortar em baixo (mantém o topo da app)
-            img = img[:int(iw / alvo)]
-        ih, iw = img.shape[:2]
-        M = cv2.getPerspectiveTransform(np.float32([[0, 0], [iw, 0], [iw, ih], [0, ih]]), q_suave)
-        warp = cv2.warpPerspective(img, M, (W, H), flags=cv2.INTER_AREA if iw > qw else cv2.INTER_CUBIC)
-        # alfa: verde suavizado, limitado ao ecrã (com folga), para não apanhar verdes do cenário
-        area = np.zeros_like(m); cv2.fillConvexPoly(area, q_suave.astype(np.int32), 255)
-        area = cv2.dilate(area, np.ones((17, 17), np.uint8))
+        f = frames[k]
         fi = f.astype(np.float32)
         verde = np.clip((fi[..., 1] - np.maximum(fi[..., 0], fi[..., 2]) - 12) / 38, 0, 1)
-        a = verde * (area / 255.0)
-        # dentro do ecrã: só a mão/dedo (mancha grande que toca na borda) fica por cima; marcas de tracking somem
-        dentro = cv2.erode(area, np.ones((15, 15), np.uint8))
-        nao = ((verde < 0.5) & (dentro > 0)).astype(np.uint8)
-        nc, lab, st, _ = cv2.connectedComponentsWithStats(nao, 8)
-        borda = (area > 0) & (dentro == 0)
-        mao = np.zeros_like(nao)
-        qa = cv2.contourArea(q_suave.astype(np.float32))
-        for c in range(1, nc):
-            if st[c, cv2.CC_STAT_AREA] < qa * 0.01: continue
-            comp = lab == c
-            if (cv2.dilate(comp.astype(np.uint8), np.ones((25, 25), np.uint8)) > 0)[borda].any(): mao |= comp
-        a = np.where((dentro > 0) & (mao == 0), 1.0, a)
-        a = cv2.GaussianBlur(a.astype(np.float32), (3, 3), 0)[..., None]
-        # tirar o reflexo verde da pele/bordas
-        fb = f.astype(np.float32); g = fb[..., 1]; lim = np.maximum(fb[..., 0], fb[..., 2]) * 1.0
-        zona = cv2.dilate(area, np.ones((31, 31), np.uint8))
-        fb[..., 1] = np.where(zona > 0, np.minimum(g, lim), g)
-        out = fb * (1 - a) + warp.astype(np.float32) * a
+        out = fi.copy(); zona_total = np.zeros(f.shape[:2], np.uint8)
+        for tela in telas:
+            q_suave = tela['Q'][k]
+            tl, tr, br, bl = q_suave
+            qw = (np.linalg.norm(tr - tl) + np.linalg.norm(br - bl)) / 2; qh = (np.linalg.norm(bl - tl) + np.linalg.norm(br - tr)) / 2
+            img = ecra_composto(t, tela['ecras'])
+            ih, iw = img.shape[:2]; alvo = qw / qh
+            if iw / ih > alvo:
+                nw = int(ih * alvo); xo = (iw - nw) // 2; img = img[:, xo:xo + nw]
+            else:
+                img = img[:int(iw / alvo)]
+            img = img.astype(np.float32); ih, iw = img.shape[:2]
+            # realismo: ecrã emite luz (ligeiramente abaixo do branco puro), reflexo de vidro em diagonal que acompanha o telemóvel
+            img = img * 0.94 + 6
+            yy, xx = np.mgrid[0:ih, 0:iw].astype(np.float32)
+            fase = 0.35 + 0.25 * np.sin(t * 0.6 + tela['ordem']) + (q_suave[:, 0].mean() / W - 0.5) * 0.4
+            d = (xx / iw + yy / ih * 0.55) - fase * 1.6
+            brilho = np.exp(-(d / 0.22) ** 2) * 16 + np.clip(1 - yy / ih * 2.2, 0, 1) * 6
+            img = img + brilho[..., None]
+            M = cv2.getPerspectiveTransform(np.float32([[0, 0], [iw, 0], [iw, ih], [0, ih]]), q_suave)
+            warp = cv2.warpPerspective(np.clip(img, 0, 255), M, (W, H), flags=cv2.INTER_AREA if iw > qw else cv2.INTER_CUBIC)
+            warp = cv2.GaussianBlur(warp, (0, 0), 0.55)  # a mesma nitidez do clipe (720p ampliado)
+            area = np.zeros(f.shape[:2], np.uint8); cv2.fillConvexPoly(area, q_suave.astype(np.int32), 255)
+            area = cv2.dilate(area, np.ones((17, 17), np.uint8))
+            a = verde * (area / 255.0)
+            dentro = cv2.erode(area, np.ones((15, 15), np.uint8))
+            nao = ((verde < 0.5) & (dentro > 0)).astype(np.uint8)
+            nc, lab, st, _ = cv2.connectedComponentsWithStats(nao, 8)
+            borda = (area > 0) & (dentro == 0)
+            mao = np.zeros_like(nao)
+            qa = cv2.contourArea(q_suave.astype(np.float32))
+            for c in range(1, nc):
+                if st[c, cv2.CC_STAT_AREA] < qa * 0.01: continue
+                comp = lab == c
+                if (cv2.dilate(comp.astype(np.uint8), np.ones((25, 25), np.uint8)) > 0)[borda].any(): mao |= comp
+            a = np.where((dentro > 0) & (mao == 0), 1.0, a)
+            a = cv2.GaussianBlur(a.astype(np.float32), (5, 5), 0)[..., None]
+            zona = cv2.dilate(area, np.ones((71, 71), np.uint8)); zona_total |= zona
+            # tirar o reflexo verde da pele/bordas antes de misturar
+            g = out[..., 1]; lim = np.maximum(out[..., 0], out[..., 2])
+            out[..., 1] = np.where(zona > 0, np.minimum(g, lim * 0.98 + 4), g)
+            out = out * (1 - a) + warp * a
+        # grão igual em todo o fotograma (o ecrã deixa de parecer colado)
+        out += rng.normal(0, 2.2, out.shape[:2]).astype(np.float32)[..., None]
         ff.stdin.write(np.clip(out, 0, 255).astype(np.uint8).tobytes())
     ff.stdin.close(); ff.wait(); print('feito', SAIDA)
 

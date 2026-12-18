@@ -7,7 +7,11 @@ import { ThreeCanvas } from '@remotion/three'
 import { EffectComposer, Bloom } from '@react-three/postprocessing'
 import { clamp, ease, fontTexto, fontTitulo, rng, Pelicula, Clarao } from '../../motor/util'
 import { OURO, OURO_CLARO, LOGO } from '../../motor/marca'
-import LEG from './legendas.json'
+import LEG_PT from './legendas.json'
+import LEG_FR from './legendas-fr.json'
+import LEG_EN from './legendas-en.json'
+import { LINGUA, tr } from './i18n'
+const LEG = LINGUA === 'fr' ? LEG_FR : LINGUA === 'en' ? LEG_EN : LEG_PT
 
 export const DURACAO = 65 // s
 const FONTES = `@font-face{font-family:'Anton';src:url('${staticFile('fontes/Anton.ttf')}') format('truetype');}`
@@ -127,7 +131,7 @@ const Contador: React.FC<{ de: number; ate: number; para: number; u: number; y: 
   return (
     <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', transform: `translateY(calc(-50% + ${y}px)) scale(${0.85 + 0.15 * o})`, textAlign: 'center', opacity: o }}>
       <span style={{ fontFamily: fontTitulo, fontSize: 300 * u, lineHeight: 1, ...ouroTxt }}>{v} €</span>
-      <span style={{ fontFamily: fontTexto, fontWeight: 700, fontSize: 64 * u, color: '#fff', marginLeft: 16 * u }}>/mês</span>
+      <span style={{ fontFamily: fontTexto, fontWeight: 700, fontSize: 64 * u, color: '#fff', marginLeft: 16 * u }}>{tr('/mês')}</span>
     </div>
   )
 }
@@ -142,12 +146,12 @@ const Riscado: React.FC<{ u: number }> = ({ u }) => {
   const treme = f > S(4.9) && f < S(5.2) ? Math.sin(f * 3) * 8 : 0
   return (
     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: o, transform: `translate(${treme}px, ${cai * 500}px) rotate(${cai * 18}deg)` }}>
-      <div style={{ fontFamily: fontTexto, fontWeight: 600, fontSize: 30 * u, letterSpacing: 8 * u, color: '#aaa', textTransform: 'uppercase', marginBottom: 10 * u }}>O pack de</div>
+      <div style={{ fontFamily: fontTexto, fontWeight: 600, fontSize: 30 * u, letterSpacing: 8 * u, color: '#aaa', textTransform: 'uppercase', marginBottom: 10 * u }}>{tr('O pack de')}</div>
       <div style={{ position: 'relative', fontFamily: fontTitulo, fontSize: 260 * u, color: '#d9d9d9' }}>
         35 €
         <div style={{ position: 'absolute', left: '-6%', top: '52%', height: 18 * u, width: `${112 * risco}%`, background: '#e0483a', borderRadius: 9 * u, transform: 'rotate(-8deg)', boxShadow: '0 0 30px rgba(224,72,58,.7)' }} />
       </div>
-      <div style={{ fontFamily: fontTexto, fontWeight: 700, fontSize: 44 * u, color: '#e0483a', opacity: risco }}>termina</div>
+      <div style={{ fontFamily: fontTexto, fontWeight: 700, fontSize: 44 * u, color: '#e0483a', opacity: risco }}>{tr('termina')}</div>
     </div>
   )
 }
@@ -169,15 +173,15 @@ const Icone: React.FC<{ nome: string; px: number }> = ({ nome, px }) => (
 )
 
 const OFERTAS = [
-  { nome: 'MTM System', valor: '35 €/mês', icone: 'app', de: 11.63, mes: 35, unico: 0 },
-  { nome: 'MTM Auto', valor: '25 €/mês', icone: 'auto', de: 12.86, mes: 25, unico: 0 },
-  { nome: 'Aulas e mentor IA', valor: 'incluído', icone: 'aulas', de: 14.02, mes: 0, unico: 0 },
-  { nome: 'MTM Charts', valor: '85 €/mês', icone: 'charts', de: 18.73, mes: 85, unico: 0 },
-  { nome: 'Scanner ao Vivo', valor: '35 €/mês', icone: 'scanner', de: 21.88, mes: 35, unico: 0 },
-  { nome: 'Marca pessoal e UGC', valor: '15 €/mês', icone: 'ugc', de: 23.43, mes: 15, unico: 0 },
-  { nome: 'Marketplace', valor: 'até 80 %', icone: 'market', de: 25.68, mes: 0, unico: 0 },
-  { nome: 'Liderança IB', valor: '127 €', icone: 'ib', de: 29.69, mes: 0, unico: 127 },
-  { nome: 'Comunidade e cursos', valor: '310 €', icone: 'comunidade', de: 30.73, mes: 0, unico: 310 },
+  { nome: 'MTM System', valor: tr('35 €/mês'), icone: 'app', de: 11.63, mes: 35, unico: 0 },
+  { nome: 'MTM Auto', valor: tr('25 €/mês'), icone: 'auto', de: 12.86, mes: 25, unico: 0 },
+  { nome: tr('Aulas e mentor IA'), valor: tr('incluído'), icone: 'aulas', de: 14.02, mes: 0, unico: 0 },
+  { nome: 'MTM Charts', valor: tr('85 €/mês'), icone: 'charts', de: 18.73, mes: 85, unico: 0 },
+  { nome: tr('Scanner ao Vivo'), valor: tr('35 €/mês'), icone: 'scanner', de: 21.88, mes: 35, unico: 0 },
+  { nome: tr('Marca pessoal e UGC'), valor: tr('15 €/mês'), icone: 'ugc', de: 23.43, mes: 15, unico: 0 },
+  { nome: 'Marketplace', valor: tr('até 80 %'), icone: 'market', de: 25.68, mes: 0, unico: 0 },
+  { nome: tr('Liderança IB'), valor: '127 €', icone: 'ib', de: 29.69, mes: 0, unico: 127 },
+  { nome: tr('Comunidade e cursos'), valor: '310 €', icone: 'comunidade', de: 30.73, mes: 0, unico: 310 },
 ]
 
 const Grelha: React.FC<{ u: number; vertical: boolean }> = ({ u, vertical }) => {
@@ -192,7 +196,7 @@ const Grelha: React.FC<{ u: number; vertical: boolean }> = ({ u, vertical }) => 
   const tile = (largura - 2 * 24) / 3
   return (
     <div style={{ position: 'absolute', left: vertical ? (1080 * u - largura) / 2 : (1920 * u - largura) / 2, top: vertical ? 300 * u : 110 * u, width: largura, opacity: o, perspective: 1600 }}>
-      <div style={{ fontFamily: fontTexto, fontWeight: 600, fontSize: 24, letterSpacing: 7, color: OURO_CLARO, textTransform: 'uppercase', marginBottom: 18 }}>O Premium inclui</div>
+      <div style={{ fontFamily: fontTexto, fontWeight: 600, fontSize: 24, letterSpacing: 7, color: OURO_CLARO, textTransform: 'uppercase', marginBottom: 18 }}>{tr('O Premium inclui')}</div>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(3, ${tile}px)`, gap: 24 }}>
         {OFERTAS.map((x, i) => {
           const s = mola(f, fps, x.de, 12)
@@ -209,8 +213,8 @@ const Grelha: React.FC<{ u: number; vertical: boolean }> = ({ u, vertical }) => 
         })}
       </div>
       <div style={{ marginTop: 26, display: 'flex', alignItems: 'baseline', gap: 18, fontFamily: fontTexto, color: '#cfcfcf', fontSize: 28, fontWeight: 600 }}>
-        <span>Valor de referência:</span>
-        <span style={{ fontFamily: fontTitulo, fontSize: 48, ...ouroTxt }}>{mes} €/mês{unico ? ` + ${unico} €` : ''}</span>
+        <span>{tr('Valor de referência:')}</span>
+        <span style={{ fontFamily: fontTitulo, fontSize: 48, ...ouroTxt }}>{mes} €{tr('/mês')}{unico ? ` + ${unico} €` : ''}</span>
       </div>
     </div>
   )
@@ -221,13 +225,13 @@ const Custos: React.FC<{ u: number }> = ({ u }) => {
   const f = useCurrentFrame()
   const o = jan(f, 32.86, 41.4, 10)
   if (o <= 0) return null
-  const barras = [['Servidores', 36.06, 0.75], ['IA', 37.29, 0.95], ['Alojamento', 37.7, 0.6]] as const
+  const barras = [[tr('Servidores'), 36.06, 0.75], [tr('IA'), 37.29, 0.95], [tr('Alojamento'), 37.7, 0.6]] as const
   const aula = jan(f, 38.68, 41.4)
   return (
     <div style={{ position: 'absolute', inset: 0, opacity: o, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 34 * u }}>
-      <div style={{ fontFamily: fontTitulo, fontSize: 150 * u, ...ouroTxt }}>PORQUÊ?</div>
+      <div style={{ fontFamily: fontTitulo, fontSize: 150 * u, ...ouroTxt }}>{tr('PORQUÊ?')}</div>
       <div style={{ fontFamily: fontTexto, fontWeight: 700, fontSize: 52 * u, color: '#fff', opacity: interpolate(f, [S(33.6), S(34)], [0, 1], clamp) }}>
-        ≈ <span style={ouroTxt}>30 €/mês</span> por cliente
+        ≈ <span style={ouroTxt}>{tr('30 €/mês')}</span>{tr(' por cliente')}
       </div>
       <div style={{ display: 'flex', gap: 40 * u, alignItems: 'flex-end', height: 260 * u }}>
         {barras.map(([nome, de, h]) => {
@@ -266,15 +270,15 @@ const Founder: React.FC<{ u: number; vertical: boolean }> = ({ u, vertical }) =>
     <>
       {cond > 0 && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 30 * u, opacity: cond }}>
-          <div style={{ fontFamily: fontTitulo, fontSize: 140 * u, color: '#fff' }}>AGORA</div>
+          <div style={{ fontFamily: fontTitulo, fontSize: 140 * u, color: '#fff' }}>{tr('AGORA')}</div>
           <div style={{ display: 'flex', gap: 26 * u, opacity: interpolate(f, [S(43.2), S(43.6)], [0, 1], clamp) }}>
             {['PU Prime', 'TradeQuo'].map((c) => (
               <div key={c} style={{ padding: `${18 * u}px ${34 * u}px`, borderRadius: 18 * u, border: `2px solid ${OURO}`, background: 'rgba(10,10,12,.8)', fontFamily: fontTexto, fontWeight: 700, fontSize: 40 * u, color: '#fff' }}>{c}</div>
             ))}
           </div>
-          <div style={{ fontFamily: fontTexto, fontWeight: 600, fontSize: 30 * u, letterSpacing: 6 * u, color: '#bbb', textTransform: 'uppercase', opacity: interpolate(f, [S(43.2), S(43.6)], [0, 1], clamp) }}>corretoras parceiras</div>
+          <div style={{ fontFamily: fontTexto, fontWeight: 600, fontSize: 30 * u, letterSpacing: 6 * u, color: '#bbb', textTransform: 'uppercase', opacity: interpolate(f, [S(43.2), S(43.6)], [0, 1], clamp) }}>{tr('corretoras parceiras')}</div>
           <div style={{ fontFamily: fontTexto, fontWeight: 800, fontSize: 64 * u, color: '#fff', opacity: interpolate(f, [S(45.1), S(45.5)], [0, 1], clamp), transform: `scale(${interpolate(f, [S(45.1), S(45.5)], [1.3, 1], clamp)})` }}>
-              ≥ <span style={ouroTxt}>350 €</span> na conta, <span style={ouroTxt}>sempre</span>
+              ≥ <span style={ouroTxt}>350 €</span>{tr(' na conta, ')}<span style={ouroTxt}>{tr('sempre')}</span>
           </div>
         </div>
       )}
@@ -286,17 +290,17 @@ const Founder: React.FC<{ u: number; vertical: boolean }> = ({ u, vertical }) =>
             const D = (vertical ? 520 : 470) * u
             return (
               <div style={{ position: 'absolute', left: vertical ? '50%' : '27%', top: vertical ? '30%' : '50%', width: D, height: D, transform: `translate(-50%, -50%) perspective(1400px) rotateY(${rot}deg) scale(${0.3 + 0.7 * e})`, borderRadius: '50%', background: `radial-gradient(circle at 35% 30%, #fff3c4 0%, ${OURO_CLARO} 18%, ${OURO} 55%, #7a5a14 100%)`, boxShadow: `0 0 90px rgba(233,196,106,.55), inset 0 0 0 ${14 * u}px rgba(255,236,170,.35), inset 0 0 40px rgba(60,40,0,.6)`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ fontFamily: fontTexto, fontWeight: 800, fontSize: 34 * u, color: '#2a1d05' }}>pagas só</div>
+                <div style={{ fontFamily: fontTexto, fontWeight: 800, fontSize: 34 * u, color: '#2a1d05' }}>{tr('pagas só')}</div>
                 <div style={{ fontFamily: fontTitulo, fontSize: 200 * u, color: '#2a1d05', lineHeight: 1, textShadow: '0 2px 0 rgba(255,240,190,.6)' }}>35 €</div>
-                <div style={{ fontFamily: fontTexto, fontWeight: 700, fontSize: 30 * u, color: '#2a1d05' }}>por mês</div>
+                <div style={{ fontFamily: fontTexto, fontWeight: 700, fontSize: 30 * u, color: '#2a1d05' }}>{tr('por mês')}</div>
               </div>
             )
           })()}
           <div style={{ position: 'absolute', left: vertical ? 0 : '50%', right: vertical ? 0 : '4%', top: vertical ? '50%' : '50%', transform: vertical ? undefined : 'translateY(-60%)', display: 'flex', flexDirection: 'column', alignItems: vertical ? 'center' : 'flex-start', gap: 30 * u }}>
             <div style={{ padding: `${14 * u}px ${44 * u}px`, borderRadius: 999, background: `linear-gradient(90deg, ${OURO}, ${OURO_CLARO}, ${OURO})`, fontFamily: fontTitulo, fontSize: 84 * u, color: '#140f05', letterSpacing: 2, opacity: selo, transform: `scale(${0.6 + 0.4 * selo})`, boxShadow: '0 0 60px rgba(233,196,106,.55)' }}>MTM FOUNDER</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 * u }}>
-              <Linha de={50.1} u={u} texto="Acesso a tudo" />
-              <Linha de={51.71} u={u} texto={<>+ <span style={ouroTxt}>Mentoria VIP</span></>} />
+              <Linha de={50.1} u={u} texto={tr('Acesso a tudo')} />
+              <Linha de={51.71} u={u} texto={<>+ <span style={ouroTxt}>{tr('Mentoria VIP')}</span></>} />
             </div>
           </div>
         </div>
@@ -314,13 +318,13 @@ const Bonus: React.FC<{ u: number }> = ({ u }) => {
   const R = 230 * u; const C = Math.PI * R
   return (
     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: o }}>
-      <div style={{ fontFamily: fontTexto, fontWeight: 600, fontSize: 30 * u, letterSpacing: 8 * u, color: OURO_CLARO, textTransform: 'uppercase', marginBottom: 20 * u }}>E ainda o bónus da corretora</div>
+      <div style={{ fontFamily: fontTexto, fontWeight: 600, fontSize: 30 * u, letterSpacing: 8 * u, color: OURO_CLARO, textTransform: 'uppercase', marginBottom: 20 * u }}>{tr('E ainda o bónus da corretora')}</div>
       <svg width={R * 2 + 60 * u} height={R + 60 * u} viewBox={`${-R - 30 * u} ${-R - 30 * u} ${R * 2 + 60 * u} ${R + 60 * u}`}>
         <path d={`M ${-R} 0 A ${R} ${R} 0 0 1 ${R} 0`} stroke="rgba(255,255,255,.12)" strokeWidth={34 * u} fill="none" strokeLinecap="round" />
         <path d={`M ${-R} 0 A ${R} ${R} 0 0 1 ${R} 0`} stroke={OURO_CLARO} strokeWidth={34 * u} fill="none" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - k)} style={{ filter: 'drop-shadow(0 0 18px rgba(233,196,106,.7))' }} />
       </svg>
       <div style={{ marginTop: 10 * u, fontFamily: fontTitulo, fontSize: 150 * u, lineHeight: 1, ...ouroTxt }}>+{Math.round(100 + 50 * k)} %</div>
-      <div style={{ fontFamily: fontTexto, fontWeight: 700, fontSize: 40 * u, color: '#fff' }}>de 100 a 150 % no depósito</div>
+      <div style={{ fontFamily: fontTexto, fontWeight: 700, fontSize: 40 * u, color: '#fff' }}>{tr('de 100 a 150 % no depósito')}</div>
     </div>
   )
 }
@@ -336,7 +340,7 @@ const Mantem: React.FC<{ u: number }> = ({ u }) => {
         <path d="M12 1l10 4v7c0 6.5-4.3 11.3-10 13C6.3 23.3 2 18.5 2 12V5z" fill="rgba(210,166,60,.15)" stroke={OURO_CLARO} strokeWidth={1.4} />
         <path d="M7 13l3.5 3.5L17 9.5" fill="none" stroke={OURO_CLARO} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={20} strokeDashoffset={20 * (1 - s)} />
       </svg>
-      <div style={{ fontFamily: fontTexto, fontWeight: 800, fontSize: 60 * u, color: '#fff', textAlign: 'center' }}>Packs ativos<br /><span style={ouroTxt}>mantêm as condições</span></div>
+      <div style={{ fontFamily: fontTexto, fontWeight: 800, fontSize: 60 * u, color: '#fff', textAlign: 'center' }}>{tr('Packs ativos')}<br /><span style={ouroTxt}>{tr('mantêm as condições')}</span></div>
     </div>
   )
 }
@@ -349,9 +353,9 @@ const Cta: React.FC<{ u: number }> = ({ u }) => {
   const pulso = 1 + 0.03 * Math.sin(f / 5)
   return (
     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 34 * u, opacity: o }}>
-      <div style={{ fontFamily: fontTexto, fontWeight: 600, fontSize: 32 * u, letterSpacing: 8 * u, color: OURO_CLARO, textTransform: 'uppercase' }}>A partir de janeiro</div>
-      <div style={{ fontFamily: fontTitulo, fontSize: 200 * u, color: '#fff', lineHeight: 1 }}>ATIVA <span style={ouroTxt}>JÁ</span></div>
-      <div style={{ padding: `${24 * u}px ${56 * u}px`, borderRadius: 999, background: `linear-gradient(90deg, ${OURO}, ${OURO_CLARO})`, fontFamily: fontTexto, fontWeight: 800, fontSize: 46 * u, color: '#140f05', opacity: b, transform: `scale(${(0.7 + 0.3 * b) * pulso})`, boxShadow: '0 0 60px rgba(233,196,106,.5)' }}>Fala comigo no WhatsApp →</div>
+      <div style={{ fontFamily: fontTexto, fontWeight: 600, fontSize: 32 * u, letterSpacing: 8 * u, color: OURO_CLARO, textTransform: 'uppercase' }}>{tr('A partir de janeiro')}</div>
+      <div style={{ fontFamily: fontTitulo, fontSize: (LINGUA === 'pt' ? 200 : 150) * u, color: '#fff', lineHeight: 1 }}>{tr('ATIVA')} <span style={ouroTxt}>{tr('JÁ')}</span></div>
+      <div style={{ padding: `${24 * u}px ${56 * u}px`, borderRadius: 999, background: `linear-gradient(90deg, ${OURO}, ${OURO_CLARO})`, fontFamily: fontTexto, fontWeight: 800, fontSize: 46 * u, color: '#140f05', opacity: b, transform: `scale(${(0.7 + 0.3 * b) * pulso})`, boxShadow: '0 0 60px rgba(233,196,106,.5)' }}>{tr('Fala comigo no WhatsApp →')}</div>
       <div style={{ fontFamily: fontTexto, fontWeight: 700, fontSize: 38 * u, color: '#ddd', opacity: b }}>morethanmoney.pt</div>
     </div>
   )
@@ -387,15 +391,15 @@ export const Video: React.FC = () => {
       <Fundo3D />
       <AbsoluteFill style={{ transform: vertical ? undefined : undefined }}>
         {/* 0–3,4 s · um só plano */}
-        <Etiq texto="A partir de janeiro" de={0.2} ate={3.4} y={-170 * u} u={u} />
-        <Grande texto="Um só plano." de={1.3} ate={3.4} size={vertical ? 170 * u : 190 * u} ouro />
+        <Etiq texto={tr('A partir de janeiro')} de={0.2} ate={3.4} y={-170 * u} u={u} />
+        <Grande texto={tr('Um só plano.')} de={1.3} ate={3.4} size={vertical ? 170 * u : 190 * u} ouro />
         {/* 3,6–8,3 s · 35 € sai, Premium 65 € */}
         <Riscado u={u} />
-        <Etiq texto="Fica o Premium" de={5.55} ate={8.25} y={-230 * u} u={u} />
+        <Etiq texto={tr('Fica o Premium')} de={5.55} ate={8.25} y={-230 * u} u={u} />
         <Contador de={6.6} ate={8.25} para={65} u={u} y={0} />
         {/* 8,4–11,4 s */}
-        <Grande texto="Não é cobrar mais." de={8.37} ate={9.6} size={110 * u} peso="texto" />
-        <Grande texto="É juntar tudo num só sítio." de={9.66} ate={11.4} size={(vertical ? 92 : 100) * u} peso="texto" ouro />
+        <Grande texto={tr('Não é cobrar mais.')} de={8.37} ate={9.6} size={110 * u} peso="texto" />
+        <Grande texto={tr('É juntar tudo num só sítio.')} de={9.66} ate={11.4} size={(vertical ? 92 : 100) * u} peso="texto" ouro />
         {/* 11,6–32,8 s · o que o Premium inclui */}
         <Grelha u={u} vertical={vertical} />
         {/* 32,9–41,4 s · porquê */}
@@ -412,7 +416,7 @@ export const Video: React.FC = () => {
       <Legendas u={u} vertical={vertical} />
       {LOGO && <Img src={staticFile(LOGO)} style={{ position: 'absolute', top: 40 * u, left: vertical ? '50%' : 50 * u, transform: vertical ? 'translateX(-50%)' : undefined, height: 150 * u, opacity: interpolate(f, [0, 15], [0, 1], clamp) }} />}
       <div style={{ position: 'absolute', left: 40 * u, right: 40 * u, bottom: 22 * u, textAlign: 'center', fontFamily: fontTexto, fontSize: 17 * u, color: 'rgba(255,255,255,.55)' }}>
-        Conteúdo educativo, não é consultoria financeira. Trading envolve risco de perda de capital. Valores de referência das ofertas. Bónus e condições definidos pela corretora.
+        {LINGUA === 'pt' ? 'Conteúdo educativo, não é consultoria financeira. Trading envolve risco de perda de capital. Valores de referência das ofertas. Bónus e condições definidos pela corretora.' : tr('aviso')}
       </div>
       <Pelicula />
     </AbsoluteFill>
