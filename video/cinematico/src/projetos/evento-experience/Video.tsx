@@ -129,10 +129,10 @@ const Pilares: React.FC = () => {
   )
 }
 
-const BILHETES = [
+const BILHETES: { n: string; p: string; antes?: string; d: string[]; top: boolean }[] = [
   { n: 'General Admission', p: '17,50 €', d: ['Acesso ao evento'], top: false },
-  { n: 'VIP', p: '37,50 €', d: ['Acesso ao evento', 'Goodie bag MTM'], top: true },
-  { n: 'Exclusive', p: '60 €', d: ['Coffee break + goodie bag', 'Livro impresso', '7 dias de imersão com um educador'], top: false },
+  { n: 'VIP', p: '37,50 €', d: ['Acesso ao evento', 'Goodie bag MTM'], top: false },
+  { n: 'Exclusive', p: '37,50 €', antes: '60 €', d: ['Coffee break + goodie bag', 'Livro impresso', '7 dias de imersão com um educador'], top: true },
 ]
 const GOODIES = ['Saco MTM', 'Bloco de notas', 'Porta-chaves 3D', 'T-shirt MTM', 'Livro «Destruí Tudo»']
 const Bilhetes: React.FC = () => {
@@ -150,9 +150,9 @@ const Bilhetes: React.FC = () => {
               {b.top && <div style={{ position: 'absolute', top: -18, left: 30, padding: '6px 16px', borderRadius: 30, background: `linear-gradient(180deg, ${OURO_CLARO}, ${OURO})`, color: '#111', fontFamily: fontTexto, fontWeight: 800, fontSize: 20, letterSpacing: 2 }}>EARLY BIRD</div>}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 20 }}>
                 <div style={{ fontFamily: fontTitulo, textTransform: 'uppercase', fontSize: v ? 46 : 50, color: '#fff' }}>{b.n}</div>
-                {v && <div style={{ fontFamily: fontTitulo, fontSize: 56, color: OURO_CLARO }}>{b.p}</div>}
+                {v && <div style={{ fontFamily: fontTitulo, fontSize: 56, color: OURO_CLARO, whiteSpace: 'nowrap' }}>{b.antes && <span style={{ fontSize: 34, color: '#8a8170', textDecoration: 'line-through', marginRight: 12 }}>{b.antes}</span>}{b.p}</div>}
               </div>
-              {!v && <div style={{ fontFamily: fontTitulo, fontSize: 96, color: OURO_CLARO, margin: '10px 0 18px' }}>{b.p}</div>}
+              {!v && <div style={{ fontFamily: fontTitulo, fontSize: 96, color: OURO_CLARO, margin: '10px 0 18px' }}>{b.antes && <span style={{ fontSize: 48, color: '#8a8170', textDecoration: 'line-through', marginRight: 16 }}>{b.antes}</span>}{b.p}</div>}
               {b.d.map((x) => <div key={x} style={{ fontFamily: fontTexto, fontSize: v ? 24 : 26, color: '#d8d0c0', marginTop: 8 }}>✓ {x}</div>)}
             </div>
           )
@@ -182,7 +182,7 @@ const Lugares: React.FC = () => {
         <div style={{ margin: `${50 * k}px auto 0`, width: (v ? 760 : 900) * k, padding: 4, borderRadius: 30, border: `1px solid ${ouro(0.5)}` }}>
           <div style={{ height: 26 * k, borderRadius: 26, width: `${barra * 100}%`, background: `linear-gradient(90deg, ${OURO}, ${OURO_CLARO})`, boxShadow: `0 0 30px ${ouro(0.6)}` }} />
         </div>
-        <div style={{ fontFamily: fontTexto, fontWeight: 700, fontSize: 34 * k, color: '#fff', marginTop: 22 * k, opacity: barra }}>Early bird · só 15 dias</div>
+        <div style={{ fontFamily: fontTexto, fontWeight: 700, fontSize: 34 * k, color: '#fff', marginTop: 22 * k, opacity: barra }}>Early bird Exclusive · só 15 dias</div>
       </div>
       <Pelicula />
     </AbsoluteFill>
