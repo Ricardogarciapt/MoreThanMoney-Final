@@ -95,3 +95,37 @@ export function ScreenerTv({ tema }: { tema: string }) {
     </div>
   )
 }
+
+/**
+ * 18/12 (Ricardo): os screeners do scanner-access também no MTM Charts (Janela de dados).
+ * Mapa de calor de ações/ETF: o embed oficial do TradingView (S&P 500 por setor, como no scanner-access).
+ */
+export function HeatmapTv({ tema }: { tema: string }) {
+  const [fonte, setFonte] = useState<string>("SPX500")
+  const sel = "min-w-0 flex-1 rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo)] px-1.5 py-1 text-[11px] text-[var(--mc-texto)]"
+  return (
+    <div className="flex h-[calc(100dvh-9rem)] min-h-[420px] flex-col gap-1.5">
+      <select value={fonte} onChange={(e) => setFonte(e.target.value)} className={sel} aria-label="Índice">
+        {([["SPX500", "S&P 500"], ["NASDAQ100", "Nasdaq 100"], ["DAX", "DAX"], ["AllUSA", "Todas as ações dos EUA"]] as const).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+      </select>
+      <div className="min-h-0 flex-1">
+        <WidgetTv script="embed-widget-stock-heatmap.js" config={{
+          exchanges: [], dataSource: fonte, grouping: "sector", blockSize: "market_cap_basic", blockColor: "change",
+          locale: "pt", colorTheme: tvTema(tema), hasTopBar: true, isDataSetEnabled: false, isZoomEnabled: true,
+          hasSymbolTooltip: true, isMonoSize: false, width: "100%", height: "100%",
+        }} />
+      </div>
+      <p className="text-[10px] text-[var(--mc-fraco)]">Mapa de calor: TradingView, com atraso conforme a bolsa. Conteúdo educativo, não constitui consultoria financeira.</p>
+    </div>
+  )
+}
+
+/** Bolhas cripto: o mesmo cryptobubbles.net que o scanner-access mostra. */
+export function BolhasCripto() {
+  return (
+    <div className="flex h-[calc(100dvh-9rem)] min-h-[420px] flex-col gap-1.5">
+      <iframe src="https://cryptobubbles.net" title="Crypto Bubbles" loading="lazy" className="min-h-0 w-full flex-1 rounded border border-[var(--mc-borda)] bg-black" />
+      <p className="text-[10px] text-[var(--mc-fraco)]">Bolhas: cryptobubbles.net. Conteúdo educativo, não constitui consultoria financeira.</p>
+    </div>
+  )
+}
