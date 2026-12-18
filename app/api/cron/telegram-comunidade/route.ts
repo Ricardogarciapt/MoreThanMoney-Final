@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
       const ganhas = await tradesGanhasRecentes(3).catch(() => [])
       prova = postsPossiveis({ bot, ganhas, certificados: null, membros: null }, dia).find((p) => p.tipo === "trade-ganha") ?? null
     }
-    const post = postDaComunidade({ bot, prova }, dia, slot)
+    const post = postDaComunidade({ bot, prova }, dia, slot, new Date())
     const r = await tg(token, "sendMessage", {
       chat_id: chatId,
       text: post.texto,
