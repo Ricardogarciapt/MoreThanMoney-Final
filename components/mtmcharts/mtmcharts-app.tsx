@@ -47,7 +47,8 @@ import LegendaEstudos, { type ItemLegenda } from "./legenda-estudos"
 import { NOME_TV } from "@/lib/mtmcharts/pine-casa"
 import { PainelCalculadora, PainelPlano, PainelTerminal } from "@/components/mtmcharts/paineis-ferramentas"
 import { PainelDca } from "@/components/mtmcharts/painel-dca"
-import { CalendarioTv, ScreenerTv } from "@/components/mtmcharts/widgets-tv"
+import { BolhasCripto, CalendarioTv, HeatmapTv, ScreenerTv } from "@/components/mtmcharts/widgets-tv"
+import { semCripto } from "@/lib/ios-sem-cripto"
 import { ESTUDOS_WEBTRADER } from "@/lib/scanners/estudos"
 import PineAtivo from "./pine-ativo"
 import DefinicoesEstudo from "./definicoes-estudo"
@@ -344,7 +345,7 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura }: 
   // 17/12 (Ricardo): cada pessoa organiza os ícones da barra lateral arrastando-os. A ordem vai na
   // chave sincronizada da conta; separadores novos que ainda não estão na ordem ficam no sítio de origem.
   const [ordemSeps, setOrdemSeps] = useState<Separador[]>([])
-  const [subDados, setSubDados] = useState<"dados" | "calendario" | "screener">("dados")
+  const [subDados, setSubDados] = useState<"dados" | "calendario" | "screener" | "heatmap" | "bolhas">("dados")
   const arrastado = useRef<Separador | null>(null)
   const [alvoArrasto, setAlvoArrasto] = useState<Separador | null>(null)
   useEffect(() => {
@@ -1083,8 +1084,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura }: 
               {sep === "dados" && (
                 <div className="space-y-2">
                   {/* 17/12 (Ricardo): a janela de dados ganha o calendário económico e o screener de ações. */}
-                  <div className="flex gap-1 border-b border-[var(--mc-borda)] pb-1.5 text-[11px]" data-sem-deslize>
-                    {([["dados", "Dados"], ["calendario", "Calendário"], ["screener", "Screener de ações"]] as const).map(([v, r]) => (
+                  <div className="flex flex-wrap gap-1 border-b border-[var(--mc-borda)] pb-1.5 text-[11px]" data-sem-deslize>
+                    {/* 18/12 (Ricardo): mais os screeners do scanner-access (mapa de calor e bolhas cripto; sem cripto no iOS). */}
+                    {([["dados", "Dados"], ["calendario", "Calendário"], ["screener", "Screener de ações"], ["heatmap", "Mapa de calor"], ["bolhas", "Bolhas cripto"]] as const).filter(([v]) => v !== "bolhas" || !semCripto()).map(([v, r]) => (
                       <button key={v} type="button" onClick={() => setSubDados(v)}
                         className={`rounded px-2 py-1 ${subDados === v ? "bg-[var(--mc-borda)] font-semibold text-[var(--mc-ouro)]" : "text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"}`}>{r}</button>
                     ))}
@@ -1092,6 +1094,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura }: 
                   {subDados === "dados" && <JanelaDados obterGrafico={() => graficos.current[celAtiva] ?? graficos.current[0]} versao={versaoGraficos + celAtiva * 1000} digitos={ficha?.digits ?? 5} />}
                   {subDados === "calendario" && <CalendarioTv tema={tema} />}
                   {subDados === "screener" && <ScreenerTv tema={tema} />}
+                  {subDados === "heatmap" && <HeatmapTv tema={tema} />}
+                  {subDados === "bolhas" && !semCripto() && <BolhasCripto />}
                 </div>
               )}
               {sep === "estrategias" && eAdminUI && <PainelEstrategias simbolo={simbolo} onTapToTrade={tapToTrade} />}

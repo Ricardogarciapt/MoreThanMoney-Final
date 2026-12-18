@@ -2041,5 +2041,11 @@
   "Zona ideal": "Ideal zone",
   "Avisar-me na zona ideal": "Alert me at the ideal zone",
   "TP/SL por validar": "TP/SL not yet validated",
-  "Sistema DCA automático": "Automatic DCA system"
+  "Sistema DCA automático": "Automatic DCA system",
+  "Mapa de calor": "Heatmap",
+  "Bolhas cripto": "Crypto bubbles",
+  "Todas as ações dos EUA": "All US stocks",
+  "Mapa de calor: TradingView, com atraso conforme a bolsa. Conteúdo educativo, não constitui consultoria financeira.": "Heatmap: TradingView, delayed according to the exchange. Educational content, not financial advice.",
+  "Bolhas: cryptobubbles.net. Conteúdo educativo, não constitui consultoria financeira.": "Bubbles: cryptobubbles.net. Educational content, not financial advice.",
+  "Índice": "Index"
 }
