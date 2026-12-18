@@ -114,8 +114,10 @@ export function euros(v: number): string {
  * /admin/eventos saber quem comprou o Premium e já resgatou o bilhete, mesmo com outro email.
  */
 export function codigoAfiliadoPremium(sessaoStripe: string): string {
-  const limpo = sessaoStripe.replace(/^cs_(live|test)_/, '').replace(/[^a-zA-Z0-9]/g, '')
-  return `fmtm${limpo.slice(-10).toLowerCase()}`
+  // Mesmo cálculo que codigoRastreio() em lib/campanhas/experience.ts (é esse que vai no email).
+  let h = 0
+  for (const c of sessaoStripe) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0
+  return `fm${h.toString(36)}`
 }
 
 /** Link do bilhete VIP com o cupão FounderMTM, rastreável por compra do Premium. */
