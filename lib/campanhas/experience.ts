@@ -18,6 +18,7 @@ import type Stripe from 'stripe'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { assinarEbook, linkEbook } from '@/lib/ebooks/acesso'
 import { getSiteUrl } from '@/lib/mail-transport'
+import { codigoAfiliadoPremium } from '@/lib/eventos/experience'
 
 export const CAMPANHA_EXPERIENCE = 'experience-natal-2026'
 
@@ -59,9 +60,8 @@ export async function lerEventoExperience(): Promise<EventoExperience> {
  * resgatou, mesmo que use outro email. Determinístico pela sessão do Stripe.
  */
 export function codigoRastreio(sessionId: string): string {
-  let h = 0
-  for (const c of sessionId) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0
-  return `fm${h.toString(36)}`
+  // O mesmo código que o webhook do Eventbrite grava em eventos_vendas.afiliado (lib/eventos/experience.ts).
+  return codigoAfiliadoPremium(sessionId)
 }
 
 /** O link do Eventbrite deste comprador: cupão já aplicado + código de rastreio. */
