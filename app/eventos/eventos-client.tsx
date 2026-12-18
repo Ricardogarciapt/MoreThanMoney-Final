@@ -90,6 +90,9 @@ function Digito({ v, rotulo }: { v: number; rotulo: string }) {
 
 const VIDEO_PASTA = '/social/morethanmoney/evento-experience'
 
+/** Grupo da comunidade no Telegram: quem compra o bilhete segue para lá (pedido do Ricardo, 18/12). */
+const MTM_CHAT = 'https://t.me/+8N6rh0B0HqYyZThk'
+
 function Teaser({ vertical }: { vertical: boolean }) {
   const ref = useRef<HTMLVideoElement>(null)
   const [comSom, setComSom] = useState(false)
@@ -230,6 +233,7 @@ export default function EventosClient() {
   const evento = useContagem(EVENTO_INICIO_ISO)
   const early = useContagem(EARLY_BIRD_FIM_ISO)
   const [ebPronto, setEbPronto] = useState(false)
+  const [comprou, setComprou] = useState(false)
   const [scrollY, setScrollY] = useState(0)
   const utmRef = useRef<Record<string, string>>({})
   const earlyAtivo = useMemo(() => (evento.pronto ? emEarlyBird() : true), [evento.pronto])
@@ -256,7 +260,7 @@ export default function EventosClient() {
       ;['eb-geral', 'eb-vip', 'eb-exclusive', 'eb-hero', 'eb-barra'].forEach((id) => {
         if (!document.getElementById(id)) return
         try {
-          window.EBWidgets!.createWidget({ widgetType: 'checkout', eventId: EVENTBRITE_EVENT_ID, modal: true, modalTriggerElementId: id, promoCode: new URLSearchParams(window.location.search).get('cupao') || undefined })
+          window.EBWidgets!.createWidget({ widgetType: 'checkout', eventId: EVENTBRITE_EVENT_ID, modal: true, modalTriggerElementId: id, onOrderComplete: () => setComprou(true), promoCode: new URLSearchParams(window.location.search).get('cupao') || undefined })
         } catch { /* o fallback abre o Eventbrite */ }
       })
       setEbPronto(true)
@@ -300,6 +304,18 @@ export default function EventosClient() {
         .cartao-ouro{background:radial-gradient(120% 80% at 50% 0%,rgba(210,166,60,.22),rgba(10,10,11,0) 60%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01));border:1px solid rgba(210,166,60,.55);border-radius:28px}
         @media (prefers-reduced-motion: reduce){[data-rev]{opacity:1;transform:none;transition:none}.ouro-brilho,.grao::after{animation:none}}
       `}</style>
+
+      {comprou && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-5 backdrop-blur" role="dialog" aria-modal="true">
+          <div className="cartao-ouro w-full max-w-md p-8 text-center">
+            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#D2A63C]">Lugar garantido</p>
+            <h2 className="mt-3 font-anton text-4xl leading-none">Bem-vindo ao Experience</h2>
+            <p className="mt-4 text-white/70">Próximo passo: entra no MTM Chat no Telegram. É lá que sai primeiro o local, o programa final e as novidades do evento.</p>
+            <a href={MTM_CHAT} target="_blank" rel="noopener" className="mt-6 inline-flex rounded-full px-8 py-4 font-bold text-black" style={{ background: `linear-gradient(90deg, ${OURO}, ${OURO_CLARO})` }}>Entrar no MTM Chat</a>
+            <button onClick={() => setComprou(false)} className="mt-4 block w-full text-sm text-white/40 hover:text-white/70">Fechar</button>
+          </div>
+        </div>
+      )}
 
       {/* ─── HERO ─────────────────────────────────────────────────────── */}
       <section className="grao relative flex min-h-[100svh] items-end overflow-hidden pb-16 pt-28 md:items-center md:pb-0">
