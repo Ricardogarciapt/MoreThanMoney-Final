@@ -7,13 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { TradingViewWidgetRef } from "@/components/trading-view-widget"
 import ProtectedPage from "@/components/protected-page"
-import PositionCalculator from "@/components/position-calculator"
 import TradingJournalCalendar from "@/components/trading-journal-calendar"
 import TradingJournal from "@/components/trading-journal"
 import ScannerMobile from "@/components/mobile/scanner-mobile"
@@ -33,20 +28,14 @@ import {
   ChartColumn,
   BarChart3,
   Zap,
-  Settings,
-  Save,
-  FolderOpen,
-  Maximize2,
-  Copy,
   Crown,
   Waves,
   Skull,
   Loader2,
-  FileText,
-  X,
   BookOpen,
-  Download,
   Bell,
+  Calculator,
+  ClipboardList,
 } from "lucide-react"
 
 interface ChecklistItem {
@@ -70,11 +59,8 @@ export default function ScannerAccessPage() {
   const { toast } = useToast()
   const { user, isAdmin } = useAuth()
   const tradingViewWidgetRef = useRef<TradingViewWidgetRef>(null)
-  const [showTradingPlanModal, setShowTradingPlanModal] = useState(false)
   const [showJournalCalendar, setShowJournalCalendar] = useState(false)
   const [showTradingJournal, setShowTradingJournal] = useState(false)
-  const [loadingPlan, setLoadingPlan] = useState(false)
-  const [exportingPlan, setExportingPlan] = useState(false)
   const [showScreener, setShowScreener] = useState(false)
   const [showAlerts, setShowAlerts] = useState(false)
 
@@ -88,33 +74,6 @@ export default function ScannerAccessPage() {
     setScannerStudies([scannerKey])
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" })
   }
-
-  // Trading Plan Form State
-  const [tradingPlan, setTradingPlan] = useState({
-    plan_name: 'Meu Plano de Trading',
-    trader_name: '',
-    trading_style: 'swing',
-    favorite_pairs: [] as string[],
-    trading_sessions: {
-      london: false,
-      new_york: false,
-      tokyo: false,
-      asian: false
-    },
-    max_risk_per_trade: 1,
-    max_daily_loss: 500,
-    max_concurrent_positions: 3,
-    daily_profit_target: 0,
-    weekly_profit_target: 0,
-    monthly_profit_target: 0,
-    min_risk_reward_ratio: 1.5,
-    max_risk_reward_ratio: 3,
-    entry_rules: '',
-    exit_rules: '',
-    stop_loss_rules: '',
-    take_profit_rules: '',
-    additional_rules: ''
-  })
 
   // Checklist Trading
   const [checklistSections, setChecklistSections] = useState<ChecklistSection[]>([
@@ -313,125 +272,6 @@ export default function ScannerAccessPage() {
       }
     }
   }, [mounted])
-
-  // Load trading plan when modal opens
-  useEffect(() => {
-    if (showTradingPlanModal) {
-      loadTradingPlan()
-    }
-  }, [showTradingPlanModal])
-
-  const loadTradingPlan = async () => {
-    setLoadingPlan(true)
-    try {
-      const response = await fetch('/api/trading-plans', {
-        credentials: 'include',
-        cache: 'no-store'
-      })
-      const data = await response.json()
-      
-      if (data.success && data.plan) {
-        setTradingPlan(data.plan)
-      }
-    } catch (error) {
-      console.error('Erro ao carregar plano:', error)
-    } finally {
-      setLoadingPlan(false)
-    }
-  }
-
-  const saveTradingPlan = async () => {
-    setLoadingPlan(true)
-    try {
-      const response = await fetch('/api/trading-plans', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(tradingPlan),
-        credentials: 'include',
-        cache: 'no-store'
-      })
-
-      const data = await response.json()
-
-      if (data.success) {
-        toast({
-          title: "✅ Plano Salvo!",
-          description: "O teu plano de trading foi guardado com sucesso."
-        })
-        setShowTradingPlanModal(false)
-      } else {
-        toast({
-          title: "❌ Erro",
-          description: data.error || "Erro ao guardar plano de trading",
-          variant: "destructive"
-        })
-      }
-    } catch (error) {
-      console.error('Erro ao guardar plano:', error)
-      toast({
-        title: "❌ Erro",
-        description: "Erro ao guardar plano de trading",
-        variant: "destructive"
-      })
-    } finally {
-      setLoadingPlan(false)
-    }
-  }
-
-  const handleExportPlan = async () => {
-    setExportingPlan(true)
-    try {
-      const response = await fetch('/api/trading-plans/export', {
-        credentials: 'include',
-        cache: 'no-store'
-      })
-
-      const contentType = response.headers.get('content-type') ?? ''
-
-      if (!response.ok) {
-        let errorMessage = "Erro ao exportar plano de trading"
-
-        if (contentType.includes('application/json')) {
-          try {
-            const data = await response.json()
-            errorMessage = data.error || errorMessage
-          } catch (jsonError) {
-            console.error('Erro ao interpretar resposta JSON:', jsonError)
-          }
-        }
-
-        throw new Error(errorMessage)
-      }
-
-      if (contentType.includes('application/pdf')) {
-        const blob = await response.blob()
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = 'plano-trading.pdf'
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-        URL.revokeObjectURL(url)
-
-        toast({
-          title: "✅ PDF Gerado!",
-          description: "O teu plano de trading foi exportado com sucesso."
-        })
-      } else {
-        throw new Error("Resposta inesperada ao gerar PDF")
-      }
-    } catch (error: any) {
-      console.error('Erro ao exportar plano:', error)
-      toast({
-        title: "❌ Erro",
-        description: error?.message || "Erro ao exportar plano de trading",
-        variant: "destructive"
-      })
-    } finally {
-      setExportingPlan(false)
-    }
-  }
 
   const handleCheckboxChangeWithSave = async (sectionIndex: number, itemIndex: number) => {
     const wasChecked = checklistSections[sectionIndex].items[itemIndex].checked
@@ -688,318 +528,33 @@ export default function ScannerAccessPage() {
                   })}
                 </div>
 
-                {/* Calculadora de Posição e Plano de Trading: mesma altura lado a lado */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-                <PositionCalculator />
-
-                {/* Plano de Trading */}
-                <Card className="h-full bg-gradient-to-r from-[#1a1a1a] to-[#2d2d2d] border-2 border-purple-500/50">
+                {/* 18/12: a calculadora de posição e o plano de trading vivem no MTM Charts (painel lateral).
+                    Aqui fica o atalho para lá e o diário, que continua desta página. */}
+                <Card className="bg-gradient-to-r from-[#1a1a1a] to-[#2d2d2d] border-2 border-purple-500/50">
                   <CardHeader>
                     <CardTitle className="text-lg md:text-xl font-semibold text-purple-400 flex items-center">
                       <Zap className="h-5 w-5 mr-2" />
-                      📋 Plano de Trading
+                      📋 Plano, risco e diário
                     </CardTitle>
+                    <p className="text-sm text-gray-400">
+                      A calculadora de risco e o plano de trading estão no MTM Charts, ao lado do gráfico, com a ficha do símbolo e o risco do teu plano.
+                    </p>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-gray-300 mb-4">
-                      Cria e gere o teu plano de trading profissional. Defines as tuas estratégias, regras de risco e objetivos.
-                    </p>
                     <div className="flex flex-wrap gap-3">
-                      {/* 1. Criar/Editar Plano */}
-                      <Dialog open={showTradingPlanModal} onOpenChange={setShowTradingPlanModal}>
-                        <DialogTrigger asChild>
-                          <Button className="bg-purple-600 hover:bg-purple-700 text-white border border-purple-500/50">
-                            <FileText className="h-4 w-4 mr-2" />
-                            Criar/Editar Plano
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-gray-900 border-purple-500/30">
-                          <DialogHeader>
-                            <DialogTitle className="text-2xl font-bold text-purple-400 flex items-center">
-                              <FileText className="h-6 w-6 mr-2" />
-                              Plano de Trading Profissional
-                            </DialogTitle>
-                            <DialogDescription className="text-gray-400">
-                              Define as tuas regras de trading, gestão de risco e objetivos
-                            </DialogDescription>
-                          </DialogHeader>
-                          
-                          {loadingPlan ? (
-                            <div className="flex items-center justify-center py-12">
-                              <Loader2 className="h-8 w-8 animate-spin text-purple-400" />
-                            </div>
-                          ) : (
-                            <div className="space-y-6 mt-4">
-                              {/* Informações Básicas */}
-                              <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-white border-b border-purple-500/30 pb-2">
-                                  Informações Básicas
-                                </h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                  <div>
-                                    <Label htmlFor="plan_name" className="text-gray-300">Nome do Plano</Label>
-                                    <Input
-                                      id="plan_name"
-                                      value={tradingPlan.plan_name}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, plan_name: e.target.value})}
-                                      className="bg-gray-800 border-gray-700 text-white"
-                                    />
-                                  </div>
-                                  <div>
-                                    <Label htmlFor="trader_name" className="text-gray-300">Nome do Trader</Label>
-                                    <Input
-                                      id="trader_name"
-                                      value={tradingPlan.trader_name}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, trader_name: e.target.value})}
-                                      className="bg-gray-800 border-gray-700 text-white"
-                                    />
-                                  </div>
-                                  <div className="md:col-span-2">
-                                    <Label htmlFor="trading_style" className="text-gray-300">Estilo de Trading</Label>
-                                    <Select value={tradingPlan.trading_style} onValueChange={(value) => setTradingPlan({...tradingPlan, trading_style: value})}>
-                                      <SelectTrigger className="bg-gray-800 border-gray-700 text-white">
-                                        <SelectValue />
-                                      </SelectTrigger>
-                                      <SelectContent className="bg-gray-800 border-gray-700">
-                                        <SelectItem value="scalping">Scalping</SelectItem>
-                                        <SelectItem value="day_trading">Day Trading</SelectItem>
-                                        <SelectItem value="swing">Swing</SelectItem>
-                                        <SelectItem value="position">Position Trading</SelectItem>
-                                        <SelectItem value="algorithmic">Algorithmic</SelectItem>
-                                      </SelectContent>
-                                    </Select>
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Gestão de Risco */}
-                              <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-white border-b border-purple-500/30 pb-2">
-                                  Gestão de Risco
-                                </h3>
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                  <div>
-                                    <Label htmlFor="max_risk_per_trade" className="text-gray-300">Risco Máx. por Trade (%)</Label>
-                                    <Input
-                                      id="max_risk_per_trade"
-                                      type="number"
-                                      step="0.1"
-                                      value={tradingPlan.max_risk_per_trade}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, max_risk_per_trade: parseFloat(e.target.value)})}
-                                      className="bg-gray-800 border-gray-700 text-white"
-                                    />
-                                  </div>
-                                  <div>
-                                    <Label htmlFor="max_daily_loss" className="text-gray-300">Perda Máx. Diária ($)</Label>
-                                    <Input
-                                      id="max_daily_loss"
-                                      type="number"
-                                      step="0.01"
-                                      value={tradingPlan.max_daily_loss}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, max_daily_loss: parseFloat(e.target.value)})}
-                                      className="bg-gray-800 border-gray-700 text-white"
-                                    />
-                                  </div>
-                                  <div>
-                                    <Label htmlFor="max_concurrent_positions" className="text-gray-300">Posições Simultâneas</Label>
-                                    <Input
-                                      id="max_concurrent_positions"
-                                      type="number"
-                                      value={tradingPlan.max_concurrent_positions}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, max_concurrent_positions: parseInt(e.target.value)})}
-                                      className="bg-gray-800 border-gray-700 text-white"
-                                    />
-                                  </div>
-                                  <div>
-                                    <Label htmlFor="min_risk_reward" className="text-gray-300">R:R Mínimo</Label>
-                                    <Input
-                                      id="min_risk_reward"
-                                      type="number"
-                                      step="0.1"
-                                      value={tradingPlan.min_risk_reward_ratio}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, min_risk_reward_ratio: parseFloat(e.target.value)})}
-                                      className="bg-gray-800 border-gray-700 text-white"
-                                    />
-                                  </div>
-                                  <div>
-                                    <Label htmlFor="max_risk_reward" className="text-gray-300">R:R Máximo</Label>
-                                    <Input
-                                      id="max_risk_reward"
-                                      type="number"
-                                      step="0.1"
-                                      value={tradingPlan.max_risk_reward_ratio}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, max_risk_reward_ratio: parseFloat(e.target.value)})}
-                                      className="bg-gray-800 border-gray-700 text-white"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Objetivos */}
-                              <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-white border-b border-purple-500/30 pb-2">
-                                  Objetivos de Profit
-                                </h3>
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                  <div>
-                                    <Label htmlFor="daily_target" className="text-gray-300">Target Diário ($)</Label>
-                                    <Input
-                                      id="daily_target"
-                                      type="number"
-                                      step="0.01"
-                                      value={tradingPlan.daily_profit_target}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, daily_profit_target: parseFloat(e.target.value)})}
-                                      className="bg-gray-800 border-gray-700 text-white"
-                                    />
-                                  </div>
-                                  <div>
-                                    <Label htmlFor="weekly_target" className="text-gray-300">Target Semanal ($)</Label>
-                                    <Input
-                                      id="weekly_target"
-                                      type="number"
-                                      step="0.01"
-                                      value={tradingPlan.weekly_profit_target}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, weekly_profit_target: parseFloat(e.target.value)})}
-                                      className="bg-gray-800 border-gray-700 text-white"
-                                    />
-                                  </div>
-                                  <div>
-                                    <Label htmlFor="monthly_target" className="text-gray-300">Target Mensal ($)</Label>
-                                    <Input
-                                      id="monthly_target"
-                                      type="number"
-                                      step="0.01"
-                                      value={tradingPlan.monthly_profit_target}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, monthly_profit_target: parseFloat(e.target.value)})}
-                                      className="bg-gray-800 border-gray-700 text-white"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Regras de Entrada */}
-                              <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-white border-b border-purple-500/30 pb-2">
-                                  Regras de Entrada
-                                </h3>
-                                <div>
-                                  <Label htmlFor="entry_rules" className="text-gray-300">Condições de Entrada</Label>
-                                  <Textarea
-                                    id="entry_rules"
-                                    value={tradingPlan.entry_rules}
-                                    onChange={(e) => setTradingPlan({...tradingPlan, entry_rules: e.target.value})}
-                                    className="bg-gray-800 border-gray-700 text-white min-h-[100px]"
-                                    placeholder="Ex: Aguardar confirmação no suporte/resistência, volume acima da média..."
-                                  />
-                                </div>
-                              </div>
-
-                              {/* Regras de Saída */}
-                              <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-white border-b border-purple-500/30 pb-2">
-                                  Regras de Saída
-                                </h3>
-                                <div className="space-y-4">
-                                  <div>
-                                    <Label htmlFor="exit_rules" className="text-gray-300">Condições de Saída</Label>
-                                    <Textarea
-                                      id="exit_rules"
-                                      value={tradingPlan.exit_rules}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, exit_rules: e.target.value})}
-                                      className="bg-gray-800 border-gray-700 text-white min-h-[80px]"
-                                      placeholder="Ex: Saída parcial em 50% TP, mover stop loss para BE..."
-                                    />
-                                  </div>
-                                  <div>
-                                    <Label htmlFor="stop_loss_rules" className="text-gray-300">Regras de Stop Loss</Label>
-                                    <Textarea
-                                      id="stop_loss_rules"
-                                      value={tradingPlan.stop_loss_rules}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, stop_loss_rules: e.target.value})}
-                                      className="bg-gray-800 border-gray-700 text-white min-h-[80px]"
-                                      placeholder="Ex: Stop loss mínimo 10 pips, nunca sem stop loss..."
-                                    />
-                                  </div>
-                                  <div>
-                                    <Label htmlFor="take_profit_rules" className="text-gray-300">Regras de Take Profit</Label>
-                                    <Textarea
-                                      id="take_profit_rules"
-                                      value={tradingPlan.take_profit_rules}
-                                      onChange={(e) => setTradingPlan({...tradingPlan, take_profit_rules: e.target.value})}
-                                      className="bg-gray-800 border-gray-700 text-white min-h-[80px]"
-                                      placeholder="Ex: TP1 em 1.5R, TP2 em 2.5R, TP3 em 4R..."
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Regras Adicionais */}
-                              <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-white border-b border-purple-500/30 pb-2">
-                                  Regras Adicionais
-                                </h3>
-                                <div>
-                                  <Textarea
-                                    value={tradingPlan.additional_rules}
-                                    onChange={(e) => setTradingPlan({...tradingPlan, additional_rules: e.target.value})}
-                                    className="bg-gray-800 border-gray-700 text-white min-h-[100px]"
-                                    placeholder="Ex: Não negociar durante notícias importantes, respeitar max 3 trades por dia..."
-                                  />
-                                </div>
-                              </div>
-
-                              {/* Botões de Ação */}
-                              <div className="flex justify-end gap-3 pt-4 border-t border-purple-500/30">
-                                <Button
-                                  variant="outline"
-                                  onClick={() => setShowTradingPlanModal(false)}
-                                  className="border-gray-700 text-gray-300 hover:text-white"
-                                >
-                                  <X className="h-4 w-4 mr-2" />
-                                  Cancelar
-                                </Button>
-                                <Button
-                                  onClick={saveTradingPlan}
-                                  disabled={loadingPlan}
-                                  className="bg-purple-600 hover:bg-purple-700 text-white"
-                                >
-                                  {loadingPlan ? (
-                                    <>
-                                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                      A guardar...
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Save className="h-4 w-4 mr-2" />
-                                      Guardar Plano
-                                    </>
-                                  )}
-                                </Button>
-                              </div>
-                            </div>
-                          )}
-                        </DialogContent>
-                      </Dialog>
-
-                      {/* Exportar Plano */}
-                      <Button 
-                        onClick={handleExportPlan}
-                        disabled={exportingPlan}
-                        className="bg-orange-600 hover:bg-orange-700 text-white border-0"
-                      >
-                        {exportingPlan ? (
-                          <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                            A exportar...
-                          </>
-                        ) : (
-                          <>
-                            <Download className="h-4 w-4 mr-2" />
-                            Exportar PDF
-                          </>
-                        )}
+                      <Button asChild className="bg-[#D2A63C] hover:bg-[#E9C46A] text-black border-0">
+                        <Link href="/mtmcharts?painel=calculadora">
+                          <Calculator className="h-4 w-4 mr-2" />
+                          Calculadora de risco
+                        </Link>
                       </Button>
-                      
+                      <Button asChild className="bg-purple-600 hover:bg-purple-700 text-white border-0">
+                        <Link href="/mtmcharts?painel=plano">
+                          <ClipboardList className="h-4 w-4 mr-2" />
+                          Plano de trading
+                        </Link>
+                      </Button>
+
                       {/* 2. Trading Journal */}
                       <Dialog open={showTradingJournal} onOpenChange={setShowTradingJournal}>
                         <DialogTrigger asChild>
@@ -1043,11 +598,9 @@ export default function ScannerAccessPage() {
                           <TradingJournalCalendar />
                         </DialogContent>
                       </Dialog>
-
                     </div>
                   </CardContent>
                 </Card>
-                </div>
 
                 {/* Dicas */}
                 <div className="bg-[#1a1a1a]/60 p-4 rounded-lg border border-[#D2A63C]/20">

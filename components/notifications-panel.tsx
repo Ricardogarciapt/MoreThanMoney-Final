@@ -240,14 +240,14 @@ export default function NotificationsPanel({ onClose, className, isAppOnlyUser =
     switch (notification.type) {
       case 'dca_opportunity':
       case 'dca_daily':
-        return '/portfolios?tab=dca' // Ir para portfolios com tab DCA
+        return '/mtmcharts?painel=dca' // Portfólios DCA vivem no MTM Charts
       case 'social_post':
         return '/app-mobile?tab=social'
       case 'price_alert':
       case 'take_profit':
       case 'stop_loss':
       case 'portfolio':
-        return '/portfolios'
+        return '/mtmcharts?painel=dca'
       case 'subscription_expiry':
         return '/member-area?tab=subscription'
       case 'message':

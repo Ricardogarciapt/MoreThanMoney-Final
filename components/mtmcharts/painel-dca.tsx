@@ -1,7 +1,8 @@
 "use client"
 
 /**
- * PORTFÓLIOS DCA NO MTM CHARTS (17/12, Ricardo): tudo o que a /portfolios tem, no painel lateral.
+ * PORTFÓLIOS DCA NO MTM CHARTS (17/12, Ricardo): tudo o que a antiga /portfolios tinha, no painel lateral.
+ * 18/12: a /portfolios saiu e redireciona para /mtmcharts?painel=dca.
  *
  * · Contas: as duas carteiras reais SEM saldos em dinheiro (pedido dele): resultado em %, curva do
  *   resultado e a carteira em UNIDADES e peso.
@@ -13,8 +14,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import Link from "next/link"
-import { Bell, ExternalLink, Loader2, PiggyBank, RefreshCw } from "lucide-react"
+import { Bell, Loader2, PiggyBank, RefreshCw } from "lucide-react"
 import { cryptoPortfolio, etfPortfolio } from "@/lib/portfolio-data"
 
 const caixa = "rounded-md border border-[var(--mc-borda)] bg-[var(--mc-subtil)] p-2.5"
@@ -54,7 +54,6 @@ export function PainelDca({ onAbrir }: { onAbrir: (s: string) => void }) {
     <div className="space-y-2.5">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--mc-fraco)]"><PiggyBank className="h-3.5 w-3.5 text-[#D2A63C]" />Portfólios DCA</h2>
-        <Link href="/portfolios" target="_blank" className="flex items-center gap-1 text-[11px] text-[var(--mc-ouro)] hover:underline">Página completa<ExternalLink className="h-3 w-3" /></Link>
       </div>
       <div className="flex flex-wrap gap-1 text-[11px]" data-sem-deslize>
         {([["contas", "Contas"], ["leitura", "Leitura inteligente"], ["cripto", "Plano cripto"], ["etf", "Plano ETF"], ["sistema", "Sistema"]] as const).map(([v, r]) => (

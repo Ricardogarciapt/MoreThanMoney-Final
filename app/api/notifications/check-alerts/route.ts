@@ -55,7 +55,7 @@ async function sendNotification(userId: string, alert: any, currentPrice: number
           // Alertas criados no scanner abrem o gráfico desse símbolo; os restantes, o portefólio.
           url: alert.symbol_type === 'scanner'
             ? `/scanner-access?symbol=${encodeURIComponent(alert.symbol)}`
-            : '/portfolios',
+            : '/mtmcharts?painel=dca',
         },
       })
 
@@ -80,7 +80,7 @@ async function sendNotification(userId: string, alert: any, currentPrice: number
             alert_type: alert.alert_type,
             current_price: currentPrice.toString(),
             target_value: alert.target_value.toString(),
-            url: '/portfolios',
+            url: '/mtmcharts?painel=dca',
           },
         }),
       })

@@ -1,5 +1,6 @@
 "use client"
 
+import type { PainelPorUrl } from "@/lib/mtmcharts/paineis-url"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
@@ -207,7 +208,7 @@ async function json<T>(r: Response): Promise<T> {
  * — desenhos, indicadores, disposição, tema, temporalidades — volta para a conta.
  */
 /** emApp: o MTM Charts no lugar do WebTrader dentro das apps (/webtrader e o separador da app-mobile). */
-export default function MtmChartsApp(props: { simboloInicial: string; tfInicial: string; emApp?: boolean; altura?: string }) {
+export default function MtmChartsApp(props: { simboloInicial: string; tfInicial: string; emApp?: boolean; altura?: string; painelInicial?: PainelPorUrl }) {
   const { user, isLoading } = useAuth()
   const { lang } = useI18n()
   useTradutorGrafico(lang)
@@ -250,7 +251,7 @@ export default function MtmChartsApp(props: { simboloInicial: string; tfInicial:
   return <ModoForcado.Provider value="pro"><MtmChartsInterno {...props} /></ModoForcado.Provider>
 }
 
-function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura }: { simboloInicial: string; tfInicial: string; emApp?: boolean; altura?: string }) {
+function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura, painelInicial }: { simboloInicial: string; tfInicial: string; emApp?: boolean; altura?: string; painelInicial?: PainelPorUrl }) {
   const { user, isLoading, logout } = useAuth()
   const eAdminUI = user?.user_type === "admin"
   // Dentro das cascas nativas há barra de separadores: a seta de voltar só confundia.
@@ -411,6 +412,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura }: 
       if (typeof r === "boolean") setRecolhido(r)
       else if (chaveRecolhido() === "recolhidoTlm") setRecolhido(true)
     } catch { /* ok */ }
+    // Quem chega de um link antigo (/portfolios, plano/calculadora do scanner) cai no painel certo.
+    if (painelInicial) abrirSep(painelInicial)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const arrastarAresta = (eixo: "x" | "y") => (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault()

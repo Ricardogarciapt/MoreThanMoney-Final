@@ -34,7 +34,7 @@
       "name": "DCA Opportunities",
       "short_name": "DCA",
       "description": "Oportunidades DCA",
-      "url": "/portfolios",
+      "url": "/mtmcharts?painel=dca",
       "icons": [{ "src": "/icon-512x512.png", "sizes": "96x96" }]
     }
   ],

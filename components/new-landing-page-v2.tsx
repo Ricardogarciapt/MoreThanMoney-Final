@@ -123,7 +123,7 @@ const PILARES: Array<{ id: Pilar; nome: string; def: string; mais: Array<{ l: st
     mais: [
       { l: "Sinais e Tap to Trade", h: "#executar" }, { l: "MTM Copy", h: "#executar" },
       { l: "Quatro scanners", h: "/scanner" }, { l: "MTM Charts", h: "/mtmcharts" },
-      { l: "Portefólios e DCA", h: "/portfolios" }, { l: "Alertas MTM", h: "/alertas-mtm" },
+      { l: "Portefólios e DCA", h: "/mtmcharts?painel=dca" }, { l: "Alertas MTM", h: "/alertas-mtm" },
       { l: "MTM Auto", h: "/mtmauto" }, { l: "MTM Funded", h: "/mtmfunded" },
       { l: "Certificação", h: "/avaliacoes" },
     ],
@@ -159,7 +159,7 @@ const AREAS: Area[] = [
     t: "Ações e ETF", edu: null,
     d: "A carteira de oito ETF a preço ao vivo, seis ações para analisares no Terminal com IA, um canal de conversa só disto, e todos os dias a leitura de onde vale a pena reforçar.",
     meta: ["8 ETF", "6 ações no Terminal", "canal e análise diária"],
-    href: "/portfolios", cta: "Ver os portefólios",
+    href: "/mtmcharts?painel=dca", cta: "Ver os portefólios",
   },
   {
     p: "markets",

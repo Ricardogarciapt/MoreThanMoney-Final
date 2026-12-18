@@ -611,7 +611,7 @@ export default function UserDropdown() {
             </DropdownMenuItem>
           </Link>
 
-          <Link href="/portfolios">
+          <Link href="/mtmcharts?painel=dca">
             <DropdownMenuItem className="cursor-pointer text-gray-300 hover:text-white hover:bg-[#D2A63C]/10 focus:bg-[#D2A63C]/10 focus:text-white">
               <LayoutDashboard className="mr-3 h-4 w-4" />
               <span>Portfólios Inteligentes</span>

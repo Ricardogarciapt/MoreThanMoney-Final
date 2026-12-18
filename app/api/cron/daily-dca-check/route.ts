@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
           buys_count: buys.length,
           crypto_opportunities: (cryptoData?.data?.categorized?.strong_buys?.length || 0) + (cryptoData?.data?.categorized?.buys?.length || 0),
           etf_opportunities: (etfData?.data?.categorized?.strong_buys?.length || 0) + (etfData?.data?.categorized?.buys?.length || 0),
-          url: '/portfolios',
+          url: '/mtmcharts?painel=dca',
           timestamp: new Date().toISOString()
         }
 

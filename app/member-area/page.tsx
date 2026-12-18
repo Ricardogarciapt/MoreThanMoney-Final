@@ -811,7 +811,7 @@ export default function MemberAreaPage() {
               </Card>
             </Link>
 
-            <Link href="/portfolios">
+            <Link href="/mtmcharts?painel=dca">
               <Card className="bg-gray-900/50 border-gray-700 hover:border-[#D2A63C]/50 transition-all cursor-pointer">
                 <CardContent className="p-4 text-center">
                   <Shield className="w-8 h-8 text-blue-400 mx-auto mb-2" />
