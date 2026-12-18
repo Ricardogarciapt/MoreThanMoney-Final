@@ -19,7 +19,7 @@ export const SCANNER_LABELS: Record<ScannerKey, string> = {
   sensei: "Sensei",
   goldkiller: "GoldKiller",
   mtmscanner: "MTM Scanner",
-  aurum: "MTM Aurum Flow Cripto",
+  aurum: "Aurum Flow",
   trendshot: "MTM Auto Trendshot",
   premiumscanner: "MTM Auto Premium II",
   // Os sinais do canal MTM Auto Premium entram nos alertas desde 27/10 (não vêm do TradingView:

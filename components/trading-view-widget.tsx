@@ -87,7 +87,7 @@ const scannerStudies = estudosCanonicos
 const scannerLabels: Record<ScannerKey, string> = {
   GoldenZone: "Golden Zone",
   Momentum: "Momentum",
-  AurumFlow: "MTM Aurum Flow Cripto",
+  AurumFlow: "Aurum Flow",
   TrendShot: "TrendShot",
   RocketNova: "RocketNova",
   Winzone: "Sniper Pro",
