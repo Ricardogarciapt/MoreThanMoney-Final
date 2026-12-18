@@ -85,7 +85,12 @@ export async function pendentes(db: SupabaseClient): Promise<PorFaturar[]> {
     .is('faturado_em', null)
     .order('data')
   if (error) throw new Error(`pendentes: ${error.message}`)
+  // Já emitidas no Vendus saem da lista: fica só o que falhou ou ainda não foi emitido.
+  const { data: emitidas, error: e2 } = await db.from('vendus_faturas').select('charge_id').eq('estado', 'emitida')
+  if (e2) throw new Error(`pendentes (vendus): ${e2.message}`)
+  const feitas = new Set((emitidas ?? []).map((x) => x.charge_id as string))
   return (data ?? [])
+    .filter((d) => !feitas.has(d.charge_id as string))
     .map((d) => ({ ...d, valor: Number(d.valor), reembolsado: Number(d.reembolsado) }) as PorFaturar)
     .filter((p) => p.valor - p.reembolsado > 0.004)
 }
