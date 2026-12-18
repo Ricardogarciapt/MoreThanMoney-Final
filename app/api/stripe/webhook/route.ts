@@ -1,6 +1,7 @@
 // /api/stripe/webhook/route.ts
 // Handles all Stripe webhook events — subscriptions, payments, cancellations
 
+import { CAMPANHA_EXPERIENCE, dadosDoCheckout, entregarBonusExperience, usernameLivre } from '@/lib/campanhas/experience'
 import { NextRequest, NextResponse } from 'next/server'
 import { registarUsoCupao } from '@/lib/cupoes-usos'
 import Stripe from 'stripe'
@@ -123,6 +124,10 @@ export async function POST(req: NextRequest) {
       case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session
         await handleCheckoutCompleted(session)
+        // Campanha Experience: livros, cupão do bilhete VIP, agenda e WhatsApp. Nunca rebenta o webhook.
+        if (session.metadata?.campanha === CAMPANHA_EXPERIENCE) {
+          await entregarBonusExperience(session).catch((e) => console.error('[experience] bónus falharam:', session.id, e))
+        }
         // Atribuição Opinly — best-effort, dedup pelo id da sessão (retries seguros)
         if (session.payment_status === 'paid' && session.amount_total) {
           const email = session.customer_details?.email ?? session.customer_email ?? undefined
@@ -299,7 +304,23 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       const { provisionStripeRegistrationFromSession } = await import(
         '@/lib/stripe-complete-registration'
       )
+      // Link único da campanha Experience (18/12/2026): os dados vêm do próprio checkout do Stripe
+      // (nome, telemóvel, utilizador), não de um formulário antes dele.
+      let extraCampanha: Record<string, string | undefined> = {}
+      if (session.metadata?.campanha === CAMPANHA_EXPERIENCE) {
+        const d = dadosDoCheckout(session)
+        extraCampanha = {
+          email: d.email || undefined,
+          full_name: d.nome ?? undefined,
+          username: d.email ? await usernameLivre(d.username, d.email) : undefined,
+          phone: d.telefone ?? undefined,
+          whatsapp: d.telefone ?? undefined,
+          plan: 'premium',
+          billing: 'monthly',
+        }
+      }
       const provision = await provisionStripeRegistrationFromSession(session, {
+        ...extraCampanha,
         sendSetPasswordEmail: true,
       })
       if (provision.ok) {
