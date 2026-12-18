@@ -53,6 +53,31 @@ export async function lerEventoExperience(): Promise<EventoExperience> {
   }
 }
 
+/**
+ * Código de rastreio de UM comprador no Eventbrite (parâmetro `aff` do link do evento). O cupão
+ * FounderMTM é o mesmo para todos; é este código, que vem na encomenda do Eventbrite, que diz QUEM o
+ * resgatou, mesmo que use outro email. Determinístico pela sessão do Stripe.
+ */
+export function codigoRastreio(sessionId: string): string {
+  let h = 0
+  for (const c of sessionId) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0
+  return `fm${h.toString(36)}`
+}
+
+/** O link do Eventbrite deste comprador: cupão já aplicado + código de rastreio. */
+export function linkEventbriteDoComprador(ev: EventoExperience, sessionId: string): string {
+  try {
+    const u = new URL(ev.eventbriteUrl)
+    if (/eventbrite\./.test(u.hostname)) {
+      u.searchParams.set('discount', ev.cupao)
+      u.searchParams.set('aff', codigoRastreio(sessionId))
+    }
+    return u.toString()
+  } catch {
+    return ev.eventbriteUrl
+  }
+}
+
 const dataIcs = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d+/, '')
 
 export function linkGoogleAgenda(e: EventoExperience): string {
@@ -118,7 +143,7 @@ export function dadosDoCheckout(session: Stripe.Checkout.Session) {
   }
 }
 
-function emailHtml(p: { nome: string | null; ev: EventoExperience; links: { frio: string; destrui: string }; agenda: string; ics: string }) {
+function emailHtml(p: { nome: string | null; ev: EventoExperience; linkEvento: string; links: { frio: string; destrui: string }; agenda: string; ics: string }) {
   const ouro = '#D2A63C'
   const btn = (href: string, txt: string) =>
     `<a href="${href}" style="display:inline-block;background:${ouro};color:#0b0b0d;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;margin:4px 6px 4px 0">${txt}</a>`
@@ -134,7 +159,8 @@ ${btn(p.links.frio, 'Ler «O Método Frio»')}${btn(p.links.destrui, 'Ler «Dest
 <h2 style="color:${ouro};font-size:18px;margin:26px 0 8px">2. O teu bilhete ${p.ev.bilhete}</h2>
 <p style="margin:0 0 10px;line-height:1.55"><strong>${p.ev.nome}</strong>, ${dia}, ${hora}. ${p.ev.local}.<br>Na página do evento escolhe o bilhete VIP e escreve o cupão:</p>
 <p style="font-size:26px;font-weight:800;letter-spacing:2px;color:#E9C46A;margin:6px 0 14px">${p.ev.cupao}</p>
-${btn(p.ev.eventbriteUrl, 'Resgatar o meu bilhete')}
+${btn(p.linkEvento, 'Resgatar o meu bilhete')}
+<p style="margin:8px 0 0;font-size:13px;color:#bbb">Usa no Eventbrite este mesmo email. O link acima é só teu e já leva o cupão.</p>
 <h2 style="color:${ouro};font-size:18px;margin:26px 0 8px">3. Põe na agenda</h2>
 ${btn(p.agenda, 'Google Calendar')}${btn(p.ics, 'Apple / Outlook (.ics)')}
 <h2 style="color:${ouro};font-size:18px;margin:26px 0 8px">4. Começa já</h2>
@@ -177,11 +203,26 @@ export async function entregarBonusExperience(session: Stripe.Checkout.Session):
     destrui: linkEbook('destrui-tudo-e-ainda-bem', assinarEbook('destrui-tudo-e-ainda-bem', 365, d.email)),
   }
   const agenda = linkGoogleAgenda(ev)
+  const linkEvento = linkEventbriteDoComprador(ev, session.id)
+  const aff = codigoRastreio(session.id)
+
+  // DIREITO AO BILHETE, para o /admin/eventos cruzar com o resgate (pedido do Ricardo 18/12 20:08:
+  // «o cupão FounderMTM deve ser rastreável, para saber se a pessoa se registou»). A encomenda do
+  // Eventbrite liga-se a esta linha pelo email OU pelo código `aff` do link pessoal.
+  await db.from('eventos_interessados').insert({
+    nome: d.nome,
+    email: d.email,
+    telefone: d.telefone,
+    bilhete_interesse: `VIP ${ev.cupao} (oferta Premium)`,
+    origem: 'premium_founder',
+    utm: { campanha: CAMPANHA_EXPERIENCE, stripe_session: session.id, aff, cupao: ev.cupao, origem: session.metadata?.origem ?? null, agente: session.metadata?.agente_codigo ?? null },
+    consentimento: false,
+  }).then(({ error }) => { if (error) console.warn('[experience] direito ao bilhete não gravou:', error.message) })
   const ics = `${site}/api/campanhas/experience/ics`
 
   try {
     const { enviarEmailHtml } = await import('@/lib/email-service')
-    await enviarEmailHtml(d.email, `🎄 O teu Premium, os teus livros e o teu bilhete para a ${ev.nome}`, emailHtml({ nome: d.nome, ev, links, agenda, ics }))
+    await enviarEmailHtml(d.email, `🎄 O teu Premium, os teus livros e o teu bilhete para a ${ev.nome}`, emailHtml({ nome: d.nome, ev, linkEvento, links, agenda, ics }))
   } catch (e) {
     console.error('[experience] email dos bónus não saiu:', session.id, e)
   }
@@ -212,12 +253,12 @@ export async function entregarBonusExperience(session: Stripe.Checkout.Session):
         // Pedido de confirmação no WhatsApp do Ricardo (o thread da campanha envia pelo número dele).
         await db.from('aios_tasks').insert({
           title: `WhatsApp: confirmar Experience a ${d.nome || e164}`,
-          details: confirmacaoWhatsAppTexto(d.nome, ev, agenda),
+          details: confirmacaoWhatsAppTexto(d.nome, ev, agenda, linkEvento),
           kind: 'task',
           status: 'pendente',
           priority: 'alta',
           chave: `experience-whatsapp:${session.id}`,
-          payload: { origem: CAMPANHA_EXPERIENCE, canal: 'whatsapp_ricardo', para: e164, texto: confirmacaoWhatsAppTexto(d.nome, ev, agenda), ics },
+          payload: { origem: CAMPANHA_EXPERIENCE, canal: 'whatsapp_ricardo', para: e164, texto: confirmacaoWhatsAppTexto(d.nome, ev, agenda, linkEvento), ics },
           created_by: 'maquina',
         }).then(({ error }) => { if (error) console.warn('[experience] tarefa WhatsApp não gravou:', error.message) })
       }
@@ -227,13 +268,13 @@ export async function entregarBonusExperience(session: Stripe.Checkout.Session):
   }
 }
 
-export function confirmacaoWhatsAppTexto(nome: string | null, ev: EventoExperience, agenda: string): string {
+export function confirmacaoWhatsAppTexto(nome: string | null, ev: EventoExperience, agenda: string, linkEvento = ev.eventbriteUrl): string {
   const dia = new Date(ev.inicio).toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Lisbon' })
   return [
     `${nome ? `${nome.split(' ')[0]}, ` : ''}está feito! 🎉 Bem-vindo ao Premium da MoreThanMoney.`,
     '',
     `📅 ${ev.nome}: ${dia}. ${ev.local}.`,
-    `🎟️ O teu bilhete ${ev.bilhete}: usa o cupão *${ev.cupao}* em ${ev.eventbriteUrl}`,
+    `🎟️ O teu bilhete ${ev.bilhete}: usa o cupão *${ev.cupao}* (já vai no link, com o teu email da compra) em ${linkEvento}`,
     `📚 Os livros «O Método Frio» e «Destruí Tudo. E Ainda Bem.» já estão no teu email.`,
     '',
     `Põe já na agenda 👉 ${agenda}`,
