@@ -10,6 +10,8 @@ import { FPS, formatoPedido } from './motor/marca'
 import { Video as PlanosCgi, DURACAO as DURACAO_PLANOS } from './projetos/planos-cgi/Video'
 import { Video as FastStartV1 } from './projetos/fast-start-forex/Video'
 import { TOTAL as TOTAL_FAST_V1 } from './projetos/fast-start-forex/cenas'
+import { Video as EventoExperience } from './projetos/evento-experience/Video'
+import { TOTAL as TOTAL_EVENTO } from './projetos/evento-experience/tempo'
 
 // Cada projecto (guião + cenas) regista aqui a sua composição. O motor (src/motor) e a marca são comuns.
 export const Root: React.FC = () => (
@@ -23,5 +25,7 @@ export const Root: React.FC = () => (
     <Composition id="AnuncioReel" component={AnuncioReel} durationInFrames={300} fps={FPS} width={1080} height={1920}
       calculateMetadata={({ props }) => ({ durationInFrames: Math.round(duracaoAnuncio(String((props as { anuncio?: string }).anuncio || 'cor'), props as never) * FPS) })} />
     <Composition id="PlanosCgi" component={PlanosCgi} durationInFrames={DURACAO_PLANOS * FPS} fps={FPS} {...formatoPedido('youtube')} />
+    <Composition id="EventoExperience" component={EventoExperience} durationInFrames={TOTAL_EVENTO} fps={FPS} {...formatoPedido('youtube')} />
+    <Composition id="EventoExperienceReel" component={EventoExperience} durationInFrames={TOTAL_EVENTO} fps={FPS} width={1080} height={1920} />
   </>
 )
