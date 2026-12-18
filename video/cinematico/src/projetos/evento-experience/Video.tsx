@@ -10,7 +10,7 @@ import { CENAS } from './tempo'
 const useV = () => { const { width, height } = useVideoConfig(); return { v: height > width, w: width, h: height, k: Math.min(width, height) / 1080 } }
 
 /** Feixes de luz de palco (só nas bordas, sem clarão em ecrã inteiro). */
-const Feixes: React.FC<{ forca?: number }> = ({ forca = 1 }) => {
+export const Feixes: React.FC<{ forca?: number }> = ({ forca = 1 }) => {
   const f = useCurrentFrame()
   return (
     <AbsoluteFill style={{ pointerEvents: 'none', mixBlendMode: 'screen' }}>
@@ -23,7 +23,7 @@ const Feixes: React.FC<{ forca?: number }> = ({ forca = 1 }) => {
 }
 
 /** Partículas douradas a subir (pó de palco). */
-const Po: React.FC<{ n?: number }> = ({ n = 60 }) => {
+export const Po: React.FC<{ n?: number }> = ({ n = 60 }) => {
   const f = useCurrentFrame(); const { w, h } = useV(); const r = rng(7)
   return (
     <AbsoluteFill style={{ pointerEvents: 'none' }}>
@@ -189,7 +189,7 @@ const Lugares: React.FC = () => {
   )
 }
 
-const Cta: React.FC = () => {
+export const Cta: React.FC = () => {
   const f = useCurrentFrame(); const { fps } = useVideoConfig(); const { v, k } = useV()
   const a = spring({ frame: f - 4, fps, config: { damping: 12, stiffness: 90 } })
   const b = spring({ frame: f - 26, fps, config: { damping: 14 } })
