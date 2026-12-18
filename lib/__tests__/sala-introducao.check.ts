@@ -78,9 +78,9 @@ eq('vazio recusado', tipoDe('   '), 'erro')
 
 // ── 3. O TEXTO DO BOTÃO usa a linguagem do destino ─────────────────────────
 eq('scanner ao vivo', textoBotao('scanner-ao-vivo'), 'Aprende a usar o nosso scanner ao vivo')
-eq('scanners', textoBotao('scanners'), 'Aprende a usar os nossos scanners')
+eq('portefólios', textoBotao('portfolios'), 'Aprende a usar os portefólios')
 eq('alertas', textoBotao('alertas-mtm'), 'Aprende a usar os alertas MTM')
-eq('rótulo do admin ganha', textoBotao('scanners', 'os scanners novos'), 'Aprende a usar os scanners novos')
+eq('rótulo do admin ganha', textoBotao('portfolios', 'os portefólios novos'), 'Aprende a usar os portefólios novos')
 eq('rótulo em branco não ganha', textoBotao('alertas-mtm', '   '), 'Aprende a usar os alertas MTM')
 eq(
   'destino sem `comoUsar` cai no rótulo',
@@ -96,7 +96,7 @@ eq('o registo conhece o MTM Charts', destinoPorId('mtmcharts')?.href, '/mtmchart
 eq('id inventado não existe', destinoPorId('nao-existe'), null)
 
 // O caminho → destino: é isto que faz o botão aparecer na página certa.
-eq('caminho exato', destinoPorCaminho('/alertas-mtm')?.id, 'alertas-mtm')
+eq('caminho exato', destinoPorCaminho('/portfolios')?.id, 'portfolios')
 eq('subcaminho pertence ao destino', destinoPorCaminho('/live-sessions/abc-123')?.id, 'live-sessions')
 eq('barra final é indiferente', destinoPorCaminho('/mtmcharts/')?.id, 'mtmcharts')
 eq('query é indiferente', destinoPorCaminho('/scanner?tab=x')?.id, 'scanners')

@@ -104,6 +104,7 @@ export const DESTINOS_NAVEGACAO: DestinoNavegacao[] = [
   { id: 'alertas-mtm', href: '/alertas-mtm', chave: 'navfooter.subMtmAlerts', rotuloPt: 'Alertas MTM', grupo: 'trading', seccaoPt: 'Sinais e análise', comoUsar: 'os alertas MTM' },
   { id: 'scanner-ao-vivo', href: '/scanner-access', chave: 'navfooter.subLiveScanner', rotuloPt: 'Scanner ao Vivo', grupo: 'trading', seccaoPt: 'Sinais e análise', comoUsar: 'o nosso scanner ao vivo' },
   { id: 'scanners', href: '/scanner', chave: 'navfooter.subOurScanners', rotuloPt: 'Os nossos Scanners', grupo: 'trading', seccaoPt: 'Sinais e análise', comoUsar: 'os nossos scanners' },
+  { id: 'portfolios', href: '/portfolios', chave: 'navfooter.subPortfolios', rotuloPt: 'Portefólios', grupo: 'trading', seccaoPt: 'Sinais e análise', comoUsar: 'os portefólios' },
 
   // Os EAs entram por uma só porta: a /ea apresenta os três e leva à página de cada um.
   { id: 'ea', href: '/ea', rotuloPt: 'EAs para MT5', grupo: 'trading', seccaoPt: 'Ferramentas e programas', comoUsar: 'os nossos EAs para MetaTrader 5' },
