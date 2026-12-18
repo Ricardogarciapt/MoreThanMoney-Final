@@ -28,6 +28,11 @@ async function sendHtmlMail(to: string, subject: string, html: string) {
   })
 }
 
+/** Email HTML de marca (cabeçalho/rodapé da casa). Para campanhas que montam o corpo à parte. */
+export async function enviarEmailHtml(to: string, subject: string, html: string) {
+  await sendHtmlMail(to, subject, html)
+}
+
 export async function sendRegistrationNotification(userEmail: string, userName: string, userId: string) {
   const siteUrl = getSiteUrl()
   const approveUrl = `${siteUrl}/api/approve/${userId}?action=approve`

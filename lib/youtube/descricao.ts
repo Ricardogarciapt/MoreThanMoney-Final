@@ -23,6 +23,10 @@ export const DESTINOS_CURTOS: Record<string, string> = {
   // Duas corretoras parceiras em pé de igualdade (PU Prime e TradeQuo): a página de onboarding mostra as duas.
   // As duas CTAs passam por /abrir-conta, por isso a comissão de referência fica registada.
   corretora: '/onboarding/mtm?lang=pt',
+  // Campanha de Natal (18/12/2026): link único que abre logo o checkout do Premium 65 €/mês com a
+  // oferta do bilhete VIP da MoreThanMoney Experience e dos dois livros (lib/campanhas/experience.ts).
+  experience: '/api/campanhas/experience/checkout',
+  natal: '/api/campanhas/experience/checkout',
   telegram: 'https://t.me/MoreThanMoney_aibot?start=lead',
   ebook: '/educador/estrategias/golden-zone-guia.pdf',
   'ebook-en': '/educador/estrategias/golden-zone-guide-en.pdf',
