@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { autorizarMtmAuto } from '@/lib/mtm-auto-bridge'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { PRESETS, preset } from '@/lib/risk-presets'
-import { chavesDaFonte } from '@/lib/mtmauto/chaves-de-fonte'
+import { canaisDaFonte, chavesDaFonte } from '@/lib/mtmauto/chaves-de-fonte'
 import { desempenhoDoCatalogo, lerCatalogoMtmAuto, SEM_HISTORICO } from '@/lib/mtmauto/desempenho-do-catalogo'
 
 export const dynamic = 'force-dynamic'
@@ -85,10 +85,11 @@ async function desempenhoDosSinais(fonte: string, dias: number): Promise<Desempe
    * linhas para TODAS as fontes. O retrato aparecia inteiro, com todos os números a zeros, e
    * não havia nada que denunciasse a diferença entre «não produziu nada» e «perguntei mal».
    */
-  const { data } = await db
+  const canais = canaisDaFonte(fonte)
+  const base = db
     .from('mtmcopy_signal_tracking')
     .select('status, result_pips, exits_done, peak_pips')
-    .in('source_key', chavesDaFonte(fonte))
+  const { data } = await (canais ? base.in('channel_slug', canais) : base.in('source_key', chavesDaFonte(fonte)))
     .gte('created_at', desde)
     .limit(2000)
 
