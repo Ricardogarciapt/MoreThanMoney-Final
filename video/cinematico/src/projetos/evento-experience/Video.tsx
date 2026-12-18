@@ -106,17 +106,17 @@ const PILARES = [
   { t: 'Networking', s: 'Pessoas que querem mais do que dinheiro', i: '✦' },
 ]
 const Pilares: React.FC = () => {
-  const f = useCurrentFrame(); const { fps } = useVideoConfig(); const { v, k } = useV()
+  const f = useCurrentFrame(); const { fps } = useVideoConfig(); const { v, k, h } = useV()
   return (
     <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 20%, #1a140a, ${FUNDO} 70%)` }}>
       <Po n={30} />
       <Etiqueta style={{ position: 'absolute', top: v ? '12%' : '9%', width: '100%', textAlign: 'center', fontSize: 26 * k }}>O que vais viver</Etiqueta>
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: v ? 'column' : 'row', gap: 26 * k, alignItems: 'center', justifyContent: 'center', padding: v ? '0 70px' : '0 80px' }}>
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: v ? 'column' : 'row', gap: 26 * k, alignItems: 'center', justifyContent: 'center', padding: v ? (h < 1600 ? '90px 70px 0' : '0 70px') : '0 80px' }}>
         {PILARES.map((p, i) => {
           const s = spring({ frame: f - 10 - i * 14, fps, config: { damping: 15, stiffness: 120 } })
           const flut = Math.sin((f + i * 20) * 0.05) * 6
           return (
-            <div key={i} style={{ width: v ? '100%' : 400, height: v ? 260 : 440, borderRadius: 28, padding: 34, boxSizing: 'border-box', background: 'linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02))', border: `1px solid ${ouro(0.35)}`, boxShadow: `0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 ${ouro(0.3)}`, opacity: s, transform: `perspective(1200px) translateY(${(1 - s) * 120 + flut}px) rotateX(${(1 - s) * 35}deg)`, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+            <div key={i} style={{ width: v ? '100%' : 400, height: v ? (h < 1600 ? 215 : 260) : 440, borderRadius: 28, padding: 34, boxSizing: 'border-box', background: 'linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02))', border: `1px solid ${ouro(0.35)}`, boxShadow: `0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 ${ouro(0.3)}`, opacity: s, transform: `perspective(1200px) translateY(${(1 - s) * 120 + flut}px) rotateX(${(1 - s) * 35}deg)`, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
               <div style={{ fontSize: 64, color: OURO, marginBottom: 'auto' }}>{p.i}</div>
               <div style={{ fontFamily: fontTitulo, textTransform: 'uppercase', fontSize: 54, color: '#fff', lineHeight: 1 }}>{p.t}</div>
               <div style={{ fontFamily: fontTexto, fontSize: 26, color: '#b8b0a0', marginTop: 12 }}>{p.s}</div>

@@ -26,6 +26,7 @@ export const Root: React.FC = () => (
       calculateMetadata={({ props }) => ({ durationInFrames: Math.round(duracaoAnuncio(String((props as { anuncio?: string }).anuncio || 'cor'), props as never) * FPS) })} />
     <Composition id="PlanosCgi" component={PlanosCgi} durationInFrames={DURACAO_PLANOS * FPS} fps={FPS} {...formatoPedido('youtube')} />
     <Composition id="EventoExperience" component={EventoExperience} durationInFrames={TOTAL_EVENTO} fps={FPS} {...formatoPedido('youtube')} />
+    <Composition id="EventoExperienceFeed" component={EventoExperience} durationInFrames={TOTAL_EVENTO} fps={FPS} width={1080} height={1350} />
     <Composition id="EventoExperienceReel" component={EventoExperience} durationInFrames={TOTAL_EVENTO} fps={FPS} width={1080} height={1920} />
   </>
 )
