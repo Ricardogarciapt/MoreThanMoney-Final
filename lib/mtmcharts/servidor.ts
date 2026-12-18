@@ -8,6 +8,7 @@ import { areasPermitidas, normalizarAreas } from '@/lib/backoffice-acessos-site'
 import type { UserProfile } from '@/lib/role-redirect'
 import { TF_SEG_GRAFICO } from '@/lib/webtrader/timeframes'
 import { estrategiaCharts } from './estrategias'
+import { PREFIXO_WEBHOOK_MTM, webhookMtmValido } from './webhooks-mtm'
 import { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco } from './condicoes'
 
 /** É admin activo? (o destino 'mtm' — webhook dos sinais reais — é só deles). */
@@ -68,9 +69,13 @@ export function validarAlerta(b: Record<string, unknown>, admin: boolean): { err
   const destino = b.destino === 'url' ? 'url' : b.destino === 'mtm' ? 'mtm' : 'app'
   if (destino === 'mtm') {
     if (!admin) return { erro: 'O webhook MTM é só para administradores.' }
+    // O admin pode escolher para que estratégia do pipeline vai o sinal (qualquer tipo de alerta);
+    // sem escolha, vale a de omissão da estratégia.
+    const escolhido = b.webhook_estrategia ? webhookMtmValido(b.webhook_estrategia) : null
+    if (b.webhook_estrategia && !escolhido) return { erro: 'Estratégia do webhook MTM desconhecida.' }
     const casa = chaveCasa(String(linha.estrategia ?? ''))
-    const temWebhook = casa ? Boolean(webhookDaCasa(casa)) : !eRegraIndicador(String(linha.estrategia)) && Boolean(estrategiaCharts(String(linha.estrategia))?.webhook)
-    if (tipo !== 'estrategia' || !temWebhook) return { erro: 'Esta estratégia ainda não tem webhook MTM.' }
+    const omissao = tipo !== 'estrategia' ? null : casa ? webhookDaCasa(casa) : eRegraIndicador(String(linha.estrategia)) ? null : estrategiaCharts(String(linha.estrategia))?.webhook ?? null
+    if (!escolhido && !omissao) return { erro: 'Escolhe a estratégia do webhook MTM.' }
   }
   if (destino === 'url') {
     const url = String(b.webhook_url ?? '').trim()
@@ -78,6 +83,8 @@ export function validarAlerta(b: Record<string, unknown>, admin: boolean): { err
     try { const u = new URL(url); ok = u.protocol === 'https:' && !/^(localhost|127\.|10\.|192\.168\.|169\.254\.)/.test(u.hostname) } catch { ok = false }
     if (!ok) return { erro: 'O webhook tem de ser um URL https público.' }
     linha.webhook_url = url
+  } else if (destino === 'mtm' && b.webhook_estrategia) {
+    linha.webhook_url = `${PREFIXO_WEBHOOK_MTM}${webhookMtmValido(b.webhook_estrategia)}`
   } else {
     linha.webhook_url = null
   }

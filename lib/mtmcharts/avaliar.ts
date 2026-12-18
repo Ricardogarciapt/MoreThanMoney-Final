@@ -22,6 +22,7 @@ export { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco }
 import { avaliarRegra, descreverRegra, lerRegra, VELAS_INDICADOR } from './alerta-indicador'
 import { estrategiaCharts, preencherMensagem, tfTradingView, type SinalComum } from './estrategias'
 import { chaveCasa, nomeCasa, webhookDaCasa } from './alerta-casa'
+import { webhookMtmGravado } from './webhooks-mtm'
 import { fontePineCasa } from './alerta-casa-servidor'
 import { VELAS_PINE_CASA, VELAS_PINE_CASA_OMISSAO } from './pine-casa'
 import { canaisDoAlerta, lerMapaCanais, CHAVE_NOTIFICAR, type Canais } from './notificar'
@@ -410,7 +411,7 @@ export async function avaliarAlertas(db: SupabaseClient, opcoes: { userId?: stri
           estado = r.estado; resposta = r.resposta
         } else if (a.destino === 'mtm') {
           const est = estrategiaCharts(a.estrategia)
-          const strat = casa ? webhookDaCasa(casa) : est?.webhook
+          const strat = webhookMtmGravado(a.webhook_url) ?? (casa ? webhookDaCasa(casa) : est?.webhook)
           const url = strat ? urlWebhookMtm(opcoes.origem, strat) : null
           if (!admins.has(a.user_id)) resposta = 'recusado: o webhook MTM é só para administradores'
           else if (!url) resposta = 'sem webhook MTM para esta estratégia (ou segredo em falta)'
