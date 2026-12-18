@@ -83,6 +83,96 @@ function Digito({ v, rotulo }: { v: number; rotulo: string }) {
   )
 }
 
+// ─── teaser em vídeo ────────────────────────────────────────────────────────
+// Corre sem som enquanto está no ecrã; um toque liga o som e recomeça. 16:9 no largo, 9:16 no telemóvel.
+// Os ficheiros vêm do thread do vídeo (public/social/morethanmoney/evento-experience) e são substituídos
+// com o mesmo nome quando o acabamento final chega, por isso aqui nada muda.
+
+const VIDEO_PASTA = '/social/morethanmoney/evento-experience'
+
+function Teaser({ vertical }: { vertical: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [comSom, setComSom] = useState(false)
+  useEffect(() => {
+    const v = ref.current
+    if (!v || !('IntersectionObserver' in window)) return
+    const io = new IntersectionObserver(
+      ([en]) => {
+        if (en.isIntersecting) v.play().catch(() => {})
+        else v.pause()
+      },
+      { threshold: 0.35 }
+    )
+    io.observe(v)
+    return () => io.disconnect()
+  }, [])
+  const ligarSom = () => {
+    const v = ref.current
+    if (!v) return
+    v.muted = false
+    v.currentTime = 0
+    v.play().catch(() => {})
+    setComSom(true)
+  }
+  return (
+    <div className={`relative overflow-hidden rounded-[28px] border border-[#D2A63C]/40 bg-black shadow-[0_40px_120px_-30px_rgba(210,166,60,.45)] ${vertical ? 'mx-auto aspect-[9/16] max-w-[420px]' : 'aspect-video'}`}>
+      <video
+        ref={ref}
+        className="h-full w-full object-cover"
+        src={`${VIDEO_PASTA}/${vertical ? 'apresentacao-reel.mp4' : 'apresentacao-16x9.mp4'}`}
+        poster={vertical ? '/eventos/teaser-poster-9x16.jpg' : '/eventos/teaser-poster.jpg'}
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        controls={comSom}
+        aria-label="Teaser do MoreThanMoney Experience"
+      />
+      {!comSom && (
+        <button onClick={ligarSom} className="group absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/70 via-transparent to-transparent pb-8" aria-label="Ver o teaser com som">
+          <span className="flex items-center gap-3 rounded-full px-6 py-3 font-bold text-black transition group-hover:scale-105" style={{ background: `linear-gradient(90deg, ${OURO}, ${OURO_CLARO})`, animation: 'pulso 2.4s infinite' }}>
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+            Ver com som · 60 s
+          </span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+// ─── programa ───────────────────────────────────────────────────────────────
+
+type Bloco = { h: string; fim: string; tipo: 'Palco' | 'Ao vivo' | 'Pausa' | 'Painel' | 'Exclusive'; t: string; d: string; levas?: string }
+
+const PROGRAMA: { parte: string; blocos: Bloco[] }[] = [
+  {
+    parte: 'Manhã',
+    blocos: [
+      { h: '09:00', fim: '10:00', tipo: 'Pausa', t: 'Portas abertas', d: 'Acreditação, entrega dos goodie bags VIP e Exclusive e café de boas-vindas.' },
+      { h: '10:00', fim: '11:00', tipo: 'Palco', t: '«Destruí tudo. E ainda bem.»', d: 'Abertura com o Ricardo Garcia: a história, os erros caros e o sistema que nasceu deles.', levas: 'As 3 decisões que mudaram tudo' },
+      { h: '11:00', fim: '12:30', tipo: 'Ao vivo', t: 'Mercados ao vivo', d: 'Como a casa lê o gráfico, define o risco antes da entrada e decide quando não entrar. Ecrã aberto, sem cortes.', levas: 'Checklist de gestão de risco' },
+    ],
+  },
+  {
+    parte: 'Tarde',
+    blocos: [
+      { h: '12:30', fim: '14:00', tipo: 'Pausa', t: 'Almoço livre e networking', d: 'Tempo para conhecer quem está a fazer o mesmo caminho que tu.' },
+      { h: '14:00', fim: '15:30', tipo: 'Ao vivo', t: 'Negócio digital por dentro', d: 'Conteúdo, funis e automações: a máquina que corre por trás da MoreThanMoney, mostrada passo a passo.', levas: 'Mapa do funil MTM' },
+      { h: '15:30', fim: '16:00', tipo: 'Exclusive', t: 'Coffee break Exclusive', d: 'Pausa reservada com os educadores. É aqui que escolhes o teu educador para os 7 dias de imersão.' },
+      { h: '16:00', fim: '17:30', tipo: 'Painel', t: 'Painel dos educadores MTM', d: 'Trading, negócio e mentalidade em conversa aberta, com as perguntas da sala.' },
+      { h: '17:30', fim: '19:00', tipo: 'Palco', t: 'O teu plano de 90 dias', d: 'Encerramento: sais com o plano escrito, não só com motivação. Depois, sessão de autógrafos do livro.', levas: 'Plano de 90 dias preenchido' },
+    ],
+  },
+]
+
+const COR_TIPO: Record<Bloco['tipo'], string> = {
+  Palco: 'bg-[#D2A63C] text-black',
+  'Ao vivo': 'border border-[#D2A63C]/60 text-[#E9C46A]',
+  Pausa: 'border border-white/15 text-white/60',
+  Painel: 'border border-[#E9C46A]/40 text-white',
+  Exclusive: 'bg-gradient-to-r from-[#D2A63C] to-[#E9C46A] text-black',
+}
+
 // ─── ilustrações do goodie bag (linha a ouro; os renders fotográficos entram em /eventos/mockups) ───
 
 function IlustracaoGoodie({ id }: { id: string }) {
@@ -272,6 +362,45 @@ export default function EventosClient() {
         </div>
       </div>
 
+      {/* ─── TEASER ───────────────────────────────────────────────────── */}
+      <section className="relative mx-auto max-w-7xl px-5 pt-24 md:px-10 md:pt-32">
+        <div className="pointer-events-none absolute left-1/2 top-24 h-[500px] w-[80%] -translate-x-1/2 rounded-full bg-[#D2A63C]/10 blur-[120px]" />
+        <p data-rev className="relative text-sm font-semibold uppercase tracking-[0.3em] text-[#D2A63C]">O teaser</p>
+        <h2 data-rev="2" className="relative mt-3 max-w-3xl font-anton text-5xl leading-none md:text-7xl">60 segundos. Depois decides.</h2>
+        <div data-rev="3" className="relative mt-12">
+          <div className="hidden md:block"><Teaser vertical={false} /></div>
+          <div className="md:hidden"><Teaser vertical /></div>
+        </div>
+        <div data-rev="4" className="relative mt-6 flex flex-wrap items-center justify-center gap-3">
+          <button onClick={irBilhetes} className="rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-semibold backdrop-blur transition hover:bg-white/10">Ver bilhetes</button>
+          <a href={`https://wa.me/?text=${partilharTexto}`} target="_blank" rel="noopener" className="rounded-full border border-[#D2A63C]/50 px-6 py-3 text-sm font-semibold text-[#E9C46A] transition hover:bg-[#D2A63C]/10">Enviar a um amigo</a>
+        </div>
+      </section>
+
+      {/* ─── EM NÚMEROS ───────────────────────────────────────────────── */}
+      <section className="mx-auto max-w-7xl px-5 pt-24 md:px-10 md:pt-32">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {[
+            [String(EVENTO_CAPACIDADE), 'lugares, nem mais um'],
+            ['9 h', 'de conteúdo ao vivo'],
+            ['5', 'peças no goodie bag'],
+            ['7 dias', 'de imersão no Exclusive'],
+          ].map(([n, r], i) => (
+            <div key={r} data-rev={String(i + 1)} className="cartao px-5 py-7 text-center">
+              <p className="ouro-brilho font-anton text-5xl md:text-6xl">{n}</p>
+              <p className="mt-2 text-xs uppercase tracking-[0.2em] text-white/50">{r}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4">
+          {[1, 2, 3, 4, 7, 8].map((n, i) => (
+            <div key={n} data-rev={String((i % 4) + 1)} className="relative aspect-[4/5] w-[62%] shrink-0 snap-center overflow-hidden rounded-[24px] border border-white/10 sm:w-[38%] md:w-[24%]">
+              <Image src={`${VIDEO_PASTA}/carrossel-0${n}.jpg`} alt="" fill sizes="(min-width:768px) 24vw, 62vw" className="object-cover transition duration-700 hover:scale-105" />
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* ─── PORQUÊ ───────────────────────────────────────────────────── */}
       <section className="mx-auto max-w-7xl px-5 py-24 md:px-10 md:py-32">
         <p data-rev className="text-sm font-semibold uppercase tracking-[0.3em] text-[#D2A63C]">Porque é que isto é diferente</p>
@@ -316,24 +445,51 @@ export default function EventosClient() {
       <section className="mx-auto max-w-5xl px-5 pb-24 md:px-10 md:pb-32">
         <p data-rev className="text-sm font-semibold uppercase tracking-[0.3em] text-[#D2A63C]">O dia</p>
         <h2 data-rev="2" className="mt-3 font-anton text-5xl md:text-7xl">Programa</h2>
-        <p data-rev="2" className="mt-2 text-sm text-white/40">Programa provisório. Os nomes de todos os oradores saem com o local.</p>
-        <ol className="mt-12 space-y-3">
-          {[
-            ['09:00', 'Portas abertas · acreditação e goodie bags'],
-            ['10:00', 'Abertura · Ricardo Garcia: «Destruí tudo. E ainda bem.»'],
-            ['11:00', 'Mercados ao vivo: como a casa lê o gráfico e gere o risco'],
-            ['12:30', 'Almoço livre e networking'],
-            ['14:00', 'Negócio digital: conteúdo, funis e a máquina por trás'],
-            ['15:30', 'Coffee break Exclusive'],
-            ['16:00', 'Painel com os educadores MTM · perguntas da sala'],
-            ['17:30', 'O plano dos próximos 90 dias · encerramento'],
-          ].map(([h, t], i) => (
-            <li key={h} data-rev={String((i % 3) + 1)} className="cartao flex items-center gap-6 px-6 py-5 transition hover:border-[#D2A63C]/40">
-              <span className="font-anton text-2xl text-[#D2A63C] tabular-nums">{h}</span>
-              <span className="text-white/85">{t}</span>
-            </li>
-          ))}
-        </ol>
+        <p data-rev="2" className="mt-2 text-sm text-white/40">Sábado, 27 de fevereiro · 09:00–19:00. Programa provisório: os nomes de todos os oradores saem com o local.</p>
+
+        {PROGRAMA.map((p) => (
+          <div key={p.parte} className="mt-14">
+            <p data-rev className="font-anton text-3xl text-white/20 md:text-4xl">{p.parte}</p>
+            <ol className="relative mt-6 space-y-4 border-l border-[#D2A63C]/30 pl-6 md:pl-10">
+              {p.blocos.map((b, i) => (
+                <li key={b.h} data-rev={String((i % 3) + 1)} className="relative">
+                  <span className="absolute -left-[31px] top-7 h-3 w-3 rounded-full bg-[#D2A63C] ring-4 ring-[#0A0A0B] md:-left-[47px]" />
+                  <article className={`${b.tipo === 'Exclusive' ? 'cartao-ouro' : 'cartao'} group p-6 transition duration-500 hover:-translate-y-1 hover:border-[#D2A63C]/50 md:p-7`}>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-anton text-2xl tabular-nums text-[#D2A63C] md:text-3xl">{b.h}</span>
+                      <span className="text-xs text-white/40">até {b.fim}</span>
+                      <span className={`ml-auto rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.15em] ${COR_TIPO[b.tipo]}`}>{b.tipo}</span>
+                    </div>
+                    <h3 className="mt-3 text-xl font-bold md:text-2xl">{b.t}</h3>
+                    <p className="mt-2 text-white/65">{b.d}</p>
+                    {b.levas && (
+                      <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/[0.04] px-3 py-1.5 text-sm text-[#E9C46A]">
+                        <span aria-hidden>✦</span> Levas: {b.levas}
+                      </p>
+                    )}
+                  </article>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+
+        <div className="mt-16">
+          <p data-rev className="text-sm font-semibold uppercase tracking-[0.3em] text-[#D2A63C]">Durante todo o dia</p>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { t: 'Mesa do livro', d: '«Destruí Tudo. E Ainda Bem.» à venda e autografado no fim.' },
+              { t: 'Zona de networking', d: 'Espaço aberto entre blocos para conheceres a comunidade.' },
+              { t: 'Perguntas da sala', d: 'Cada bloco fecha com tempo para as tuas perguntas.' },
+              { t: 'Parede MTM', d: 'A fotografia do dia para levares contigo e partilhares.' },
+            ].map((c, i) => (
+              <article key={c.t} data-rev={String(i + 1)} className="cartao p-6 transition hover:border-[#D2A63C]/40">
+                <h3 className="font-bold">{c.t}</h3>
+                <p className="mt-2 text-sm text-white/60">{c.d}</p>
+              </article>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* ─── GOODIE BAG ───────────────────────────────────────────────── */}

@@ -31,7 +31,8 @@ type Venda = {
 type Dados = {
   evento: { capacidade: number; inicio: string; earlyBirdFim: string; eventbriteUrl: string; eventbriteId: string }
   eventbriteLigado: boolean
-  resumo: { vendidos: number; receita: number; comCupao: number; lugaresLivres: number; interessados: number }
+  resumo: { vendidos: number; receita: number; comCupao: number; lugaresLivres: number; interessados: number; premiumCompras: number; premiumResgatados: number }
+  founder: Array<{ nome: string | null; email: string | null; telefone: string | null; comprouEm: string; codigo: string; resgatou: boolean; como: string | null; encomenda: string | null; resgatouEm: string | null }>
   porTipo: Record<string, { quantidade: number; valor: number }>
   classes: Array<{ id: string; name: string; quantity_total: number; quantity_sold: number; cost?: { major_value: string } | null; hidden?: boolean }>
   vendas: Venda[]
@@ -110,7 +111,7 @@ export default function AdminEventosPage() {
               {[
                 { icone: Ticket, rotulo: "Bilhetes vendidos", valor: `${dados.resumo.vendidos} / ${dados.evento.capacidade}` },
                 { icone: Euro, rotulo: "Receita bruta", valor: euros(dados.resumo.receita) },
-                { icone: Gift, rotulo: "Com FounderMTM", valor: String(dados.resumo.comCupao) },
+                { icone: Gift, rotulo: "FounderMTM resgatados", valor: `${dados.resumo.premiumResgatados} / ${dados.resumo.premiumCompras} Premium · ${dados.resumo.comCupao} bilhetes` },
                 { icone: Users, rotulo: "Interessados", valor: String(dados.resumo.interessados) },
                 { icone: Timer, rotulo: "Early Bird acaba em", valor: faltam(dados.evento.earlyBirdFim) },
               ].map((k) => (
@@ -165,6 +166,27 @@ export default function AdminEventosPage() {
                       <td className="p-3">{v.cupao ?? "—"}</td>
                       <td className="p-3">{v.estado}</td>
                       <td className="p-3">{v.confirmado_whatsapp_em ? "confirmado" : "por enviar"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <h2 className="mb-1 mt-8 text-lg font-semibold">Cupão FounderMTM · Premium → bilhete ({dados.resumo.premiumResgatados} de {dados.resumo.premiumCompras})</h2>
+            <p className="mb-2 text-xs text-white/50">Quem comprou o Premium pelo link da campanha e se já registou o bilhete VIP no Eventbrite. Liga pelo código do link do email; se a pessoa entrou por outro lado, pelo email ou telemóvel.</p>
+            <div className="overflow-x-auto rounded-xl border border-white/10">
+              <table className="w-full text-sm">
+                <thead className="bg-white/[0.04] text-left text-white/60"><tr><th className="p-3">Comprou o Premium</th><th className="p-3">Nome</th><th className="p-3">WhatsApp / email</th><th className="p-3">Bilhete</th><th className="p-3">Como ligou</th><th className="p-3">Código</th></tr></thead>
+                <tbody>
+                  {dados.founder.length === 0 ? <tr><td colSpan={6} className="p-6 text-center text-white/40">Ainda ninguém comprou o Premium pelo link da campanha.</td></tr> : null}
+                  {dados.founder.map((f) => (
+                    <tr key={f.codigo} className="border-t border-white/5">
+                      <td className="p-3 whitespace-nowrap">{new Date(f.comprouEm).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" })}</td>
+                      <td className="p-3">{f.nome ?? "—"}</td>
+                      <td className="p-3 text-white/70">{f.telefone ?? ""} {f.email ?? ""}</td>
+                      <td className="p-3">{f.resgatou ? <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-300">Registado{f.resgatouEm ? ` · ${new Date(f.resgatouEm).toLocaleDateString("pt-PT")}` : ""}</span> : <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-amber-300">Por registar</span>}</td>
+                      <td className="p-3 text-white/60">{f.como ?? "—"}</td>
+                      <td className="p-3 font-mono text-xs text-white/40">{f.codigo}</td>
                     </tr>
                   ))}
                 </tbody>

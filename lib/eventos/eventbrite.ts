@@ -50,6 +50,8 @@ export type EncomendaEventbrite = {
   event_id: string
   costs?: { gross?: { major_value: string; currency: string } }
   promo_code?: string | null
+  /** Código `aff` do link por onde a pessoa chegou (o email do Premium leva um por compra). */
+  affiliate?: string | null
   attendees?: Array<{
     ticket_class_name: string
     profile?: { cell_phone?: string; name?: string }
@@ -87,5 +89,6 @@ export function resumoEncomenda(o: EncomendaEventbrite) {
     moeda: o.costs?.gross?.currency ?? 'EUR',
     telefone,
     cupao,
+    afiliado: (o.affiliate || '').trim() || null,
   }
 }
