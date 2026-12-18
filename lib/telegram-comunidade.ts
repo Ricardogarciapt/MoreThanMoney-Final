@@ -15,6 +15,7 @@
  */
 import { MIN_DEPOSIT } from '@/lib/broker/deposito-minimo'
 import type { Botao, PostLeads } from '@/lib/telegram-leads-posts'
+import { EARLY_BIRD_FIM_ISO, EVENTO_FIM_ISO, emEarlyBird } from '@/lib/eventos/experience'
 
 /** O mesmo de `lib/telegram-leads-posts.ts` (aqui à parte para este módulo ficar puro). */
 export const DISCLAIMER = '<i>Conteúdo educativo, não constitui consultoria financeira. Resultados não garantidos.</i>'
@@ -111,6 +112,83 @@ function produtos(bot: string): PostLeads[] {
   ]
 }
 
+/**
+ * MoreThanMoney Experience (27/02/2027). Pedido do dono (18/12/2026): quem compra o bilhete entra no
+ * MTM Chat e o foco do grupo passa a ser promover o evento. Até ao fim do evento, o slot do produto
+ * (19 UTC) é sempre do evento e, nos dias pares, a pergunta do dia também.
+ */
+const LINK_EVENTO = 'https://www.morethanmoney.pt/eventos?utm_source=telegram&utm_medium=mtm-chat&utm_campaign=mtm-experience'
+const VIDEOS = LINK_EVENTO
+
+export function eventoAtivo(agora: Date): boolean {
+  return agora.getTime() < Date.parse(EVENTO_FIM_ISO)
+}
+
+function diasAte(iso: string, agora: Date): number {
+  return Math.max(0, Math.ceil((Date.parse(iso) - agora.getTime()) / 864e5))
+}
+
+export const PERGUNTAS_EVENTO: string[] = [
+  'Dia 27 de fevereiro, MoreThanMoney Experience: o que é que mais queres levar desse dia? 🎤',
+  'Se pudesses fazer UMA pergunta ao Ricardo em palco, qual era?',
+  'Quem é que vais levar contigo ao Experience? Marca aqui 👇',
+  'Educação financeira, trading consciente, IA ou networking: qual dos quatro te puxa mais para o evento?',
+  'Já foste a algum evento de educação financeira ao vivo? O que achaste?',
+]
+
+export function postEvento(bot: string, dia: number, agora: Date): PostLeads {
+  const bilhete: Botao = { text: '🎟️ Garantir o meu lugar', url: LINK_EVENTO }
+  const dm: Botao = { text: '💬 Tenho uma dúvida', url: `https://t.me/${bot}?start=lead` }
+  const eb = emEarlyBird(agora)
+  const faltamEb = diasAte(EARLY_BIRD_FIM_ISO, agora)
+  const faltam = diasAte(EVENTO_FIM_ISO, agora)
+  const linhaEb = eb
+    ? `🔥 Exclusive em early bird a <b>37,50 €</b> (em vez de 60 €): ${faltamEb <= 1 ? '<b>último dia</b>' : `faltam <b>${faltamEb} dias</b>`}.`
+    : `🎟️ General 17,50 € · VIP 37,50 € · Exclusive 60 €.`
+  const posts: PostLeads[] = [
+    {
+      tipo: 'evento-anuncio',
+      texto:
+        `🎤 <b>MoreThanMoney Experience · 27 de fevereiro</b>\n\n` +
+        `Um dia, uma sala, 200 lugares. Educação financeira, trading consciente, inteligência artificial e networking, ao vivo.\n\n` +
+        `${linhaEb}\nFaltam ${faltam} dias para o evento.\n\n${DISCLAIMER}`,
+      botoes: [[bilhete], [dm]],
+    },
+    {
+      tipo: 'evento-bilhetes',
+      texto:
+        `🎟️ <b>Três bilhetes, escolhe o teu</b>\n\n` +
+        `• <b>General</b> 17,50 €: o dia inteiro de palco e networking\n` +
+        `• <b>VIP</b> 37,50 €: filas da frente e goodie bag MTM\n` +
+        `• <b>Exclusive</b> ${eb ? '<s>60 €</s> 37,50 € em early bird' : '60 €'}: coffee break, goodie bag, livro «Destruí Tudo» e 7 dias de imersão com um educador\n\n` +
+        `Qual escolhes? Responde 1, 2 ou 3 👇\n\n${DISCLAIMER}`,
+      botoes: [[bilhete], [dm]],
+    },
+    {
+      tipo: 'evento-goodie',
+      texto:
+        `🎁 <b>O goodie bag do Experience</b>\n\n` +
+        `No VIP e no Exclusive levas para casa: saco MTM, bloco de notas, porta-chaves impresso em 3D, t-shirt e o voucher do livro «Destruí Tudo».\n\n${linhaEb}\n\n${DISCLAIMER}`,
+      botoes: [[bilhete]],
+    },
+    {
+      tipo: 'evento-imersao',
+      texto:
+        `🧭 <b>7 dias de imersão</b>\n\n` +
+        `O bilhete Exclusive não acaba no dia 27: tens 7 dias de imersão com um educador à tua escolha (Ricardo, Ruben ou Maria).\n\n${linhaEb}\n\n${DISCLAIMER}`,
+      botoes: [[bilhete], [dm]],
+    },
+    {
+      tipo: 'evento-video',
+      texto:
+        `🎬 <b>Já viste o vídeo do Experience?</b>\n\n` +
+        `60 segundos sobre o que vai acontecer a 27 de fevereiro. Vê e partilha com quem precisa de estar nessa sala.\n\n${linhaEb}\n\n${DISCLAIMER}`,
+      botoes: [[{ text: '▶️ Ver o vídeo', url: VIDEOS }], [bilhete]],
+    },
+  ]
+  return posts[dia % posts.length]
+}
+
 export interface DadosDoDia {
   bot: string
   /** Post de prova já feito (trade ganha real, certificados…) — vem de `postDoSlot` do grupo de leads. */
@@ -121,8 +199,15 @@ export interface DadosDoDia {
  * Três slots por dia: 0 = pergunta do dia, 1 = prova real, 2 = produto. `dia` faz rodar o conteúdo.
  * Sem prova real nesse dia, o slot 1 vira produto (nunca se inventa uma).
  */
-export function postDaComunidade(d: DadosDoDia, dia: number, slot: 0 | 1 | 2): PostLeads {
+export function postDaComunidade(d: DadosDoDia, dia: number, slot: 0 | 1 | 2, agora = new Date(dia * 864e5 + 12 * 36e5)): PostLeads {
   const dm: Botao = { text: '💬 Falar com o assistente MTM', url: `https://t.me/${d.bot}?start=lead` }
+  if (eventoAtivo(agora)) {
+    if (slot === 2) return postEvento(d.bot, dia, agora)
+    if (slot === 0 && dia % 2 === 0) {
+      const p = PERGUNTAS_EVENTO[(dia / 2) % PERGUNTAS_EVENTO.length]
+      return { tipo: 'pergunta-evento', texto: `☕ <b>Pergunta do dia</b>\n\n${p}\n\nResponde aqui em baixo 👇`, botoes: [[{ text: '🎟️ Bilhetes', url: LINK_EVENTO }]] }
+    }
+  }
   if (slot === 0) {
     const p = PERGUNTAS[dia % PERGUNTAS.length]
     return { tipo: 'pergunta-do-dia', texto: `☕ <b>Pergunta do dia</b>\n\n${p}\n\nResponde aqui em baixo 👇`, botoes: [[dm]] }
