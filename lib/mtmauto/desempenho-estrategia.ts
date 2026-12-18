@@ -1,5 +1,5 @@
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
-import { chavesDaFonte } from './chaves-de-fonte'
+import { canaisDaFonte, chavesDaFonte } from './chaves-de-fonte'
 
 /**
  * O DESEMPENHO DE UMA ESTRATÉGIA — uma fonte só, para todas as superfícies.
@@ -174,10 +174,9 @@ export async function desempenhoDaEstrategia(
   const { lerHistoricoAuditado } = await import('./historico-auditado')
 
   const [{ data: sinais }, { data: conta }, { count: subs }, reposicao, quarentena, auditado] = await Promise.all([
-    db
-      .from('mtmcopy_signal_tracking')
-      .select('source_key, result_pips, created_at')
-      .in('source_key', chaves)
+    (canaisDaFonte(slug)
+      ? db.from('mtmcopy_signal_tracking').select('source_key, result_pips, created_at').in('channel_slug', canaisDaFonte(slug)!)
+      : db.from('mtmcopy_signal_tracking').select('source_key, result_pips, created_at').in('source_key', chaves))
       .eq('status', 'closed')
       .not('result_pips', 'is', null),
     db

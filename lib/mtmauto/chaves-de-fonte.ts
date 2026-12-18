@@ -42,6 +42,30 @@ export function chavesDaFonte(slug: string, fonteMtm?: string | null): string[] 
   return ALIASES[slug] ?? [slug]
 }
 
+/**
+ * Fontes que só se reconhecem pelo CANAL (18/12).
+ *
+ * O Trendshot grava `source_key = NULL` (o atribuidor só conhece «ideias-trendshot», que não existe)
+ * e a Premium II grava `premium`, a mesma chave do Premium antigo. Pela `source_key` saíam zeros
+ * (Trendshot) ou números misturados (Premium II). Para estas, mede-se pelo canal onde publicam.
+ */
+const CANAIS_DA_FONTE: Record<string, string[]> = {
+  'sinais-trendshot': ['sinais-trendshot'],
+  'mtm-auto-trendshot': ['sinais-trendshot'],
+  trendshot: ['sinais-trendshot'],
+  'sinais-premium-ii': ['sinais-premium-ii'],
+  'mtm-auto-premium-ii': ['sinais-premium-ii'],
+  'premium-ii': ['sinais-premium-ii'],
+  'sinais-defy': ['sinais-defy'],
+  'mtm-auto-defy': ['sinais-defy'],
+  defy: ['sinais-defy'],
+}
+
+/** Canais por onde a fonte se mede, ou `null` quando se mede pela `source_key`. */
+export function canaisDaFonte(fonte: string): string[] | null {
+  return CANAIS_DA_FONTE[fonte] ?? null
+}
+
 /** A chave PRINCIPAL — a que se mostra e se escreve. As outras só servem para ler o passado. */
 export function chaveDaFonte(slug: string, fonteMtm?: string | null): string {
   return chavesDaFonte(slug, fonteMtm)[0]
