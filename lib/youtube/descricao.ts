@@ -27,6 +27,8 @@ export const DESTINOS_CURTOS: Record<string, string> = {
   // oferta do bilhete VIP da MoreThanMoney Experience e dos dois livros (lib/campanhas/experience.ts).
   experience: '/api/campanhas/experience/checkout',
   natal: '/api/campanhas/experience/checkout',
+  // Quem ainda não conhece a MTM: vídeo de apresentação que abre o mesmo checkout no fim.
+  conhecer: '/experience',
   telegram: 'https://t.me/MoreThanMoney_aibot?start=lead',
   ebook: '/educador/estrategias/golden-zone-guia.pdf',
   'ebook-en': '/educador/estrategias/golden-zone-guide-en.pdf',
