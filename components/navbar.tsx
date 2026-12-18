@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation"
 import UserDropdown from "@/components/user-dropdown"
 import LanguageSelectorEnhanced from "@/components/language-selector-enhanced"
 import { useT } from "@/components/i18n-provider"
-import { Menu, X, ChevronDown, Home, GraduationCap, TrendingUp, Rocket, Brain, MonitorPlay, Radio, Store } from "lucide-react"
+import { Menu, X, ChevronDown, Home, GraduationCap, TrendingUp, Rocket, Brain, MonitorPlay, Radio, Store, CalendarDays } from "lucide-react"
 import { shouldReduceSafariEffects } from "@/lib/supabase-session"
 import { construirNavbar, CONFIG_NAVEGACAO_POR_OMISSAO, type ConfigNavegacao, type ItemNavbar } from "@/lib/navegacao"
 
@@ -27,6 +27,7 @@ const ICONES_NAV: Record<string, any> = {
   onboarding: Rocket,
   'apps-ia': Brain,
   marketplace: Store,
+  eventos: CalendarDays,
 }
 
 /**
