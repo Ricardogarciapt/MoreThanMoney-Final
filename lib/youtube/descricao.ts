@@ -25,8 +25,11 @@ export const DESTINOS_CURTOS: Record<string, string> = {
   corretora: '/onboarding/mtm?lang=pt',
   // Campanha de Natal (18/12/2026): link único que abre logo o checkout do Premium 65 €/mês com a
   // oferta do bilhete VIP da MoreThanMoney Experience e dos dois livros (lib/campanhas/experience.ts).
-  experience: '/api/campanhas/experience/checkout',
-  natal: '/api/campanhas/experience/checkout',
+  // Ricardo 18/12 20:14: o link mostra primeiro o vídeo de apresentação e abre o checkout no fim.
+  experience: '/experience',
+  natal: '/experience',
+  // Direto ao checkout, sem vídeo (para quem já conhece a MTM).
+  'experience-checkout': '/api/campanhas/experience/checkout',
   // Quem ainda não conhece a MTM: vídeo de apresentação que abre o mesmo checkout no fim.
   conhecer: '/experience',
   telegram: 'https://t.me/MoreThanMoney_aibot?start=lead',
