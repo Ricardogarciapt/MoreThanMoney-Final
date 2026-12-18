@@ -150,6 +150,8 @@ const GRUPOS: Grupo[] = [
       { tipo: "link", href: "/admin/broadcast", rotulo: "Email em massa", icone: Mail },
       { tipo: "link", href: "/admin/forms", rotulo: "Formulários", icone: Inbox },
       { tipo: "link", href: "/admin/coupons", rotulo: "Cupões de Oferta", icone: Ticket },
+      // MoreThanMoney Experience (27/02/2027): vendas do Eventbrite, Early Bird, cupão FounderMTM.
+      { tipo: "link", href: "/admin/eventos", rotulo: "Eventos · vendas", icone: Ticket },
       // Ao lado dos cupões de propósito: um cupão de âmbito marketplace desconta um produto
       // daqui, e quem anda a criar campanhas mexe nos dois no mesmo minuto.
       { tipo: "tab", id: "marketplace", rotulo: "Marketplace", icone: Store },

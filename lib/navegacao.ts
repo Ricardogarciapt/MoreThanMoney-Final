@@ -66,6 +66,9 @@ export const DESTINOS_NAVEGACAO: DestinoNavegacao[] = [
     chaveSubmenu: 'navfooter.subMtmSystem', rotuloSubmenuPt: 'Sistema MoreThanMoney',
   },
 
+  // 18/12 (Ricardo): «Eventos» na navbar, página pública da MoreThanMoney Experience (27/02/2027).
+  { id: 'eventos', href: '/eventos', rotuloPt: 'Eventos', grupo: 'topo', topo: true, comoUsar: 'os eventos ao vivo' },
+
   { id: 'sessoes-gratuitas', href: '/FreeSession', chave: 'navfooter.navFreeSessions', rotuloPt: 'Sessões Gratuitas', grupo: 'topo', topo: true, comoUsar: 'as sessões gratuitas' },
 
   {
