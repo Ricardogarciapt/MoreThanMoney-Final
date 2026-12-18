@@ -32,7 +32,7 @@ export const Titulo: React.FC<{
           const limpa = p.replace(/[.,?!]/g, '')
           const ouro = destaque.includes(limpa)
           return (
-            <span key={i} style={{ display: 'inline-block', marginRight: '0.22em', opacity: s, transform: `translateY(${(1 - s) * 50}px) scale(${0.9 + 0.1 * s})`, filter: `blur(${(1 - s) * 14}px)`, color: ouro ? OURO_CLARO : undefined, backgroundImage: ouro ? `linear-gradient(180deg, ${OURO_CLARO}, ${OURO})` : undefined, WebkitBackgroundClip: ouro ? 'text' : undefined, WebkitTextFillColor: ouro ? 'transparent' : undefined }}>
+            <span key={i} style={{ display: 'inline-block', marginRight: '0.22em', opacity: s, transform: `translateY(${(1 - s) * 50}px) scale(${0.9 + 0.1 * s})`, filter: `blur(${(1 - s) * 14}px)`, color: ouro ? OURO_CLARO : undefined, backgroundImage: ouro ? `linear-gradient(180deg, ${OURO_CLARO}, ${OURO})` : undefined, WebkitBackgroundClip: ouro ? 'text' : undefined, WebkitTextFillColor: ouro ? 'transparent' : undefined, paddingTop: ouro ? '0.18em' : undefined, marginTop: ouro ? '-0.18em' : undefined }}>
               {p}
             </span>
           )
