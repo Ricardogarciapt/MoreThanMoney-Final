@@ -9,10 +9,10 @@ import { type Tf, TIMEFRAMES, TV, TVC } from "./grafico-tipos"
  * (de origem 1m · 3m · 15m · 1h); o menu tem todas, e a estrela de cada uma põe-na ou tira-a das
  * favoritas. Guardado no aparelho, o mesmo no SIMPLE e no PRO.
  */
+// Sem temporalidades de segundos no menu (19/12, Ricardo: «não preciso de time frames de segundos»).
 const CHAVE_FAVORITAS = "mtmfunded_tf_favoritas"
 const FAVORITAS_DE_ORIGEM: Tf[] = ["M1", "M3", "M15", "H1"]
 const GRUPOS: Array<[string, Tf[]]> = [
-  ["Segundos", ["S5", "S15", "S30"]],
   ["Minutos", ["M1", "M2", "M3", "M5", "M10", "M15", "M30"]],
   ["Horas", ["H1", "H2", "H4", "H6", "H8", "H12"]],
   ["Dias", ["D1", "W1", "MN"]],
@@ -25,7 +25,7 @@ function useFavoritas() {
   useEffect(() => {
     try {
       const v = JSON.parse(localStorage.getItem(CHAVE_FAVORITAS) || "null")
-      if (Array.isArray(v)) setFavoritas(v.filter((c): c is Tf => TIMEFRAMES.some((t) => t.chave === c)))
+      if (Array.isArray(v)) setFavoritas(v.filter((c): c is Tf => TIMEFRAMES.some((t) => t.chave === c && t.seg >= 60)))
     } catch { /* sem armazenamento */ }
   }, [])
   const alternar = (c: Tf) => setFavoritas((f) => {

@@ -185,7 +185,7 @@ export default function FundedGrafico(props: GraficoProps) {
       props.onEstrategias?.(validos)
     } else setEstudos(guardados.length && !menu.some((e) => e.chave === guardados[0]) ? ["PremiumScanner"] : guardados)
     const guardado = ler<string | null>(CHAVE_TF + (props.chaveTf ?? ""), null)
-    if (guardado && TIMEFRAMES.some((t) => t.chave === guardado)) setTfEstado(guardado as Tf)
+    if (guardado && TIMEFRAMES.some((t) => t.chave === guardado && t.seg >= 60)) setTfEstado(guardado as Tf)
   }, [])
   const setTf = (t: Tf) => { setTfEstado(t); guardar(CHAVE_TF + (props.chaveTf ?? ""), t) }
   useEffect(() => {

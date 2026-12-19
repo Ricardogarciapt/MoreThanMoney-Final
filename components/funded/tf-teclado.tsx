@@ -23,6 +23,7 @@ export function tfDoTexto(texto: string): Tf | null {
     : u === "d" || u === "D" ? n * 86400
     : u === "w" || u === "W" ? n * 604800
     : u === "M" ? (n === 1 ? 2592000 : -1) : -1
+  if (seg < 60) return null // sem segundos (19/12, Ricardo)
   return TIMEFRAMES.find((t) => t.seg === seg)?.chave ?? null
 }
 
