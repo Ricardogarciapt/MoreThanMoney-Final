@@ -88,11 +88,11 @@ export const BILHETES: Bilhete[] = [
 ]
 
 export const GOODIE_BAG = [
-  { id: 'saco', nome: 'Saco MoreThanMoney', texto: 'Tote em lona preta com o logótipo a ouro.' },
-  { id: 'bloco', nome: 'Bloco de notas', texto: 'A5 de capa dura, monograma MTM gravado a ouro.' },
-  { id: 'portachaves', nome: 'Porta-chaves impresso em 3D', texto: 'MTM em PLA dourado, impresso peça a peça.' },
-  { id: 'livro', nome: 'Ticket do livro impresso', texto: '«Destruí Tudo. E Ainda Bem.» de Ricardo Garcia.' },
-  { id: 'tshirt', nome: 'T-shirt MoreThanMoney', texto: 'Algodão premium preto, estampa a ouro.' },
+  { id: 'saco', nome: 'Saco MoreThanMoney', texto: 'Tote em lona preta com o logótipo a ouro.', imagem: '/eventos/mockups/saco.jpg' },
+  { id: 'bloco', nome: 'Bloco de notas', texto: 'A5 de capa dura, monograma MTM gravado a ouro.', imagem: '/eventos/mockups/bloco.jpg' },
+  { id: 'portachaves', nome: 'Porta-chaves impresso em 3D', texto: 'Peça preta com MTM em relevo dourado, impressa uma a uma.', imagem: '/eventos/mockups/portachaves.jpg' },
+  { id: 'livro', nome: 'Ticket do livro impresso', texto: '«Destruí Tudo. E Ainda Bem.» de Ricardo Garcia.', imagem: '/eventos/mockups/livro.jpg' },
+  { id: 'tshirt', nome: 'T-shirt MoreThanMoney', texto: 'Algodão premium preto, estampa a ouro.', imagem: '/eventos/mockups/tshirt.jpg' },
 ] as const
 
 export function emEarlyBird(agora = new Date()): boolean {
