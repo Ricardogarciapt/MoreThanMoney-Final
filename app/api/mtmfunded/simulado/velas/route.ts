@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
   const tf = (sp.get('tf') ?? 'M5').toUpperCase()
   const limit = Math.min(MAX_VELAS, Math.max(20, Number(sp.get('limit') ?? 300) || 300))
   const compacto = sp.get('f') === 'a'
-  if (!/^[A-Z0-9._#-]{1,24}$/.test(symbol) || !tfValido(tf)) {
+  if (!/^[A-Z0-9._#=^:-]{1,32}$/.test(symbol) || !tfValido(tf)) {
     return NextResponse.json({ error: 'symbol/tf inválidos' }, { status: 400 })
   }
   // Arredondado ao minuto: dois pedidos de histórico ao mesmo ponto partilham a cache.
