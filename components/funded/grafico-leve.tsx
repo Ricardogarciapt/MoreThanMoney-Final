@@ -17,6 +17,7 @@ import { type Direcao, lucroUsd, normalizarVolume, spreadEmPreco } from "@/lib/m
 import { px, usd } from "./api"
 import { type GraficoProps, type Tf, type TipoGrafico, TV, TVC, paletaTema, inicioDaVela, marcasDosNegocios, pontoDoTipo, pontosDoTipo } from "./grafico-tipos"
 import { TF_SEG_GRAFICO } from "@/lib/webtrader/timeframes"
+import { fechadoFimDeSemana } from "@/lib/mercado/velas-proprias"
 import PainelFerramenta from "./painel-ferramenta"
 import { carregarExtrasSensei, useCalculadoraSensei } from "./sensei-estudo"
 import { useCalculadoraGoldKiller } from "./goldkiller-estudo"
@@ -920,6 +921,9 @@ export default function GraficoLeve(props: GraficoProps & {
     // ao gráfico novo: o EURUSD a 1,07 numa vela do ouro), puxava uma sombra até ~0 e partia a escala.
     if (!(v > 0)) return
     if (u && u.close > 0 && Math.abs(v - u.close) / u.close > 0.2) return
+    // Fim de semana (ouro, forex, índices): o preço é o de sexta repetido. Não se abrem velas
+    // planas novas por cima das de sexta, senão o gráfico fica só com traços (19/12).
+    if (u && t > u.time && fechadoFimDeSemana(simbolo.symbol, t)) return
     let nova
     // Incremental: só a última vela muda (`update`), nunca se reescreve a série inteira por tick.
     // O volume da vela viva conta os preços recebidos (ticks), como o volume de ticks da MetaApi.

@@ -5,7 +5,7 @@ import { candidatosDeTicker } from './ordens'
 import { isMarketOpen } from '@/lib/mtmcopy/market-hours'
 import { fatorAncorado, fatorValido, referenciasPara, reescalar, soAberto, type Ancora, type RefMercado } from '@/lib/mercado/referencias'
 import { buscarVelasRef, velasAVoltaDe } from '@/lib/mercado/velas-referencia'
-import { agregadorLocal, JANELA_PROPRIAS_SEG, juntarProprias, TABELA_VELAS_PROPRIAS, type VelaM1 } from '@/lib/mercado/velas-proprias'
+import { agregadorLocal, fechadoFimDeSemana, JANELA_PROPRIAS_SEG, juntarProprias, TABELA_VELAS_PROPRIAS, type VelaM1 } from '@/lib/mercado/velas-proprias'
 // Os timeframes e a agregação são puros e partilhados com o cliente (selector, vela viva).
 import { DERIVACAO, agregarNoTimeframe } from '@/lib/webtrader/timeframes'
 
@@ -335,7 +335,8 @@ async function velasPropriasM1(symbol: string): Promise<VelaM1[]> {
 
 async function comProprias(res: RespostaVelas, symbol: string, tf: string, lim: number): Promise<RespostaVelas> {
   try {
-    const m1 = await velasPropriasM1(symbol)
+    // As do fim de semana (gravadas antes desta regra) são o preço de sexta repetido: fora.
+    const m1 = (await velasPropriasM1(symbol)).filter((v) => !fechadoFimDeSemana(symbol, v.t))
     if (!m1.length) return res
     const velas = juntarProprias(res.velas, m1, TF_SEG[tf], lim)
     return { ...res, velas, proprias: true }
@@ -474,8 +475,11 @@ export async function velasDeReserva(symbol: string, tf: string, lim: number, at
   let semAncora: RespostaVelas | null = null
   for (const ref of plano) {
     // Referência 24/7 (PAXG) para um mercado com fim de semana: pede-se a mais o que o filtro vai tirar.
+    // Com o nosso mercado fechado ao fim de semana, pede-se até à última hora aberta (sexta): senão
+    // as ~2 900 velas de M1 desde o fecho eram todas filtradas e o gráfico ficava sem velas.
+    const ateRef = ref.soHorasMercado && ate == null ? ultimoAberto(symbol) : ate
     const pedir = ref.soHorasMercado && tf !== 'D1' ? Math.min(MAX_VELAS, Math.min(lim * 3, Math.ceil(lim * 1.45) + Math.ceil(2 * 86400 / tfSeg))) : lim
-    let velas: VelaOHLCV[] = await buscarVelasRef(ref, tf, pedir, ate)
+    let velas: VelaOHLCV[] = await buscarVelasRef(ref, tf, pedir, ateRef)
     if (ref.soHorasMercado) velas = soAberto(velas, (t) => isMarketOpen(symbol, new Date(t * 1000)).open).slice(-lim)
     if (velas.length < Math.min(20, lim)) continue
     const fonte = ref.kind === 'yahoo' ? 'yahoo' as const : 'binance' as const
@@ -490,6 +494,17 @@ export async function velasDeReserva(symbol: string, tf: string, lim: number, at
     if (f == null && !semAncora) semAncora = { symbol, tf, velas: reescalar(velas, 1, info.digits ?? undefined), fonte, simboloFonte: ref.symbol, reescala: 1, motivo: 'nível da referência (sem preço nosso para reescalar)' }
   }
   return semAncora ?? vazio('reservas sem velas')
+}
+
+/**
+ * null com o mercado aberto; ao fim de semana cambial, o fim (unix s, arredondado ao minuto) da
+ * última janela aberta — sexta ao fecho. Passos de 5 min, no máximo 4 dias para trás.
+ */
+export function ultimoAberto(symbol: string, agoraSeg = Math.floor(Date.now() / 1000)): number | null {
+  if (!fechadoFimDeSemana(symbol, agoraSeg)) return null
+  let t = Math.floor(agoraSeg / 300) * 300
+  for (let i = 0; i < 4 * 288 && fechadoFimDeSemana(symbol, t); i++) t -= 300
+  return t + 300
 }
 
 async function comCache(cache: LRU<RespostaVelas>, symbol: string, tf: string, lim: number, ate: number | null): Promise<RespostaVelas> {
