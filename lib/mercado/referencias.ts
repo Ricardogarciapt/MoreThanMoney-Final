@@ -160,6 +160,10 @@ export function referenciasPara(symbol: string, classe?: ClasseCatalogo | null, 
   const s = symbol.trim().toUpperCase().replace(/\.S$/, '')
   const c = classe ?? classePorNome(s)
 
+  // Ativos de fora do nosso motor (19/12, Ricardo: «todos os ativos disponíveis»): `YF:<ticker do
+  // Yahoo>` (AAPL, ^GSPC, EURUSD=X, 7203.T…) vem do Yahoo tal como está — gráfico só de análise.
+  if (s.startsWith('YF:')) return s.length > 3 ? [y(s.slice(3), true, { sessaoCurta: true })] : []
+
   if (METAIS[s]) return METAIS[s]
   if (INDICES[s]) return INDICES[s]
   if (ENERGIA_E_AGRICOLAS[s]) return ENERGIA_E_AGRICOLAS[s]

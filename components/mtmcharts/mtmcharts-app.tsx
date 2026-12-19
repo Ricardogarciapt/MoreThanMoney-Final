@@ -209,6 +209,45 @@ async function json<T>(r: Response): Promise<T> {
  * — desenhos, indicadores, disposição, tema, temporalidades — volta para a conta.
  */
 /** emApp: o MTM Charts no lugar do WebTrader dentro das apps (/webtrader e o separador da app-mobile). */
+/**
+ * A ficha de um símbolo, com reserva para os pares em USDT dos alertas (SOLUSDT, JUPUSDT…), que não
+ * estão no catálogo: usa-se a ficha do par em USD (SOLUSD) com o nome pedido — as velas e o preço
+ * vêm da Binance pelo próprio nome. Sem isto o gráfico ficava preso no ativo anterior (19/12, Ricardo).
+ */
+async function fichaComReserva(simbolo: string): Promise<SimboloFicha | null> {
+  const f = await fichaDe(simbolo)
+  if (f) return f
+  const sym = simbolo.toUpperCase()
+  const m = sym.match(/^([A-Z0-9]{2,10})USDT$/)
+  const usd = m ? await fichaDe(`${m[1]}USD`).catch(() => null) : null
+  if (usd) {
+    const f2 = { ...usd, symbol: sym, nome: usd.nome ?? sym }
+    FICHAS.set(f2.symbol, f2)
+    return f2
+  }
+  return fichaExterna(sym)
+}
+
+/**
+ * Ficha de um ativo fora do nosso catálogo (19/12, Ricardo: «todos os ativos disponíveis»): só
+ * análise. Os dígitos tiram-se do último fecho; o resto são valores neutros (não se negocia).
+ */
+async function fichaExterna(sym: string): Promise<SimboloFicha | null> {
+  const d = await fetch(`/api/mtmfunded/simulado/velas?symbol=${encodeURIComponent(sym)}&tf=D1&limit=20`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  const velas = (d?.velas ?? []) as Array<{ c: number }>
+  const c = velas.length ? Number(velas[velas.length - 1].c) : NaN
+  if (!(c > 0)) return null
+  const digits = c >= 1000 ? 2 : c >= 10 ? 2 : c >= 1 ? 4 : c >= 0.01 ? 5 : 8
+  const t = sym.replace(/^YF:/, "")
+  const classe: SimboloFicha["classe"] = /USDT$|-USD$/.test(t) ? "cripto" : /=X$/.test(t) ? "forex" : t.startsWith("^") ? "indice" : /=F$/.test(t) ? "commodity" : "acao"
+  const f: SimboloFicha = {
+    symbol: sym, nome: t, classe, digits, contract_size: 1, pip_size: Math.pow(10, -digits), spread_pontos: 0, comissao_lote: 0,
+    volume_min: 0.01, volume_step: 0.01, volume_max: 100, alavancagem_max: 1,
+  }
+  FICHAS.set(sym, f)
+  return f
+}
+
 export default function MtmChartsApp(props: { simboloInicial: string; tfInicial: string; emApp?: boolean; altura?: string }) {
   const { user, isLoading } = useAuth()
   const { lang } = useI18n()
@@ -599,8 +638,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura }: 
     setErroFicha(null)
     const emCache = FICHAS.get(simbolo)
     if (emCache) setFicha(emCache)
-    else fichaDe(simbolo)
-      .then((f) => { if (!vivo) return; if (f) setFicha(f); else setErroFicha(`${simbolo} não está no catálogo.`) })
+    else fichaComReserva(simbolo)
+      .then((f) => { if (!vivo) return; if (f) setFicha(f); else { setFicha(null); setErroFicha(`${simbolo} não está no catálogo.`) } })
       .catch(() => vivo && setErroFicha("Não foi possível ler o símbolo."))
     try {
       const u = new URL(window.location.href)
@@ -1182,8 +1221,8 @@ function CelulaGrafico({ indice, simbolo, precos, mapa, indicadores, estrategias
     setErro(null)
     const emCache = FICHAS.get(simbolo)
     if (emCache) { setFicha(emCache); return }
-    fichaDe(simbolo)
-      .then((f) => { if (!vivo) return; if (f) setFicha(f); else setErro(`${simbolo} não está no catálogo.`) })
+    fichaComReserva(simbolo)
+      .then((f) => { if (!vivo) return; if (f) setFicha(f); else { setFicha(null); setErro(`${simbolo} não está no catálogo.`) } })
       .catch(() => vivo && setErro("Não foi possível ler o símbolo."))
     return () => { vivo = false }
   }, [simbolo])
@@ -1278,6 +1317,19 @@ function PesquisaSimbolo({ atual, onEscolher, naLista, onJuntar }: { atual: stri
     }, 180)
     return () => { vivo = false; clearTimeout(t) }
   }, [q, classe, pagina, aberto])
+  // Fora do nosso motor (19/12, Ricardo): acções, ETF, índices, forex e cripto do Yahoo e da Binance, só análise.
+  const [ext, setExt] = useState<Array<{ symbol: string; nome?: string; classe?: string; bolsa?: string }>>([])
+  useEffect(() => {
+    if (!aberto || q.trim().length < 1 || classe) { setExt([]); return }
+    let vivo = true
+    const t = setTimeout(() => {
+      fetch(`/api/mtmcharts/simbolos-externos?q=${encodeURIComponent(q.trim())}`)
+        .then((r) => r.json()).then((d) => { if (vivo) setExt(Array.isArray(d?.simbolos) ? d.simbolos : []) })
+        .catch(() => vivo && setExt([]))
+    }, 350)
+    return () => { vivo = false; clearTimeout(t) }
+  }, [q, classe, aberto])
+  const extVisiveis = ext.filter((x) => !res.some((r) => r.symbol === x.symbol))
   const escolher = (sym: string) => {
     onEscolher(sym); setAberto(false); setQ("")
     const r = [sym, ...recentes.filter((x) => x !== sym)].slice(0, 12)
@@ -1288,6 +1340,7 @@ function PesquisaSimbolo({ atual, onEscolher, naLista, onJuntar }: { atual: stri
     else if (e.key === "ArrowDown") { e.preventDefault(); setSel((x) => Math.min(res.length - 1, x + 1)) }
     else if (e.key === "ArrowUp") { e.preventDefault(); setSel((x) => Math.max(0, x - 1)) }
     else if (e.key === "Enter" && res[sel]) escolher(res[sel].symbol)
+    else if (e.key === "Enter" && !res.length && extVisiveis[0]) escolher(extVisiveis[0].symbol)
   }
   return (
     <>
@@ -1333,10 +1386,27 @@ function PesquisaSimbolo({ atual, onEscolher, naLista, onJuntar }: { atual: stri
                   )}
                 </li>
               ))}
-              {!res.length && <li className="px-3 py-6 text-center text-xs text-[var(--mc-fraco)]">Sem resultados.</li>}
+              {!res.length && !extVisiveis.length && <li className="px-3 py-6 text-center text-xs text-[var(--mc-fraco)]">Sem resultados.</li>}
               {res.length < total && (
                 <li className="px-3 py-2"><button type="button" onClick={() => setPagina((p) => p + 1)} className="w-full rounded-md border border-[var(--mc-borda)] py-1.5 text-xs text-[var(--mc-texto)] hover:text-[var(--mc-forte)]">Mostrar mais ({total - res.length})</button></li>
               )}
+              {extVisiveis.length > 0 && (
+                <li className="border-t border-[var(--mc-borda)] px-3 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)]">Outros mercados · só análise</li>
+              )}
+              {extVisiveis.map((s) => (
+                <li key={`ext-${s.symbol}`} className="group flex items-center gap-2 px-3 py-1.5 hover:bg-[var(--mc-hover)]">
+                  <button type="button" onClick={() => escolher(s.symbol)} className="flex min-w-0 flex-1 items-center gap-3 text-left text-sm">
+                    <span className="w-24 shrink-0 truncate font-semibold text-[var(--mc-forte)]" translate="no">{s.symbol.replace(/^YF:/, "")}</span>
+                    <span className="truncate text-xs text-[var(--mc-texto)]">{s.nome ?? ""}</span>
+                    <span className="ml-auto shrink-0 rounded bg-[var(--mc-hover)] px-1.5 py-0.5 text-[10px] uppercase text-[var(--mc-fraco)]" translate="no">{s.bolsa ?? NOME_CLASSE[s.classe ?? ""] ?? s.classe}</span>
+                  </button>
+                  {onJuntar && (
+                    <button type="button" onClick={() => onJuntar(s.symbol)} title={naLista?.(s.symbol) ? "Já está na lista" : "Juntar à lista de observação"} className="shrink-0 p-1">
+                      <Star className={`h-3.5 w-3.5 ${naLista?.(s.symbol) ? "fill-[#D2A63C] text-[#D2A63C]" : "text-[var(--mc-fraco)] opacity-0 group-hover:opacity-100"}`} />
+                    </button>
+                  )}
+                </li>
+              ))}
             </ul>
             <div className="shrink-0 border-t border-[var(--mc-borda)] px-3 py-1.5 text-[10.5px] text-[var(--mc-fraco)]">{total} símbolos · ↑↓ para escolher, Enter para abrir, Esc para fechar</div>
           </div>
