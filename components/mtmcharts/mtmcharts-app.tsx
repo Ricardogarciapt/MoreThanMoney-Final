@@ -209,6 +209,23 @@ async function json<T>(r: Response): Promise<T> {
  * — desenhos, indicadores, disposição, tema, temporalidades — volta para a conta.
  */
 /** emApp: o MTM Charts no lugar do WebTrader dentro das apps (/webtrader e o separador da app-mobile). */
+/**
+ * A ficha de um símbolo, com reserva para os pares em USDT dos alertas (SOLUSDT, JUPUSDT…), que não
+ * estão no catálogo: usa-se a ficha do par em USD (SOLUSD) com o nome pedido — as velas e o preço
+ * vêm da Binance pelo próprio nome. Sem isto o gráfico ficava preso no ativo anterior (19/12, Ricardo).
+ */
+async function fichaComReserva(simbolo: string): Promise<SimboloFicha | null> {
+  const f = await fichaDe(simbolo)
+  if (f) return f
+  const m = simbolo.toUpperCase().match(/^([A-Z0-9]{2,10})USDT$/)
+  if (!m) return null
+  const usd = await fichaDe(`${m[1]}USD`).catch(() => null)
+  if (!usd) return null
+  const f2 = { ...usd, symbol: simbolo.toUpperCase(), nome: usd.nome ?? simbolo }
+  FICHAS.set(f2.symbol, f2)
+  return f2
+}
+
 export default function MtmChartsApp(props: { simboloInicial: string; tfInicial: string; emApp?: boolean; altura?: string }) {
   const { user, isLoading } = useAuth()
   const { lang } = useI18n()
@@ -599,8 +616,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura }: 
     setErroFicha(null)
     const emCache = FICHAS.get(simbolo)
     if (emCache) setFicha(emCache)
-    else fichaDe(simbolo)
-      .then((f) => { if (!vivo) return; if (f) setFicha(f); else setErroFicha(`${simbolo} não está no catálogo.`) })
+    else fichaComReserva(simbolo)
+      .then((f) => { if (!vivo) return; if (f) setFicha(f); else { setFicha(null); setErroFicha(`${simbolo} não está no catálogo.`) } })
       .catch(() => vivo && setErroFicha("Não foi possível ler o símbolo."))
     try {
       const u = new URL(window.location.href)
@@ -1182,8 +1199,8 @@ function CelulaGrafico({ indice, simbolo, precos, mapa, indicadores, estrategias
     setErro(null)
     const emCache = FICHAS.get(simbolo)
     if (emCache) { setFicha(emCache); return }
-    fichaDe(simbolo)
-      .then((f) => { if (!vivo) return; if (f) setFicha(f); else setErro(`${simbolo} não está no catálogo.`) })
+    fichaComReserva(simbolo)
+      .then((f) => { if (!vivo) return; if (f) setFicha(f); else { setFicha(null); setErro(`${simbolo} não está no catálogo.`) } })
       .catch(() => vivo && setErro("Não foi possível ler o símbolo."))
     return () => { vivo = false }
   }, [simbolo])
