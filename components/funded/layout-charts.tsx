@@ -28,7 +28,7 @@ import { EVENTO_NEGOCIAR, marcarTraderNoGrafico, tirarPedidoNegociar, type Pedid
  * por endereço (?dir&sl&tp) não entra aqui: deixava avisos velhos de outro par.
  *
  * Se o símbolo pedido pela lista do MTM Charts não existe na conta aberta, mostra-se o gráfico de
- * análise desse símbolo (sem negociação) com o aviso — o gráfico nunca fica preso no anterior.
+ * análise desse símbolo (sem negociação), sem aviso (Ricardo, 19/12) — o gráfico nunca fica preso no anterior.
  */
 export default function LayoutCharts({ t }: { t: TraderBase }) {
   const extras = useContext(ExtrasGraficoContexto)
@@ -59,14 +59,6 @@ export default function LayoutCharts({ t }: { t: TraderBase }) {
       <PedidosDeFora t={t} />
       <Arrumacao t={t} recusado={recusado} largo={largo} />
     </ProvedorRascunho>
-  )
-}
-
-function AvisoRecusado({ simbolo }: { simbolo: string }) {
-  return (
-    <p className="flex shrink-0 items-center gap-1.5 bg-amber-500/10 px-3 py-1 text-[11px] text-amber-600">
-      {simbolo} não existe nesta conta — gráfico só de análise. Escolhe outro ativo ou outra conta para negociar.
-    </p>
   )
 }
 
@@ -119,7 +111,6 @@ function Arrumacao({ t, recusado, largo }: { t: TraderBase; recusado: string | n
   return (
     <>
       {t.avisos}
-      {recusado && <AvisoRecusado simbolo={recusado} />}
       <div className="min-h-0 flex-1">
         <PanelGroup direction="vertical" autoSaveId={largo ? "mtmcharts-negociar-v2" : "mtmcharts-negociar-v2-movel"}>
           <Panel id="grafico" order={1} defaultSize={largo ? 72 : 62} minSize={25}>
