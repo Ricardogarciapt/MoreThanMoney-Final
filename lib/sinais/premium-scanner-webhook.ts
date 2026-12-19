@@ -19,6 +19,7 @@ import { urlDoGraficoDoSinal } from '@/lib/sinais/grafico-publicar'
 import { sendTelegramChannelPush } from '@/lib/telegram-channel-push'
 import { formatarSinal } from '@/lib/sinais/formato-sinal'
 import { encaminharSinalParaMestre } from '@/lib/mestres/servidor/sinal-mestre'
+import { fimDeSemanaMercado } from '@/lib/sinais/janelas-sessao'
 import { HORAS_BLOQUEADAS_LONDRES_OMISSAO, foraDaJanelaPremiumII, horaDeLondres } from '@/lib/sinais/premium-ii-janela'
 
 type Json = Record<string, unknown>
@@ -95,6 +96,9 @@ export async function processarPremiumScanner(payload: Json): Promise<{ ok: bool
   }
 
   if (!simbolo || !direcao || !entrada || !sl || tps.length < 3) return falha('alerta incompleto (ticker, action, entry, sl, tp1..tp3)')
+
+  // 19/12 (Ricardo): sem sinais ao fim de semana — o TradingView corre o indicador com o ouro fechado.
+  if (fimDeSemanaMercado(new Date())) return falha('fim de semana (mercado fechado de sexta 17:00 a domingo 18:00, Nova Iorque)')
 
   if (foraDaJanelaPremiumII(new Date(), await horasBloqueadas())) {
     return falha(`fora da janela (${horaDeLondres(new Date())}h de Londres sem entradas — sinais_config.horasBloqueadasLondres)`)
