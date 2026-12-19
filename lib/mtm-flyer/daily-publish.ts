@@ -28,14 +28,23 @@ export interface ResultadoFlyerDiario {
 export async function publicarFlyerDiario(opts: { force?: boolean; agora?: Date } = {}): Promise<ResultadoFlyerDiario> {
   const agora = opts.agora ?? new Date()
   const force = opts.force === true
-  const dia = diaLisboa(agora)
+  const hoje = diaLisboa(agora)
+  const hora = horaLisboa(agora)
 
-  if (!force && horaLisboa(agora) < 22) return { ok: true, status: 200, dia, skipped: "antes das 22:00 de Lisboa" }
+  // Janela normal: a partir das 22:00 publica o dia de hoje.
+  // Janela de recuperação: entre as 00:00 e as 02:00 (Lisboa) publica o flyer de ONTEM, se ainda não saiu.
+  // Assim, um deploy que chega depois das 22:00 não deixa o dia sem flyer.
+  let dia = hoje
+  if (!force) {
+    if (hora >= 22) dia = hoje
+    else if (hora < 2) dia = diaLisboa(new Date(agora.getTime() - 12 * 3600_000))
+    else return { ok: true, status: 200, dia: hoje, skipped: "antes das 22:00 de Lisboa" }
+  }
 
   const supabase = getSupabaseAdmin()
   if (!force) {
     const { data } = await supabase.from("site_settings").select("value").eq("key", CHAVE_DEDUP).maybeSingle()
-    if (String((data?.value as { dia?: string } | null)?.dia ?? "") === dia) return { ok: true, status: 200, dia, skipped: "já publicado hoje" }
+    if (String((data?.value as { dia?: string } | null)?.dia ?? "") === dia) return { ok: true, status: 200, dia, skipped: "já publicado" }
   }
 
   const { data: cfgRow } = await supabase.from("site_settings").select("value").eq("key", CHAVE_CONFIG).maybeSingle()
