@@ -279,3 +279,48 @@ export function metricasDoAgente(
       .sort((a, b) => b.pips - a.pips),
   }
 }
+
+/**
+ * JANELA DE NOTÍCIAS — pura.
+ *
+ * Um evento de alto impacto (NFP, CPI, FOMC) move o ouro em minutos, e o preço que o sinal viu
+ * já não existe quando a vela fecha. Durante a janela o agente não abre nada NOVO; as posições
+ * abertas ficam como estão (quem as gere é o motor, não esta porta).
+ */
+export interface JanelaNoticia {
+  nome: string
+  inicio: Date
+  fim: Date
+}
+
+/** Devolve o evento cuja janela contém `agora`, ou null. */
+export function janelaDeNoticia(agora: Date, eventos: JanelaNoticia[] | undefined): JanelaNoticia | null {
+  if (!eventos?.length) return null
+  const t = agora.getTime()
+  return eventos.find((e) => t >= e.inicio.getTime() && t <= e.fim.getTime()) ?? null
+}
+
+/** Janela à volta de um evento: `minAntes` minutos antes e `minDepois` depois da hora de saída. */
+export function janelaDoEvento(nome: string, hora: Date, minAntes = 15, minDepois = 30): JanelaNoticia {
+  return {
+    nome,
+    inicio: new Date(hora.getTime() - minAntes * 60_000),
+    fim: new Date(hora.getTime() + minDepois * 60_000),
+  }
+}
+
+/**
+ * Lê `site_settings.agente_trader.noticias`: `[{ "nome": "NFP", "hora": "2026-12-04T13:30:00Z" }]`.
+ * Entradas mal formadas são ignoradas em silêncio — um evento mal escrito não pode travar o agente.
+ */
+export function lerNoticias(bruto: unknown, minAntes?: number, minDepois?: number): JanelaNoticia[] {
+  const lista = (bruto as { noticias?: unknown } | null)?.noticias
+  if (!Array.isArray(lista)) return []
+  const out: JanelaNoticia[] = []
+  for (const item of lista) {
+    const nome = typeof (item as { nome?: unknown })?.nome === 'string' ? (item as { nome: string }).nome : ''
+    const hora = new Date(String((item as { hora?: unknown })?.hora ?? ''))
+    if (nome && Number.isFinite(hora.getTime())) out.push(janelaDoEvento(nome, hora, minAntes, minDepois))
+  }
+  return out
+}
