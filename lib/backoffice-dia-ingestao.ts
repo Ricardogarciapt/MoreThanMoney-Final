@@ -393,6 +393,67 @@ async function doInstagram(db: SupabaseClient): Promise<Ingerido> {
     })
   }
 
+  /**
+   * QUEM NOS ESCREVEU POR DM (13/12/2026). Era o grosso do Instagram (~50 mensagens por semana na
+   * @ricardogarciapt, respostas a stories incluídas) e nenhuma destas pessoas chegava ao pipeline.
+   * Uma pessoa = um negócio: com @ conhecido usa a MESMA chave dos comentários (`ig-pessoa:`), e
+   * quem comentou e escreveu fica num só; sem @, fica pelo id da conversa (`ig-dm:`). Lê-se aqui,
+   * dentro da fonte do Instagram, para as duas nunca correrem em paralelo sobre a mesma chave.
+   */
+  const { handleDoLog, chaveDoNegocioIg } = await import('@/lib/instagram/dm-pessoa')
+  const dms = await db
+    .from('ig_dm_log')
+    .select('sender_id, sender_name, message, status, created_at')
+    .in('status', ['replied', 'received', 'humano', 'error'])
+    .gte('created_at', new Date(Date.now() - 30 * 86400_000).toISOString())
+    .order('created_at', { ascending: false })
+    .limit(500)
+  const internas = new Set<string>()
+  try {
+    const { contasInternas } = await import('@/lib/social/dm-motor')
+    for (const id of await contasInternas()) internas.add(id)
+  } catch {}
+  const porConversa = new Map<string, { nome: string | null; handle: string | null; textos: string[]; humano: boolean }>()
+  for (const r of (dms.data ?? []) as Array<{ sender_id: string | null; sender_name: string | null; message: string | null; status: string }>) {
+    const id = String(r.sender_id ?? '')
+    if (!id || internas.has(id)) continue
+    const acc = porConversa.get(id) ?? { nome: null, handle: null, textos: [], humano: false }
+    if (!acc.nome && r.sender_name) {
+      acc.nome = r.sender_name
+      acc.handle = handleDoLog(r.sender_name)
+    }
+    if (r.status === 'humano') acc.humano = true
+    const t = (r.message ?? '').trim()
+    if (t && !t.startsWith('[A pessoa mandou') && acc.textos.length < 3 && !acc.textos.includes(t)) acc.textos.push(t.slice(0, 160))
+    porConversa.set(id, acc)
+  }
+  const chavesDosComentarios = new Set(candidatos.map((c) => c.chave_origem))
+  for (const [id, acc] of porConversa) {
+    const chaveIg = chaveDoNegocioIg(id, acc.handle)
+    const nota =
+      (acc.humano ? 'PASSOU A PESSOA (dinheiro/devolução/queixa): responde tu na caixa do Instagram. ' : '') +
+      'Escreveu por DM no Instagram' +
+      (acc.textos.length ? `: ${acc.textos.join(' | ')}` : ' (sem texto: story, partilha ou sticker)')
+    const ja = candidatos.find((c) => c.chave_origem === chaveIg)
+    if (ja && chavesDosComentarios.has(chaveIg)) {
+      ja.nota = `${ja.nota} · ${nota}`
+      continue
+    }
+    candidatos.push({
+      chave_origem: chaveIg,
+      nome: nomeUtil(acc.handle ? `@${acc.handle}` : acc.nome, `Instagram DM ${id.slice(-4)}`),
+      email: null,
+      telefone: null,
+      telegram_id: null,
+      instagram_handle: acc.handle,
+      interesse: null,
+      origem: 'instagram',
+      // Já houve conversa (o closer respondeu): não é um lead cru.
+      estado: 'contactado',
+      nota,
+    })
+  }
+
   return ingerir(db, 'instagram', candidatos)
 }
 

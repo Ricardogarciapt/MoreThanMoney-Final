@@ -21,6 +21,14 @@ import {
   candidateTokensForIgAccount,
   carregarTokensIG,
 } from '@/lib/instagram/dm-closer'
+import {
+  comRastoInstagram,
+  nomeParaLog,
+  perfilInstagram,
+  precisaDePessoa,
+  RESPOSTA_PASSA_A_PESSOA,
+  SILENCIO_APOS_PESSOA_MS,
+} from '@/lib/instagram/dm-pessoa'
 
 export type CanalDm = 'instagram' | 'messenger'
 
@@ -172,6 +180,13 @@ export async function responderMensagem(m: MensagemRecebida): Promise<{ resultad
     return { resultado: 'erro', erro: 'sem token' }
   }
 
+  // QUEM É (13/12): o @ da pessoa, para a ficha do CRM (lib/instagram/dm-pessoa.ts). Uma vez por pessoa.
+  if (m.canal === 'instagram') await guardarPerfil(m, candidateTokensForIgAccount(igConta))
+
+  // DINHEIRO, DEVOLUÇÕES, QUEIXAS (13/12): não são conversa para o closer automático. Passa ao Ricardo.
+  const paraPessoa = await talvezPassarAPessoa(m, texto)
+  if (paraPessoa) return paraPessoa
+
   const funil = m.canal === 'instagram' ? 'instagram:dm-closer' : 'messenger:dm-closer'
   try {
     const { prepararMensagem } = await import('@/lib/agentes/mensagem-saida')
@@ -207,7 +222,8 @@ export async function responderMensagem(m: MensagemRecebida): Promise<{ resultad
     const bruta = comLinkDaAgenda(await generateDmReply(texto, { historico }), texto)
     // O Messenger usa as mesmas regras de links do Instagram (mesma caixa da Meta).
     const marcacao = prepararMensagem({ canal: 'instagram', texto: bruta, funil })
-    const reply = marcacao.texto
+    // O link da agenda leva o rasto desta DM, para a marcação se ligar ao negócio desta pessoa.
+    const reply = comRastoInstagram(marcacao.texto, m.remetente)
     const sent =
       m.canal === 'instagram'
         ? await sendInstagramDmResilient(m.contaId, m.remetente, reply)
@@ -250,6 +266,75 @@ export async function responderMensagem(m: MensagemRecebida): Promise<{ resultad
     } catch {}
     return { resultado: 'erro', erro }
   }
+}
+
+async function guardarPerfil(m: MensagemRecebida, tokens: string[]): Promise<void> {
+  try {
+    const db = getSupabaseAdmin()
+    const { count } = await db
+      .from('ig_dm_log')
+      .select('mid', { count: 'exact', head: true })
+      .eq('sender_id', m.remetente)
+      .not('sender_name', 'is', null)
+    if ((count ?? 0) > 0) {
+      const { data } = await db.from('ig_dm_log').select('sender_name').eq('sender_id', m.remetente).not('sender_name', 'is', null).limit(1).maybeSingle()
+      if (data?.sender_name) await db.from('ig_dm_log').update({ sender_name: data.sender_name }).eq('mid', m.mid)
+      return
+    }
+    const nome = nomeParaLog(await perfilInstagram(m.remetente, tokens))
+    if (nome) await db.from('ig_dm_log').update({ sender_name: nome }).eq('sender_id', m.remetente)
+  } catch {}
+}
+
+/**
+ * Assunto de pessoa (dinheiro, devoluções, queixas) → uma resposta honesta a dizer que passou ao
+ * Ricardo, aviso no Telegram, e o closer fica calado com esta pessoa 48 h (as mensagens seguintes
+ * também lhe chegam por aviso). Devolve null quando a conversa segue para o closer.
+ */
+async function talvezPassarAPessoa(m: MensagemRecebida, texto: string): Promise<{ resultado: ResultadoDm; erro?: string } | null> {
+  const db = getSupabaseAdmin()
+  let jaComPessoa = false
+  try {
+    const { count } = await db
+      .from('ig_dm_log')
+      .select('mid', { count: 'exact', head: true })
+      .eq('sender_id', m.remetente)
+      .eq('status', 'humano')
+      .neq('mid', m.mid)
+      .gte('created_at', new Date(Date.now() - SILENCIO_APOS_PESSOA_MS).toISOString())
+    jaComPessoa = (count ?? 0) > 0
+  } catch {}
+  if (!jaComPessoa && !precisaDePessoa(texto)) return null
+
+  let enviada = false
+  let erro: string | undefined
+  if (!jaComPessoa) {
+    const sent =
+      m.canal === 'instagram'
+        ? await sendInstagramDmResilient(m.contaId, m.remetente, RESPOSTA_PASSA_A_PESSOA)
+        : await enviarMessenger(m.contaId, m.remetente, RESPOSTA_PASSA_A_PESSOA)
+    enviada = sent.ok
+    erro = sent.ok ? undefined : sent.error
+  }
+  await db
+    .from('ig_dm_log')
+    .update({ status: 'humano', reply: enviada ? RESPOSTA_PASSA_A_PESSOA : null, error: erro ?? null })
+    .eq('mid', m.mid)
+
+  try {
+    const { data } = await db.from('ig_dm_log').select('sender_name').eq('mid', m.mid).maybeSingle()
+    const quem = (data?.sender_name as string | null) ?? `id ${m.remetente}`
+    const conta = PAGINAS.find((p) => p.ig === m.contaId || p.pagina === m.contaId)?.nome ?? m.contaId
+    const { sendTelegramChannelMessage } = await import('@/lib/mtmcopy/telegram-bot')
+    const { chatDeAdminDoAmbiente } = await import('@/lib/telegram-admin-menu')
+    await sendTelegramChannelMessage(
+      chatDeAdminDoAmbiente(),
+      `📩 DM para ti no ${m.canal === 'instagram' ? 'Instagram' : 'Messenger'} (${conta}) · ${quem}\n` +
+        `${jaComPessoa ? 'Mais uma mensagem' : 'Assunto de pessoa (dinheiro/devolução/queixa); o closer parou 48 h'}:\n` +
+        `«${texto.slice(0, 600)}»\n\nResponde na caixa: https://www.instagram.com/direct/inbox/`,
+    )
+  } catch {}
+  return { resultado: enviada ? 'respondida' : 'ignorada', ...(erro ? { erro } : {}) }
 }
 
 async function responderCircleHub(
