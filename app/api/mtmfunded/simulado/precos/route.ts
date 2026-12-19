@@ -43,6 +43,45 @@ async function lerPrecos(db: ReturnType<typeof getSupabaseAdmin>, symbols: strin
   return symbols.map((s) => cachePrecos.get(s)?.linha).filter(Boolean) as Array<{ symbol: string; bid: unknown; ask: unknown; em: unknown }>
 }
 
+/**
+ * Preços de FORA do nosso motor (19/12, Ricardo: abrir todos os ativos): pares USDT pela Binance
+ * (bookTicker) e `YF:<ticker>` pelo Yahoo (último preço). Só para os que o funded_precos não tem;
+ * 3 s em memória, no máximo 30 por pedido. Falha → sem preço (a lista mostra «—»).
+ */
+const cacheExternos = new Map<string, { em: number; linha: { symbol: string; bid: number; ask: number; em: string } | null }>()
+async function precosExternos(symbols: string[]) {
+  const agora = Date.now()
+  const faltam = symbols.filter((s) => { const c = cacheExternos.get(s); return !c || agora - c.em > 3_000 }).slice(0, 30)
+  const usdt = faltam.filter((s) => /^[A-Z0-9]{2,16}USDT$/.test(s))
+  const yf = faltam.filter((s) => s.startsWith('YF:')).slice(0, 10)
+  const tarefas: Promise<void>[] = []
+  if (usdt.length) {
+    tarefas.push((async () => {
+      const url = `https://data-api.binance.vision/api/v3/ticker/bookTicker?symbols=${encodeURIComponent(JSON.stringify(usdt))}`
+      const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(2500) }).catch(() => null)
+      const d = r?.ok ? ((await r.json().catch(() => [])) as Array<{ symbol: string; bidPrice: string; askPrice: string }>) : []
+      const por = new Map(d.map((x) => [x.symbol, x]))
+      for (const s of usdt) {
+        const x = por.get(s)
+        const bid = Number(x?.bidPrice), ask = Number(x?.askPrice)
+        cacheExternos.set(s, { em: agora, linha: bid > 0 && ask > 0 ? { symbol: s, bid, ask, em: new Date(agora).toISOString() } : null })
+      }
+    })().catch(() => {}))
+  }
+  for (const s of yf) {
+    tarefas.push((async () => {
+      const t = s.slice(3)
+      const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(t)}?interval=1d&range=5d`, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; MTM/1.0)' }, cache: 'no-store', signal: AbortSignal.timeout(2500) }).catch(() => null)
+      const d = r?.ok ? await r.json().catch(() => null) : null
+      const meta = d?.chart?.result?.[0]?.meta as { regularMarketPrice?: number; regularMarketTime?: number } | undefined
+      const p = Number(meta?.regularMarketPrice)
+      cacheExternos.set(s, { em: agora, linha: p > 0 ? { symbol: s, bid: p, ask: p, em: new Date((meta?.regularMarketTime ?? agora / 1000) * 1000).toISOString() } : null })
+    })().catch(() => {}))
+  }
+  await Promise.all(tarefas)
+  return symbols.map((s) => cacheExternos.get(s)?.linha).filter(Boolean) as Array<{ symbol: string; bid: number; ask: number; em: string }>
+}
+
 async function lerFichas(db: ReturnType<typeof getSupabaseAdmin>, symbols: string[]) {
   const agora = Date.now()
   const faltam = symbols.filter((s) => { const c = cacheFichas.get(s); return !c || agora - c.em > FICHA_TTL_MS })
@@ -83,13 +122,17 @@ export async function GET(request: NextRequest) {
   const symbolsParam = sp.get('symbols')
 
   if (symbolsParam != null) {
-    const symbols = [...new Set(symbolsParam.split(',').map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z0-9._#-]{1,24}$/.test(s)))].slice(0, 60)
+    const symbols = [...new Set(symbolsParam.split(',').map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z0-9._#=^:-]{1,32}$/.test(s)))].slice(0, 60)
     if (!symbols.length) return NextResponse.json({ precos: [] })
     const comSpecs = sp.get('specs') === '1'
-    const [precos, specs] = await Promise.all([
+    const [precosMotor, specs] = await Promise.all([
       lerPrecos(db, symbols),
       comSpecs ? lerFichas(db, symbols) : Promise.resolve(null),
     ])
+    const semPreco = symbols.filter((s) => !precosMotor.some((p) => p.symbol === s))
+    const precos: Array<{ symbol: string; bid: unknown; ask: unknown; em: unknown }> = semPreco.length
+      ? [...precosMotor, ...(await precosExternos(semPreco).catch(() => []))]
+      : precosMotor
     void registarPedidosDePreco(symbols)
     const agora = Date.now()
     return NextResponse.json(
