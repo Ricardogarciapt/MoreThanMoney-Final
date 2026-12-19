@@ -176,56 +176,6 @@ const COR_TIPO: Record<Bloco['tipo'], string> = {
   Exclusive: 'bg-gradient-to-r from-[#D2A63C] to-[#E9C46A] text-black',
 }
 
-// ─── ilustrações do goodie bag (linha a ouro; os renders fotográficos entram em /eventos/mockups) ───
-
-function IlustracaoGoodie({ id }: { id: string }) {
-  const p = { fill: 'none', stroke: OURO, strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
-  switch (id) {
-    case 'saco':
-      return (
-        <svg viewBox="0 0 120 120" className="h-full w-full">
-          <path {...p} d="M28 44h64l-6 62H34z" />
-          <path {...p} d="M44 44c0-14 8-22 16-22s16 8 16 22" />
-          <text x="60" y="80" textAnchor="middle" fill={OURO} fontSize="7.5" fontFamily="Anton, sans-serif" letterSpacing="1">MORETHANMONEY</text>
-        </svg>
-      )
-    case 'bloco':
-      return (
-        <svg viewBox="0 0 120 120" className="h-full w-full">
-          <rect {...p} x="32" y="20" width="56" height="80" rx="4" />
-          <path {...p} d="M80 20v80" opacity=".6" />
-          <text x="56" y="66" textAnchor="middle" fill={OURO} fontSize="16" fontFamily="Anton, sans-serif">MTM</text>
-        </svg>
-      )
-    case 'portachaves':
-      return (
-        <svg viewBox="0 0 120 120" className="h-full w-full">
-          <circle {...p} cx="60" cy="26" r="10" />
-          <path {...p} d="M60 36v10" />
-          <rect {...p} x="30" y="46" width="60" height="40" rx="8" />
-          {[54, 60, 66, 72, 78].map((y) => <path key={y} d={`M34 ${y}h52`} stroke={OURO} strokeWidth=".6" opacity=".35" />)}
-          <text x="60" y="74" textAnchor="middle" fill={OURO} fontSize="18" fontFamily="Anton, sans-serif">MTM</text>
-        </svg>
-      )
-    case 'livro':
-      return (
-        <svg viewBox="0 0 120 120" className="h-full w-full">
-          <rect {...p} x="18" y="36" width="84" height="48" rx="4" />
-          <path {...p} d="M80 36v48" strokeDasharray="3 4" />
-          <text x="49" y="58" textAnchor="middle" fill={OURO} fontSize="7" fontFamily="Montserrat, sans-serif" fontWeight="800">VOUCHER</text>
-          <text x="49" y="70" textAnchor="middle" fill={OURO_CLARO} fontSize="5.2" fontFamily="Montserrat, sans-serif">LIVRO IMPRESSO</text>
-        </svg>
-      )
-    default:
-      return (
-        <svg viewBox="0 0 120 120" className="h-full w-full">
-          <path {...p} d="M42 22l-22 12 8 18 10-4v52h44V48l10 4 8-18-22-12c-2 8-8 12-18 12s-16-4-18-12z" />
-          <text x="60" y="66" textAnchor="middle" fill={OURO} fontSize="6.5" fontFamily="Anton, sans-serif" letterSpacing="1">MORETHANMONEY</text>
-        </svg>
-      )
-  }
-}
-
 // ─── página ─────────────────────────────────────────────────────────────────
 
 export default function EventosClient() {
@@ -514,11 +464,14 @@ export default function EventosClient() {
         <div className="relative mx-auto max-w-7xl px-5 md:px-10">
           <p data-rev className="text-sm font-semibold uppercase tracking-[0.3em] text-[#D2A63C]">VIP e Exclusive</p>
           <h2 data-rev="2" className="mt-3 max-w-3xl font-anton text-5xl leading-none md:text-7xl">O goodie bag que levas para casa</h2>
+          <div data-rev="3" className="relative mt-12 aspect-[16/9] overflow-hidden rounded-[28px] border border-[#D2A63C]/30 shadow-[0_40px_120px_-30px_rgba(210,166,60,.35)]">
+            <Image src="/eventos/mockups/flatlay.jpg" alt="Goodie bag MoreThanMoney: saco, bloco, porta-chaves, t-shirt e voucher do livro" fill sizes="(min-width:1280px) 1200px, 100vw" className="object-cover" />
+          </div>
           <div className="mt-14 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-6 md:grid md:grid-cols-5 md:overflow-visible">
             {GOODIE_BAG.map((g, i) => (
               <article key={g.id} data-rev={String((i % 4) + 1)} className="cartao group w-[72%] shrink-0 snap-center p-6 transition duration-500 hover:-translate-y-2 hover:border-[#D2A63C]/60 md:w-auto">
-                <div className="mx-auto aspect-square w-full max-w-[200px] rounded-2xl bg-gradient-to-b from-white/[0.04] to-transparent p-4 transition duration-700 group-hover:rotate-[-3deg] group-hover:scale-105">
-                  <IlustracaoGoodie id={g.id} />
+                <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-2xl bg-[#0b0b0c]">
+                  <Image src={g.imagem} alt={g.nome} fill sizes="(min-width:768px) 18vw, 72vw" className="object-cover transition duration-700 group-hover:scale-110" />
                 </div>
                 <h3 className="mt-4 font-bold">{g.nome}</h3>
                 <p className="mt-1 text-sm text-white/55">{g.texto}</p>
