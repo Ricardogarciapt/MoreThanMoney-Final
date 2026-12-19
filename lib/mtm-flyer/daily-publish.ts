@@ -1,5 +1,8 @@
 /**
- * Publica o flyer diário "Resultados de Hoje" no MTM Chat (22:00 Lisboa, uma vez por dia).
+ * Publica o flyer diário "Resultados de Hoje" (22:00 Lisboa, uma vez por dia).
+ *
+ * Desde 19/12/2026 (Ricardo): modelos C e D em PT e EN → álbum de 4 no MTM Chat, 4 stories no
+ * @morethanmoney.pt e 4 stories Circle Hub (marca própria) no @circlehub.online / Página.
  *
  * Chamado de hora a hora a partir de um cron já existente (ig-curation), porque o projeto Vercel
  * está no limite de 100 crons. Só publica quando a hora de Lisboa é >= 22 e o dia ainda não saiu
@@ -10,7 +13,8 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import { getMtmcopyBotToken } from "@/lib/mtmcopy/telegram-bot"
 import { lerConfig, CHAVE_CONFIG } from "@/lib/telegram-comunidade"
 import { diaLisboa, horaLisboa, medirDia } from "@/lib/mtm-flyer/daily-stats"
-import { fmtSignedNum, fmtUsd } from "@/lib/mtm-flyer/weekly-stats"
+import { resumoDaSemana, rotuloDia } from "@/lib/mtm-flyer/visual"
+import { agendarStories, enviarAlbum, legendaFlyer, urlsFlyers } from "@/lib/mtm-flyer/publicar-flyers"
 
 const CHAVE_DEDUP = "flyer_diario_postado"
 
@@ -46,29 +50,25 @@ export async function publicarFlyerDiario(opts: { force?: boolean; agora?: Date 
   if (!token) return { ok: false, status: 500, dia, error: "TELEGRAM_AIBOT_TOKEN não configurado" }
 
   const stats = await medirDia(supabase, dia)
-  const site = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.morethanmoney.pt"
-  const flyerUrl = `${site}/api/flyer/daily?d=${dia}`
-  const linhas = stats.estrategias.map((e) => {
-    const emPips = e.pips !== 0 || e.points === 0
-    return `${e.nome} ${emPips ? fmtSignedNum(e.pips, "pt") : `${fmtSignedNum(e.points, "pt")} pts`}`
-  })
-  const caption =
-    `📊 Resultados de hoje · ${stats.dataLabel}\n` +
-    (stats.totalTrades > 0
-      ? `${fmtSignedNum(stats.totalPips, "pt")} pips em ${stats.totalTrades} trades fechadas · ≈ ${fmtUsd(Math.round(stats.totalPips * 0.1), "pt")} a lote 0.01\n${linhas.join(" · ")}\n`
-      : "Sem trades fechadas hoje nas contas-mestre.\n") +
-    `\n<i>Conteúdo educativo, não constitui consultoria financeira. Resultados não garantidos.</i>`
-
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, photo: flyerUrl, caption, parse_mode: "HTML" }),
-  })
-  const data = (await res.json()) as { ok?: boolean; description?: string }
-  if (!data.ok) return { ok: false, status: 502, dia, error: data.description ?? "sendPhoto falhou", flyerUrl }
+  const r = resumoDaSemana(stats.estrategias)
+  const urls = urlsFlyers("dia", dia, "mtm")
+  const flyerUrl = urls[0]
+  if (r.trades === 0) {
+    // Fim de semana ou dia parado: não se publica um flyer vazio.
+    if (!force) await supabase.from("site_settings").upsert({ key: CHAVE_DEDUP, value: { dia }, updated_at: agora.toISOString() }, { onConflict: "key" })
+    return { ok: true, status: 200, dia, skipped: "sem trades fechadas hoje", trades: 0 }
+  }
+  const album = await enviarAlbum(token, chatId, urls, legendaFlyer(r, "dia", rotuloDia(dia, "pt"), "pt"))
+  if (!album.ok) return { ok: false, status: 502, dia, error: album.erro, flyerUrl }
+  await agendarStories(supabase, "mtm", urls, "daily-flyer")
+  await agendarStories(supabase, "circlehub", urlsFlyers("dia", dia, "circlehub"), "daily-flyer")
+  await supabase.from("site_settings").upsert(
+    { key: "flyer_diario_mensagens", value: { dia, chat_id: chatId, ids: album.ids }, updated_at: agora.toISOString() },
+    { onConflict: "key" },
+  )
 
   if (!force) {
     await supabase.from("site_settings").upsert({ key: CHAVE_DEDUP, value: { dia }, updated_at: agora.toISOString() }, { onConflict: "key" })
   }
-  return { ok: true, status: 200, dia, trades: stats.totalTrades, totalPips: stats.totalPips, flyerUrl }
+  return { ok: true, status: 200, dia, trades: r.trades, totalPips: r.pips, flyerUrl }
 }
