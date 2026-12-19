@@ -88,6 +88,10 @@ export interface OpcoesWsPrecos {
    * «pedir e esperar» pela base lenta de mais para servir uma abertura.
    */
   pedir?: (symbol: string) => void
+  /** Rotas HTTP de outras peças no mesmo prefixo `/precos` (orderflow.ts). true = já respondeu. */
+  rotaExtra?: (req: IncomingMessage, res: ServerResponse, url: URL) => boolean
+  /** Cada tick publicado, para quem o agrega (orderflow.ts). Nunca pode atrasar a publicação. */
+  aoPublicar?: (symbol: string, bid: number, ask: number, em: number) => void
 }
 
 interface EmEspera {
@@ -126,6 +130,7 @@ export function iniciarWsPrecos(opcoes: OpcoesWsPrecos): WsPrecos | null {
 
   async function responder(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? '/', 'http://motor')
+    try { if (opcoes.rotaExtra?.(req, res, url)) return } catch { if (!res.writableEnded) corpo(res, 500, { ok: false, erro: 'falhou' }); return }
     if (url.pathname !== '/precos/tick') { corpo(res, 404, { ok: false, erro: 'rota desconhecida' }); return }
     if (req.method !== 'GET') { corpo(res, 405, { ok: false, erro: 'só GET' }); return }
     if (!opcoes.segredo) { corpo(res, 503, { ok: false, erro: 'pedido síncrono desligado (sem segredo)' }); return }
@@ -223,6 +228,7 @@ export function iniciarWsPrecos(opcoes: OpcoesWsPrecos): WsPrecos | null {
     publicar(symbol, bid, ask, em, emMercado = null, fonte = '') {
       const t: TickPublicado = { s: symbol, b: bid, a: ask, t: em, m: emMercado, f: fonte }
       ultimo.set(symbol, t)
+      try { opcoes.aoPublicar?.(symbol, bid, ask, em) } catch { /* o orderflow nunca trava os preços */ }
       // Acordar quem esperava por este símbolo — só se o tick chega MESMO fresco ao critério dele.
       if (esperas.size) {
         const agora = Date.now()

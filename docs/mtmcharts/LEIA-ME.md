@@ -41,3 +41,10 @@
 - **Consola Pine** (`components/mtmcharts/consola.tsx`): scripts do utilizador em `mtmcharts_scripts` (migração 303), importar do TradingView (link + código open-source, autor/licença), **permanente** (admin) = disponível a todos. A fonte dos Pine MTM (`docs/pine`) só sai pela rota `/api/mtmcharts/pine-mtm`, que recusa quem não é admin; um script permanente da casa (sem origem TV) não devolve o código a quem não é o dono.
 - Momentum by MTM: `docs/pine/momentum-mtm.pine` (nosso, cinco confirmações), substitui os dois estudos de terceiros do scanner mobile.
 - Falta: motor Pine próprio (correr os scripts da consola no gráfico), alvo = os Pine de `docs/pine` com os mesmos sinais do TradingView.
+
+## Orderflow e previsões (19/12/2026)
+
+- **Definições › Orderflow e previsões** liga cada peça (tudo desligado por omissão): delta e CVD em painéis, perfil de volume (POC, VAH/VAL de 70 %, velas visíveis ou dia UTC), footprint (venda × compra por nível, só com zoom, desequilíbrios 3:1 a cor), cone de volatilidade (±1σ/±2σ, √n) e regressão linear prolongada.
+- **Orderflow calculado na VPS** pelo `services/funded-motor/orderflow.ts`, dentro do motor: cripto com negócios reais da Binance (`@aggTrade`, lado agressor, preço deslocado pela base motor−Binance); corretora (forex, metais, índices) aproximado pela regra do tick. Baldes de 1 min, 6 h em memória (reiniciar o motor apaga). Servido em `GET https://stream.morethanmoney.pt/precos/orderflow?s=SYM&desde=<seg>&niveis=0|1` (sem segredo, CORS aberto). `ORDERFLOW=0` desliga; `ORDERFLOW_BINANCE` escolhe os pares.
+- Browser: `lib/mtmcharts/orderflow.ts` (poll de 3 s por símbolo, contas) + `components/mtmcharts/orderflow-grafico.ts` (primitiva no gráfico). Delta/CVD passam por `INDICADORES_ORDERFLOW` em `lib/webtrader/indicadores.ts`.
+- As previsões são cenários estatísticos, não sinais: nada de números de acerto.

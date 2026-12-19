@@ -56,6 +56,7 @@ import { feedTradeLockerDoAmbiente, type ComparadorTradeLocker } from './feed-tr
 import { registarErroMetaApi } from './metaapi-partilhada'
 import { iniciarWsPrecos, type WsPrecos } from './ws-precos'
 import { iniciarFonteBinance, type FonteBinance } from './fonte-binance'
+import { iniciarOrderflow, type Orderflow } from './orderflow'
 import { iniciarFonteYahoo, type FonteYahoo } from './fonte-yahoo'
 import { iniciarFonteConectorMt5, type FonteConectorTicks } from './fonte-conector-mt5'
 import { CRUZADOS_FOREX, FRESCURA_FOREX_MS, cruzadosCalculaveis } from '../../lib/mtmfunded/precos/cruzados'
@@ -166,6 +167,7 @@ let ticksNoMinuto = 0
 let provider: ControloProvider | null = null
 let feedTl: ComparadorTradeLocker | null = null
 let wsPrecos: WsPrecos | null = null
+let orderflow: Orderflow | null = null
 let fonteBinance: FonteBinance | null = null
 let fonteYahoo: FonteYahoo | null = null
 let fonteConector: FonteConectorTicks | null = null
@@ -1293,11 +1295,16 @@ async function ligarFonte(): Promise<FontePrecos> {
 async function main(): Promise<void> {
   log(`[motor] arranque · escrita=${CFG.escrita ? 'LIGADA' : 'desligada (seco)'} · conta de preços ${CFG.contaPrecos.slice(0, 8)}…`)
   // O WS abre ANTES do feed: quem se ligar cedo recebe o snapshot vazio e os ticks ao chegarem.
+  // Orderflow MTM (orderflow.ts): agrega os ticks publicados e os negócios da Binance, servido em
+  // /precos/orderflow no mesmo servidor do WS. Falhar aqui nunca impede os preços de arrancar.
+  try { orderflow = iniciarOrderflow({ log }) } catch (e) { log('[orderflow] não arrancou:', e instanceof Error ? e.message : e) }
   try {
     wsPrecos = iniciarWsPrecos({
       porta: CFG.wsPrecosPorta,
       log,
       segredo: CFG.segredo,
+      rotaExtra: orderflow ? (req, res, url) => orderflow!.responder(req, res, url) : undefined,
+      aoPublicar: orderflow ? (sym, b, a, em) => orderflow!.tick(sym, b, a, em) : undefined,
       // Quem pede um tick síncrono de um símbolo que o motor não segue mete-o nos desejados JÁ:
       // a ronda de `funded_precos_pedidos` é de 5 em 5 s e uma abertura não espera tanto.
       pedir: (sym) => {
@@ -1551,7 +1558,7 @@ async function main(): Promise<void> {
     const estadoProvider = provider?.estado() ?? null
     const estado = {
       ticksMin: ticksNoMinuto, contas: contas.size, feed: fonte.nome, semTicksMs: ultimoTickEm ? Date.now() - ultimoTickEm : null,
-      escrita: CFG.escrita, tem072, simbolosRapidos: simbolosDoProvider.size, wsClientes: wsPrecos?.clientes() ?? null, tickEmEspera: wsPrecos?.emEspera() ?? null,
+      escrita: CFG.escrita, tem072, simbolosRapidos: simbolosDoProvider.size, wsClientes: wsPrecos?.clientes() ?? null, tickEmEspera: wsPrecos?.emEspera() ?? null, orderflow: orderflow?.resumo() ?? null,
       binance: fonteBinance?.resumo() ?? null,
       yahoo: fonteYahoo?.resumo() ?? null,
       conectorMt5: fonteConector?.resumo() ?? null,
@@ -1579,6 +1586,7 @@ async function main(): Promise<void> {
   const sair = async () => {
     log('[motor] a parar')
     wsPrecos?.parar()
+    orderflow?.parar()
     fonteBinance?.parar()
     fonteYahoo?.parar()
     fonteConector?.parar()
