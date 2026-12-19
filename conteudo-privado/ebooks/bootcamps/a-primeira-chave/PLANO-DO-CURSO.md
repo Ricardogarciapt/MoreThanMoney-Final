@@ -8,7 +8,7 @@
 - **Educador:** Ruben Pereira, educador de cripto MTM. Assinatura: «Simplificar o complexo. Mais do que dinheiro, é um plano.»
 - **Marca visual:** dourado (#D9A93A, #F3CF73) sobre quase preto (#0a0806), títulos em Anton, foto do cartaz de educador (`public/educadores/ruben/`).
 - **Livro de apoio:** *A Primeira Chave* (e-book, marketplace). Cada módulo do curso corresponde a capítulos do livro, e o livro tem caixas «Espreitadela do curso» a apontar para as aulas.
-- **Produto:** `bootcamp-a-primeira-chave`, 97 €, em rascunho até haver vídeos.
+- **Produto:** `bootcamp-a-primeira-chave`, 497 € (confirmado pelo Ricardo a 02/12/2026), em rascunho até haver vídeos.
 - **Público:** quem nunca comprou cripto, ou comprou sem plano. PT-PT, «tu», sem promessas.
 
 ## O caminho do aluno
