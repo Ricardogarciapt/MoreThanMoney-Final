@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import { isCronAuthorized } from "@/lib/cron-auth"
 import { getMtmcopyBotToken } from "@/lib/mtmcopy/telegram-bot"
-import { getWeeklyFlyerStats, fmtSigned, fmtPt, resumoEstrategias } from "@/lib/mtm-flyer/weekly-stats"
+import { getWeeklyFlyerStats } from "@/lib/mtm-flyer/weekly-stats"
+import { resumoDaSemana } from "@/lib/mtm-flyer/visual"
+import { enviarAlbum, legendaFlyer, urlsFlyers } from "@/lib/mtm-flyer/publicar-flyers"
 import { tradesGanhasRecentes } from "@/lib/pips-proof"
 import { postDoSlot, type DadosPosts } from "@/lib/telegram-leads-posts"
 import { legendaDoPost } from "@/lib/telegram-legenda-ig"
@@ -125,38 +127,25 @@ export async function GET(request: NextRequest) {
     const stateKey = "weekly_flyer_leads_posted"
     const { data: st } = await supabase.from("site_settings").select("value").eq("key", stateKey).maybeSingle()
     if ((st?.value as { week?: string } | null)?.week !== stats.weekStart) {
-      const site = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.morethanmoney.pt"
-      const captions = {
-        pt:
-          `📊 <b>Resultados da semana ${stats.periodLabel}</b>\n\n` +
-          `<b>${fmtSigned(stats.totalPips)} pips</b> em trades fechadas · ≈ <b>$${fmtPt(stats.minLotUsd)}</b> a lote mínimo (0.01)\n` +
-          `${resumoEstrategias(stats).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}\n\n` +
-          `Conteúdo educativo — resultados passados não garantem resultados futuros. Queres receber estes sinais? 👇`,
-        en: `📊 <b>Weekly results ${stats.periodLabelEn}</b> — educational content; past results do not guarantee future results.`,
-      }
-      let sent = 0
-      let detail: string | null = null
-      for (const lang of ["pt", "en"] as const) {
-        const r = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+      // 19/12/2026 (Ricardo): modelos C e D em PT e EN, sem nomes de estratégias; os botões vão
+      // numa mensagem a seguir ao álbum (sendMediaGroup não leva teclado).
+      const r = resumoDaSemana(stats.estrategias)
+      const album = await enviarAlbum(token, chatId, urlsFlyers("semana", stats.weekStart, "mtm"), legendaFlyer(r, "semana", stats.periodLabel, "pt"))
+      let sent = album.ok ? album.ids.length : 0
+      const detail: string | null = album.ok ? null : album.erro ?? "sendMediaGroup falhou"
+      if (album.ok) {
+        const b = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            chat_id: chatId,
-            photo: `${site}/api/flyer/weekly?w=${stats.weekStart}&lang=${lang}`,
-            caption: captions[lang],
-            parse_mode: "HTML",
-            reply_markup: { inline_keyboard: [[CTA_TRIAL], [CTA_DM], [CTA_OPTIN]] },
-          }),
+          body: JSON.stringify({ chat_id: chatId, text: "Queres receber estes sinais? 👇", reply_markup: { inline_keyboard: [[CTA_TRIAL], [CTA_DM], [CTA_OPTIN]] } }),
         })
-        const j = await r.json().catch(() => ({} as { description?: string }))
-        if (r.ok) sent++
-        else detail = j?.description ?? "sendPhoto falhou"
+        if (b.ok) sent++
       }
       if (sent > 0) {
         await supabase.from("site_settings").upsert(
           {
             key: stateKey,
-            value: { week: stats.weekStart, at: new Date().toISOString(), sent },
+            value: { week: stats.weekStart, at: new Date().toISOString(), sent, chat_id: chatId, ids: album.ids },
             description: "Última semana cujo flyer de resultados foi publicado no grupo de leads",
             updated_at: new Date().toISOString(),
           },

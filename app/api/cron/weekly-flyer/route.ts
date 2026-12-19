@@ -18,14 +18,14 @@ import { NextRequest, NextResponse } from "next/server"
 import { isCronAuthorized } from "@/lib/cron-auth"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import { getMtmcopyBotToken } from "@/lib/mtmcopy/telegram-bot"
-import { getWeeklyFlyerStats, fmtSigned, fmtPt, resumoEstrategias } from "@/lib/mtm-flyer/weekly-stats"
+import { getWeeklyFlyerStats } from "@/lib/mtm-flyer/weekly-stats"
+import { resumoDaSemana } from "@/lib/mtm-flyer/visual"
+import { agendarStories, enviarAlbum, legendaFlyer, urlsFlyers } from "@/lib/mtm-flyer/publicar-flyers"
 import { agendarCopyTradingSemanal } from "@/lib/copytrading-semanal"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 export const maxDuration = 60
-
-const IG_ACCOUNT_MTM = "17841474872672009" // @morethanmoney.pt
 
 async function adminChatId(): Promise<string> {
   try {
@@ -45,18 +45,6 @@ async function adminChatId(): Promise<string> {
   }
 }
 
-async function sendFlyerTelegram(chatId: string, photoUrl: string, caption: string): Promise<{ ok: boolean; error?: string }> {
-  const token = getMtmcopyBotToken()
-  if (!token) return { ok: false, error: "TELEGRAM_AIBOT_TOKEN não configurado" }
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, photo: photoUrl, caption }),
-  })
-  const data = (await res.json()) as { ok?: boolean; description?: string }
-  return data.ok ? { ok: true } : { ok: false, error: data.description ?? "Falha no sendPhoto" }
-}
-
 export async function GET(request: NextRequest) {
   if (!isCronAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -65,62 +53,29 @@ export async function GET(request: NextRequest) {
   const supabase = getSupabaseAdmin()
   const stats = await getWeeklyFlyerStats(request.nextUrl.searchParams.get("w"))
 
-  const site = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.morethanmoney.pt"
+  // 19/12/2026 (Ricardo): modelos C e D, PT e EN, sem nomes de estratégias → 4 stories MTM,
+  // álbum de 4 ao admin e 4 stories Circle Hub (marca própria).
   const chatId = await adminChatId()
-  const summary =
-    `${fmtSigned(stats.totalPips)} pips em trades fechadas (${stats.estrategias.length} estratégias) · ≈ $${fmtPt(stats.minLotUsd)} a lote mínimo\n` +
-    (resumoEstrategias(stats) || "Sem trades fechadas nas contas-mestre esta semana.")
-
-  // Sai SEMPRE em dois flyers separados, PT e EN (pedido Ricardo 2026-08-22).
-  const results: Record<string, { telegram: string; story: string; url: string }> = {}
-  for (const lang of ["pt", "en"] as const) {
-    const flyerUrl = `${site}/api/flyer/weekly?w=${stats.weekStart}&lang=${lang}`
-
-    // 2) Telegram para o admin
-    const caption =
-      lang === "pt"
-        ? `📊 Resultados da semana ${stats.periodLabel} (PT)\n${summary}\nStory agendada no @morethanmoney.pt (publica em ~5 min).`
-        : `📊 Weekly results ${stats.periodLabelEn} (EN)\nStory agendada no @morethanmoney.pt.`
-    const tg = await sendFlyerTelegram(chatId, flyerUrl, caption)
-
-    // 3) Instagram Story (fila ig-publish) — dedup por semana+língua
-    let story = "skipped"
-    const { data: existing } = await supabase
-      .from("social_scheduled_posts")
-      .select("id")
-      .eq("created_by", "weekly-flyer-cron")
-      .contains("media_urls", [flyerUrl])
-      .limit(1)
-
-    if (!existing || existing.length === 0) {
-      const { error } = await supabase.from("social_scheduled_posts").insert({
-        ig_account_id: IG_ACCOUNT_MTM,
-        ig_username: "morethanmoney.pt",
-        pillar: "resultados",
-        media_type: "STORIES",
-        media_urls: [flyerUrl],
-        caption: "",
-        scheduled_at: new Date().toISOString(),
-        status: "approved",
-        approved_by: "weekly-flyer-cron",
-        approved_at: new Date().toISOString(),
-        created_by: "weekly-flyer-cron",
-      })
-      story = error ? `error: ${error.message}` : "queued"
-    }
-
-    results[lang] = { telegram: tg.ok ? "sent" : tg.error ?? "error", story, url: flyerUrl }
-  }
+  const r = resumoDaSemana(stats.estrategias)
+  const urls = urlsFlyers("semana", stats.weekStart, "mtm")
+  const token = getMtmcopyBotToken()
+  const album = token
+    ? await enviarAlbum(token, chatId, urls, `${legendaFlyer(r, "semana", stats.periodLabel, "pt")}\n\nStories agendadas no @morethanmoney.pt e no Circle Hub.`)
+    : { ok: false, ids: [], erro: "TELEGRAM_AIBOT_TOKEN não configurado" }
+  const stories = await agendarStories(supabase, "mtm", urls, "weekly-flyer-cron")
+  const storiesCircle = r.trades > 0 ? await agendarStories(supabase, "circlehub", urlsFlyers("semana", stats.weekStart, "circlehub"), "weekly-flyer-cron") : []
 
   // Copy trading de eleição MTM 2027: promoção semanal em todos os canais (Ricardo, 15/12/2026).
   const copytrading = await agendarCopyTradingSemanal(supabase).catch((e) => ({ feito: false, motivo: String(e?.message ?? e) }))
 
   return NextResponse.json({
-    ok: Object.values(results).every((r) => r.telegram === "sent"),
+    ok: album.ok,
     week: stats.weekStart,
-    totalPips: stats.totalPips,
-    minLotUsd: stats.minLotUsd,
+    resumo: r,
+    telegram: album.ok ? "sent" : album.erro,
+    stories,
+    storiesCircle,
+    urls,
     copytrading,
-    ...results,
   })
 }
