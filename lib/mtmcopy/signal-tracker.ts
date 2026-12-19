@@ -498,6 +498,9 @@ export async function runSignalTracker(): Promise<ResultadoTracker> {
         // Descartado não tem resultado: a entrada nunca encheu. Sem preço, o cartão sai sem números.
         // Muito atrasado (o tracker esteve parado) → fecha em silêncio, sem despejar cartões velhos.
         if (descarteSilencioso(idadeH, validadeH)) l.announce = false
+        // Fim de semana e o par não é cripto (19/12, Ricardo: «É fim-de-semana»): o descarte grava-se
+        // mas não se anuncia — nada sai para o chat nem para o Telegram com o mercado fechado.
+        if (podeSaltarLeitura([l.symbol], new Date(), true)) l.announce = false
         await anunciar(l, 'discarded', { price: null })
         await gravarDesfecho(l, 0, 'Ideia descartada')
         eventos.push(`descartado ${l.symbol}`)
