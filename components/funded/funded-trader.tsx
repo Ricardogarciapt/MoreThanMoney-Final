@@ -149,7 +149,8 @@ export default function FundedTrader({ accountId, prefill, simboloInicial, altur
       // escondido atrás dos dados da conta e o ecrã girava para sempre).
       let aviso: string | null = null
       if (!escolhido && alvo !== "XAUUSD") {
-        aviso = `O símbolo ${alvo.split(",")[0]} não existe no MTM Funded — abriu o XAUUSD.`
+        // No MTM Charts o gráfico de análise já abre esse ativo e diz que a conta não o tem (layout-charts).
+        aviso = emCharts ? null : `O símbolo ${alvo.split(",")[0]} não existe no MTM Funded — abriu o XAUUSD.`
         escolhido = await fichaDe("XAUUSD")
         if (!vivo) return
       }
