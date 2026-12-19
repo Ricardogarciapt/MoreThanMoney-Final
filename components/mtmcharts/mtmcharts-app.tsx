@@ -35,7 +35,7 @@ import { TIMEFRAMES, type EstadoPineGrafico, type PineNoGrafico, type TemaGrafic
 import { URL_VELAS, deColunas } from "@/lib/webtrader/velas"
 import { CONDICOES_COM_DOIS, ROTULO_CONDICAO, type CondicaoPreco } from "@/lib/mtmcharts/condicoes"
 import { ESTRATEGIAS_CHARTS, tfTradingView, type SinalComum } from "@/lib/mtmcharts/estrategias"
-import { OPCOES_CASA, PREFIXO_CASA, chaveCasa, nomeCasa, webhookDaCasa } from "@/lib/mtmcharts/alerta-casa"
+import { OPCOES_CASA, PINE_DA_ESTRATEGIA, PREFIXO_CASA, chaveCasa, nomeCasa, webhookDaCasa } from "@/lib/mtmcharts/alerta-casa"
 import { WEBHOOKS_MTM, webhookMtmGravado } from "@/lib/mtmcharts/webhooks-mtm"
 import { CANAIS_OMISSAO, CHAVE_NOTIFICAR, ROTULO_CANAL, canaisDoAlerta, lerMapaCanais, type Canais } from "@/lib/mtmcharts/notificar"
 import { INDICADORES, eChaveIndicador, type ChaveIndicador } from "@/lib/webtrader/indicadores"
@@ -1348,11 +1348,14 @@ function PesquisaSimbolo({ atual, onEscolher, naLista, onJuntar }: { atual: stri
 
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** As estratégias que mandam sinais para o feed (nome como vem no payload): ficam sempre no filtro. */
+const ESTRATEGIAS_FEED = ["DEFY", "PremiumScanner", "MTM Auto Trendshot", "GoldKiller", "MTMScanner", "MTM Sensei X", "MTM Aurum Flow ORB"]
+
 function PainelMtmAlerts({ onAbrir, onTapToTrade }: { onAbrir: (s: string) => void; onTapToTrade: (p: PedidoTap) => void }) {
   const [alertas, setAlertas] = useState<MtmAlertUI[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const carregar = useCallback(() => {
-    fetch("/api/mtm-alerts?limit=40", { cache: "no-store" })
+    fetch("/api/mtm-alerts?limit=80&fontes=todas", { cache: "no-store" })
       .then((r) => json<{ alerts: MtmAlertUI[] }>(r))
       .then((d) => { setAlertas(d.alerts ?? []); setErro(null) })
       .catch((e) => setErro(e.message))
@@ -1361,7 +1364,7 @@ function PainelMtmAlerts({ onAbrir, onTapToTrade }: { onAbrir: (s: string) => vo
   const [f, mudarF] = useFiltro("mtmcharts_filtro_alerts")
   const simDe = (a: MtmAlertUI) => (a.ticker ?? "").replace(/^.*:/, "").toUpperCase()
   const estDe = (a: MtmAlertUI) => a.strategy ?? a.alertName ?? "MTM"
-  const estrategias = useMemo(() => [...new Set((alertas ?? []).map(estDe))].sort(), [alertas])
+  const estrategias = useMemo(() => [...new Set([...ESTRATEGIAS_FEED, ...(alertas ?? []).map(estDe)])].sort(), [alertas])
   const simbolos = useMemo(() => [...new Set((alertas ?? []).map(simDe).filter(Boolean))].sort(), [alertas])
   const visiveis = (alertas ?? []).filter((a) =>
     (!f.estrategia || estDe(a) === f.estrategia) && (!f.simbolo || simDe(a) === f.simbolo) && (!f.dir || a.direction === f.dir) &&
@@ -1719,6 +1722,32 @@ function PainelDisparos() {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Estratégias da casa sem motor TS: correm pelo Pine original no servidor (/api/mtmcharts/casa/…/correr). */
+const ESTRATEGIAS_SO_PINE: Array<{ chave: string; casa: string; rotulo: string; cor: string }> = [
+  { chave: "aurum", casa: "AurumFlow", rotulo: "Aurum Flow", cor: "#F59E0B" },
+]
+
+/** O que o painel mostra: os motores TS e as só-Pine, com o webhook do alerta da casa (o que sai de facto). */
+const LISTA_PAINEL: Array<{ chave: string; rotulo: string; cor: string; webhook: string | null; payload: (s: SinalComum, c: { ticker: string; exchange: string; timeframe: string }) => Record<string, unknown> }> = [
+  ...ESTRATEGIAS_CHARTS.map((e) => ({ chave: e.chave, rotulo: e.rotulo, cor: e.cor, webhook: webhookDaCasa(PINE_DA_ESTRATEGIA[e.chave] ?? "") ?? e.webhook, payload: e.payload })),
+  ...ESTRATEGIAS_SO_PINE.map((e) => ({ chave: e.chave, rotulo: e.rotulo, cor: e.cor, webhook: webhookDaCasa(e.casa), payload: (s: SinalComum) => (s.extra.corpo as Record<string, unknown>) ?? {} })),
+]
+
+/** Último alert() do Pine corrido no servidor → sinal comum (o JSON vai em extra.corpo). */
+function sinalDoPine(r: { alertas?: Array<{ bar: number; tipo?: string; mensagem?: string }> } | undefined, velas: Array<{ t: number }>): SinalComum | null {
+  const al = (r?.alertas ?? []).filter((x) => x.tipo === "alert" && x.mensagem)
+  const ult = al[al.length - 1]
+  if (!ult) return null
+  let j: Record<string, unknown>
+  try { j = JSON.parse(String(ult.mensagem)) } catch { return null }
+  const lado = String(j.action ?? j.side ?? "").toLowerCase()
+  const direcao = /buy|long/.test(lado) ? "buy" : /sell|short/.test(lado) ? "sell" : null
+  if (!direcao) return null
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : null)
+  const tps = [j.tp1, j.tp2, j.tp3, j.tp4].map(num).filter((x): x is number => x != null)
+  return { t: velas[ult.bar]?.t ?? 0, direcao, entrada: num(j.entry), sl: num(j.sl), tps, extra: { corpo: j } }
+}
+
 function PainelEstrategias({ simbolo, onTapToTrade }: { simbolo: string; onTapToTrade: (p: PedidoTap) => void }) {
   const [tf, setTf] = useState("M15")
   const [res, setRes] = useState<Record<string, SinalComum | null | "erro"> | null>(null)
@@ -1743,6 +1772,18 @@ function PainelEstrategias({ simbolo, onTapToTrade }: { simbolo: string; onTapTo
           try { r[e.chave] = e.ultimoSinal(fechadas, simbolo) } catch { r[e.chave] = "erro" }
         }
         if (vivo) setRes(r)
+        // Estratégias só em Pine (sem motor TS): o Pine original corre no servidor e o último alert()
+        // dá o sinal, com o JSON tal e qual vai para o webhook.
+        for (const e of ESTRATEGIAS_SO_PINE) {
+          const digits = FICHAS.get(simbolo)?.digits
+          fetch(`/api/mtmcharts/casa/${e.casa}/correr`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ velas: fechadas, ticker: simbolo, mintick: digits != null ? 10 ** -digits : undefined, tfSeg: seg }),
+          })
+            .then((x) => x.json())
+            .then((d) => { if (vivo) setRes((cur) => ({ ...(cur ?? {}), [e.chave]: sinalDoPine(d?.r, fechadas) ?? (d?.r ? null : "erro") })) })
+            .catch(() => { if (vivo) setRes((cur) => ({ ...(cur ?? {}), [e.chave]: "erro" })) })
+        }
       })
       .catch(() => vivo && setRes({}))
     return () => { vivo = false }
@@ -1756,11 +1797,11 @@ function PainelEstrategias({ simbolo, onTapToTrade }: { simbolo: string; onTapTo
           {TFS_ALERTA.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       </div>
-      <BarraFiltros f={f} onMudar={mudarF} estrategias={ESTRATEGIAS_CHARTS.map((e) => e.rotulo)} comEstado={false} />
+      <BarraFiltros f={f} onMudar={mudarF} estrategias={LISTA_PAINEL.map((e) => e.rotulo)} comEstado={false} />
       <label className="flex items-center gap-1.5 text-[10.5px] text-[var(--mc-texto)]"><input type="checkbox" checked={soComSinal} onChange={(e) => mudarSoComSinal(e.target.checked)} className="h-3.5 w-3.5 accent-[#D2A63C]" />Só estratégias com sinal</label>
       <p className="text-[10px] text-[var(--mc-fraco)]">Calculado aqui, com os motores MTM portados do Pine. O JSON é o que o alerta envia ao webhook.</p>
       {!res && <Loader2 className="h-4 w-4 animate-spin text-[var(--mc-fraco)]" />}
-      {res && ESTRATEGIAS_CHARTS.map((e) => {
+      {res && LISTA_PAINEL.map((e) => {
         const s = res[e.chave]
         const comSinal = !!s && s !== "erro"
         if (f.estrategia && e.rotulo !== f.estrategia) return null
@@ -1781,7 +1822,7 @@ function PainelEstrategias({ simbolo, onTapToTrade }: { simbolo: string; onTapTo
             )}
             {aberto === e.chave && s && s !== "erro" && (
               <pre className="mt-1 overflow-x-auto rounded bg-[var(--mc-fundo2)] p-2 text-[10px] text-[var(--mc-texto)]" translate="no">
-                {JSON.stringify(e.payload(s, { ticker: simbolo, exchange: "", timeframe: tfTradingView(tf) }), null, 2)}
+                {JSON.stringify(e.payload(s as SinalComum, { ticker: simbolo, exchange: "", timeframe: tfTradingView(tf) }), null, 2)}
               </pre>
             )}
             <div className="px-1 text-[10px] text-[var(--mc-fraco)]">{e.webhook ? `webhook: ?strategy=${e.webhook} · toca no cartão para ver o JSON` : "só app / webhook próprio"}</div>
