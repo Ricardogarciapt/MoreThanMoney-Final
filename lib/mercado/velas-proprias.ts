@@ -12,6 +12,17 @@
  * Puro onde dá (agregador, junção); testes em __tests__/velas-proprias.check.ts.
  */
 
+import { fimDeSemanaFx, marketKindForSymbol } from '../mtmcopy/market-hours'
+
+/**
+ * Fim de semana cambial para este símbolo (cripto nunca fecha). Ao fim de semana o motor continua a
+ * repetir o último preço de sexta: sem isto gravavam-se ~2 900 velas planas por símbolo e o M1/M5
+ * do gráfico mostrava só traços em vez das velas de sexta (19/12, Ricardo: «deves apresentar sempre velas»).
+ */
+export function fechadoFimDeSemana(symbol: string, tSeg: number): boolean {
+  return marketKindForSymbol(symbol) !== 'crypto' && fimDeSemanaFx(new Date(tSeg * 1000))
+}
+
 export interface VelaM1 { t: number; o: number; h: number; l: number; c: number; n: number }
 export interface VelaSimples { t: number; o: number; h: number; l: number; c: number; v?: number }
 
@@ -33,6 +44,7 @@ export class AgregadorM1 {
 
   tick(symbol: string, preco: number, emMs: number) {
     if (!(preco > 0) || !Number.isFinite(emMs)) return
+    if (fechadoFimDeSemana(symbol, emMs / 1000)) return // preço repetido de sexta, não é mercado
     const t = Math.floor(emMs / 60_000) * 60
     if (t <= (this.entregues.get(symbol) ?? -1)) return // tick atrasado de um minuto já fechado
     let porT = this.velas.get(symbol)

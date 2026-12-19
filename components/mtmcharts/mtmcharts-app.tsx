@@ -1384,7 +1384,7 @@ function PainelMtmAlerts({ onAbrir, onTapToTrade }: { onAbrir: (s: string) => vo
           <CartaoSinal key={a.id}
             s={{ simbolo: sym || "—", direcao: dir, entrada: a.entry ?? null, sl: a.stopLoss ?? null, tps, estrategia: a.strategy ?? a.alertName ?? "MTM", tf: a.timeframe, em: a.createdAt, estado: a.tradeStatus }}
             onAbrir={() => sym && onAbrir(sym)}
-            onTapToTrade={sym && dir ? () => onTapToTrade({ simbolo: sym, direcao: dir, sl: a.stopLoss ?? null, tp: tps[0] ?? null }) : undefined} />
+            onTapToTrade={sym && dir && podeTapToTrade(a.tradeStatus) ? () => onTapToTrade({ simbolo: sym, direcao: dir, sl: a.stopLoss ?? null, tp: tps[0] ?? null }) : undefined} />
         )
       })}
       {alertas && !alertas.length && <p className="text-xs text-[var(--mc-fraco)]">Ainda não há sinais.</p>}
@@ -1993,6 +1993,12 @@ function useFiltro(chave: string) {
   const mudar = (p: Partial<FiltroSinais>) => setF((a) => { const n = { ...a, ...p }; try { localStorage.setItem(chave, JSON.stringify(n)) } catch { /* ok */ } return n })
   return [f, mudar] as const
 }
+/**
+ * Tap to Trade só em ideias ainda válidas que não encheram (19/12, Ricardo): `pending` = a entrada
+ * ainda não foi tocada. `active` (já preenchida), saídas, SL, BE, expiradas, descartadas e
+ * filtradas ficam só com «Copiar».
+ */
+const podeTapToTrade = (e: string | null | undefined) => (e ?? "").toLowerCase() === "pending"
 const estadoFechado = (e: string | null | undefined) => !!e && /exit|tp|sl|stop|be|break|clos|fech|cancel|expir|loss|win/i.test(e) && !/^active|pend|open|entry/i.test(e)
 function BarraFiltros({ f, onMudar, estrategias, simbolos, comEstado = true }: { f: FiltroSinais; onMudar: (p: Partial<FiltroSinais>) => void; estrategias: string[]; simbolos?: string[]; comEstado?: boolean }) {
   const sel = "h-7 min-w-0 rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo2)] px-1 text-[11px] text-[var(--mc-texto)]"
