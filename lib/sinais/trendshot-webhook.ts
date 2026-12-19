@@ -9,6 +9,7 @@
  * Trendshot» pelo mesmo `encaminharSinalParaMestre` das outras estratégias: sem linha em
  * mestres_estrategias, ou em `sinal_modo` desligado, não abre nada (o motivo fica no registo).
  */
+import { eCripto, fechoDeSessao, fimDeSemanaMercado } from '@/lib/sinais/janelas-sessao'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { getMtmcopyBotToken } from '@/lib/mtmcopy/telegram-bot'
 import { grupoTelegramTrendshot } from '@/lib/telegram-seguimento'
@@ -68,6 +69,16 @@ async function precoDeReferencia(simbolo: string, timeframe: string | null): Pro
   }
 }
 
+async function janelasFechoTrendshot(): Promise<unknown> {
+  try {
+    const { data } = await getSupabaseAdmin().from('mtmauto_providers').select('sinais_config').eq('slug', 'mtm-auto-trendshot').maybeSingle()
+    const cfg = (data?.sinais_config ?? null) as { janelasFecho?: unknown } | null
+    return cfg && 'janelasFecho' in cfg ? cfg.janelasFecho : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export async function processarTrendshot(
   payloadBruto: Json,
   rawBody: string,
@@ -119,6 +130,14 @@ export async function processarTrendshot(
   if (!simbolo) return falha('sem ticker — a mensagem do alerta tem de mandar "ticker":"{{ticker}}" (ou o URL &ticker=PAR)')
   if (!direcao) return falha('sem direcção (BUY/SELL)')
   if (!entrada) return falha('sem preço — o alerta tem de mandar {{close}} (e não houve referência de mercado)')
+
+  // 19/12 (Ricardo): o Trendshot não dá sinais nos fechos das sessões (nem com o mercado fechado).
+  // Cripto negoceia 24/7 e passa. Janelas ajustáveis em sinais_config.janelasFecho do mtm-auto-trendshot.
+  if (!eCripto(simbolo)) {
+    if (fimDeSemanaMercado(new Date())) return falha('fim de semana (mercado fechado)')
+    const fecho = fechoDeSessao(new Date(), await janelasFechoTrendshot())
+    if (fecho) return falha(`fecho de sessão (${fecho}) — sem entradas`)
+  }
 
   // Mesmo par, mesma direcção, há menos de 10 min → é repetição do TradingView.
   const desde = new Date(Date.now() - JANELA_DUPLICADO_MS).toISOString()
