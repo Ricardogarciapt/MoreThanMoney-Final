@@ -2,7 +2,7 @@
 
 import { SeletorCor } from "@/components/funded/seletor-cor"
 import { useEffect, useRef, useState } from "react"
-import { Bell, CandlestickChart, Keyboard, LogOut, Paintbrush, RotateCcw, Ruler, SlidersHorizontal, TrendingUp, User, X } from "lucide-react"
+import { Activity, Bell, CandlestickChart, Keyboard, LogOut, Paintbrush, RotateCcw, Ruler, SlidersHorizontal, TrendingUp, User, X } from "lucide-react"
 import { MODOS_HISTORICO } from "@/components/funded/grafico-tipos"
 import { aplicarModelo, DEFINICOES_OMISSAO, FUSOS, gravarDefinicoes, gravarModelosDefinicoes, lerDefinicoes, lerModelosDefinicoes, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
 
@@ -13,8 +13,8 @@ import { aplicarModelo, DEFINICOES_OMISSAO, FUSOS, gravarDefinicoes, gravarModel
  *   · Conta — quem está ligado, tema, e Terminar sessão.
  *   · Atalhos — o que o teclado faz.
  */
-type Sep = "simbolo" | "estado" | "escalas" | "tela" | "negociacao" | "alertas" | "conta" | "atalhos"
-const GRAFICO: Sep[] = ["simbolo", "estado", "escalas", "tela", "negociacao", "alertas"]
+type Sep = "simbolo" | "estado" | "escalas" | "tela" | "negociacao" | "alertas" | "orderflow" | "conta" | "atalhos"
+const GRAFICO: Sep[] = ["simbolo", "estado", "escalas", "tela", "negociacao", "alertas", "orderflow"]
 
 // Peças do diálogo FORA do componente (16/12): definidas lá dentro eram um componente novo a cada
 // render, e cada mudança remontava o controlo — o seletor de cor abria e fechava logo.
@@ -52,7 +52,7 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
   separadorInicial?: string
 }) {
   const [sep, setSep] = useState<Sep>(() => {
-    const m: Record<string, Sep> = { grafico: "simbolo", escalas: "escalas", tela: "tela", conta: "conta", alertas: "alertas", negociacao: "negociacao" }
+    const m: Record<string, Sep> = { grafico: "simbolo", escalas: "escalas", tela: "tela", conta: "conta", alertas: "alertas", negociacao: "negociacao", orderflow: "orderflow" }
     return m[separadorInicial ?? ""] ?? "simbolo"
   })
   const toqueSep = useRef<{ k: Sep; x: number; y: number } | null>(null)
@@ -67,7 +67,7 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
 
   const SEPS: Array<[Sep, string, typeof User]> = [
     ["simbolo", "Símbolo", CandlestickChart], ["estado", "Linha de estado", SlidersHorizontal], ["escalas", "Escalas e linhas", Ruler],
-    ["tela", "Aparência", Paintbrush], ["negociacao", "Negociação", TrendingUp], ["alertas", "Alertas", Bell], ["conta", "Conta", User], ["atalhos", "Atalhos", Keyboard],
+    ["tela", "Aparência", Paintbrush], ["negociacao", "Negociação", TrendingUp], ["alertas", "Alertas", Bell], ["orderflow", "Orderflow e previsões", Activity], ["conta", "Conta", User], ["atalhos", "Atalhos", Keyboard],
   ]
 
   return (
@@ -175,6 +175,29 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
                 <T>Linhas dos alertas</T>
                 <Linha r="Mostrar as linhas dos alertas"><Interruptor v={d.linhasAlertas} on={(v) => mudar({ linhasAlertas: v })} /></Linha>
                 <Linha r="Só os alertas ativos"><Interruptor v={d.soAlertasAtivos} on={(v) => mudar({ soAlertasAtivos: v })} /></Linha>
+              </>
+            )}
+            {sep === "orderflow" && (
+              <>
+                <p className="pb-1 text-xs text-[var(--mc-fraco)]">
+                  Calculado por nós, na VPS MTM. Cripto: negócios reais (lado agressor). Forex, metais e índices: aproximado pelos ticks
+                  da corretora, porque não há bolsa central. Guarda as últimas 6 horas.
+                </p>
+                <T>Orderflow</T>
+                <Linha r="Delta por vela (painel)"><Interruptor v={d.ofDelta} on={(v) => mudar({ ofDelta: v })} /></Linha>
+                <Linha r="CVD, delta acumulado (painel)"><Interruptor v={d.ofCvd} on={(v) => mudar({ ofCvd: v })} /></Linha>
+                <Linha r="Perfil de volume (POC e área de valor 70 %)"><Interruptor v={d.ofPerfil} on={(v) => mudar({ ofPerfil: v })} /></Linha>
+                {d.ofPerfil && (
+                  <Linha r="Perfil de"><Sel v={d.ofPerfilModo} on={(v) => mudar({ ofPerfilModo: v as DefinicoesGrafico["ofPerfilModo"] })} op={[["visivel", "Velas visíveis"], ["dia", "Dia (UTC)"]]} /></Linha>
+                )}
+                <Linha r="Footprint (venda × compra por nível, com zoom)"><Interruptor v={d.ofFootprint} on={(v) => mudar({ ofFootprint: v })} /></Linha>
+                <T>Previsões</T>
+                <p className="pb-1 text-xs text-[var(--mc-fraco)]">Cenários estatísticos desenhados à direita da última vela. Não são sinais nem garantem direção.</p>
+                <Linha r="Cone de volatilidade (±1σ e ±2σ)"><Interruptor v={d.prevCone} on={(v) => mudar({ prevCone: v })} /></Linha>
+                <Linha r="Regressão linear prolongada"><Interruptor v={d.prevRegressao} on={(v) => mudar({ prevRegressao: v })} /></Linha>
+                {(d.prevCone || d.prevRegressao) && (
+                  <Linha r="Velas para a frente"><Num v={d.prevHorizonte} max={200} on={(v) => mudar({ prevHorizonte: Math.max(5, v) })} /></Linha>
+                )}
               </>
             )}
             {GRAFICO.includes(sep) && (

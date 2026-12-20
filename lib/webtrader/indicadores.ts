@@ -18,11 +18,13 @@ export type ChaveIndicador =
   | "ema9" | "ema20" | "ema50" | "ema100" | "ema200" | "sma20" | "sma50" | "sma200" | "hma21"
   | "bb" | "vwap" | "supertrend" | "ichimoku" | "donchian" | "keltner" | "psar"
   | "rsi" | "macd" | "stoch" | "atr" | "cci" | "adx" | "willr" | "obv" | "mom" | "momentummtm"
+  // Orderflow da VPS MTM (19/12): ligam-se nas Definições, não no diálogo dos indicadores.
+  | "ofdelta" | "ofcvd"
 
 export type GrupoIndicador = "medias" | "tendencia" | "volatilidade" | "osciladores" | "volume"
 
 /** Uma série desenhada por um indicador (o nome é a chave em `calcularIndicador`). */
-export interface SerieDef { nome: string; tipo?: "linha" | "histograma" | "pontos"; cor: string; largura?: number; tracejado?: boolean; ultimoValor?: boolean }
+export interface SerieDef { nome: string; tipo?: "linha" | "histograma" | "pontos"; cor: string; largura?: number; tracejado?: boolean; ultimoValor?: boolean; titulo?: string }
 
 export interface DefIndicador {
   chave: ChaveIndicador; nome: string; descricao: string; painel: boolean; cor: string; grupo: GrupoIndicador
@@ -67,6 +69,18 @@ export const INDICADORES: ReadonlyArray<DefIndicador> = [
   { chave: "atr", nome: "ATR 14", descricao: "Average True Range (14), painel próprio", painel: true, cor: "#B71C1C", grupo: "volatilidade", series: [L("atr", "#EF5350", { ultimoValor: true })] },
   { chave: "obv", nome: "OBV", descricao: "On-Balance Volume, com o volume de ticks", painel: true, cor: "#26C6DA", grupo: "volume", precisao: 0, series: [L("obv", "#26C6DA", { ultimoValor: true })] },
 ]
+
+/**
+ * Painéis do ORDERFLOW (lib/mtmcharts/orderflow.ts): os dados vêm da VPS e não das velas, por isso não
+ * entram na biblioteca (nem nos alertas por indicador) — ligam-se em Definições › Orderflow e previsões.
+ */
+export const INDICADORES_ORDERFLOW: ReadonlyArray<DefIndicador> = [
+  { chave: "ofdelta", nome: "Delta MTM", descricao: "Compra − venda agressora por vela (VPS MTM)", painel: true, cor: "#26A69A", grupo: "volume", precisao: 2, niveis: [0], series: [L("ofDelta", "#26A69A", { tipo: "histograma", ultimoValor: true, titulo: "Delta" })] },
+  { chave: "ofcvd", nome: "CVD MTM", descricao: "Delta acumulado (VPS MTM)", painel: true, cor: "#E9C46A", grupo: "volume", precisao: 2, series: [L("ofCvd", "#E9C46A", { largura: 1.5, ultimoValor: true, titulo: "CVD" })] },
+]
+
+/** Dados que não saem das velas (orderflow da VPS), já juntos por vela. */
+export interface ExtrasIndicadores { delta?: Ponto[]; cvd?: Ponto[] }
 
 export const GRUPOS_INDICADORES: ReadonlyArray<{ chave: GrupoIndicador; nome: string }> = [
   { chave: "medias", nome: "Médias móveis" },
@@ -393,7 +407,7 @@ export function momentumMtm(velas: Vela[]): Array<number | null> {
 }
 
 /** As séries de cada indicador, prontas para o gráfico (nome da série → pontos). */
-export function calcularIndicador(chave: ChaveIndicador, velas: Vela[]): Record<string, Ponto[]> {
+export function calcularIndicador(chave: ChaveIndicador, velas: Vela[], extras?: ExtrasIndicadores): Record<string, Ponto[]> {
   const c = velas.map((v) => v.c)
   const P = (xs: Array<number | null>) => pontos(velas, xs)
   switch (chave) {
@@ -430,6 +444,8 @@ export function calcularIndicador(chave: ChaveIndicador, velas: Vela[]): Record<
     case "atr": return { atr: P(atr(velas)) }
     case "obv": return { obv: P(obv(velas)) }
     case "momentummtm": return { momScore: P(momentumMtm(velas)) }
+    case "ofdelta": return { ofDelta: extras?.delta ?? [] }
+    case "ofcvd": return { ofCvd: extras?.cvd ?? [] }
   }
 }
 
@@ -442,8 +458,8 @@ export const novasSeriesIndicadores = (): SeriesIndicadores => ({ chart: null, a
  * (os índices dos painéis mudam); só mudaram as velas → `setData` nas séries que já lá estão.
  * As sobreposições vão para o painel das velas (0); cada oscilador tem o seu painel por baixo.
  */
-export function aplicarIndicadores(LW: any, chart: any, velas: Vela[], chaves: ChaveIndicador[], estado: SeriesIndicadores, digitos: number) {
-  const ordem = INDICADORES.filter((i) => chaves.includes(i.chave))
+export function aplicarIndicadores(LW: any, chart: any, velas: Vela[], chaves: ChaveIndicador[], estado: SeriesIndicadores, digitos: number, extras?: ExtrasIndicadores) {
+  const ordem = [...INDICADORES, ...INDICADORES_ORDERFLOW].filter((i) => chaves.includes(i.chave))
   const assinatura = ordem.map((i) => i.chave).join(",")
   if (estado.chart !== chart) { estado.chart = chart; estado.series = new Map(); estado.assinatura = "" }
   if (estado.assinatura !== assinatura) {
@@ -457,7 +473,7 @@ export function aplicarIndicadores(LW: any, chart: any, velas: Vela[], chaves: C
       const fmt = def.painel && def.precisao != null ? { type: "price", precision: def.precisao, minMove: Math.pow(10, -def.precisao) } : fmtPreco
       let primeira: any = null
       for (const sd of def.series) {
-        const base = { priceLineVisible: false, lastValueVisible: Boolean(sd.ultimoValor), crosshairMarkerVisible: false, priceFormat: fmt }
+        const base = { priceLineVisible: false, lastValueVisible: Boolean(sd.ultimoValor), crosshairMarkerVisible: false, priceFormat: fmt, ...(sd.titulo ? { title: sd.titulo } : {}) }
         const serie = sd.tipo === "histograma"
           ? chart.addSeries(LW.HistogramSeries, base, pane)
           : chart.addSeries(LW.LineSeries, {
@@ -482,7 +498,7 @@ export function aplicarIndicadores(LW: any, chart: any, velas: Vela[], chaves: C
   marcarPaineis(chart, ordem)
   if (!ordem.length || velas.length < 2) return
   for (const def of ordem) {
-    const dados = calcularIndicador(def.chave, velas)
+    const dados = calcularIndicador(def.chave, velas, extras)
     for (const sd of def.series) {
       const s = estado.series.get(`${def.chave}:${sd.nome}`)
       const pts = dados[sd.nome]

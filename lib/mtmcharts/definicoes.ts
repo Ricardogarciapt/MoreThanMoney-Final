@@ -63,6 +63,16 @@ export interface DefinicoesGrafico {
   // ── Alertas ──
   linhasAlertas: boolean
   soAlertasAtivos: boolean
+  // ── Orderflow e previsões (19/12) — calculados por nós na VPS (lib/mtmcharts/orderflow.ts) ──
+  ofDelta: boolean
+  ofCvd: boolean
+  ofPerfil: boolean
+  ofFootprint: boolean
+  ofPerfilModo: "visivel" | "dia"
+  prevCone: boolean
+  prevRegressao: boolean
+  /** velas para a frente nas previsões */
+  prevHorizonte: number
 }
 
 export const CHAVE_DEFINICOES = "mtmcharts_definicoes"
@@ -77,6 +87,8 @@ export const DEFINICOES_OMISSAO: DefinicoesGrafico = {
   fundo2: "", corGrelha: "", corMira: "", estiloMira: 3, corTexto: "", tamanhoTexto: 12, margemTopo: 10, margemBaixo: 8,
   posicoesOrdens: true, historicoNegociacao: false, historicoModo: "marcas",
   linhasAlertas: true, soAlertasAtivos: true,
+  ofDelta: false, ofCvd: false, ofPerfil: false, ofFootprint: false, ofPerfilModo: "visivel",
+  prevCone: false, prevRegressao: false, prevHorizonte: 30,
 }
 
 /** Fusos que o TradingView mostra primeiro (há mais; estes cobrem os mercados que seguimos). */

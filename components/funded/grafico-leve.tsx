@@ -33,6 +33,7 @@ import { calcularRocketNova } from "@/lib/estudos/rocketnova/motor"
 import { calcularPremium } from "@/lib/estudos/premium-scanner/motor"
 import { focarPosicao, useFocoPosicao } from "./foco-posicao"
 import { aplicarIndicadores, type ChaveIndicador, type SeriesIndicadores } from "@/lib/webtrader/indicadores"
+import { useOrderflowGrafico } from "@/components/mtmcharts/orderflow-grafico"
 import LegendaOhlc, { type Ohlc } from "./legenda-ohlc"
 import { aplicarPine, limparPine, novoEstadoPine, type EstadoPine } from "@/lib/pine/desenhar"
 import { VELAS_PINE_CASA, VELAS_PINE_CASA_OMISSAO } from "@/lib/mtmcharts/pine-casa"
@@ -422,7 +423,8 @@ export default function GraficoLeve(props: GraficoProps & {
         grid: { vertLines: { visible: defs.grelhaV, color: g }, horzLines: { visible: defs.grelhaH, color: g } },
         crosshair: { mode: defs.mira, vertLine: linhaMira, horzLine: linhaMira },
         timeScale: {
-          rightOffset: defs.margemDireita, secondsVisible: defs.segundos || emSegundos,
+          // As previsões (cone/regressão) desenham-se à direita da última vela: abrir espaço para elas.
+          rightOffset: Math.max(defs.margemDireita, defs.prevCone || defs.prevRegressao ? (defs.prevHorizonte ?? 30) + 4 : 0), secondsVisible: defs.segundos || emSegundos,
           tickMarkFormatter: (t: number, tipo: number) => formatarTempo(Number(t), defsTempo, tipo <= 0 ? "ano" : tipo === 1 ? "mes" : tipo === 2 ? "dia" : tipo === 3 ? "hora" : "segundos"),
         },
         rightPriceScale: { scaleMargins: { top: defs.margemTopo / 100, bottom: defs.margemBaixo / 100 } },
@@ -1479,8 +1481,17 @@ export default function GraficoLeve(props: GraficoProps & {
   useEffect(() => {
     for (const [, e] of etiquetasEixoRef.current) { try { e.pl.applyOptions({ lineVisible: !esconderPos, axisLabelVisible: !esconderPos }) } catch { /* ok */ } }
   }, [esconderPos])
+  // ── Orderflow e previsões (19/12): ligados em Definições › Orderflow e previsões; dados da VPS MTM ──
+  const extrasOF = useOrderflowGrafico({
+    chart: pronto ? graficoRef.current : null, serie: pronto ? serieRef.current : null,
+    simbolo: simbolo.symbol, velas: velasRef.current, versao: versaoVelas,
+    delta: Boolean(defs?.ofDelta), cvd: Boolean(defs?.ofCvd), perfil: Boolean(defs?.ofPerfil), footprint: Boolean(defs?.ofFootprint),
+    perfilModo: defs?.ofPerfilModo ?? "visivel", cone: Boolean(defs?.prevCone), regressao: Boolean(defs?.prevRegressao), horizonte: defs?.prevHorizonte ?? 30,
+  })
+  const extrasOFRef = useRef(extrasOF)
+  extrasOFRef.current = extrasOF
   const indicadoresRef = useRef<SeriesIndicadores | null>(null)
-  const chavesIndicadores = (props.indicadores ?? []).join(",")
+  const chavesIndicadores = [...(props.indicadores ?? []), ...(defs?.ofDelta ? ["ofdelta"] : []), ...(defs?.ofCvd ? ["ofcvd"] : [])].join(",")
   const ultimoIndicadoresRef = useRef(0)
   const desenharIndicadores = useCallback(() => {
     const chart = graficoRef.current
@@ -1491,9 +1502,9 @@ export default function GraficoLeve(props: GraficoProps & {
     ultimoIndicadoresRef.current = Date.now()
     carregarLW().then((LW) => {
       if (graficoRef.current !== chart) return
-      aplicarIndicadores(LW, chart, velasRef.current, (chavesIndicadores ? chavesIndicadores.split(",") : []) as ChaveIndicador[], estado, simbolo.digits)
+      aplicarIndicadores(LW, chart, velasRef.current, (chavesIndicadores ? chavesIndicadores.split(",") : []) as ChaveIndicador[], estado, simbolo.digits, extrasOFRef.current)
     }).catch(() => { /* sem indicadores — o gráfico continua */ })
-  }, [chavesIndicadores, simbolo.digits])
+  }, [chavesIndicadores, simbolo.digits, extrasOF])
   useEffect(() => {
     if (!pronto || estadoVelas === "a_carregar") return
     desenharIndicadores()
