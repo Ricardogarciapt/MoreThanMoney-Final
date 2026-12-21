@@ -89,7 +89,16 @@ export const CRIADOR_DESTAQUES_PESSOAL = "destaques:ricardo"
  * MANUAL, só a não seguidores): a passagem aos seguidores é decisão dele na app.
  */
 export const CRIADOR_REELS_FUNIL = "reels-funil:ricardo"
-export function autorizadoNaPessoal(row: { created_by?: string | null; media_type?: string | null }): boolean {
+/**
+ * Sexta excepção: o lançamento do MoreThanMoney Experience. Ricardo, 18/12/2026 19:18: «as tarefas e
+ * publicações devem ser todas automáticas em todas as paginas e canais (…) instagram morethanmoney e
+ * Ricardo Garcia Também». Só as peças do evento (reels, stories e carrosséis), e só até ao dia dele.
+ * Os reels continuam a sair como reel de teste, como todos os da conta (regra de 21/11, no ig-publish).
+ */
+export const CRIADORES_EVENTO_EXPERIENCE = ["evento-experience:conteudo", "evento-experience:pecas"]
+export const EVENTO_EXPERIENCE_ATE = "2027-02-28T00:00:00Z"
+const FORMATOS_EVENTO_EXPERIENCE = ["REELS", "STORIES", "CAROUSEL"]
+export function autorizadoNaPessoal(row: { created_by?: string | null; media_type?: string | null }, agora: Date = new Date()): boolean {
   // 15/12/2026, Ricardo: o copy trading de eleição MTM 2027 é promovido «em todos os canais»,
   // incluindo o @ricardogarciapt (stories, carrossel, flyer e reel), também na rotina semanal.
   if (eCopyTrading2027(row.created_by)) return true
@@ -97,6 +106,11 @@ export function autorizadoNaPessoal(row: { created_by?: string | null; media_typ
   if (row.created_by === CRIADOR_DESTAQUES_PESSOAL && row.media_type === "STORIES") return true
   if (row.created_by === CRIADOR_REELS_CLONE && row.media_type === "REELS") return true
   if (row.created_by === CRIADOR_REELS_FUNIL && row.media_type === "REELS") return true
+  if (
+    CRIADORES_EVENTO_EXPERIENCE.includes(String(row.created_by ?? "")) &&
+    FORMATOS_EVENTO_EXPERIENCE.includes(String(row.media_type ?? "")) &&
+    agora.getTime() < Date.parse(EVENTO_EXPERIENCE_ATE)
+  ) return true
   return row.created_by === CRIADOR_REELS_PESSOAL && row.media_type === "REELS"
 }
 
