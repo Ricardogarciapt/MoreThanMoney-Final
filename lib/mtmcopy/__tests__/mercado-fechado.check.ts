@@ -1,6 +1,6 @@
 /** Saltar leituras à MetaApi com o mercado fechado (fim de semana), excepto cripto. Correr: npx tsx lib/mtmcopy/__tests__/mercado-fechado.check.ts */
 import assert from 'node:assert/strict'
-import { fimDeSemanaFx, podeSaltarLeitura, saltarLeiturasLigado } from '../market-hours'
+import { entradaComMercadoFechado, fimDeSemanaFx, podeSaltarLeitura, saltarLeiturasLigado } from '../market-hours'
 
 let n = 0
 const d = (iso: string) => new Date(iso)
@@ -43,3 +43,22 @@ assert.equal(saltarLeiturasLigado(' OFF '), false)
 assert.equal(fimDeSemanaFx(d('2026-09-15T12:00:00Z')), false, 'terça não é fim de semana')
 
 console.log(`✓ mercado-fechado: ${n} verificações`)
+
+// ── Entradas com o mercado fechado (auditoria dos alarmes 21/12) ──
+{
+  const casos: Array<[string, string, boolean, string]> = [
+    ['XAUUSD', '2026-12-19T00:15:00Z', true, 'ouro ao sábado (Premium Scanner 19/12)'],
+    ['XAUUSD', '2026-12-19T19:15:00Z', true, 'Gold Killer sábado 19:15'],
+    ['US30', '2026-12-18T23:32:00Z', true, 'Trendshot US30 sexta 23:32'],
+    ['USDCHF', '2026-12-18T22:15:00Z', true, 'MTM Scanner sexta 22:15'],
+    ['EURJPY', '2026-12-20T21:16:00Z', true, 'MTM Scanner domingo 21:16 (16:16 NY)'],
+    ['USDCAD', '2026-12-18T22:00:00Z', false, 'DEFY da última vela de sexta (17:00 NY, dentro da margem)'],
+    ['XAUUSD', '2026-12-20T23:00:00Z', false, 'domingo depois da abertura'],
+    ['JUPUSDT', '2026-12-19T12:00:00Z', false, 'cripto ao sábado'],
+    ['BTCUSD', '2026-12-20T12:00:00Z', false, 'BTC ao domingo'],
+    ['', '2026-12-19T12:00:00Z', false, 'sem símbolo não bloqueia'],
+    ['XAUUSD', '2026-12-21T08:00:00Z', false, 'segunda de manhã'],
+  ]
+  for (const [s, iso, esperado, msg] of casos) { n++; assert.equal(entradaComMercadoFechado(s, d(iso)), esperado, msg) }
+  console.log(`✓ entradas com mercado fechado: ${casos.length} casos`)
+}

@@ -69,6 +69,7 @@ import { simboloAceite } from "@/lib/sinais/sensei-simbolos"
 import { RR_MINIMO, alvoComRRMinimo } from "@/lib/sinais/saida-tp1"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { internalApiHeaders } from "@/lib/internal-api"
+import { entradaComMercadoFechado } from "@/lib/mtmcopy/market-hours"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -1018,6 +1019,14 @@ async function processarAlerta(request: NextRequest) {
   if (entradaDoAlerta && !simboloAceite(estrategia, simboloDoAlerta)) {
     const motivo = `símbolo ${simboloDoAlerta} fora do Sensei (só BTCUSD e XAUUSD)`
     if (logId) await supabase.from("tradingview_signals").update({ chat_status: "rejected", telegram_status: "rejected", ai_error: `rejeitado: ${motivo}` }).eq("id", logId)
+    return NextResponse.json({ ok: true, valid: false, reason: motivo })
+  }
+  // Mercado fechado (fim de semana cambial, excepto cripto): o preço está parado ou é de recurso e a
+  // ideia não é negociável. Só ENTRADAS — os seguimentos de trades já abertas continuam a passar.
+  // Auditoria de 21/12: sem isto saíram para o chat e o Telegram ideias de sábado e domingo.
+  if (entradaDoAlerta && entradaComMercadoFechado(String(simboloDoAlerta ?? ""))) {
+    const motivo = `mercado fechado (fim de semana) para ${simboloDoAlerta}: entrada não publicada`
+    if (logId) await supabase.from("tradingview_signals").update({ chat_status: "rejected", telegram_status: "rejected", trade_status: "filtered", ai_error: `rejeitado: ${motivo}` }).eq("id", logId)
     return NextResponse.json({ ok: true, valid: false, reason: motivo })
   }
   const slDaEstrategia = entradaDoAlerta
