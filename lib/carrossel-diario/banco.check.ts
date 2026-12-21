@@ -87,5 +87,14 @@ assert.ok(autorizadoNaPessoal({ created_by: 'reels-funil:ricardo', media_type: '
 assert.ok(!autorizadoNaPessoal({ created_by: 'reels-funil:ricardo', media_type: 'STORIES' }))
 assert.ok(!autorizadoNaPessoal({ created_by: 'thread:reels-funil-3-12', media_type: 'REELS' }))
 assert.ok(!autorizadoNaPessoal({ created_by: 'agente:AG-SOCIAL', media_type: 'REELS' }))
+// Evento MoreThanMoney Experience (Ricardo, 18/12): passa até ao dia do evento e só nos formatos dele.
+const antesDoEvento = new Date('2026-12-22T10:00:00Z')
+for (const media_type of ['REELS', 'STORIES', 'CAROUSEL']) {
+  assert.ok(autorizadoNaPessoal({ created_by: 'evento-experience:conteudo', media_type }, antesDoEvento))
+  assert.ok(autorizadoNaPessoal({ created_by: 'evento-experience:pecas', media_type }, antesDoEvento))
+}
+assert.ok(!autorizadoNaPessoal({ created_by: 'evento-experience:conteudo', media_type: 'IMAGE' }, antesDoEvento))
+assert.ok(!autorizadoNaPessoal({ created_by: 'evento-experience:outro', media_type: 'REELS' }, antesDoEvento))
+assert.ok(!autorizadoNaPessoal({ created_by: 'evento-experience:conteudo', media_type: 'REELS' }, new Date('2027-03-01T10:00:00Z')))
 
 console.log(`carrossel-diario: OK (${BANCO.ricardo.length} Ricardo + ${BANCO.mtm.length} MTM + ${BANCO.circlehub.length} Circle Hub no banco, ${TEMAS.ricardo.length + TEMAS.mtm.length + TEMAS.circlehub.length} temas)`)
