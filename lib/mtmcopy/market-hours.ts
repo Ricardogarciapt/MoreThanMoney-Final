@@ -118,6 +118,21 @@ export function fimDeSemanaFx(at: Date = new Date()): boolean {
   return false
 }
 
+/**
+ * Uma ENTRADA neste símbolo, agora, seria com o mercado fechado? (auditoria dos alarmes, 21/12/2026)
+ *
+ * Ao fim de semana o motor repete o último preço de sexta (e algumas fontes de recurso inventam
+ * movimento em cruzados). Os estudos correm na mesma em cima dessas velas e disparavam ideias que
+ * ninguém podia negociar: 14 vendas de ouro do Premium Scanner no sábado 19/12 a 3657,59, uma do
+ * Gold Killer às 19:15 de sábado, MTM Scanner no sábado e no domingo, Trendshot no US30 às 23:32
+ * de sexta — todas publicadas no chat e várias no Telegram. Cripto nunca fecha.
+ */
+export function entradaComMercadoFechado(symbol: string | null | undefined, at: Date = new Date()): boolean {
+  const s = String(symbol ?? '').trim()
+  if (!s) return false
+  return marketKindForSymbol(s) !== 'crypto' && fimDeSemanaFx(at)
+}
+
 /** Interruptor `SALTAR_LEITURAS_MERCADO_FECHADO` — ligado por defeito; '0'/'false'/'off' desliga. */
 export function saltarLeiturasLigado(valor: string | undefined = process.env.SALTAR_LEITURAS_MERCADO_FECHADO): boolean {
   const v = String(valor ?? '1').trim().toLowerCase()

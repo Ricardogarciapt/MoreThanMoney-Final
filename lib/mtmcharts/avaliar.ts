@@ -28,6 +28,7 @@ import { VELAS_PINE_CASA, VELAS_PINE_CASA_OMISSAO } from './pine-casa'
 import { canaisDoAlerta, lerMapaCanais, CHAVE_NOTIFICAR, type Canais } from './notificar'
 import { correrPine, eFalha } from '@/lib/pine'
 import { internalApiHeaders } from '@/lib/internal-api'
+import { fechadoFimDeSemana } from '@/lib/mercado/velas-proprias'
 import { createMailTransporter, mailFrom, prepareBrandedEmailHtml, brandedMailAttachments } from '@/lib/mail-transport'
 
 export interface AlertaLinha {
@@ -368,6 +369,10 @@ export async function avaliarAlertas(db: SupabaseClient, opcoes: { userId?: stri
     if (velas.length < 2) { res.erros.push(`${k}: sem velas`); continue }
 
     const ultimaFechada = velas[velas.length - 1].t
+    // Mercado fechado (fim de semana, excepto cripto): as velas são o preço de sexta repetido (ou de
+    // recurso) e qualquer sinal seria falso — a 19–20/12 o Premium Scanner disparou 37 vezes no ouro
+    // parado a 3657,59. Não se avalia nem se grava nada; a avaliação retoma na primeira vela aberta.
+    if (fechadoFimDeSemana(simbolo, ultimaFechada)) continue
     for (const a of lista) {
       // Sem vela nova desde a última avaliação deste alerta neste processo: nada a correr nem a gravar.
       // Poupa o Pine (a passagem logo a seguir ao fecho fica rápida) e as escritas na base a cada 20 s.
