@@ -100,6 +100,9 @@ export interface NegocioWT {
   estado: string
   /** A posição a que o negócio pertence (MT5: positionId) — junta a saída à entrada. */
   posicao?: string | null
+  /** Linhas 'fechado' agrupadas por posição: preço médio e hora da entrada (null se fora da leitura). */
+  precoEntrada?: number | null
+  abertoEm?: string | null
 }
 
 export interface SimboloWT {

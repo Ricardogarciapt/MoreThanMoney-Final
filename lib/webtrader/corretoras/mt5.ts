@@ -27,9 +27,73 @@ import { rankedBrokerSymbols } from '@/lib/mtmcopy/symbol-resolver'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { isoDe, limitador, numOuNull, precoIndicativo } from './comum'
 import { INTERVALO_HISTORICO_MS, INTERVALO_MIN_LEITURA_MS, canonicoDe } from './regras'
-import { CAPACIDADES, ErroCorretora, validarPedido, type AdaptadorCorretora, type OrdemWT, type PosicaoWT } from './tipos'
+import { CAPACIDADES, ErroCorretora, validarPedido, type AdaptadorCorretora, type NegocioWT, type OrdemWT, type PosicaoWT } from './tipos'
 
 const PROVISIONING = process.env.METAAPI_PROVISIONING_URL ?? 'https://mt-provisioning-api-v1.agiliumtrade.agiliumtrade.ai'
+
+const MARGEM_ENTRADAS_DIAS = 7
+
+/**
+ * Deals MT5 → linhas do separador Histórico, AGRUPADAS POR POSIÇÃO (como o «Posições» do
+ * histórico do MT5). Antes cada deal era uma linha: o fecho de uma VENDA é um deal BUY, por isso
+ * tudo aparecia como BUY, sem preço/hora de entrada, e a comissão da entrada ficava de fora do
+ * lucro da linha (22/12, conta do Ivo).
+ *  - fechadas: uma linha por posição com saídas desde `desdeMs` — direcção da entrada, volume
+ *    fechado, preço médio de fecho, preço e hora de abertura, lucro = lucro + comissões + swap de
+ *    todos os deals da posição (entrada incluída, se estiver na leitura).
+ *  - abertas: os deals de entrada desde `desdeMs` (só aparecem com «Só fechadas» desligado).
+ */
+export function negociosDosDealsMt5(deals: MetaApiDeal[], desdeMs: number): NegocioWT[] {
+  const ordenados = [...deals]
+    .filter((x) => /^DEAL_TYPE_(BUY|SELL)$/i.test(String(x.type ?? '')))
+    .sort((a, b) => String(isoDe(a.time) ?? '').localeCompare(String(isoDe(b.time) ?? '')))
+  const custo = (x: MetaApiDeal) => (Number(x.profit) || 0) + (Number(x.commission) || 0) + (Number(x.swap) || 0)
+  type Pos = { id: string; symbol: string; dir: 'buy' | 'sell' | null; volIn: number; somaIn: number; abertaEm: string | null; volOut: number; somaOut: number; ultimaSaida: string | null; lucro: number; temSaidas: boolean }
+  const pos = new Map<string, Pos>()
+  const linhas: NegocioWT[] = []
+  for (const x of ordenados) {
+    const tipo = String(x.type).toUpperCase()
+    const entrada = String(x.entryType ?? '').toUpperCase()
+    const pid = x.positionId == null || x.positionId === '' ? `deal:${x.id ?? x.time}` : String(x.positionId)
+    const p = pos.get(pid) ?? { id: pid, symbol: String(x.symbol ?? ''), dir: null, volIn: 0, somaIn: 0, abertaEm: null, volOut: 0, somaOut: 0, ultimaSaida: null, lucro: 0, temSaidas: false }
+    p.lucro += custo(x)
+    const vol = Number(x.volume) || 0
+    if (entrada === 'DEAL_ENTRY_IN') {
+      p.dir ??= tipo.endsWith('SELL') ? 'sell' : 'buy'
+      p.volIn += vol; p.somaIn += vol * (Number(x.price) || 0)
+      p.abertaEm ??= isoDe(x.time)
+      const em = isoDe(x.time)
+      if (em && new Date(em).getTime() >= desdeMs) {
+        linhas.push({
+          id: String(x.id ?? `${pid}-${x.time}`), symbol: canonicoDe(String(x.symbol ?? '')), simboloCorretora: String(x.symbol ?? ''),
+          direcao: tipo.endsWith('SELL') ? 'sell' : 'buy', volume: numOuNull(x.volume), preco: numOuNull(x.price),
+          lucro: Number(custo(x).toFixed(2)), em, estado: 'aberto', posicao: x.positionId == null ? null : String(x.positionId),
+        })
+      }
+    } else {
+      // OUT / OUT_BY / INOUT: a direcção da posição é a contrária da do deal de saída.
+      p.dir ??= tipo.endsWith('SELL') ? 'buy' : 'sell'
+      p.volOut += vol; p.somaOut += vol * (Number(x.price) || 0)
+      p.ultimaSaida = isoDe(x.time) ?? p.ultimaSaida
+      p.temSaidas = true
+    }
+    pos.set(pid, p)
+  }
+  for (const p of pos.values()) {
+    if (!p.temSaidas || !p.ultimaSaida || new Date(p.ultimaSaida).getTime() < desdeMs) continue
+    const r = (v: number) => Number(v.toFixed(5))
+    linhas.push({
+      id: p.id, symbol: canonicoDe(p.symbol), simboloCorretora: p.symbol, direcao: p.dir,
+      volume: p.volOut > 0 ? Number(p.volOut.toFixed(2)) : null,
+      preco: p.volOut > 0 ? r(p.somaOut / p.volOut) : null,
+      precoEntrada: p.volIn > 0 ? r(p.somaIn / p.volIn) : null,
+      abertoEm: p.abertaEm,
+      lucro: Number(p.lucro.toFixed(2)), em: p.ultimaSaida, estado: 'fechado',
+      posicao: p.id.startsWith('deal:') ? null : p.id,
+    })
+  }
+  return linhas.sort((a, b) => String(b.em ?? '').localeCompare(String(a.em ?? ''))).slice(0, 300)
+}
 
 export interface DepsMt5 {
   /** GET/POST ao REST cliente da conta (caminho depois de /users/current/accounts/{id}). */
@@ -305,23 +369,15 @@ export function adaptadorMt5(accountId: string, opcoes: { podeNegociar: boolean 
 
     historico: async (dias = 30) => {
       const d = Math.min(90, Math.max(1, dias))
+      // Lê mais 7 dias do que se mostra para apanhar a ENTRADA das posições fechadas na janela
+      // (direcção, preço e hora de abertura, comissão de entrada).
       const deals = await limitador.ler(`${k}historico:${d}`, INTERVALO_HISTORICO_MS, async () => {
-        const de = encodeURIComponent(new Date(Date.now() - d * 86_400_000).toISOString())
+        const de = encodeURIComponent(new Date(Date.now() - (d + MARGEM_ENTRADAS_DIAS) * 86_400_000).toISOString())
         const ate = encodeURIComponent(new Date().toISOString())
         const r = (await deps.rest(accountId, `/history-deals/time/${de}/${ate}`)) as MetaApiDeal[] | { deals?: MetaApiDeal[] } | null
         return Array.isArray(r) ? r : (r?.deals ?? [])
       })
-      return deals
-        .filter((x) => /DEAL_TYPE_(BUY|SELL)/i.test(String(x.type ?? '')))
-        .sort((a, b) => String(b.time ?? '').localeCompare(String(a.time ?? '')))
-        .slice(0, 300)
-        .map((x) => ({
-          id: String(x.id ?? `${x.positionId}-${x.time}`), symbol: canonicoDe(String(x.symbol ?? '')), simboloCorretora: String(x.symbol ?? ''),
-          direcao: /SELL/i.test(String(x.type)) ? 'sell' as const : 'buy' as const, volume: numOuNull(x.volume), preco: numOuNull(x.price),
-          lucro: x.profit == null ? null : Number(((x.profit ?? 0) + (x.commission ?? 0) + (x.swap ?? 0)).toFixed(2)),
-          em: isoDe(x.time), estado: /OUT/i.test(String(x.entryType ?? '')) ? 'fechado' : 'aberto',
-          posicao: x.positionId == null ? null : String(x.positionId),
-        }))
+      return negociosDosDealsMt5(deals, Date.now() - d * 86_400_000)
     },
 
     movimentos: async (dias = 90) => {
