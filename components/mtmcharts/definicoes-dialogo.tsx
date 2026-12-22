@@ -4,6 +4,7 @@ import { SeletorCor } from "@/components/funded/seletor-cor"
 import { useEffect, useRef, useState } from "react"
 import { Activity, Bell, CandlestickChart, Keyboard, LogOut, Paintbrush, RotateCcw, Ruler, SlidersHorizontal, TrendingUp, User, X } from "lucide-react"
 import { MODOS_HISTORICO } from "@/components/funded/grafico-tipos"
+import { useUmCliqueRemoto } from "@/components/funded/um-clique"
 import { aplicarModelo, DEFINICOES_OMISSAO, FUSOS, gravarDefinicoes, gravarModelosDefinicoes, lerDefinicoes, lerModelosDefinicoes, type DefinicoesGrafico } from "@/lib/mtmcharts/definicoes"
 
 /**
@@ -63,6 +64,7 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
     window.addEventListener("keydown", f)
     return () => window.removeEventListener("keydown", f)
   }, [onFechar])
+  const umClique = useUmCliqueRemoto()
   const mudar = (p: Partial<DefinicoesGrafico>) => { const n = { ...d, ...p }; setD(n); gravarDefinicoes(n) }
 
   const SEPS: Array<[Sep, string, typeof User]> = [
@@ -167,7 +169,22 @@ export default function DefinicoesDialogo({ email, nome, tema, onTema, onSair, o
                 {d.historicoNegociacao && (
                   <Linha r="Nas saídas, mostrar"><Sel v={d.historicoModo} on={(v) => mudar({ historicoModo: v as DefinicoesGrafico["historicoModo"] })} op={MODOS_HISTORICO} /></Linha>
                 )}
-                <p className="py-2 text-xs text-[var(--mc-fraco)]">A negociação num clique, o risco por ordem, o trailing e a gestão das posições acertam-se no painel Negociar, com a conta escolhida.</p>
+                {/* One Click Trading (22/12, Ricardo), como nas definições de trading do MT5: liga-se aqui na conta aberta. */}
+                <T>Negociação num clique (One Click Trading)</T>
+                {umClique.estado && !umClique.estado.investor ? (
+                  <>
+                    <Linha r="Ligar a negociação num clique"><Interruptor v={umClique.estado.ligado} on={(v) => (v ? umClique.ligar() : umClique.desligar())} /></Linha>
+                    <p className="pb-1 text-xs text-[var(--mc-fraco)]">
+                      {umClique.estado.ligado
+                        ? "Ligada: abrir, fechar, cancelar e arrastar SL/TP enviam logo, sem confirmação."
+                        : "Desligada: cada ordem, fecho, cancelamento ou SL/TP arrastado pede confirmação."}
+                      {umClique.estado.real ? " Conta real: as ordens seguem para a tua corretora." : ""}
+                    </p>
+                  </>
+                ) : (
+                  <p className="pb-1 text-xs text-[var(--mc-fraco)]">Escolhe uma conta MT5 (ou outra conta de negociação) na barra de cima para ligar a negociação num clique.</p>
+                )}
+                <p className="py-2 text-xs text-[var(--mc-fraco)]">O risco por ordem, o trailing e a gestão das posições acertam-se no painel Negociar, com a conta escolhida.</p>
               </>
             )}
             {sep === "alertas" && (

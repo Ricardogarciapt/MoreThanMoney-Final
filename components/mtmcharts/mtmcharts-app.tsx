@@ -18,6 +18,7 @@ import { buscarRecentes, preBuscar } from "@/components/funded/armazem-velas"
 import { ExtrasGraficoContexto } from "@/components/funded/trader-contexto"
 import CartaoSinal, { digitosDe } from "./cartao-sinal"
 import DefinicoesDialogo from "./definicoes-dialogo"
+import FaixaRolavel from "./faixa-rolavel"
 import MenuPartilha, { capturarGrafico } from "./partilha"
 import { AjudaAtalhos, DisposicoesGravadas, PesquisaRapida } from "./atalhos-dialogos"
 import { acaoDaTecla, definirGraficoAtivo, desenhoCopiado, eAcaoDesenho, eAcaoGrafico, haDesenhoSelecionadoNoAtivo, EVENTO_ATALHO, type Acao, type PedidoAtalho } from "@/lib/mtmcharts/atalhos"
@@ -865,7 +866,9 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura }: 
           {p ? `${p.bid}` : ""}
         </span>
         <span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
-        <div ref={setSlotBarra} className="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]" /><span className="mx-0.5 h-5 w-px bg-[var(--mc-borda)]" />
+        {/* Do meio da barra para a direita até «Partilhar»: faixa que rola quando não cabe (22/12, Ricardo). */}
+        <FaixaRolavel className="flex-1">
+        <div ref={setSlotBarra} className="flex shrink-0 items-center" /><span className="mx-0.5 h-5 w-px shrink-0 bg-[var(--mc-borda)]" />
         <span className="hidden md:contents"><Comparar obterGrafico={() => graficos.current[0]} versao={versaoGraficos} simboloPrincipal={simbolo} sugestoes={lista} botaoClasse={botaoBarra} /></span>
         <button type="button" onClick={() => setDialogoIndicadores(true)} className={botaoBarra} title="Indicadores e estratégias (/)">
           <span className="font-serif italic">ƒx</span><span className="hidden sm:inline">Indicadores</span>
@@ -877,14 +880,15 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura }: 
         <button type="button" onClick={() => emitir(EVENTO_REPLAY)} className={`${botaoBarra} hidden md:flex`} title="Replay de velas (Bar Replay)">
           <Rewind className="h-4 w-4" /><span className="hidden lg:inline">Replay</span>
         </button>
-        <span className="mx-0.5 hidden h-5 w-px bg-[var(--mc-borda)] md:block" />
+        <span className="mx-0.5 hidden h-5 w-px shrink-0 bg-[var(--mc-borda)] md:block" />
         <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true }))} className={`${botaoBarra} hidden md:flex`} title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><Undo2 className="h-4 w-4" /></button>
         <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true }))} className={`${botaoBarra} hidden md:flex`} title="Refazer (Ctrl+Y)" aria-label="Refazer"><Redo2 className="h-4 w-4" /></button>
         <button type="button" onClick={() => setAjudaAtalhos(true)} className={`${botaoBarra} hidden md:flex`} title="Atalhos de teclado (?)" aria-label="Atalhos de teclado"><Keyboard className="h-4 w-4" /></button>
         <button type="button" onClick={() => setPartilhaAberta(true)} className={`${botaoBarra} hidden md:flex`} title="Captura e partilha (imagem, link curto, comunidade)">
           <Camera className="h-4 w-4" /><span className="hidden lg:inline">Partilhar</span>
         </button>
-        <div className="ml-auto flex items-center gap-1">
+        </FaixaRolavel>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           <div className="hidden items-center rounded border border-[var(--mc-borda)] p-0.5 md:flex" role="group" aria-label="Disposição dos gráficos">
             <div className="relative">
               <button type="button" onClick={() => setMenuLayout((v) => !v)} aria-expanded={menuLayout} title="Disposição dos gráficos"
