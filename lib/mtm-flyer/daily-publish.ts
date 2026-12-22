@@ -14,7 +14,7 @@ import { getMtmcopyBotToken } from "@/lib/mtmcopy/telegram-bot"
 import { lerConfig, CHAVE_CONFIG } from "@/lib/telegram-comunidade"
 import { diaLisboa, horaLisboa, medirDia } from "@/lib/mtm-flyer/daily-stats"
 import { resumoDaSemana, rotuloDia } from "@/lib/mtm-flyer/visual"
-import { agendarStories, enviarAlbum, legendaFlyer, urlsFlyers } from "@/lib/mtm-flyer/publicar-flyers"
+import { agendarStories, enviarAlbum, legendaFlyer, podePublicarFlyer, urlsFlyers } from "@/lib/mtm-flyer/publicar-flyers"
 
 const CHAVE_DEDUP = "flyer_diario_postado"
 
@@ -57,6 +57,11 @@ export async function publicarFlyerDiario(opts: { force?: boolean; agora?: Date 
     // Fim de semana ou dia parado: não se publica um flyer vazio.
     if (!force) await supabase.from("site_settings").upsert({ key: CHAVE_DEDUP, value: { dia }, updated_at: agora.toISOString() }, { onConflict: "key" })
     return { ok: true, status: 200, dia, skipped: "sem trades fechadas hoje", trades: 0 }
+  }
+  if (!podePublicarFlyer(r)) {
+    // 22/12/2026 (Ricardo): dia negativo não se publica em canal nenhum.
+    if (!force) await supabase.from("site_settings").upsert({ key: CHAVE_DEDUP, value: { dia }, updated_at: agora.toISOString() }, { onConflict: "key" })
+    return { ok: true, status: 200, dia, skipped: "resultado negativo: não se publica", trades: r.trades, totalPips: r.pips }
   }
   const album = await enviarAlbum(token, chatId, urls, legendaFlyer(r, "dia", rotuloDia(dia, "pt"), "pt"))
   if (!album.ok) return { ok: false, status: 502, dia, error: album.erro, flyerUrl }

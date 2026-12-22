@@ -4,7 +4,7 @@ import { isCronAuthorized } from "@/lib/cron-auth"
 import { getMtmcopyBotToken } from "@/lib/mtmcopy/telegram-bot"
 import { getWeeklyFlyerStats } from "@/lib/mtm-flyer/weekly-stats"
 import { resumoDaSemana } from "@/lib/mtm-flyer/visual"
-import { enviarAlbum, legendaFlyer, urlsFlyers } from "@/lib/mtm-flyer/publicar-flyers"
+import { enviarAlbum, legendaFlyer, podePublicarFlyer, urlsFlyers } from "@/lib/mtm-flyer/publicar-flyers"
 import { tradesGanhasRecentes } from "@/lib/pips-proof"
 import { postDoSlot, type DadosPosts } from "@/lib/telegram-leads-posts"
 import { legendaDoPost } from "@/lib/telegram-legenda-ig"
@@ -126,10 +126,12 @@ export async function GET(request: NextRequest) {
     const stats = await getWeeklyFlyerStats(null)
     const stateKey = "weekly_flyer_leads_posted"
     const { data: st } = await supabase.from("site_settings").select("value").eq("key", stateKey).maybeSingle()
-    if ((st?.value as { week?: string } | null)?.week !== stats.weekStart) {
+    const rSemana = resumoDaSemana(stats.estrategias)
+    // 22/12/2026 (Ricardo): semana negativa não vai ao grupo de leads.
+    if ((st?.value as { week?: string } | null)?.week !== stats.weekStart && podePublicarFlyer(rSemana)) {
       // 19/12/2026 (Ricardo): modelos C e D em PT e EN, sem nomes de estratégias; os botões vão
       // numa mensagem a seguir ao álbum (sendMediaGroup não leva teclado).
-      const r = resumoDaSemana(stats.estrategias)
+      const r = rSemana
       const album = await enviarAlbum(token, chatId, urlsFlyers("semana", stats.weekStart, "mtm"), legendaFlyer(r, "semana", stats.periodLabel, "pt"))
       let sent = album.ok ? album.ids.length : 0
       const detail: string | null = album.ok ? null : album.erro ?? "sendMediaGroup falhou"

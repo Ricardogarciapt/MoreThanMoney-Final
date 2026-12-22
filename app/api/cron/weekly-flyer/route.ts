@@ -20,7 +20,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import { getMtmcopyBotToken } from "@/lib/mtmcopy/telegram-bot"
 import { getWeeklyFlyerStats } from "@/lib/mtm-flyer/weekly-stats"
 import { resumoDaSemana } from "@/lib/mtm-flyer/visual"
-import { agendarStories, enviarAlbum, legendaFlyer, urlsFlyers } from "@/lib/mtm-flyer/publicar-flyers"
+import { agendarStories, enviarAlbum, legendaFlyer, podePublicarFlyer, urlsFlyers } from "@/lib/mtm-flyer/publicar-flyers"
 import { agendarCopyTradingSemanal } from "@/lib/copytrading-semanal"
 
 export const dynamic = "force-dynamic"
@@ -59,11 +59,15 @@ export async function GET(request: NextRequest) {
   const r = resumoDaSemana(stats.estrategias)
   const urls = urlsFlyers("semana", stats.weekStart, "mtm")
   const token = getMtmcopyBotToken()
-  const album = token
-    ? await enviarAlbum(token, chatId, urls, `${legendaFlyer(r, "semana", stats.periodLabel, "pt")}\n\nStories agendadas no @morethanmoney.pt e no Circle Hub.`)
-    : { ok: false, ids: [], erro: "TELEGRAM_AIBOT_TOKEN não configurado" }
-  const stories = await agendarStories(supabase, "mtm", urls, "weekly-flyer-cron")
-  const storiesCircle = r.trades > 0 ? await agendarStories(supabase, "circlehub", urlsFlyers("semana", stats.weekStart, "circlehub"), "weekly-flyer-cron") : []
+  // 22/12/2026 (Ricardo): semana negativa não se publica em canal nenhum (nem ao admin).
+  const publicar = podePublicarFlyer(r)
+  const album = !publicar
+    ? { ok: true, ids: [] as number[], erro: undefined as string | undefined }
+    : token
+      ? await enviarAlbum(token, chatId, urls, `${legendaFlyer(r, "semana", stats.periodLabel, "pt")}\n\nStories agendadas no @morethanmoney.pt e no Circle Hub.`)
+      : { ok: false, ids: [] as number[], erro: "TELEGRAM_AIBOT_TOKEN não configurado" }
+  const stories = publicar ? await agendarStories(supabase, "mtm", urls, "weekly-flyer-cron") : []
+  const storiesCircle = publicar ? await agendarStories(supabase, "circlehub", urlsFlyers("semana", stats.weekStart, "circlehub"), "weekly-flyer-cron") : []
 
   // Copy trading de eleição MTM 2027: promoção semanal em todos os canais (Ricardo, 15/12/2026).
   const copytrading = await agendarCopyTradingSemanal(supabase).catch((e) => ({ feito: false, motivo: String(e?.message ?? e) }))
@@ -72,7 +76,7 @@ export async function GET(request: NextRequest) {
     ok: album.ok,
     week: stats.weekStart,
     resumo: r,
-    telegram: album.ok ? "sent" : album.erro,
+    telegram: !publicar ? "não publicado: resultado negativo" : album.ok ? "sent" : album.erro,
     stories,
     storiesCircle,
     urls,

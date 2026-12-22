@@ -26,6 +26,14 @@ function site(): string {
   return process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://www.morethanmoney.pt'
 }
 
+/**
+ * 22/12/2026 (Ricardo): flyers com resultado negativo (diários ou semanais) não se publicam em
+ * nenhuma rede nem canal. Negativo = pips de forex e metais abaixo de zero; sem trades também não sai.
+ */
+export function podePublicarFlyer(r: ResumoFlyer): boolean {
+  return r.trades > 0 && r.pips >= 0
+}
+
 /** Os 4 URLs (PT pips, PT frase, EN pips, EN frase) de um dia (`d`) ou de uma semana (`w`). */
 export function urlsFlyers(periodo: 'dia' | 'semana', chave: string, marca: MarcaFlyer, langs: FlyerLang[] = ['pt', 'en']): string[] {
   const rota = periodo === 'dia' ? `daily?d=${chave}` : `weekly?w=${chave}`
