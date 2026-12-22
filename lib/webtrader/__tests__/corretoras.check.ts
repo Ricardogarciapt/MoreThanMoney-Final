@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { TradeLockerSessao, limparCachesTradeLocker, lerOrdens } from '../../tradelocker/client'
 import { adaptadorTradeLocker, montarPosicoesEOrdensTL } from '../corretoras/tradelocker'
-import { adaptadorMt5, explicarRecusa, lerRespostaTrade, niveisModificar, ordemMt5, posicaoMt5, volumeParcialMt5, type DepsMt5 } from '../corretoras/mt5'
+import { adaptadorMt5, explicarRecusa, negociosDosDealsMt5, lerRespostaTrade, niveisModificar, ordemMt5, posicaoMt5, volumeParcialMt5, type DepsMt5 } from '../corretoras/mt5'
 import { canonicoDe, chaveTentativa, criarLimitador, decidirAcessoMt5, lerRefConta, plataformaValida } from '../corretoras/regras'
 import { emitirSessaoTL, lerSessaoTL } from '../tradelocker-sessao'
 import { CAPACIDADES, ErroCorretora, validarPedido, type AdaptadorCorretora } from '../corretoras/tipos'
@@ -240,7 +240,7 @@ async function main() {
       if (caminho.endsWith('/current-price')) return { bid: 2400, ask: 2400.2 }
       if (caminho.startsWith('/history-deals/')) return [
         { id: 'd1', type: 'DEAL_TYPE_BALANCE', profit: 1000 },
-        { id: 'd2', symbol: 'EURUSD-STD', type: 'DEAL_TYPE_BUY', entryType: 'DEAL_ENTRY_OUT', volume: 1, price: 1.1, profit: 10, commission: -2, swap: 0, time: '2026-09-14T10:00:00Z' },
+        { id: 'd2', symbol: 'EURUSD-STD', type: 'DEAL_TYPE_BUY', entryType: 'DEAL_ENTRY_OUT', volume: 1, price: 1.1, profit: 10, commission: -2, swap: 0, time: new Date(Date.now() - 3_600_000).toISOString() },
       ]
       if (caminho === '/trade') return respostaTrade
       throw new Error(`caminho inesperado ${caminho}`)
@@ -269,6 +269,35 @@ async function main() {
   const h5 = await mt5.historico(7)
   assert.equal(h5.length, 1, 'movimentos de saldo não são negócios')
   assert.equal(h5[0].lucro, 8)
+  assert.equal(h5[0].direcao, 'sell', 'fecho com deal BUY = posição de VENDA')
+
+  // Histórico agrupado por posição (conta do Ivo, 22/12): venda aberta ontem, fecho parcial + total hoje.
+  {
+    const agora = Date.parse('2026-12-22T13:00:00Z')
+    const desde = agora - 86_400_000
+    const h = negociosDosDealsMt5([
+      { id: 'a', positionId: 'P1', symbol: 'XAUUSD.s', type: 'DEAL_TYPE_SELL', entryType: 'DEAL_ENTRY_IN', volume: 0.03, price: 3620, profit: 0, commission: -0.21, swap: 0, time: '2026-12-21T09:00:00Z' },
+      { id: 'b', positionId: 'P1', symbol: 'XAUUSD.s', type: 'DEAL_TYPE_BUY', entryType: 'DEAL_ENTRY_OUT', volume: 0.01, price: 3610, profit: 10, commission: -0.07, swap: -0.5, time: '2026-12-22T02:40:00Z' },
+      { id: 'c', positionId: 'P1', symbol: 'XAUUSD.s', type: 'DEAL_TYPE_BUY', entryType: 'DEAL_ENTRY_OUT', volume: 0.02, price: 3600, profit: 40, commission: -0.14, swap: 0, time: '2026-12-22T08:33:00Z' },
+      { id: 'd', positionId: 'P2', symbol: 'XAUUSD.s', type: 'DEAL_TYPE_SELL', entryType: 'DEAL_ENTRY_IN', volume: 0.03, price: 3590, profit: 0, commission: -0.21, swap: 0, time: '2026-12-22T12:00:00Z' },
+      { id: 'e', positionId: 'P0', symbol: 'XAUUSD.s', type: 'DEAL_TYPE_BUY', entryType: 'DEAL_ENTRY_OUT', volume: 0.03, price: 3650, profit: -5, commission: 0, swap: 0, time: '2026-12-20T08:00:00Z' },
+      { id: 'f', type: 'DEAL_TYPE_BALANCE', profit: 500, time: '2026-12-22T01:00:00Z' },
+    ], desde)
+    const fechadas = h.filter((x) => x.estado === 'fechado')
+    assert.equal(fechadas.length, 1, 'uma linha por posição; a de dia 20 fica fora da janela')
+    const f = fechadas[0]
+    assert.equal(f.direcao, 'sell')
+    assert.equal(f.symbol, 'XAUUSD')
+    assert.equal(f.volume, 0.03)
+    assert.equal(f.precoEntrada, 3620)
+    assert.equal(f.preco, 3603.33333)
+    assert.equal(f.abertoEm, '2026-12-21T09:00:00.000Z')
+    assert.equal(f.em, '2026-12-22T08:33:00.000Z')
+    assert.equal(f.lucro, 49.08, 'lucro + comissões (entrada incluída) + swap')
+    const abertas = h.filter((x) => x.estado === 'aberto')
+    assert.deepEqual(abertas.map((x) => [x.direcao, x.preco]), [['sell', 3590]], 'só entradas da janela')
+    assert.equal(h[0].estado, 'aberto', 'mais recente primeiro')
+  }
 
   const trades = () => rest.filter((r) => r.caminho === '/trade').map((r) => r.init!.body!)
   // Ordem a mercado: salta a variante DISABLED, afasta o SL até ao stopsLevel, vai por POST /trade.

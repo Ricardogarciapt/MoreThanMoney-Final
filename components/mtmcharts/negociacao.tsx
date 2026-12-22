@@ -442,6 +442,8 @@ function Historico({ saidas, onSimbolo }: { saidas: TraderBase["negocios"]; onSi
   )
 }
 
+const dataHora = (v: string | null | undefined) => v ? new Date(v).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"
+
 const PERIODOS = [
   { chave: "hoje", nome: "Hoje", dias: 1, meiaNoite: true },
   { chave: "semana", nome: "Semana", dias: 7, meiaNoite: false },
@@ -476,6 +478,10 @@ function HistoricoCorretora({ h, onSimbolo }: { h: NonNullable<TraderBase["histo
   }, [todas, p.meiaNoite, soFechadas])
   const comLucro = linhas.filter((l) => l.lucro != null)
   const total = comLucro.reduce((a, l) => a + (l.lucro ?? 0), 0)
+  // MT5 traz as linhas fechadas agrupadas por posição, com entrada e hora de abertura (22/12).
+  const comEntrada = linhas.some((l) => l.estado === "fechado" && l.precoEntrada !== undefined)
+  const [aLer, setALer] = useState(false)
+  const atualizar = async () => { setALer(true); try { await ler(p.dias) } finally { setALer(false) } }
 
   return (
     <>
@@ -487,20 +493,23 @@ function HistoricoCorretora({ h, onSimbolo }: { h: NonNullable<TraderBase["histo
         <span className="mx-1 h-4 w-px bg-[var(--mc-borda)]" />
         <button type="button" onClick={() => setSoFechadas((v) => !v)} aria-pressed={soFechadas}
           className={`rounded px-2 py-0.5 text-[11px] font-semibold ${soFechadas ? "bg-[var(--mc-borda)] text-[var(--mc-forte)]" : "text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]"}`}>Só fechadas</button>
-        <button type="button" onClick={() => void ler(p.dias)} title="Ler de novo à corretora" className="rounded px-2 py-0.5 text-[11px] text-[var(--mc-fraco)] hover:text-[var(--mc-forte)]">Atualizar</button>
-        {comLucro.length > 0 && <span className="ml-auto pr-1 text-[11px] text-[var(--mc-fraco)]"><b className={cor(total)} translate="no">{usd(total)} $</b></span>}
+        <button type="button" onClick={() => void atualizar()} disabled={aLer} title="Ler de novo à corretora" className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-[var(--mc-fraco)] hover:text-[var(--mc-forte)] disabled:opacity-60">{aLer && <Loader2 className="h-3 w-3 animate-spin" />}Atualizar</button>
+        {comLucro.length > 0 && <span className="ml-auto pr-1 text-[11px] text-[var(--mc-fraco)]" title="Com comissões e swap">{comLucro.length} · <b className={cor(total)} translate="no">{usd(total)} $</b></span>}
       </div>
       {aCarregar && !todas?.length ? <Loader2 className="m-4 h-4 w-4 animate-spin text-[var(--mc-fraco)]" /> : (
-        <Tabela cab={["Quando", "Símbolo", "Tipo", "Vol.", "Preço", "Lucro $", "Estado"]} vazio={linhas.length ? null : "Sem negociações neste período."}>
+        <Tabela cab={comEntrada ? ["Fecho", "Símbolo", "Tipo", "Vol.", "Entrada", "Saída", "Lucro $", "Aberta"] : ["Quando", "Símbolo", "Tipo", "Vol.", "Preço", "Lucro $", "Estado"]} vazio={linhas.length ? null : "Sem negociações neste período."}>
           {linhas.map((n) => (
             <tr key={n.id} className="border-t border-[var(--mc-borda)] hover:bg-[var(--mc-borda)]/40">
-              <td className="px-2 py-1 text-left">{n.em ? new Date(n.em).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"}</td>
+              <td className="px-2 py-1 text-left">{dataHora(n.em)}</td>
               <td className="px-2 text-right"><button type="button" onClick={() => onSimbolo(n.symbol)} className="font-sans font-semibold text-[var(--mc-forte)] hover:text-[#D2A63C]">{n.symbol}</button></td>
               <td className="px-2 text-right">{n.direcao ? <Lado d={n.direcao} /> : "—"}</td>
               <td className="px-2 text-right">{n.volume ?? "—"}</td>
+              {comEntrada && <td className="px-2 text-right">{n.estado === "fechado" ? (n.precoEntrada ?? "—") : "—"}</td>}
               <td className="px-2 text-right">{n.preco ?? "—"}</td>
               <td className={`px-2 text-right font-semibold ${cor(n.lucro)}`}>{n.lucro == null ? "—" : usd(n.lucro)}</td>
-              <td className="px-2 text-right font-sans text-[var(--mc-fraco)]">{n.estado === "fechado" ? "Fecho" : n.estado === "aberto" ? "Abertura" : n.estado}</td>
+              <td className="px-2 text-right font-sans text-[var(--mc-fraco)]">{comEntrada
+                ? (n.estado === "fechado" ? dataHora(n.abertoEm) : n.estado === "aberto" ? "Abertura" : n.estado)
+                : (n.estado === "fechado" ? "Fecho" : n.estado === "aberto" ? "Abertura" : n.estado)}</td>
             </tr>
           ))}
         </Tabela>
