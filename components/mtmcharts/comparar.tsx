@@ -27,6 +27,8 @@ export default function Comparar({ obterGrafico, versao, simboloPrincipal, suges
   const [lista, setLista] = useState<string[]>([])
   const [aberto, setAberto] = useState(false)
   const [texto, setTexto] = useState("")
+  const botao = useRef<HTMLButtonElement>(null)
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const [tf, setTf] = useState("M15")
   const series = useRef(new Map<string, any>())
   const graficoAtual = useRef<any>(null)
@@ -98,12 +100,18 @@ export default function Comparar({ obterGrafico, versao, simboloPrincipal, suges
 
   return (
     <div className="relative">
-      <button type="button" onClick={() => setAberto((v) => !v)} className={botaoClasse} title="Comparar ou adicionar símbolo" aria-expanded={aberto}>
+      <button ref={botao} type="button" onClick={() => {
+          // Menu `fixed` (22/12): o botão vive numa faixa que rola e cortava um menu `absolute`.
+          const r = botao.current?.getBoundingClientRect()
+          if (r) setPos({ x: Math.max(8, Math.min(r.left, window.innerWidth - 264)), y: r.bottom + 4 })
+          setAberto((v) => !v)
+        }} className={botaoClasse} title="Comparar ou adicionar símbolo" aria-expanded={aberto}>
         <Plus className="h-4 w-4" />
         {lista.length > 0 && <span className="rounded bg-[#D2A63C]/20 px-1 text-[10px] text-[var(--mc-ouro)]">{lista.length}</span>}
       </button>
       {aberto && (
-        <div className="fixed inset-x-2 top-12 z-[950] md:absolute md:inset-x-auto md:left-0 md:top-9 md:w-64 rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-painel)] p-2 shadow-xl">
+        <div style={pos ? ({ "--cx": `${pos.x}px`, "--cy": `${pos.y}px` } as React.CSSProperties) : undefined}
+          className="fixed inset-x-2 top-12 z-[950] md:inset-x-auto md:left-[var(--cx)] md:top-[var(--cy)] md:w-64 rounded-lg border border-[var(--mc-borda)] bg-[var(--mc-painel)] p-2 shadow-xl">
           <p className="pb-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-[var(--mc-fraco)]">Comparar símbolo</p>
           <form onSubmit={(e) => { e.preventDefault(); adicionar(texto) }}>
             <input autoFocus value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: EURUSD, BTCUSD"

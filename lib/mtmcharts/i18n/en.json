@@ -2049,5 +2049,11 @@
   "Bolhas: cryptobubbles.net. Conteúdo educativo, não constitui consultoria financeira.": "Bubbles: cryptobubbles.net. Educational content, not financial advice.",
   "Índice": "Index",
   "Aberta": "Opened",
-  "Com comissões e swap": "Including commissions and swap"
+  "Com comissões e swap": "Including commissions and swap",
+  "Negociação num clique (One Click Trading)": "One Click Trading",
+  "Conta real: as ordens seguem para a tua corretora.": "Real account: orders go to your broker.",
+  "Escolhe uma conta MT5 (ou outra conta de negociação) na barra de cima para ligar a negociação num clique.": "Choose an MT5 account (or another trading account) in the top bar to enable one-click trading.",
+  "O risco por ordem, o trailing e a gestão das posições acertam-se no painel Negociar, com a conta escolhida.": "Risk per order, trailing and position management are set in the Trade panel, with the chosen account.",
+  "Ver as opções à esquerda": "Show options on the left",
+  "Ver mais opções à direita": "Show more options on the right"
 }

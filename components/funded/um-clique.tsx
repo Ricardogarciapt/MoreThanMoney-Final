@@ -54,6 +54,36 @@ export const TEXTO_AVISO_UM_CLIQUE_REAL =
 
 const REPETICAO_MS = 800
 
+/**
+ * PONTE para fora do provider (22/12, Ricardo): as Definições › Negociação do MTM Charts ficam fora
+ * da conta aberta, mas têm de ligar o «One Click Trading» dela, como nas definições de trading do
+ * MT5. O provider anuncia o estado (EVENTO_UM_CLIQUE_ESTADO) e obedece a EVENTO_UM_CLIQUE_PEDIR —
+ * ligar passa pelo MESMO caminho (aviso a aceitar na primeira vez), nunca o salta.
+ */
+export const EVENTO_UM_CLIQUE_ESTADO = "mtm:um-clique-estado"
+export const EVENTO_UM_CLIQUE_PEDIR = "mtm:um-clique-pedir"
+export const EVENTO_UM_CLIQUE_SONDAR = "mtm:um-clique-sondar"
+export interface EstadoUmCliqueRemoto { accountId: string; ligado: boolean; real: boolean; investor: boolean; ativo: boolean }
+
+/** O estado da negociação num clique da conta aberta, para quem está fora do provider (null = nenhuma conta). */
+export function useUmCliqueRemoto(): { estado: EstadoUmCliqueRemoto | null; ligar: () => void; desligar: () => void } {
+  const [estado, setEstado] = useState<EstadoUmCliqueRemoto | null>(null)
+  useEffect(() => {
+    const f = (e: Event) => {
+      const d = (e as CustomEvent<EstadoUmCliqueRemoto>).detail
+      if (!d) return
+      setEstado((a) => (d.ativo ? d : a?.accountId === d.accountId ? null : a))
+    }
+    window.addEventListener(EVENTO_UM_CLIQUE_ESTADO, f)
+    window.dispatchEvent(new Event(EVENTO_UM_CLIQUE_SONDAR))
+    return () => window.removeEventListener(EVENTO_UM_CLIQUE_ESTADO, f)
+  }, [])
+  const pedir = (ligar: boolean) => {
+    if (estado) window.dispatchEvent(new CustomEvent(EVENTO_UM_CLIQUE_PEDIR, { detail: { accountId: estado.accountId, ligar } }))
+  }
+  return { estado, ligar: () => pedir(true), desligar: () => pedir(false) }
+}
+
 /** Erro de quem carregou em «Cancelar» na confirmação — quem chamou repõe a linha e cala-se. */
 export class AccaoCancelada extends Error {
   constructor() { super("cancelado") }
@@ -169,6 +199,24 @@ export function UmCliqueProvider({ accountId, investor, real = false, children }
     setLigadoGuardado(false)
     void gravarUmClique(accountId, false).catch(() => undefined)
   }, [accountId])
+  // Ponte para as Definições do MTM Charts (ver EVENTO_UM_CLIQUE_*).
+  useEffect(() => {
+    const anunciar = (ativo = true) => window.dispatchEvent(new CustomEvent<EstadoUmCliqueRemoto>(EVENTO_UM_CLIQUE_ESTADO, { detail: { accountId, ligado, real, investor, ativo } }))
+    anunciar()
+    const sondar = () => anunciar()
+    const pedir = (e: Event) => {
+      const d = (e as CustomEvent<{ accountId: string; ligar: boolean }>).detail
+      if (!d || d.accountId !== accountId) return
+      if (d.ligar) pedirLigar(); else desligar()
+    }
+    window.addEventListener(EVENTO_UM_CLIQUE_SONDAR, sondar)
+    window.addEventListener(EVENTO_UM_CLIQUE_PEDIR, pedir)
+    return () => {
+      window.removeEventListener(EVENTO_UM_CLIQUE_SONDAR, sondar)
+      window.removeEventListener(EVENTO_UM_CLIQUE_PEDIR, pedir)
+      anunciar(false)
+    }
+  }, [accountId, ligado, real, investor, pedirLigar, desligar])
   const aceitar = () => {
     const agora = new Date().toISOString()
     escrever(CHAVE_UM_CLIQUE_ACEITE(accountId), agora)
