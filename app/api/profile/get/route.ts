@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
+import { userIdDoPedido } from "@/lib/sessao-do-pedido"
+import { verifyAdminAccess } from "@/lib/admin-api-helpers"
 
 const supabaseAdmin = getSupabaseAdmin()
 
@@ -11,6 +13,14 @@ export async function GET(request: NextRequest) {
 
     if (!userId) {
       return NextResponse.json({ error: 'User ID is required' }, { status: 400 })
+    }
+
+    // O perfil inteiro (email, telefone, ids de pagamento…) só para o próprio ou para um admin.
+    // Antes bastava saber o id para ler o perfil de qualquer pessoa (auditoria 23/12/2026).
+    const sessao = await userIdDoPedido(request)
+    if (!sessao) return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+    if (sessao !== userId && !(await verifyAdminAccess()).isAdmin) {
+      return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     }
 
 

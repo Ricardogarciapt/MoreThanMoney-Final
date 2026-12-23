@@ -2,10 +2,16 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import { sendRegistrationNotification } from "@/lib/email-service"
 import jwt from 'jsonwebtoken'
+import { verifyAdminAccess } from "@/lib/admin-api-helpers"
+import { isCronAuthorized } from "@/lib/cron-auth"
 
 const supabase = getSupabaseAdmin()
 
 export async function POST(request: NextRequest) {
+  // Auditoria 23/12/2026: esta rota estava aberta a qualquer pessoa. Só admin ou cron.
+  if (!isCronAuthorized(request) && !(await verifyAdminAccess()).isAdmin) {
+    return NextResponse.json({ error: "Acesso negado" }, { status: 403 })
+  }
   try {
     const body = await request.json()
     const { userId } = body

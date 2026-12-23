@@ -1,7 +1,13 @@
-import { NextResponse } from "next/server"
+import { NextResponse, type NextRequest } from "next/server"
+import { verifyAdminAccess } from "@/lib/admin-api-helpers"
+import { isCronAuthorized } from "@/lib/cron-auth"
 import { getMtmcopyBotToken } from "@/lib/mtmcopy/telegram-bot"
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  // Auditoria 23/12/2026: esta rota estava aberta a qualquer pessoa. Só admin ou cron.
+  if (!isCronAuthorized(request) && !(await verifyAdminAccess()).isAdmin) {
+    return NextResponse.json({ error: "Acesso negado" }, { status: 403 })
+  }
   try {
     const botToken = getMtmcopyBotToken()
     const chatId = "-1002055149876"

@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
+import { verifyAdminAccess } from "@/lib/admin-api-helpers"
+import { isCronAuthorized } from "@/lib/cron-auth"
 import { buildAppChannelMap, resolveAppChannelSlug } from "@/lib/telegram-app-channels"
 import { canalPublicadoPelaMestre } from "@/lib/mestres/servidor/canais-publicados"
 import { processMtmcopyTelegramMessage } from "@/lib/mtmcopy/processor"
@@ -88,7 +90,11 @@ async function backfillFromSignalLog(
   }
 }
 
-export async function POST(_request: NextRequest) {
+export async function POST(request: NextRequest) {
+  // Auditoria 23/12/2026: esta rota estava aberta a qualquer pessoa. Só admin ou cron.
+  if (!isCronAuthorized(request) && !(await verifyAdminAccess()).isAdmin) {
+    return NextResponse.json({ error: "Acesso negado" }, { status: 403 })
+  }
   if (!getMtmcopyBotToken()) {
     return NextResponse.json(
       { success: false, error: "TELEGRAM_AIBOT_TOKEN not set" },
@@ -179,7 +185,12 @@ export async function POST(_request: NextRequest) {
 
 export const maxDuration = 120
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  // O URL do webhook leva o segredo do Telegram: nunca em público.
+  // Auditoria 23/12/2026: esta rota estava aberta a qualquer pessoa. Só admin ou cron.
+  if (!isCronAuthorized(request) && !(await verifyAdminAccess()).isAdmin) {
+    return NextResponse.json({ error: "Acesso negado" }, { status: 403 })
+  }
   if (!getMtmcopyBotToken()) {
     return NextResponse.json({ error: "TELEGRAM_AIBOT_TOKEN not set" })
   }
