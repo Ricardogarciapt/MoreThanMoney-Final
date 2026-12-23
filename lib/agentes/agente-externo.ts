@@ -16,11 +16,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { executarAccaoPipeline, retratoPipeline } from '@/lib/agentes/pipeline-agentes-db'
 import { ACCOES_PIPELINE, COLUNAS_HUMANAS } from '@/lib/agentes/pipeline-agentes'
 import {
-  contarHoje, decidirContacto, juntarEvidencia, registarEnvio, TECTOS_PADRAO,
+  contarHoje, decidirContacto, juntarEvidencia, registarEnvio,
   type Familia, type PedidoContacto, type Tectos,
 } from '@/lib/agentes/contacto-inicial'
 import type { TipoEnvio } from '@/lib/envios-aprovacao'
-import { lerConfigOs, tectosContactoDb } from '@/lib/agentes/os/os-db'
 import { ehCanalDeContacto, textoParaEnvio, CONTA_DA_CASA } from '@/lib/backoffice-contacto'
 import { comentarioRecenteIG, enviarPelaCasa } from '@/lib/backoffice-enviar-casa'
 import { ehUuid } from '@/lib/backoffice-negocios'
@@ -29,8 +28,14 @@ export const PAPEIS_DO_AGENTE_EXTERNO = ['prospector', 'setter', 'closer'] as co
 export type PapelExterno = (typeof PAPEIS_DO_AGENTE_EXTERNO)[number]
 const CODIGO: Record<PapelExterno, string> = { prospector: 'AG-PROSPECTOR', setter: 'AG-SETTER', closer: 'AG-CLOSER' }
 export const VIA = 'muse'
-/** Sem tecto diário de acções no pipeline para o muse (Ricardo, 23/12). Os tectos de MENSAGENS por canal mantêm-se. */
+/** Sem tecto diário para o muse (Ricardo, 23/12): nem nas acções do pipeline nem nas mensagens.
+ *  Consentimento, exclusão e base legal (decidirContacto) continuam; LinkedIn fica fechado (termos). */
 const SEM_TECTO = { semTecto: true }
+const SEM_LIMITE = Number.MAX_SAFE_INTEGER
+const TECTOS_LIVRES: Tectos = {
+  porAgenteDia: SEM_LIMITE,
+  porCanalDia: { email: SEM_LIMITE, sms: SEM_LIMITE, whatsapp: SEM_LIMITE, telegram: SEM_LIMITE, instagram: SEM_LIMITE, chamada: SEM_LIMITE, linkedin: 0 },
+}
 
 export class ErroAgente extends Error {}
 
@@ -180,14 +185,8 @@ export async function contactar(db: SupabaseClient, args: Record<string, unknown
   }
   const ev = await juntarEvidencia(db, p, { iniciou })
   const usados = await contarHoje(db, ag.id, canal)
-  if (!usados) throw new ErroAgente('Não se leu o registo de envios de hoje — o tecto não se pode verificar, por isso não sai.')
-  const { data: cfg } = await db.from('site_settings').select('value').eq('key', 'agentes_motor').maybeSingle()
-  const ct = ((cfg?.value ?? {}) as { contacto_tectos?: { por_agente_dia?: number; por_canal_dia?: Tectos['porCanalDia'] } }).contacto_tectos
-  let tectos: Tectos = ct ? { porAgenteDia: Number(ct.por_agente_dia ?? TECTOS_PADRAO.porAgenteDia), porCanalDia: ct.por_canal_dia ?? TECTOS_PADRAO.porCanalDia } : TECTOS_PADRAO
-  if ((await lerConfigOs(db)).ligado) {
-    const t = await tectosContactoDb(db, ag.id)
-    tectos = { porAgenteDia: t.porAgenteDia, porCanalDia: t.porCanalDia }
-  }
+  if (!usados) throw new ErroAgente('Não se leu o registo de envios de hoje — não sai sem registo.')
+  const tectos = TECTOS_LIVRES
   const d = decidirContacto(p, ev, usados, tectos)
   const reg = await registarEnvio(db, ag.id, p, d, false)
 
