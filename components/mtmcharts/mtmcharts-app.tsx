@@ -1151,8 +1151,8 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura }: 
           </aside>
         )}
       </div>
-      <p className="shrink-0 border-t border-[var(--mc-borda)] px-3 py-1 text-[10px] text-[var(--mc-fraco)]">
-        Conteúdo educativo, não é consultoria financeira. Gráficos com Lightweight Charts™ da <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline">TradingView</a>.
+      <p className="shrink-0 truncate border-t border-[var(--mc-borda)] px-2 py-0.5 text-[9.5px] text-[var(--mc-fraco)] md:whitespace-normal md:px-3 md:py-1 md:text-[10px]">
+        Conteúdo educativo, não é consultoria financeira. <span className="hidden md:inline">Gráficos com </span>Lightweight Charts™ da <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline">TradingView</a>.
       </p>
       {partilhaAberta && (() => {
         let tfAtual = tfInicial
@@ -2128,7 +2128,9 @@ function BarraIntervalos({ grafico, onLista }: { grafico: () => any; onLista?: (
   }
   const fuso = agora ? (() => { const m = -agora.getTimezoneOffset(); return `UTC${m >= 0 ? "+" : "−"}${Math.floor(Math.abs(m) / 60)}${m % 60 ? ":" + String(Math.abs(m) % 60).padStart(2, "0") : ""}` })() : ""
   return (
-    <div className="flex h-8 shrink-0 items-center gap-0.5 overflow-x-auto border-t border-[var(--mc-borda)] px-2 text-[12px] [scrollbar-width:none]">
+    // No telemóvel esta barra sai (23/12, Ricardo: «que não entupa visualmente»): a lista já está nos
+    // ícones do painel de baixo e o zoom faz-se com os dedos no gráfico.
+    <div className="hidden h-8 shrink-0 items-center gap-0.5 overflow-x-auto border-t border-[var(--mc-borda)] px-2 text-[12px] [scrollbar-width:none] md:flex">
       {onLista && (
         <button type="button" onClick={onLista} className="mr-1 flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-medium text-[var(--mc-forte)] hover:bg-[var(--mc-borda)] md:hidden">
           Lista de observação <ChevronDown className="h-3.5 w-3.5" />
@@ -2137,7 +2139,8 @@ function BarraIntervalos({ grafico, onLista }: { grafico: () => any; onLista?: (
       {([["1d", "1D"], ["5d", "5D"], ["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["ytd", "YTD"], ["1a", "1A"], ["tudo", "Tudo"]] as const).map(([k, r]) => (
         <button key={k} type="button" onClick={() => ir(k)} className="shrink-0 rounded px-1.5 py-0.5 text-[var(--mc-texto)] hover:bg-[var(--mc-borda)]">{r}</button>
       ))}
-      <span className="ml-auto tabular-nums text-[var(--mc-fraco)]" translate="no">
+      {/* O relógio só no ecrã largo: no telemóvel partia-se em duas linhas e empurrava os intervalos. */}
+      <span className="ml-auto hidden shrink-0 whitespace-nowrap tabular-nums text-[var(--mc-fraco)] md:inline" translate="no">
         {agora ? `${agora.toLocaleTimeString("pt-PT")} ${fuso}` : ""}
       </span>
     </div>

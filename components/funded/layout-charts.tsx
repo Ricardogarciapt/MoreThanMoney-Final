@@ -87,6 +87,18 @@ function Arrumacao({ t, recusado, largo }: { t: TraderBase; recusado: string | n
   const negRef = useRef<ImperativePanelHandle>(null)
   const [negAberto, setNegAberto] = useState(true)
   const k = useRascunho()
+  // Fechado, o painel de baixo tem de mostrar a linha inteira dos separadores (36 px): em
+  // percentagem fixa, no telemóvel ficava cortada a meio (23/12, captura do Ricardo).
+  const caixaRef = useRef<HTMLDivElement>(null)
+  const [altCaixa, setAltCaixa] = useState(0)
+  useEffect(() => {
+    const el = caixaRef.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    const ro = new ResizeObserver(([e]) => setAltCaixa(Math.round(e.contentRect.height)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const fechadoPct = altCaixa > 0 ? Math.min(30, Math.max(6, (38 / altCaixa) * 100)) : 6
   const irPara = (s: string) => { if (extras?.onSimboloPedido) extras.onSimboloPedido(s); else void t.selecionarPorNome(s) }
 
   // F9 abre/fecha o ticket, como no WebTrader e nas plataformas de corretora.
@@ -111,9 +123,9 @@ function Arrumacao({ t, recusado, largo }: { t: TraderBase; recusado: string | n
   return (
     <>
       {t.avisos}
-      <div className="min-h-0 flex-1">
-        <PanelGroup direction="vertical" autoSaveId={largo ? "mtmcharts-negociar-v2" : "mtmcharts-negociar-v2-movel"}>
-          <Panel id="grafico" order={1} defaultSize={largo ? 72 : 62} minSize={25}>
+      <div ref={caixaRef} className="min-h-0 flex-1">
+        <PanelGroup direction="vertical" autoSaveId={largo ? "mtmcharts-negociar-v2" : "mtmcharts-negociar-v3-movel"}>
+          <Panel id="grafico" order={1} defaultSize={largo ? 72 : 70} minSize={25}>
             <div className="flex h-full min-h-0">
               <div className="relative min-w-0 flex-1">
                 {recusado ? extras?.graficoAnalise : <GraficoConta t={t} ficha={simbolo} preencher />}
@@ -134,19 +146,19 @@ function Arrumacao({ t, recusado, largo }: { t: TraderBase; recusado: string | n
               {negAberto ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
             </button>
           </PanelResizeHandle>
-          <Panel ref={negRef} id="negociacao" order={2} defaultSize={largo ? 28 : 38} minSize={6} collapsible collapsedSize={6} onCollapse={() => setNegAberto(false)} onExpand={() => setNegAberto(true)}>
+          <Panel ref={negRef} id="negociacao" order={2} defaultSize={largo ? 28 : 30} minSize={fechadoPct} collapsible collapsedSize={fechadoPct} onCollapse={() => setNegAberto(false)} onExpand={() => setNegAberto(true)}>
             <PainelNegociacaoMtm t={t} metricas={metricasDaConta(t)} onSimbolo={irPara} />
           </Panel>
         </PanelGroup>
       </div>
       {/* Telemóvel: SELL | BUY grandes por baixo do gráfico; o ticket sobe numa folha. */}
       {!largo && t.podeNegociar && !recusado && (
-        <div className="grid shrink-0 grid-cols-2 gap-1.5 border-t border-[var(--mc-borda)] bg-[var(--mc-fundo)] p-1.5" translate="no">
-          <button type="button" onClick={() => abrirLado("sell")} className="flex h-11 flex-col items-center justify-center rounded-md bg-rose-500 text-white">
-            <span className="text-[10px] font-semibold uppercase">Vender</span><span className="font-mono text-[13px] font-bold">{px(preco?.bid, d)}</span>
+        <div className="grid shrink-0 grid-cols-2 gap-1.5 border-t border-[var(--mc-borda)] bg-[var(--mc-fundo)] px-1.5 py-1" translate="no">
+          <button type="button" onClick={() => abrirLado("sell")} className="flex h-10 items-center justify-center gap-2 rounded-md bg-rose-500 text-white">
+            <span className="text-[11px] font-semibold uppercase">Vender</span><span className="font-mono text-[14px] font-bold">{px(preco?.bid, d)}</span>
           </button>
-          <button type="button" onClick={() => abrirLado("buy")} className="flex h-11 flex-col items-center justify-center rounded-md bg-sky-600 text-white">
-            <span className="text-[10px] font-semibold uppercase">Comprar</span><span className="font-mono text-[13px] font-bold">{px(preco?.ask, d)}</span>
+          <button type="button" onClick={() => abrirLado("buy")} className="flex h-10 items-center justify-center gap-2 rounded-md bg-sky-600 text-white">
+            <span className="text-[11px] font-semibold uppercase">Comprar</span><span className="font-mono text-[14px] font-bold">{px(preco?.ask, d)}</span>
           </button>
         </div>
       )}

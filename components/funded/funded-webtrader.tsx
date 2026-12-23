@@ -453,13 +453,13 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo, barr
               {emCharts && soAnalise ? <span className="whitespace-nowrap">Conta: só análise</span> : atual ? (
                 <>
                   <span className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-bold text-black" style={{ background: atual.real ? COR_PLATAFORMA[atual.real.plataforma] : "#D2A63C" }}>{atual.real ? atual.etiqueta : pastilhaDaConta(atual)}</span>
-                  {atual.real && <span className="shrink-0 text-[10px] font-bold text-rose-300">REAL</span>}
+                  {atual.real && <span className={`shrink-0 text-[10px] font-bold text-rose-300 ${emCharts ? "hidden sm:inline" : ""}`}>REAL</span>}
                   {/* Conta de CLIENTE: o nome dele em destaque, sempre à vista, para não haver ordens na conta errada. */}
-                  {atual.cliente && <span className="max-w-[160px] shrink-0 truncate rounded bg-orange-500 px-1.5 py-0.5 text-[10.5px] font-extrabold uppercase text-black" title={`Conta do cliente ${atual.cliente.nome}`}>Cliente · {atual.cliente.nome}</span>}
+                  {atual.cliente && <span className="min-w-0 max-w-[110px] shrink truncate sm:max-w-[160px] rounded bg-orange-500 px-1.5 py-0.5 text-[10.5px] font-extrabold uppercase text-black" title={`Conta do cliente ${atual.cliente.nome}`}>{`Cliente · ${atual.cliente.nome}`}</span>}
                   {atual.mestre && <span className="hidden shrink-0 text-[10px] font-bold text-sky-300 sm:inline">MESTRE</span>}
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: corDoEstado(atual.estadoCurto) }} />
                   {atual.etiquetaDoDono && !atual.cliente && <span className="hidden max-w-[120px] truncate text-[11.5px] font-semibold text-[#E9C46A] sm:inline">{atual.etiquetaDoDono}</span>}
-                  <span className="min-w-0 truncate font-mono">{atual.login ?? "—"}</span>
+                  <span className={`min-w-0 truncate font-mono ${emCharts && atual.cliente ? "hidden sm:inline" : ""}`}>{atual.login ?? "—"}</span>
                   {atual.modo === "investor" && <span className="text-[10.5px] text-sky-300">investor</span>}
                 </>
               ) : <span className="text-zinc-400">Escolhe uma conta</span>}
@@ -596,9 +596,13 @@ export default function FundedWebtrader({ contexto = "embutido", onSimbolo, barr
       style={contexto === "charts" ? { height: "100%" } : app ? { height: "calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))" } : undefined}
     >
       {emCharts ? (barraConta ? createPortal(barraDaConta, barraConta) : null) : barraDaConta}
-      {emCharts && (soAnalise || !emTrader) ? null : emTrader && atual?.cliente ? (
+      {/* No MTM Charts a faixa do cliente sai (23/12, Ricardo: «desnecessário»): o nome dele já está
+          em destaque no seletor de conta da barra de cima. */}
+      {emCharts && (soAnalise || !emTrader || atual?.cliente) ? null : emTrader && atual?.cliente ? (
         <p className="flex shrink-0 items-center gap-1 bg-orange-500/15 px-2 py-1 text-[11px] font-bold text-orange-300">
-          <ShieldAlert className="h-3.5 w-3.5 shrink-0" /> A operar na conta do cliente {atual.cliente.nome} ({atual.login ?? "—"}){atual.cliente.leitura ? " · só ver" : " · cada ordem fica registada"}
+          <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+          {/* Um só nó de texto: com o tradutor da página, vários nós num flex partiam-se em colunas. */}
+          <span className="min-w-0 truncate">{`A operar na conta do cliente ${atual.cliente.nome} (${atual.login ?? "—"})${atual.cliente.leitura ? " · só ver" : " · cada ordem fica registada"}`}</span>
         </p>
       ) : emTrader && ativaReal ? (
         <p className="flex shrink-0 items-center gap-1 bg-rose-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-rose-300 md:hidden">
