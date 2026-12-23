@@ -439,10 +439,11 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
     alertasGrafico: () => [],
     avisos: (
       <>
-        <div className="flex flex-wrap items-center gap-2 bg-rose-500/10 px-3 py-1 text-[11px]">
-          <span className="rounded px-1.5 py-0.5 text-[10.5px] font-bold text-black" style={{ background: COR_PLATAFORMA[plataforma] }}>{NOME_PLATAFORMA[plataforma]}</span>
-          <span className="font-bold text-rose-300">CONTA REAL</span>
-          <span className="min-w-0 truncate text-rose-200/80">as ordens são executadas na tua corretora</span>
+        {/* Uma linha só, também no telemóvel (23/12): a frase longa fica para o ecrã largo. */}
+        <div className="flex min-w-0 items-center gap-2 whitespace-nowrap bg-rose-500/10 px-2 py-0.5 text-[11px] sm:px-3 sm:py-1">
+          <span className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-bold text-black" style={{ background: COR_PLATAFORMA[plataforma] }}>{NOME_PLATAFORMA[plataforma]}</span>
+          <span className="shrink-0 font-bold text-rose-300">CONTA REAL</span>
+          <span className="hidden min-w-0 truncate text-rose-200/80 sm:inline">as ordens são executadas na tua corretora</span>
           <BadgeFonte directo={directo} estado={feed.estado} />
         </div>
         {erro && <p className="flex items-center gap-2 px-3 py-1 text-[11.5px] text-amber-300">{erro.texto} {botaoLigar}</p>}
@@ -492,9 +493,9 @@ function Trader({ contaRef, plataforma, altura, prefill, simboloInicial, compraP
 
 /** Badge discreto: de onde vêm os números que o trader está a ver. */
 function BadgeFonte({ directo, estado }: { directo: boolean; estado: string }) {
-  if (directo) return <span title="O teu browser lê a tua corretora directamente (só leitura)" className="ml-auto rounded border border-emerald-400/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">Dados da tua corretora</span>
+  if (directo) return <span title="O teu browser lê a tua corretora directamente (só leitura)" className="ml-auto shrink-0 rounded border border-emerald-400/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">Dados da tua corretora</span>
   const aLigar = estado === "a_ligar"
-  return <span title={aLigar ? "A ligar à tua corretora…" : "Preço do feed MTM; a execução é ao preço da corretora"} className="ml-auto rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400">{aLigar ? "A ligar à corretora…" : "Preço indicativo MTM"}</span>
+  return <span title={aLigar ? "A ligar à tua corretora…" : "Preço do feed MTM; a execução é ao preço da corretora"} className="ml-auto shrink-0 rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400">{aLigar ? "A ligar à corretora…" : "Preço indicativo MTM"}</span>
 }
 
 function AceiteReal({ onOk, onNao, plataforma }: { onOk: () => void; onNao: () => void; plataforma: PlataformaWT }) {

@@ -390,6 +390,14 @@ body.mobile-route {
   overflow: hidden !important;
 }
 
+/* O círculo «a traduzir» do Google Translate (canto de cima à esquerda): tapava o símbolo do
+   MTM Charts no telemóvel (23/12). Classes antiga e atual do indicador de carregamento. */
+.goog-te-spinner-pos,
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+.VIpgJd-ZVi9od-aZ2wEe-OiiCO {
+  display: none !important;
+}
+
 /* Remover completamente em app-mobile */
 .app-mobile-page #google_translate_element,
 .app-mobile-page .skiptranslate,
