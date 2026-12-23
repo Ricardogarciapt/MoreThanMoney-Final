@@ -46,6 +46,7 @@ import { abrirPagina, SemAcesso } from '../_partes/acesso'
 import { Aviso, Cabecalho, Etiqueta, Falhou, Vazio } from '../_partes/blocos'
 import { Campo, ESTILO_CAMPO, Filtros, Paginacao, type Params } from '../_partes/navegar'
 import { NegocioNovo } from './novo'
+import { ImportarLeads } from './importar'
 import { Mover } from './mover'
 import { Trabalhar } from './trabalhar'
 import { Historico } from './historico'
@@ -241,6 +242,7 @@ async function PipelineLista({ params }: { params: Params }) {
       )}
 
       <NegocioNovo papeis={ctx.papeis} ehDono={ctx.admin} />
+      {ctx.admin && <ImportarLeads />}
 
       <Filtros base={BASE} activo={filtrado}>
         <Campo nome="Estado">
