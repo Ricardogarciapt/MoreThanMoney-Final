@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { Loader2, Minus, Plus, TrendingDown, TrendingUp, X } from "lucide-react"
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react"
+import { Loader2, Minus, Pencil, Plus, TrendingDown, TrendingUp, X } from "lucide-react"
 import { lucroUsd, normalizarVolume, pips, precoDeFecho } from "@/lib/mtmfunded/simulado/matematica"
 import { percentagemDeUsd, valorDoNivel } from "@/lib/mtmfunded/simulado/niveis-financeiros"
 import { modoNiveisPermitido } from "@/lib/webtrader/ticket"
@@ -357,6 +357,9 @@ function Posicoes({ t, onSimbolo }: { t: TraderBase; onSimbolo: (s: string) => v
     return { p, d: f?.digits ?? 5, atual, lucro }
   })
   const total = linhas.reduce((a, l) => a + (l.lucro ?? 0), 0)
+  // Uma posição de cada vez abre o editor por baixo da linha (23/12, Ricardo: «as posições devem
+  // ser editáveis no painel: TP, SL, parciais, BE, trailing»).
+  const [aEditar, setAEditar] = useState<string | null>(null)
   return (
     <>
       {linhas.length > 0 && t.podeNegociar && (
@@ -367,7 +370,8 @@ function Posicoes({ t, onSimbolo }: { t: TraderBase; onSimbolo: (s: string) => v
       )}
       <Tabela cab={["Símbolo", "Lado", "Volume", "Entrada", "Atual", "SL", "TP", "Lucro $", ""]} vazio={linhas.length ? null : "Sem posições abertas."}>
         {linhas.map(({ p, d, atual, lucro }) => (
-          <tr key={p.id} className="border-t border-[var(--mc-borda)] hover:bg-[var(--mc-borda)]/40">
+          <Fragment key={p.id}>
+          <tr className={`border-t border-[var(--mc-borda)] hover:bg-[var(--mc-borda)]/40 ${aEditar === p.id ? "bg-[var(--mc-borda)]/40" : ""}`}>
             <td className="px-2 py-1 text-left"><button type="button" onClick={() => onSimbolo(p.symbol)} className="font-sans font-semibold text-[var(--mc-forte)] hover:text-[#D2A63C]">{p.symbol}</button></td>
             <td className="px-2 text-right"><Lado d={p.direcao} /></td>
             <td className="px-2 text-right">{p.volume}</td>
@@ -376,11 +380,101 @@ function Posicoes({ t, onSimbolo }: { t: TraderBase; onSimbolo: (s: string) => v
             <td className="px-2 text-right text-rose-500">{px(p.sl, d)}</td>
             <td className="px-2 text-right text-emerald-500">{px(p.tp, d)}</td>
             <td className={`px-2 text-right font-semibold ${cor(lucro)}`}>{usd(lucro)}</td>
-            <td className="px-1 text-right">{t.podeNegociar && <BotaoConfirmar rotulo="Fechar posição" accao={() => t.executar("fechar", { positionId: p.id })} />}</td>
+            <td className="whitespace-nowrap px-1 text-right">
+              {t.podeNegociar && (
+                <>
+                  <button type="button" onClick={() => setAEditar((x) => (x === p.id ? null : p.id))} aria-pressed={aEditar === p.id} title="Gerir posição: SL, TP, parciais, BE, trailing"
+                    className={`inline-flex h-7 items-center justify-center rounded px-2 ${aEditar === p.id ? "bg-[#D2A63C] text-black" : "text-[var(--mc-fraco)] hover:bg-[var(--mc-borda)] hover:text-[var(--mc-forte)]"}`}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <BotaoConfirmar rotulo="Fechar posição" accao={() => t.executar("fechar", { positionId: p.id })} />
+                </>
+              )}
+            </td>
           </tr>
+          {aEditar === p.id && t.podeNegociar && (
+            <tr className="border-t border-[var(--mc-borda)]">
+              <td colSpan={9} className="p-0">
+                {/* Fica preso à esquerda: a tabela rola na horizontal no telemóvel e o editor não. */}
+                <div className="sticky left-0" style={{ maxWidth: "min(100vw, 100%)" }}>
+                  <EditorPosicao t={t} p={p} d={d} onFeito={() => setAEditar(null)} />
+                </div>
+              </td>
+            </tr>
+          )}
+          </Fragment>
         ))}
       </Tabela>
     </>
+  )
+}
+
+/**
+ * O editor de uma posição no painel de baixo: SL/TP à mão, SL na entrada (BE) e fechos parciais —
+ * pelo MESMO `executar` do gráfico e dos cartões (a conta real passa pelo aceite e pela confirmação
+ * dela). A gestão automática (BE automático, trailing, parciais por alvo) é a peça da própria conta
+ * (`t.gestaoGrafico`), a mesma do menu da linha no gráfico.
+ */
+function EditorPosicao({ t, p, d, onFeito }: { t: TraderBase; p: TraderBase["posicoes"][number]; d: number; onFeito: () => void }) {
+  const [sl, setSl] = useState(p.sl != null ? String(p.sl) : "")
+  const [tp, setTp] = useState(p.tp != null ? String(p.tp) : "")
+  const [parcial, setParcial] = useState("")
+  const [ocupado, setOcupado] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const f = t.fichas[p.symbol]
+  const passo = f?.volume_step || 0.01
+  const minimo = f?.volume_min || passo
+  const casas = Math.max(0, Math.min(4, Math.round(-Math.log10(passo))))
+  const arred = (v: number) => Number((Math.floor(v / passo + 1e-9) * passo).toFixed(casas))
+  const correr = async (fn: () => Promise<unknown>, fechar = false) => {
+    setOcupado(true); setErro(null)
+    try { await fn(); if (fechar) onFeito() } catch (e) { setErro((e as Error).message || "Não foi possível.") } finally { setOcupado(false) }
+  }
+  const slN = sl.trim() === "" ? null : num(sl)
+  const tpN = tp.trim() === "" ? null : num(tp)
+  const niveisValidos = (sl.trim() === "" || slN != null) && (tp.trim() === "" || tpN != null)
+  const mudou = slN !== (p.sl ?? null) || tpN !== (p.tp ?? null)
+  const reduzir = (vol: number | null) => {
+    if (vol == null || !(vol >= minimo) || vol >= p.volume) { setErro(`Volume entre ${minimo} e menos de ${p.volume}.`); return }
+    void correr(() => t.executar("fechar", { positionId: p.id, volume: vol }))
+  }
+  const campo = "h-9 w-full rounded border border-[var(--mc-borda)] bg-[var(--mc-fundo)] px-2 font-mono text-[13px] text-[var(--mc-forte)] outline-none focus:border-[#D2A63C]"
+  const chip = "h-8 rounded border border-[var(--mc-borda)] px-2.5 text-[12px] font-semibold text-[var(--mc-texto)] hover:border-[#D2A63C] disabled:opacity-40"
+  return (
+    <div className="space-y-2.5 bg-[var(--mc-fundo2,var(--mc-fundo))] p-2.5 font-sans text-[12px]">
+      <div className="grid grid-cols-2 gap-2">
+        <label className="space-y-0.5"><span className="text-[10.5px] uppercase text-rose-500">Stop loss</span>
+          <input inputMode="decimal" value={sl} onChange={(e) => setSl(e.target.value)} placeholder="sem SL" className={campo} translate="no" /></label>
+        <label className="space-y-0.5"><span className="text-[10.5px] uppercase text-emerald-500">Take profit</span>
+          <input inputMode="decimal" value={tp} onChange={(e) => setTp(e.target.value)} placeholder="sem TP" className={campo} translate="no" /></label>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button type="button" disabled={ocupado || !niveisValidos || !mudou} onClick={() => void correr(() => t.executar("modificar", { positionId: p.id, sl: slN, tp: tpN }))}
+          className="h-8 rounded bg-[#D2A63C] px-3 text-[12px] font-bold text-black disabled:opacity-40">Guardar SL/TP</button>
+        <button type="button" disabled={ocupado || p.sl === p.preco_entrada} title="Pôr o stop no preço de entrada"
+          onClick={() => { setSl(String(p.preco_entrada)); void correr(() => t.executar("modificar", { positionId: p.id, sl: p.preco_entrada, tp: p.tp ?? null })) }}
+          className={chip}>SL na entrada (BE) <span className="font-mono" translate="no">{px(p.preco_entrada, d)}</span></button>
+      </div>
+      <div className="space-y-1">
+        <p className="text-[10.5px] uppercase text-[var(--mc-fraco)]">Fechar parcial · <span translate="no">{p.volume}</span> lotes abertos</p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[25, 50, 75].map((q) => {
+            const v = arred(p.volume * q / 100)
+            return <button key={q} type="button" disabled={ocupado || v < minimo || v >= p.volume} onClick={() => reduzir(v)} className={chip}>{q}% <span className="font-mono text-[var(--mc-fraco)]" translate="no">{v}</span></button>
+          })}
+          <input inputMode="decimal" value={parcial} onChange={(e) => setParcial(e.target.value)} placeholder="lotes" className={`${campo} h-8 w-20`} translate="no" />
+          <button type="button" disabled={ocupado || num(parcial) == null} onClick={() => reduzir(num(parcial) != null ? arred(num(parcial)!) : null)} className={chip}>Fechar</button>
+          {ocupado && <Loader2 className="h-4 w-4 animate-spin text-[#D2A63C]" />}
+        </div>
+      </div>
+      {erro && <p className="text-[11.5px] text-rose-500">{erro}</p>}
+      {t.gestaoGrafico && (
+        <div className="overflow-hidden rounded-md border border-[var(--mc-borda)] bg-[#131722] text-white">
+          <p className="border-b border-white/10 px-2 py-1 text-[10.5px] font-semibold uppercase text-zinc-400">BE automático, trailing e parciais por alvo</p>
+          {t.gestaoGrafico(p.id)}
+        </div>
+      )}
+    </div>
   )
 }
 
