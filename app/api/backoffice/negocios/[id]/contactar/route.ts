@@ -16,19 +16,11 @@ import { exigirCapacidade } from '@/lib/backoffice-sessao'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { ehUuid } from '@/lib/backoffice-negocios'
 import { participaNoNegocio } from '@/lib/backoffice-escrita'
-import { ehCanalDeContacto, primeiroNomeVisivel, textoParaEnvio, CONTA_DA_CASA } from '@/lib/backoffice-contacto'
-import { enviarTextoOuTemplate } from '@/lib/whatsapp/texto-ou-template'
-import { createMailTransporter, mailFrom, prepareBrandedEmailHtml, brandedMailAttachments } from '@/lib/mail-transport'
-import { getMtmcopyBotToken } from '@/lib/mtmcopy/telegram-bot'
-import { respostaPrivada } from '@/lib/instagram/resposta-privada'
-import { carregarTokensIG, tokenDaCasaIG } from '@/lib/instagram/dm-closer'
+import { ehCanalDeContacto, textoParaEnvio, CONTA_DA_CASA } from '@/lib/backoffice-contacto'
+import { enviarPelaCasa, type ResultadoEnvio } from '@/lib/backoffice-enviar-casa'
 import { depoisDoEnvio } from '@/lib/backoffice-depois-do-envio'
 
 export const dynamic = 'force-dynamic'
-
-function escapar(t: string): string {
-  return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')
-}
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const ctx = await exigirCapacidade(request, 'bo.pipeline_proprio')
@@ -59,80 +51,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const pode = ctx.admin || participaNoNegocio(n as never, ctx.userId) || n.estado === 'lead'
   if (!pode) return NextResponse.json({ error: 'Este negócio não é teu para contactar.' }, { status: 403 })
 
-  let resultado: { ok: boolean; detalhe: string; via?: string }
-
+  let resultado: ResultadoEnvio
   try {
-    if (canal === 'whatsapp') {
-      if (!n.telefone) return NextResponse.json({ error: 'Este negócio não tem telefone.' }, { status: 422 })
-      const r = await enviarTextoOuTemplate({
-        para: String(n.telefone),
-        // Um contacto frio é «serviço» e não campanha. A equipa pode retomar qualquer lead da lista
-        // (decisão do dono, 01/12/2026): fora da janela sai o template aprovado; o «SAIR» continua a bloquear.
-        finalidade: 'servico',
-        contactoDaEquipa: true,
-        texto,
-        template: { nome: 'mtm_prospeto', idioma: 'pt_PT', parametros: [primeiroNomeVisivel(n) || 'amigo'] },
-      })
-      resultado = {
-        ok: r.enviado,
-        detalhe: r.enviado ? `Enviado pelo WhatsApp ${CONTA_DA_CASA.whatsapp}.` : (r.porque || 'O WhatsApp não aceitou o envio.'),
-        via: r.via,
-      }
-    } else if (canal === 'email') {
-      if (!n.email) return NextResponse.json({ error: 'Este negócio não tem email.' }, { status: 422 })
-      const transporte = createMailTransporter()
-      await transporte.sendMail({
-        from: mailFrom(),
-        to: String(n.email),
-        subject: 'MoreThanMoney',
-        text: texto,
-        html: prepareBrandedEmailHtml(`<p>${escapar(texto)}</p>`),
-        attachments: brandedMailAttachments(),
-      })
-      resultado = { ok: true, detalhe: `Email enviado de ${CONTA_DA_CASA.email}.` }
-    } else if (canal === 'telegram') {
-      if (!n.telegram_id) return NextResponse.json({ error: 'Este negócio não tem Telegram ligado ao bot.' }, { status: 422 })
-      const token = getMtmcopyBotToken()
-      const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: String(n.telegram_id), text: texto }),
-      })
-      const d = (await res.json().catch(() => ({}))) as { ok?: boolean; description?: string }
-      resultado = d.ok
-        ? { ok: true, detalhe: 'Enviado pelo bot MTM.' }
-        : { ok: false, detalhe: d.description ?? 'O bot não conseguiu enviar (a pessoa bloqueou o bot ou nunca o abriu).' }
-    } else {
-      // Instagram: a Meta só deixa uma resposta privada a quem comentou, uma vez, nos 7 dias seguintes ao comentário.
-      // Sem comentário nessa janela, a casa não pode abrir conversa — o modal oferece copiar à mão.
-      const handle = String(n.instagram_handle ?? '').replace(/^@/, '').trim().toLowerCase()
-      if (!handle) return NextResponse.json({ error: 'Este negócio não tem Instagram.' }, { status: 422 })
-      const desde = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()
-      const { data: comentario } = await db
-        .from('ig_leads')
-        .select('comment_id, created_at')
-        .ilike('commenter', handle)
-        .gte('created_at', desde)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle()
-      if (!comentario?.comment_id) {
-        return NextResponse.json({ ok: false, modo: 'copiar', detalhe: 'A Meta não deixa a casa escrever a quem não comentou nos últimos 7 dias. Copia a mensagem e envia pelo @morethanmoney.pt.' }, { status: 200 })
-      }
-      await carregarTokensIG()
-      const token = tokenDaCasaIG()
-      if (!token) return NextResponse.json({ ok: false, detalhe: 'Sem token do Instagram da casa configurado.' }, { status: 502 })
-      const r = await respostaPrivada(String(comentario.comment_id), texto, token)
-      resultado = {
-        ok: r.ok,
-        detalhe: r.ok ? 'Enviado por Instagram pela conta @morethanmoney.pt.' : (r.json?.error?.message || 'A Meta não aceitou o envio.'),
-      }
-    }
+    resultado = await enviarPelaCasa(db, n, canal, texto)
   } catch (e) {
     return NextResponse.json({ ok: false, detalhe: e instanceof Error ? e.message : 'Falha no envio.' }, { status: 502 })
   }
-
-  if (!resultado.ok) return NextResponse.json(resultado, { status: 502 })
+  if (!resultado.ok && resultado.status === 422) return NextResponse.json({ error: resultado.detalhe }, { status: 422 })
+  if (!resultado.ok && resultado.modo === 'copiar') return NextResponse.json({ ok: false, modo: 'copiar', detalhe: resultado.detalhe }, { status: 200 })
+  if (!resultado.ok) return NextResponse.json({ ok: false, detalhe: resultado.detalhe, via: resultado.via }, { status: 502 })
 
   // DEPOIS DO ENVIO, sem toques à mão: lead → contactado, quem enviou pega no lead sem dono, e a
   // tarefa de onde se abriu o modal fica feita. Cada passo tem a sua guarda na própria escrita.
