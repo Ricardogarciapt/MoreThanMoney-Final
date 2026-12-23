@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
+import { marcarUso } from '@/lib/rotas-uso'
 
 async function getAuthedClient() {
   const cookieStore = await cookies()
@@ -21,6 +22,7 @@ async function getAuthedClient() {
 }
 
 export async function POST(request: NextRequest) {
+  marcarUso('/api/mentor/tasks', 'POST')
   try {
     const supabase = await getAuthedClient()
     const { data: { session } } = await supabase.auth.getSession()

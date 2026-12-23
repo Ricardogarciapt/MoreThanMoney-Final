@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/admin-api-helpers'
+import { marcarUso } from '@/lib/rotas-uso'
 
 /**
  * «JÁ SOU MEMBRO» NA APP iOS (Ricardo, 10/12/2026).
@@ -14,6 +15,7 @@ export const dynamic = 'force-dynamic'
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(req: NextRequest) {
+  marcarUso('/api/app/membro-ativo', 'POST')
   let email = ''
   try {
     const body = await req.json()

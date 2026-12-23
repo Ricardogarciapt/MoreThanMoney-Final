@@ -13,6 +13,7 @@ import { estrategiaDoSinalT2T } from "@/lib/mestres/t2t"
 import { contasFundedLigadasParaT2T } from "@/lib/mtmfunded/simulado/ligar-conta"
 import { escolhaGuardada, refSimulada } from "@/lib/mtmcopy/escolha-contas-t2t"
 import { ehContaDaCasa } from "@/lib/mtmfunded/contas-da-casa"
+import { marcarUso } from '@/lib/rotas-uso'
 
 /**
  * PRÉ-VISUALIZAÇÃO de um sinal antes de o aceitar.
@@ -38,6 +39,7 @@ async function authenticate(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  marcarUso('/api/mtmcopy/tap-to-trade/preview', 'GET')
   const user = await authenticate(request)
   if (!user) return NextResponse.json({ error: "Autenticação necessária" }, { status: 401 })
 

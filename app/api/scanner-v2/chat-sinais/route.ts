@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import { userIdDoPedido } from "@/lib/sessao-do-pedido"
 import { CANAIS_CHAT_TRADING_CRIPTO, sinaisDoChat, type MensagemChat } from "@/lib/scanner-v2/chat-sinais"
+import { marcarUso } from '@/lib/rotas-uso'
 
 /**
  * Trades dos chats de trading e cripto (e dos canais Telegram que lá entram) para o /scannerV2.
@@ -11,6 +12,7 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 export async function GET(request: NextRequest) {
+  marcarUso('/api/scanner-v2/chat-sinais', 'GET')
   const userId = await userIdDoPedido(request)
   if (!userId) return NextResponse.json({ error: "Não autenticado" }, { status: 401 })
 

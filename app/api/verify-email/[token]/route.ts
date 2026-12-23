@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
 import jwt from 'jsonwebtoken'
+import { marcarUso } from '@/lib/rotas-uso'
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ token: string }> }
 ) {
+  marcarUso('/api/verify-email/[token]', 'GET')
   const { token } = await params
   const supabase = getSupabaseAdmin()
   try {

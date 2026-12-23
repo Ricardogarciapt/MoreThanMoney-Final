@@ -4,11 +4,13 @@ import { cookies } from 'next/headers'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { awardXp } from '@/lib/xp-service'
 import { notifyPostLike } from '@/lib/social-push-notify'
+import { marcarUso } from '@/lib/rotas-uso'
 
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  marcarUso('/api/social/posts/[id]/likes', 'POST')
   const { id } = await params
   try {
     const cookieStore = await cookies()

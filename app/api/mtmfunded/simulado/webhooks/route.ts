@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createHash, randomBytes } from 'crypto'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { ErroOrdem, autorizarConta } from '@/lib/mtmfunded/simulado/execucao'
+import { marcarUso } from '@/lib/rotas-uso'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,6 +31,7 @@ async function master(request: NextRequest, accountId: string) {
 }
 
 export async function GET(request: NextRequest) {
+  marcarUso('/api/mtmfunded/simulado/webhooks', 'GET')
   try {
     const conta = await master(request, request.nextUrl.searchParams.get('accountId') ?? '')
     const { data } = await getSupabaseAdmin().from('funded_webhooks')
@@ -46,6 +48,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  marcarUso('/api/mtmfunded/simulado/webhooks', 'POST')
   try {
     const b = await request.json().catch(() => ({})) as { accountId?: string }
     const conta = await master(request, String(b.accountId ?? ''))
@@ -64,6 +67,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  marcarUso('/api/mtmfunded/simulado/webhooks', 'DELETE')
   try {
     const conta = await master(request, request.nextUrl.searchParams.get('accountId') ?? '')
     await getSupabaseAdmin().from('funded_webhooks').update({ ativo: false }).eq('account_id', conta.id).eq('ativo', true)

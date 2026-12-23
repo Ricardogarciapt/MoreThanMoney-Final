@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
+import { marcarUso } from '@/lib/rotas-uso'
 
 const supabase = getSupabaseAdmin()
 
 // GET: Tracking de clique em links
 export async function GET(request: NextRequest) {
+  marcarUso('/api/email-marketing/tracking/click', 'GET')
   try {
     const { searchParams } = new URL(request.url)
     const emailSendId = searchParams.get('id')

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { MTMCOPY_BOT_USERNAME } from "@/lib/mtmcopy/telegram-bot"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
+import { marcarUso } from '@/lib/rotas-uso'
 
 function generateToken() {
   return `mtm_${crypto.randomUUID().replace(/-/g, "")}`
@@ -26,6 +27,7 @@ async function getAuthedClient() {
 }
 
 export async function GET() {
+  marcarUso('/api/mentor/telegram-link', 'GET')
   try {
     const supabase = await getAuthedClient()
     const { data: { session } } = await supabase.auth.getSession()

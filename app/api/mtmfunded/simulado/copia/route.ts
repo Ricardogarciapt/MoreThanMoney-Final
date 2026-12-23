@@ -5,6 +5,7 @@ import { ErroOrdem, autorizarConta, type Conta } from '@/lib/mtmfunded/simulado/
 import { getExecSwitches } from '@/lib/mtmcopy/exec-switches'
 import { elegibilidade, destinosDoUtilizador, destinoPermitido, type Destino, type DestinoTipo } from '@/lib/mtmfunded/copia/elegibilidade'
 import { validarConfig } from '@/lib/mtmfunded/copia/config'
+import { marcarUso } from '@/lib/rotas-uso'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,6 +48,7 @@ function destinoPublico(d: Destino, admin: boolean, reais: boolean) {
 }
 
 export async function GET(request: NextRequest) {
+  marcarUso('/api/mtmfunded/simulado/copia', 'GET')
   try {
     const accountId = request.nextUrl.searchParams.get('accountId') ?? ''
     const { conta, modo } = await autorizarConta(request, accountId)
@@ -118,6 +120,7 @@ async function exigirElegivelEDestino(userId: string, tipo: DestinoTipo, id: str
 }
 
 export async function POST(request: NextRequest) {
+  marcarUso('/api/mtmfunded/simulado/copia', 'POST')
   try {
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>
     const { conta, userId } = await dono(request, String(b.accountId ?? ''))
@@ -142,6 +145,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  marcarUso('/api/mtmfunded/simulado/copia', 'PATCH')
   try {
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>
     const { conta, userId } = await dono(request, String(b.accountId ?? ''))
@@ -170,6 +174,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  marcarUso('/api/mtmfunded/simulado/copia', 'DELETE')
   try {
     const sp = request.nextUrl.searchParams
     const { conta } = await dono(request, sp.get('accountId') ?? '')

@@ -23,7 +23,7 @@
  * Correr: npx tsx lib/mtmcopy/__tests__/fontes-em-desuso.check.ts
  */
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 const RAIZ = join(__dirname, '..', '..', '..')
@@ -184,12 +184,9 @@ for (const { ficheiro, padrao, porque } of OBRIGATORIOS) {
   if (!padrao.test(src)) regista(`${ficheiro} deixou de referir ${padrao} — ${porque}`)
 }
 
-// As rotas das fontes que saíram ficam a devolver 410 (não desaparecem em silêncio nem voltam a executar).
-// 26/10: a primeverse-exec saiu desta lista — o dono religou a MTM Auto Edge pelos 2 top traders PV.
+// A forex-swings-exec devolveu 410 de 04/10 a 23/12; a 23/12 o dono mandou apagá-la. Não pode voltar.
 for (const rota of ['app/api/telegram/forex-swings-exec/route.ts']) {
-  const src = semComentarios(readFileSync(join(RAIZ, rota), 'utf-8'))
-  if (!/status:\s*410/.test(src)) regista(`${rota} já não devolve 410 — ou voltou a executar, ou desapareceu sem explicar`)
-  if (/placeOrder|computeRiskLot|encaminharPrimeverse/.test(src)) regista(`${rota} voltou a ter caminho de execução`)
+  if (existsSync(join(RAIZ, rota))) regista(`${rota} voltou a existir — foi apagada por decisão do dono a 23/12`)
 }
 
 // 26/10 — a primeverse-exec volta a executar, mas SÓ a MTM Auto Edge, pela mestre (fonte `edge`), e só os

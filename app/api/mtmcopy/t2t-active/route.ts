@@ -5,6 +5,7 @@ import { parseSignal } from '@/lib/mtmcopy/signal-parser'
 import { isT2TEntrySignal, matchesT2TPrefs } from '@/lib/mtmcopy/t2t-source'
 import { tapToTradeEnabledChannels, T2T_SIGNAL_CHANNELS } from '@/lib/mtmcopy/tap-to-trade-channels'
 import { apareceNoT2T } from '@/lib/mtmcopy/alvo-t2t'
+import { marcarUso } from '@/lib/rotas-uso'
 
 /**
  * Sinais T2T ATIVOS do utilizador — fonte única para o Apple Watch (e reutilizável pelas apps
@@ -25,6 +26,7 @@ async function authenticate(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  marcarUso('/api/mtmcopy/t2t-active', 'GET')
   const user = await authenticate(request)
   if (!user) return NextResponse.json({ error: 'Autenticação necessária' }, { status: 401 })
 

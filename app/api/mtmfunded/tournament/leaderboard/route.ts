@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { censurarEmail } from '@/lib/mtmfunded/acesso'
 import { ordemParaMostrar } from '@/lib/mtmfunded/regras'
+import { marcarUso } from '@/lib/rotas-uso'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +18,7 @@ export const dynamic = 'force-dynamic'
  * com uma hora.
  */
 export async function GET(request: NextRequest) {
+  marcarUso('/api/mtmfunded/tournament/leaderboard', 'GET')
   const slug = request.nextUrl.searchParams.get('torneio')?.trim()
   const db = getSupabaseAdmin()
 

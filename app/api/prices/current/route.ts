@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { marcarUso } from '@/lib/rotas-uso'
 
 // Cache de preços para evitar chamadas excessivas
 const priceCache = new Map<string, { price: number; timestamp: number }>()
@@ -202,6 +203,7 @@ async function getCommodityPrice(symbol: string): Promise<number | null> {
 }
 
 export async function GET(request: NextRequest) {
+  marcarUso('/api/prices/current', 'GET')
   try {
     const { searchParams } = new URL(request.url)
     const symbols = searchParams.get('symbols')?.split(',') || []
@@ -260,6 +262,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  marcarUso('/api/prices/current', 'POST')
   try {
     const body = await request.json()
     const { assets } = body // Array de { symbol, type }
