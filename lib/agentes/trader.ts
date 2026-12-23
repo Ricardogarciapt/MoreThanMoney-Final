@@ -60,13 +60,16 @@ import {
   REGUA_PADRAO,
   aplicarAprovadasManuais,
   chaveCombo,
+  janelaDeNoticia,
   lerAprovadasManuais,
+  lerNoticias,
   lerRegua,
   metricasDoAgente,
   riscoRecompensa,
   travaoDiario,
   vantagemPorCombo,
   type HistoricoCombo,
+  type JanelaNoticia,
   type MetricasAgente,
   type Regua,
   type Vantagem,
@@ -205,6 +208,7 @@ export type MotivoRecusa =
   | 'tecto_da_passagem'
   | 'dados_incompletos'
   | 'travao_diario'
+  | 'janela_noticia'
   | 'rr_baixo'
   | 'sem_vantagem'
 
@@ -228,6 +232,7 @@ const PORQUES: Record<MotivoRecusa, string> = {
   tecto_da_passagem: 'Tecto de aberturas desta passagem atingido — fica para a próxima.',
   dados_incompletos: 'Falta símbolo ou direcção.',
   travao_diario: 'Limite de perda do dia atingido — a porta fica fechada até amanhã.',
+  janela_noticia: 'Janela de notícia de alto impacto — sem entradas novas até passar.',
   rr_baixo: 'A recompensa até ao alvo não paga o risco até ao stop.',
   sem_vantagem: 'Esta estratégia neste símbolo não tem vantagem medida no histórico.',
 }
@@ -263,6 +268,8 @@ export function decidirOperacoes(entrada: {
   regua?: Regua
   /** O travão do dia já disparou. */
   travado?: boolean
+  /** Eventos de alto impacto (NFP, CPI, FOMC). Dentro da janela não se abre nada novo. */
+  noticias?: JanelaNoticia[]
 }): Decisao[] {
   const agora = entrada.agora ?? new Date()
   const maxAbertas = entrada.maxAbertas ?? MAX_ABERTAS
@@ -344,6 +351,14 @@ export function decidirOperacoes(entrada: {
 
     if (entrada.travado) {
       decisoes.push(recusar(s, 'travao_diario'))
+      continue
+    }
+    const noticia = janelaDeNoticia(agora, entrada.noticias)
+    if (noticia) {
+      decisoes.push({
+        ...recusar(s, 'janela_noticia'),
+        porque: `Janela de notícia: ${noticia.nome}. Sem entradas novas até às ${noticia.fim.toISOString().slice(11, 16)} UTC.`,
+      })
       continue
     }
     if (entrada.vantagens) {
@@ -477,6 +492,7 @@ export async function correrTrader(
   const armado = (bruto as { armado?: unknown } | null)?.armado === true
   const ensaio = opcoes.ensaio === true || !armado
   const regua = lerRegua(bruto)
+  const noticias = lerNoticias(bruto)
 
   // ── Os factos ────────────────────────────────────────────────────────────────────────────
   const desde = new Date(agora.getTime() - FRESCURA_MINUTOS * 60_000 * 2).toISOString()
@@ -551,7 +567,7 @@ export async function correrTrader(
   const saldo = Number((conta as ContaDoTrader).sim_saldo) || 0
   const travado = travaoDiario(metricas.pnlHoje, saldo, regua)
 
-  const decisoes = decidirOperacoes({ sinais, abertas, agora, vantagens, regua, travado })
+  const decisoes = decidirOperacoes({ sinais, abertas, agora, vantagens, regua, travado, noticias })
 
   // ── A execução, pelo caminho que já existe ───────────────────────────────────────────────
   const feitas: ResultadoTrader['abertas'] = []
