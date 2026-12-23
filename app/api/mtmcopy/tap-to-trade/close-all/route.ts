@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { listOpenPositions, closePositionById } from '@/lib/mtmcopy/metaapi'
 import { ehTradeLocker, sessaoDaLigacao } from '@/lib/tradelocker/ligacao'
 import { apareceNoT2T } from '@/lib/mtmcopy/alvo-t2t'
+import { marcarUso } from '@/lib/rotas-uso'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -23,6 +24,7 @@ async function authenticate(request: NextRequest) {
  * (espelha o "Emergency stop (close all)" do PrimeSync). Marca os logs como fechados.
  */
 export async function POST(request: NextRequest) {
+  marcarUso('/api/mtmcopy/tap-to-trade/close-all', 'POST')
   const user = await authenticate(request)
   if (!user) return NextResponse.json({ error: 'Autenticação necessária' }, { status: 401 })
 

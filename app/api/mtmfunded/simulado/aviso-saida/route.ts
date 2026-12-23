@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { internalApiHeaders } from "@/lib/internal-api"
+import { marcarUso } from '@/lib/rotas-uso'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,6 +23,7 @@ const MOTIVOS: Record<string, { emoji: string; nome: string }> = {
 }
 
 export async function POST(request: NextRequest) {
+  marcarUso('/api/mtmfunded/simulado/aviso-saida', 'POST')
   const corpo = (await request.json().catch(() => null)) as { positionId?: string } | null
   const id = String(corpo?.positionId ?? '')
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'posição inválida' }, { status: 400 })

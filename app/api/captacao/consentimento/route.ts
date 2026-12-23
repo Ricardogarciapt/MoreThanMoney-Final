@@ -6,6 +6,7 @@ import {
   emailUtilizavel,
   normalizarEmail,
 } from '@/lib/captacao-consentimento'
+import { marcarUso } from '@/lib/rotas-uso'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -38,6 +39,7 @@ function provaDoCanal(canal: string): string | null {
 }
 
 export async function POST(req: NextRequest) {
+  marcarUso('/api/captacao/consentimento', 'POST')
   let corpo: Record<string, unknown>
   try {
     corpo = (await req.json()) as Record<string, unknown>
@@ -112,6 +114,7 @@ export async function POST(req: NextRequest) {
  * para sair é a pior resposta possível, e o resultado prático é o mesmo — não recebe.
  */
 export async function DELETE(req: NextRequest) {
+  marcarUso('/api/captacao/consentimento', 'DELETE')
   const email = normalizarEmail(req.nextUrl.searchParams.get('email'))
   if (!email || !emailUtilizavel(email)) {
     return NextResponse.json({ error: 'email inválido' }, { status: 400 })

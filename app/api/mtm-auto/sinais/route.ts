@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { autorizarMtmAuto } from '@/lib/mtm-auto-bridge'
+import { marcarUso } from '@/lib/rotas-uso'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 30
@@ -17,6 +18,7 @@ const MTM_AUTO = process.env.MTM_AUTO_BASE_URL?.trim() || 'https://mtm-auto.verc
  * exemplo, que é onde isto se paga caro).
  */
 export async function GET(request: NextRequest) {
+  marcarUso('/api/mtm-auto/sinais', 'GET')
   const { erro } = await autorizarMtmAuto(request)
   if (erro) return erro
 

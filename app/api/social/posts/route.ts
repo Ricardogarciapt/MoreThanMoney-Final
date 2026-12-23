@@ -7,8 +7,10 @@ import { notifyNewSocialPost } from '@/lib/social-push-notify'
 import { ehAdminUi, ehVipUi } from '@/lib/perfil-ui'
 import { fetchLinkPreview } from '@/lib/link-preview-fetch'
 import { conteudoPublicavel, enriquecerLinkDoPost } from '@/lib/social/link-preview'
+import { marcarUso } from '@/lib/rotas-uso'
 
 export async function GET() {
+  marcarUso('/api/social/posts', 'GET')
   try {
     const cookieStore = await cookies()
     const supabase = createServerClient(
@@ -56,6 +58,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  marcarUso('/api/social/posts', 'POST')
   try {
     const cookieStore = await cookies()
     const supabase = createServerClient(

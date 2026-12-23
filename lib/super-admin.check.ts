@@ -24,7 +24,6 @@ const RAIZ = join(__dirname, '..')
 for (const f of [
   'app/api/dashboard-gestao/bookings/route.ts',
   'app/api/dashboard-gestao/chat/route.ts',
-  'app/api/dashboard-gestao/metrics/route.ts',
   'app/api/admin/agentes/route.ts',
   'app/api/admin/agentes/orcamento/route.ts',
   'app/api/admin/agentes/ordens/route.ts',

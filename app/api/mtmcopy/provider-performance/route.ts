@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/admin-api-helpers'
 import { getProviderStrategyMetrics, type ProviderStrategyMetrics } from '@/lib/mtmcopy/provider-metrics'
+import { marcarUso } from '@/lib/rotas-uso'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -74,6 +75,7 @@ function sanitize(p: ProviderStrategyMetrics): ProviderStrategyMetrics {
 }
 
 export async function GET(request: NextRequest) {
+  marcarUso('/api/mtmcopy/provider-performance', 'GET')
   const user = await authenticatedUser(request)
   if (!user) return NextResponse.json({ configured: false, providers: [], error: 'unauthorized' }, { status: 401 })
 

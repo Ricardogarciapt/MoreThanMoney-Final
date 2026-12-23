@@ -6,6 +6,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
 import { carregarDireitos, pareceDemo, resumoDeContas, type ContaLigada } from '@/lib/entitlements'
 import { PRESETS, preset, presetDosValores, presetParaLigacao } from '@/lib/risk-presets'
 import { recebeT2T } from '@/lib/mtmcopy/alvo-t2t'
+import { marcarUso } from '@/lib/rotas-uso'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 20
@@ -99,6 +100,7 @@ async function contasT2T(userId: string) {
 }
 
 export async function GET(request: NextRequest) {
+  marcarUso('/api/mtm-auto/conta-t2t', 'GET')
   const { erro, userId } = await autorizarMtmAuto(request)
   if (erro) return erro
 
@@ -134,6 +136,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  marcarUso('/api/mtm-auto/conta-t2t', 'PATCH')
   const { erro, userId } = await autorizarMtmAuto(request)
   if (erro) return erro
 

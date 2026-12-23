@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
+import { marcarUso } from '@/lib/rotas-uso'
 
 export async function POST(request: NextRequest) {
+  marcarUso('/api/users/block', 'POST')
   try {
     const supabase = getSupabaseAdmin()
 

@@ -7,10 +7,12 @@ import {
   processMlmSubscriptionSignup,
 } from "@/lib/mlm-subscription-integration"
 import { sendNewMemberWelcomeIfEligible } from "@/lib/new-member-welcome"
+import { marcarUso } from '@/lib/rotas-uso'
 
 const supabase = getSupabaseAdmin()
 
 export async function POST(request: NextRequest) {
+  marcarUso('/api/subscriptions/apple-iap', 'POST')
   try {
     const body = await request.json()
     const {
