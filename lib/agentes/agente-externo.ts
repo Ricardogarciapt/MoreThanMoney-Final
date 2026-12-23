@@ -29,6 +29,8 @@ export const PAPEIS_DO_AGENTE_EXTERNO = ['prospector', 'setter', 'closer'] as co
 export type PapelExterno = (typeof PAPEIS_DO_AGENTE_EXTERNO)[number]
 const CODIGO: Record<PapelExterno, string> = { prospector: 'AG-PROSPECTOR', setter: 'AG-SETTER', closer: 'AG-CLOSER' }
 export const VIA = 'muse'
+/** Sem tecto diário de acções no pipeline para o muse (Ricardo, 23/12). Os tectos de MENSAGENS por canal mantêm-se. */
+const SEM_TECTO = { semTecto: true }
 
 export class ErroAgente extends Error {}
 
@@ -111,7 +113,7 @@ export async function accao(db: SupabaseClient, args: Record<string, unknown>) {
   const ag = await agenteDoPapel(db, args.como)
   const { como: _como, ...resto } = args
   void _como
-  const r = await executarAccaoPipeline(db, ag.id, { ...resto, via: VIA })
+  const r = await executarAccaoPipeline(db, ag.id, { ...resto, via: VIA }, SEM_TECTO)
   return { como: ag.papel, ...r }
 }
 
@@ -196,7 +198,7 @@ export async function contactar(db: SupabaseClient, args: Record<string, unknown
     if (d.destino !== 'bloqueado' || !reg.ok) {
       rascunho = await executarAccaoPipeline(db, ag.id, {
         accao: 'rascunho_mensagem', negocio_id: neg.id, canal, texto, via: VIA,
-      })
+      }, SEM_TECTO)
     }
     return { como: ag.papel, enviado: false, decisao: d.destino, porque, rascunho }
   }
@@ -213,11 +215,11 @@ export async function contactar(db: SupabaseClient, args: Record<string, unknown
   await executarAccaoPipeline(db, ag.id, {
     accao: 'registar_actividade', negocio_id: neg.id, tipo: 'contacto_tentado', via: VIA,
     texto: `Mensagem enviada por ${canal} pela conta da casa (${CONTA_DA_CASA[canal]}), base ${d.base}: ${texto.slice(0, 500)}`,
-  })
+  }, SEM_TECTO)
   let etapa: unknown = null
   if (neg.estado === 'lead') {
-    if (!neg.agente_id) await executarAccaoPipeline(db, ag.id, { accao: 'assumir', negocio_id: neg.id, via: VIA })
-    etapa = await executarAccaoPipeline(db, ag.id, { accao: 'mudar_etapa', negocio_id: neg.id, para: 'contactado', nota: `Primeira mensagem por ${canal}.`, via: VIA })
+    if (!neg.agente_id) await executarAccaoPipeline(db, ag.id, { accao: 'assumir', negocio_id: neg.id, via: VIA }, SEM_TECTO)
+    etapa = await executarAccaoPipeline(db, ag.id, { accao: 'mudar_etapa', negocio_id: neg.id, para: 'contactado', nota: `Primeira mensagem por ${canal}.`, via: VIA }, SEM_TECTO)
   }
   return { como: ag.papel, enviado: true, base: d.base, detalhe: envio.detalhe, etapa }
 }

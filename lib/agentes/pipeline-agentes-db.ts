@@ -52,7 +52,8 @@ export async function executarAccaoPipeline(
   db: SupabaseClient,
   agenteId: string,
   pedido: Record<string, unknown>,
-  opcoes: { ensaio?: boolean } = {},
+  /** `semTecto`: o agente externo (muse) trabalha sem tecto diário (Ricardo, 23/12). Registo e regras continuam. */
+  opcoes: { ensaio?: boolean; semTecto?: boolean } = {},
 ): Promise<{ ok: boolean; erro?: string; status: number; negocio_id?: string | null; tarefa_id?: string | null; aviso?: string; ensaio?: boolean }> {
   if (!ehUuid(agenteId)) return { ok: false, erro: 'agente_id inválido', status: 400 }
   const { data: ag } = await db.from('agentes_equipa').select('id, chave_receita, estado').eq('id', agenteId).maybeSingle()
@@ -65,7 +66,7 @@ export async function executarAccaoPipeline(
     agenteCodigo: codigo,
     agenteEstado: agente.estado,
     usadosHoje: await usadosHoje(db, agenteId),
-    tecto: await tectoDiario(db, agenteId),
+    tecto: opcoes.semTecto ? Number.MAX_SAFE_INTEGER : await tectoDiario(db, agenteId),
   }
 
   let negocioLido: string | null = null
