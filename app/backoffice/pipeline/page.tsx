@@ -47,6 +47,7 @@ import { Aviso, Cabecalho, Etiqueta, Falhou, Vazio } from '../_partes/blocos'
 import { Campo, ESTILO_CAMPO, Filtros, Paginacao, type Params } from '../_partes/navegar'
 import { NegocioNovo } from './novo'
 import { ImportarLeads } from './importar'
+import { ApagarNegocio } from './apagar'
 import { Mover } from './mover'
 import { Trabalhar } from './trabalhar'
 import { Historico } from './historico'
@@ -451,6 +452,11 @@ async function PipelineLista({ params }: { params: Params }) {
                         {/* A ficha do contacto: o que esta pessoa fez nos outros canais. Ver `canais.tsx`. */}
                         <CanaisDoNegocio id={n.id} ehDono={ctx.admin} />
                           </>
+                        )}
+                        {ctx.admin && estado !== 'ganho' && (
+                          <div className="mt-2">
+                            <ApagarNegocio id={n.id} nome={n.nome} />
+                          </div>
                         )}
                       </div>
                     )

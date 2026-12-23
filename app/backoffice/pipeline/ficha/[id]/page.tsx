@@ -29,6 +29,7 @@ import { abrirPagina, SemAcesso } from '../../../_partes/acesso'
 import { Aviso, Cabecalho, Etiqueta, Falhou } from '../../../_partes/blocos'
 import { Mover } from '../../mover'
 import { EscolherFunil } from '../../funil'
+import { ApagarNegocio } from '../../apagar'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Ficha do contacto · Backoffice MTM' }
@@ -131,6 +132,7 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
           <Etiqueta tom="aviso">{estadoNome(n.estado)}</Etiqueta>
           {!semFunil && <EscolherFunil id={n.id} funil={n.funil ?? null} />}
           {ehEstadoPipeline(n.estado) && <Mover id={n.id} estado={n.estado} nome={n.nome} />}
+          {ctx.admin && n.estado !== 'ganho' && <ApagarNegocio id={n.id} nome={n.nome} depois="/backoffice/pipeline" />}
           {n.agente_id && <Etiqueta tom="aviso">Agente IA{n.agente_qualificacao ? ` · ${n.agente_qualificacao}` : ''}</Etiqueta>}
           {meus.map((p) => (
             <Etiqueta key={p}>{p}</Etiqueta>
