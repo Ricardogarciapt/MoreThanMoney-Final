@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-client'
+import { userIdDoPedido } from '@/lib/sessao-do-pedido'
+import { verifyAdminAccess } from '@/lib/admin-api-helpers'
 
 const supabase = getSupabaseAdmin()
 
@@ -13,6 +15,13 @@ export async function POST(request: NextRequest) {
         { error: 'userId e token são obrigatórios' },
         { status: 400 }
       )
+    }
+
+    // Só se liga um dispositivo à PRÓPRIA conta: sem isto qualquer pessoa podia apontar as
+    // notificações de outro utilizador para o seu telemóvel (auditoria 23/12/2026).
+    const sessao = await userIdDoPedido(request)
+    if (!sessao || sessao !== userId) {
+      return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
     }
 
     console.log('💾 [FCM TOKEN API] Salvando token:', {
@@ -92,6 +101,15 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
+    // Por token: quem tem o token é o próprio dispositivo (serve no logout, já sem sessão).
+    // Por userId: só o próprio, com sessão.
+    if (!token) {
+      const sessao = await userIdDoPedido(request)
+      if (!sessao || sessao !== userId) {
+        return NextResponse.json({ error: 'Sessão necessária' }, { status: 401 })
+      }
+    }
+
     // Remover por token (1 dispositivo) ou por userId (desativar push do utilizador)
     const query = supabase.from('fcm_tokens').delete()
     if (token) {
@@ -126,6 +144,10 @@ export async function DELETE(request: NextRequest) {
 // GET: Listar tokens de um usuário (Admin only)
 export async function GET(request: NextRequest) {
   try {
+    const admin = await verifyAdminAccess()
+    if (!admin.isAdmin) {
+      return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
+    }
     const { searchParams } = new URL(request.url)
     const userId = searchParams.get('userId')
 

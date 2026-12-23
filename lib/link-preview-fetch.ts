@@ -53,6 +53,13 @@ function isPrivateHost(hostname: string): boolean {
   if (h === "localhost" || h.endsWith(".local")) return true
   if (h === "127.0.0.1" || h.startsWith("10.") || h.startsWith("192.168.")) return true
   if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(h)) return true
+  // Metadados da cloud, «0.0.0.0», loopback 127/8 e IPv6 local (auditoria 23/12/2026).
+  if (h.startsWith("169.254.") || h.startsWith("127.") || h.startsWith("0.") || h === "0") return true
+  if (h === "metadata.google.internal" || h.endsWith(".internal")) return true
+  if (h.startsWith("[")) {
+    const v6 = h.slice(1, -1)
+    if (v6 === "::1" || v6 === "::" || v6.startsWith("fc") || v6.startsWith("fd") || v6.startsWith("fe80") || v6.startsWith("::ffff:")) return true
+  }
   return false
 }
 
@@ -114,15 +121,37 @@ export async function fetchLinkPreview(urlInput: string): Promise<LinkPreviewDat
   const timeout = setTimeout(() => controller.abort(), 10_000)
 
   try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      redirect: "follow",
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (compatible; MoreThanMoneyBot/1.0; +https://www.morethanmoney.pt)",
-        Accept: "text/html,application/xhtml+xml",
-      },
-    })
+    // Redirecionamentos seguidos à mão: com "follow" um site público podia mandar o pedido para um
+    // endereço interno e saltar o isPrivateHost (auditoria 23/12/2026).
+    let atual = url
+    let res: Response | null = null
+    for (let salto = 0; salto < 4; salto++) {
+      const r = await fetch(atual, {
+        signal: controller.signal,
+        redirect: "manual",
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (compatible; MoreThanMoneyBot/1.0; +https://www.morethanmoney.pt)",
+          Accept: "text/html,application/xhtml+xml",
+        },
+      })
+      const destino = r.status >= 300 && r.status < 400 ? r.headers.get("location") : null
+      if (!destino) {
+        res = r
+        break
+      }
+      let seguinte: URL
+      try {
+        seguinte = new URL(destino, atual)
+      } catch {
+        return { url, siteName: getHostname(url), title: getHostname(url) }
+      }
+      if (!/^https?:$/.test(seguinte.protocol) || isPrivateHost(seguinte.hostname)) {
+        return { url, siteName: getHostname(url), title: getHostname(url) }
+      }
+      atual = seguinte.toString()
+    }
+    if (!res) return { url, siteName: getHostname(url), title: getHostname(url) }
 
     if (!res.ok) {
       return { url, siteName: getHostname(url), title: getHostname(url) }
@@ -134,7 +163,7 @@ export async function fetchLinkPreview(urlInput: string): Promise<LinkPreviewDat
     }
 
     const html = (await res.text()).slice(0, 500_000)
-    const finalUrl = res.url || url
+    const finalUrl = res.url || atual
 
     const title =
       metaContent(html, "og:title") ||

@@ -147,6 +147,20 @@ async function mirrorToApp(message: TelegramChannelMessage) {
 }
 
 export async function POST(request: NextRequest) {
+  /**
+   * Auditoria 23/12/2026: este webhook aceitava QUALQUER POST. Com um corpo inventado dava para
+   * escrever nos canais de sinais da app, disparar notificações a toda a gente e alimentar o
+   * motor de cópia. O Telegram manda o segredo em `X-Telegram-Bot-Api-Secret-Token` (quando o
+   * webhook é registado com `secret_token`) ou no `?secret=` (como o /api/telegram/webhook).
+   * Sem segredo configurado fica FECHADO: o webhook em uso é o /api/telegram/webhook.
+   */
+  const segredo = process.env.TELEGRAM_WEBHOOK_SECRET?.trim()
+  const dado =
+    request.headers.get("x-telegram-bot-api-secret-token") ?? request.nextUrl.searchParams.get("secret")
+  if (!segredo || dado !== segredo) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
   try {
     const body = await request.json()
     const message = (body.channel_post || body.edited_channel_post || body.message || body.edited_message) as

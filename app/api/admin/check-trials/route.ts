@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin-client"
+import { verifyAdminAccess } from "@/lib/admin-api-helpers"
+import { isCronAuthorized } from "@/lib/cron-auth"
 
 export async function POST(request: NextRequest) {
+  // Auditoria 23/12/2026: esta rota estava aberta a qualquer pessoa. Só admin ou cron.
+  if (!isCronAuthorized(request) && !(await verifyAdminAccess()).isAdmin) {
+    return NextResponse.json({ error: "Acesso negado" }, { status: 403 })
+  }
   const supabase = getSupabaseAdmin()
   try {
     // Buscar todos os utilizadores trial
@@ -79,6 +85,10 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  // Auditoria 23/12/2026: esta rota estava aberta a qualquer pessoa. Só admin ou cron.
+  if (!isCronAuthorized(request) && !(await verifyAdminAccess()).isAdmin) {
+    return NextResponse.json({ error: "Acesso negado" }, { status: 403 })
+  }
   const supabase = getSupabaseAdmin()
   try {
     // Apenas retornar informações dos trials ativos
