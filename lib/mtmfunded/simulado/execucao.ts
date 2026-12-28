@@ -65,6 +65,12 @@ export type Conta = Record<string, unknown> & { id: string; estado: string; moto
  * A (b) vem primeiro quando existe: é o sinal explícito de com que credenciais se entrou — quem
  * entrou com a investor na conta de outro não pode ficar master só por ter sessão MTM.
  */
+/** O utilizador é admin (profiles.user_type). Falha fechada: erro ou sem linha = não admin. */
+async function ehAdmin(userId: string): Promise<boolean> {
+  const { data } = await getSupabaseAdmin().from('profiles').select('user_type').eq('id', userId).maybeSingle()
+  return (data as { user_type?: string | null } | null)?.user_type === 'admin'
+}
+
 export async function autorizarConta(request: Request, accountId: string): Promise<{ conta: Conta; modo: ModoSessao }> {
   if (!accountId) throw new ErroOrdem(400, 'falta a conta')
   const conta = await lerConta(accountId)
@@ -82,7 +88,13 @@ export async function autorizarConta(request: Request, accountId: string): Promi
   // investor se liga uma conta alheia, por isso abre SEMPRE em leitura (exigirNegociavel recusa ordens).
   if (userId && !token) {
     const ligacoes = await ligacoesFundedDoUtilizador(userId, accountId)
-    if (modoFundedPelaLigacao({ accountId, donoId: (conta.user_id as string | null) ?? null, userId, ligacoes }) === 'investor') return { conta, modo: 'investor' }
+    if (modoFundedPelaLigacao({ accountId, donoId: (conta.user_id as string | null) ?? null, userId, ligacoes }) === 'investor') {
+      // EXCEÇÃO DO DONO (1/12): um login ADMIN com ligação NÃO só de leitura é a mesma pessoa que
+      // o dono (o admin tem os acessos todos). Só admins chegam aqui; um cliente continua em leitura.
+      const ligacaoNegociavel = ligacoes.some((l) => String(l.funded_account_id) === accountId && l.funded_somente_leitura !== true)
+      if (ligacaoNegociavel && await ehAdmin(userId)) return { conta, modo: 'master' }
+      return { conta, modo: 'investor' }
+    }
   }
   if (token) throw new ErroOrdem(401, 'sessão da conta inválida ou expirada — entra outra vez')
   throw new ErroOrdem(userId ? 403 : 401, userId ? 'esta conta não é tua' : 'sem sessão')
