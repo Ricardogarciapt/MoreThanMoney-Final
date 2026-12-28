@@ -8,7 +8,7 @@
 
 /** Prefixos e chaves que se sincronizam (nada de sessões, tokens ou caches). */
 const PREFIXOS = ['mtm_desenhos:', 'mtmcharts_', 'mtmfunded_tfmtmcharts']
-const CHAVES = ['mtmfunded_grafico_tipo']
+const CHAVES = ['mtmfunded_grafico_tipo', 'mtmfunded_estudos']
 const MAX_CHAVES = 400
 const MAX_VALOR = 200_000
 

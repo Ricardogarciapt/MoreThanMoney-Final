@@ -3,6 +3,8 @@ import { chaveSincronizada, limparEstado, fotografar, aplicar } from '../estado'
 
 assert.equal(chaveSincronizada('mtm_desenhos:XAUUSD'), true)
 assert.equal(chaveSincronizada('mtmcharts_layout'), true)
+assert.equal(chaveSincronizada('mtmfunded_estudos'), true)
+assert.deepEqual(limparEstado({ mtmfunded_estudos: '["Sensei"]' }), { mtmfunded_estudos: '["Sensei"]' })
 assert.equal(chaveSincronizada('sb-access-token'), false)
 assert.deepEqual(limparEstado({ 'mtm_desenhos:X': '[]', 'sb-auth': 'segredo', mtmcharts_tema: 1 }), { 'mtm_desenhos:X': '[]' })
 assert.equal(limparEstado([]), null)

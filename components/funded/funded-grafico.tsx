@@ -217,7 +217,7 @@ export default function FundedGrafico(props: GraficoProps) {
       : (estudos.includes(c) ? [] : [c])
     props.onEstrategias?.(novo)
     setEstudos(novo)
-    guardar(CHAVE_ESTUDOS, novo)
+    if (!multi) guardar(CHAVE_ESTUDOS, novo)
     props.onEstrategia?.(novo[0] ?? null)
   }
   // Escolhida de fora (MTM Charts): segue o pai.
@@ -232,7 +232,6 @@ export default function FundedGrafico(props: GraficoProps) {
     if (chaveMulti == null) return
     const novo = (chaveMulti ? chaveMulti.split(",") : []) as ChaveEstudoWebtrader[]
     setEstudos(novo)
-    guardar(CHAVE_ESTUDOS, novo)
   }, [chaveMulti])
 
   // MTM Charts (16/12): as estratégias com Pine original desenham-se com ele (igual ao TradingView);

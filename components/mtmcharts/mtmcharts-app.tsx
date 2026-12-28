@@ -100,6 +100,7 @@ const SEPARADORES: Array<{ k: Separador; rotulo: string; Icone: typeof Bell; soA
 const CHAVE_INDICADORES = "mtmcharts_indicadores"
 const CHAVE_PINE = "mtmcharts_pine"
 const CHAVE_TEMA = "mtmcharts_tema"
+const CHAVE_ESTUDOS = "mtmfunded_estudos"
 const CHAVE_LAYOUT = "mtmcharts_layout"
 const CHAVE_EXTRAS = "mtmcharts_extras"
 const CHAVE_ORDEM_PAINEL = "mtmcharts_ordem_painel"
@@ -568,9 +569,13 @@ function MtmChartsInterno({ simboloInicial, tfInicial, emApp = false, altura }: 
   }, [])
   const aoMudarEstrategias = useCallback((l: string[] | undefined) => setEstrategias((prev) => {
     if (!l) return l
-    const escondidas = (prev ?? []).filter((x) => !l.includes(x) && ocultos.includes(`est:${x}`))
-    return [...l, ...escondidas]
-  }), [ocultos])
+    const foraDoGrafico = (prev ?? []).filter((x) => !l.includes(x) && !(estVisiveis ?? []).includes(x))
+    return [...l, ...foraDoGrafico]
+  }), [estVisiveis])
+  useEffect(() => {
+    if (estrategias === undefined) return
+    try { localStorage.setItem(CHAVE_ESTUDOS, JSON.stringify(estrategias)) } catch { /* armazenamento indisponível */ }
+  }, [estrategias])
   /**
    * Tap to Trade (16/12): um sinal → o ativo dele no gráfico e o rascunho da ordem preenchido (lado,
    * SL, TP) na conta aberta — o ticket abre à direita. Sem conta aberta, abre o seletor de contas e
